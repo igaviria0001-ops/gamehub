@@ -532,3 +532,6 @@ main { position: relative; flex: 1; min-height: 0; }
 @media (max-width: 620px) { .npturn { grid-template-columns: 1fr; } }
 .on-codebox .lbl { font: 400 12px/1 var(--display); letter-spacing: .22em; color: var(--acc); }
 @media (max-width: 560px) { .on-modes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; } .on-mode { padding: 10px 10px; } .on-mode b { font-size: 13px; } .on-mode span { font-size: 11.5px; -webkit-line-clamp: 3; } .on-mode em { font-size: 10px; padding: 2px 5px; } }
+/* asistente del torneo: aviso de que se puede armar con los de la sala en línea */
+.roomtip { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; justify-content: space-between; margin: 0 0 16px; padding: 12px 14px; border-radius: 14px; background: rgba(90,216,255,.1); border: 1px solid rgba(90,216,255,.35); color: #d6f4ff; font-weight: 700; font-size: 13.5px; line-height: 1.4; }
+.roomtip span { flex: 1 1 240px; }

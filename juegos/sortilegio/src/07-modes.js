@@ -194,7 +194,7 @@ const Modes = (() => {
   function onDown(G, m) {
     if (G.mode === 'duel') { const alive = G.mages.filter(x => x.alive); if (alive.length <= 1) Game.endRound(alive.length ? alive[0].idx : -1, 'down'); }
     else if (G.mode === 'camp') { }
-    else if (G.mode === 'free') setTimeout(() => { if (G.mode === 'free') Game.revive(m); }, 1200);
+    else if (G.mode === 'free') setTimeout(() => { if (G.mode === 'free' && G.mages.includes(m)) Game.revive(m); }, 1200); // (si entretanto se reinició, ese mago ya no es de esta partida)
     else if (G.mode === 'hunt' && G.state === 'play') { const k = m.idx; if (G.score[k] > 0) { const lost = Math.min(2, G.score[k]); G.score[k] -= lost; G.pops.push({ x: m.x, y: m.y - 60, text: '−' + lost, t: 0, color: '#ff8a8a', big: true }); } }
   }
   // dibujo de lo propio de cada modo (en el suelo)

@@ -283,7 +283,7 @@ const HUD = (() => {
       if (sub2) { x.font = fontB(15 * u, 800); x.fillStyle = '#d6c8f2'; x.lineWidth = 4 * u; x.strokeText(sub2, cx, sh * 0.45 + 100 * u); x.fillText(sub2, cx, sh * 0.45 + 100 * u); }
     }
     Touch.draw(x, G);
-    if (G.banner) {
+    if (G.banner && G.state === 'roundEnd') { // (solo al terminar la ronda: nunca encima de una ronda que se está jugando)
       const b = G.banner, a = Math.min(1, b.t * 4), s = 52 * u;
       x.globalAlpha = a; x.fillStyle = 'rgba(10,6,26,0.55)'; x.fillRect(0, sh * 0.42 - s, sw, s * 2 + (b.sub ? 26 * u : 0));
       x.font = fontT(s); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = b.color; x.fillText(b.text, cx, sh * 0.42);

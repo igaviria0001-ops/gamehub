@@ -114,7 +114,7 @@ const Online = (() => {
         ${note ? `<div class="panel on-note">${esc(note)}</div>` : ''}
       </div></div>`;
     bindWho(root);
-    $('#on-leave', root).onclick = () => { Net.leave(); clearUrl(); note = ''; hostAway = false; render(); };
+    $('#on-leave', root).onclick = () => { Net.leave(); clearUrl(); note = ''; hostAway = false; liveTour = null; goneSentTo = null; render(); };
     $('#on-copy', root).onclick = async () => { const u = linkFor(Net.code); try { await navigator.clipboard.writeText(u); note = 'Enlace copiado: ' + u; } catch (e) { note = u; } render(); };
     if ($('#on-share', root)) $('#on-share', root).onclick = () => { syncUrl(); navigator.share({ title: 'GameHub · Sala ' + Net.code, text: `¡Juguemos en GameHub! Sala ${Net.code}`, url: linkFor(Net.code) }).catch(() => {}); };
     if (host) bindHostPlay(root);
@@ -222,19 +222,72 @@ const Online = (() => {
   Net.on('msg', (from, m) => { if (!m || m.$ !== 'rx' || typeof m.e !== 'string' || m.via === Net.id) return; if (visible()) bubble(m.e, typeof m.who === 'string' ? m.who : ''); if (Net.isHost) Net.send('*', { $: 'rx', e: m.e, who: m.who, via: from }, true); });
 
   /* ---------- torneo en línea ---------- */
+  // tourNet: la copia del torneo en línea que llega del anfitrión (sirve para mirarlo y para seguirlo si el anfitrión se va).
+  // Un torneo que alguien terminó a propósito queda «enterrado» (GAMEHUB.Tour.bury): ningún aparato lo vuelve a ofrecer.
   let tourNet = (() => { try { return JSON.parse(localStorage.getItem('gamehub_tourNet') || 'null'); } catch (e) { return null; } })();
-  const saveTourNet = T => { tourNet = T; try { localStorage.setItem('gamehub_tourNet', JSON.stringify(T)); } catch (e) { /* nada */ } };
-  // el anfitrión: cada cambio del torneo viaja a todos (y al que entra)
-  setTimeout(() => { if (window.GAMEHUB) GAMEHUB.App.onTour = T => { if (Net.alive && Net.isHost) Net.send('*', { $: 'tour', T }, true); }; }, 0); // app.js arma GAMEHUB después
-  Net.on('peers', () => { const T = GAMEHUB.Tour.T; if (Net.isHost && T && T.online) Net.send('*', { $: 'tour', T }, true); });
+  const saveTourNet = T => { tourNet = T; try { if (T) localStorage.setItem('gamehub_tourNet', JSON.stringify(T)); else localStorage.removeItem('gamehub_tourNet'); } catch (e) { /* nada */ } };
+  const buried = id => { try { return GAMEHUB.Tour.gone(id); } catch (e) { return false; } };
+  const pending = T => !!(T && T.online && !T.done && !buried(T.id)); // una copia «a medias» que todavía se puede seguir
+  setTimeout(() => { if (tourNet && !tourNet.done && buried(tourNet.id)) saveTourNet(null); }, 0); // (copias de torneos que ya se terminaron)
+  let liveTour = null; // el id del torneo que el anfitrión de esta sala tiene en curso (los remotos solo muestran ese)
+  const doneN = T => T.events.filter(e => e.status === 'done').length;
+  // el anfitrión: cada cambio del torneo viaja a todos (y al que entra); si arma uno nuevo, la copia vieja «a medias» sobra
+  setTimeout(() => { if (!window.GAMEHUB) return; // app.js arma GAMEHUB después
+    GAMEHUB.App.onTour = T => { if (Net.alive && Net.isHost) Net.send('*', { $: 'tour', T }, true); if (tourNet && T && tourNet.id !== T.id && Net.alive && Net.isHost) saveTourNet(null); };
+    // se terminó un torneo en este aparato: fuera la copia, y si es el anfitrión, se cierra también en los demás
+    GAMEHUB.App.onTourEnd = T => { if (tourNet && tourNet.id === T.id) saveTourNet(null); if (liveTour === T.id) liveTour = null;
+      if (T.online && Net.alive && Net.isHost) Net.send('*', { $: 'tourEnd', id: T.id, name: T.name, done: !!T.done }, true); if (visible()) render(); };
+  }, 0);
+  Net.on('peers', () => { if (!Net.isHost) return; const T = GAMEHUB.Tour.T, gone = GAMEHUB.Tour.goneIds();
+    if (gone.length) Net.send('*', { $: 'tourGone', ids: gone }, true); if (T && T.online) Net.send('*', { $: 'tour', T }, true); });
+  // el remoto le cuenta al anfitrión qué torneos se terminaron (por si el anfitrión trae una copia vieja de uno de esos)
+  let goneSentTo = null;
+  Net.on('peers', () => { if (Net.isHost || !Net.alive) { goneSentTo = null; return; } const h = Net.peers.get(Net.hostId); if (!h || !h.open || goneSentTo === Net.hostId) return;
+    goneSentTo = Net.hostId; const gone = GAMEHUB.Tour.goneIds(); if (gone.length) Net.send(Net.hostId, { $: 'tourGone', ids: gone }, true); });
+  // quitar de este aparato los torneos que ya se terminaron (copia, tablero y lo que se está mostrando)
+  function dropTours(ids, why, bury = true) {
+    let hit = '';
+    for (const id of ids) {
+      if (bury) GAMEHUB.Tour.bury(id);
+      if (tourNet && tourNet.id === id) { hit = hit || tourNet.name; saveTourNet(null); }
+      if (liveTour === id) liveTour = null;
+      const L = GAMEHUB.Tour.T; if (L && L.id === id && L.online) { hit = hit || L.name; GAMEHUB.Tour.end(); }
+    }
+    if (hit && why) note = why.replace('%', hit);
+    if (visible()) render();
+    return !!hit;
+  }
+  const idList = a => (Array.isArray(a) ? a : []).filter(x => typeof x === 'string' && x.length < 40).slice(0, 40);
   Net.on('msg', (from, m) => {
-    if (!m || m.$ !== 'tour' || Net.isHost || from !== Net.hostId || !m.T || typeof m.T !== 'object' || !Array.isArray(m.T.players)) return;
-    saveTourNet(m.T); if (m.T.done) GAMEHUB.fameAdd(m.T); if (visible()) render();
+    if (!m || typeof m.$ !== 'string' || !/^tour/.test(m.$)) return;
+    if (Net.isHost) { // un aparato que llega dice qué torneos se terminaron: si este anfitrión trae uno de esos, se cierra también aquí
+      if (m.$ === 'tourGone') dropTours(idList(m.ids), '«%» ya lo habían terminado en otro aparato de la sala: se cerró aquí también.');
+      return;
+    }
+    if (from !== Net.hostId) return;
+    if (m.$ === 'tourEnd' && typeof m.id === 'string') { dropTours([m.id], m.done ? '' : `${nameOf(from) || 'El anfitrión'} terminó el torneo «%».`, !m.done); return; }
+    if (m.$ === 'tourGone') { dropTours(idList(m.ids), ''); return; }
+    if (m.$ !== 'tour' || !m.T || typeof m.T !== 'object' || !Array.isArray(m.T.players) || !Array.isArray(m.T.events)) return;
+    if (!m.T.done && buried(m.T.id)) { Net.send(Net.hostId, { $: 'tourGone', ids: [String(m.T.id)] }, true); return; } // (aquí ya se terminó: que el anfitrión lo cierre)
+    liveTour = m.T.id; saveTourNet(m.T); if (m.T.done) GAMEHUB.fameAdd(m.T); if (visible()) render();
   });
+  // terminar un torneo en línea desde la sala (el del tablero o una copia «a medias»): se borra aquí y en todos los aparatos
+  function endNetTour(T) {
+    const n = doneN(T);
+    GAMEHUB.confirm('¿Terminar el torneo?', `Se pierde lo jugado de «${T.name}» (${n} prueba${n === 1 ? '' : 's'}; no entra al salón de la fama) y se cierra en todos los aparatos de la sala. No vuelve a aparecer y pueden armar uno nuevo cuando quieran.`, 'Sí, terminarlo', () => {
+      const L = GAMEHUB.Tour.T;
+      if (L && L.id === T.id) GAMEHUB.Tour.end();
+      else { GAMEHUB.Tour.bury(T.id); if (tourNet && tourNet.id === T.id) saveTourNet(null); if (Net.alive && Net.isHost) Net.send('*', { $: 'tourEnd', id: T.id, name: T.name, done: false }, true); }
+      try { GAMEHUB.Snd.click(); } catch (e) { /* nada */ }
+      note = 'Torneo terminado. Para armar otro, toca «Torneo con todos».'; render();
+    });
+  }
   function tourPanel(host) {
-    if (host && !(GAMEHUB.Tour.T && GAMEHUB.Tour.T.online) && tourNet && tourNet.online && !tourNet.done) return `<div class="panel"><div class="h2">TORNEO EN LÍNEA A MEDIAS</div><p class="note">«${esc(tourNet.name)}» va en la prueba ${tourNet.events.filter(e => e.status === 'done').length + 1}. Como ahora eres el anfitrión, lo puedes seguir aquí con todos.</p><div class="row"><button class="btn gold" id="on-tourtake">Seguir el torneo</button></div></div>`;
-    const T = host ? GAMEHUB.Tour.T : tourNet; if (!T || !T.online || (T.done && Date.now() - (T.ended || 0) > 6 * 3600e3)) return '';
-    return `<div class="panel"><div class="h2">TORNEO EN LÍNEA</div>${GAMEHUB.tourHTML(T)}${host ? '<div class="row" style="margin-top:10px"><button class="btn small" id="on-tourgo">Abrir el tablero del torneo ›</button></div>' : '<p class="note">El anfitrión lanza cada prueba; quienes no juegan la miran en vivo.</p>'}</div>`;
+    const L = GAMEHUB.Tour.T;
+    if (host && !(L && L.online) && pending(tourNet)) return `<div class="panel"><div class="h2">TORNEO EN LÍNEA A MEDIAS</div><p class="note">«${esc(tourNet.name)}» quedó a medias: va en la prueba ${doneN(tourNet) + 1}. Como eres el anfitrión, lo pueden seguir aquí con todos… o terminarlo para que no vuelva a aparecer.</p><div class="row"><button class="btn gold" id="on-tourtake">Seguir el torneo</button><button class="btn small danger" id="on-tourkill">Terminarlo</button></div></div>`;
+    const T = host ? L : tourNet; if (!T || !T.online || (T.done && Date.now() - (T.ended || 0) > 6 * 3600e3)) return '';
+    if (!host && T.id !== liveTour) return ''; // (los remotos solo ven el torneo que el anfitrión tiene en curso, no copias viejas)
+    return `<div class="panel"><div class="h2">TORNEO EN LÍNEA</div>${GAMEHUB.tourHTML(T)}${host ? `<div class="row" style="margin-top:10px"><button class="btn small" id="on-tourgo">Abrir el tablero del torneo ›</button>${T.done ? '' : '<button class="btn small danger" id="on-tourend">Terminar torneo</button>'}</div>` : '<p class="note">El anfitrión lanza cada prueba; quienes no juegan la miran en vivo.</p>'}</div>`;
   }
   // dentro de una vista previa (como el artefacto de Claude) el navegador no deja conectar aparatos: se avisa dónde sí
   function previewHTML() {
@@ -244,12 +297,17 @@ const Online = (() => {
     return `<div class="panel on-note"><b>Para jugar en línea, abre GameHub desde su dirección:</b> <a href="${url}" target="_blank" rel="noopener">igaviria0001-ops.github.io/gamehub</a> (o desde la app instalada). Aquí, dentro de la vista previa, el navegador no deja conectar aparatos.</div>`;
   }
   // si el anfitrión se cayó a mitad de torneo, cualquiera lo puede seguir desde su copia
-  function resumeHTML() { const T = tourNet; if (!T || !T.online || T.done) return ''; return `<div class="panel"><div class="h2">TORNEO A MEDIAS</div><p class="note">«${esc(T.name)}» quedó a medias (${T.events.filter(e => e.status === 'done').length} pruebas jugadas). Si el anfitrión no vuelve, síguelo tú: creas una sala nueva y los demás entran con el código.</p><div class="row"><button class="btn gold" id="on-resume">Seguir el torneo como anfitrión</button><button class="btn small ghost" id="on-forget">Olvidarlo</button></div></div>`; }
+  function resumeHTML() { const T = tourNet; if (!pending(T)) return ''; const L = GAMEHUB.Tour.T; if (L && L.id === T.id) return ''; // (ya está en el tablero de este aparato)
+    return `<div class="panel"><div class="h2">TORNEO A MEDIAS</div><p class="note">«${esc(T.name)}» quedó a medias (${doneN(T)} pruebas jugadas). Si el anfitrión no vuelve, síguelo tú: creas una sala nueva y los demás entran con el código. Si ya no lo van a jugar, olvídalo y no vuelve a salir aquí.</p><div class="row"><button class="btn gold" id="on-resume">Seguir el torneo como anfitrión</button><button class="btn small ghost" id="on-forget">Olvidarlo</button></div></div>`; }
   function bindResume(root) {
-    if ($('#on-resume', root)) $('#on-resume', root).onclick = async () => { const T = tourNet; GAMEHUB.Tour.T = T; GAMEHUB.Tour.save(); try { await Net.host(info()); } catch (e) { note = 'No se pudo crear la sala: ' + e.message; } render(); };
-    if ($('#on-forget', root)) $('#on-forget', root).onclick = () => { saveTourNet(null); render(); };
+    if ($('#on-resume', root)) $('#on-resume', root).onclick = () => { const T = tourNet, L = GAMEHUB.Tour.T;
+      const go = async () => { GAMEHUB.Tour.T = T; GAMEHUB.Tour.save(); busy = true; render(); try { await Net.host(info()); keepAwake(); } catch (e) { note = 'No se pudo crear la sala: ' + e.message; } busy = false; render(); };
+      if (L && !L.done && L.id !== T.id) GAMEHUB.confirm('¿Cambiar de torneo?', `En este aparato está «${L.name}» sin terminar; si sigues «${T.name}», ese se termina.`, 'Sí, seguir este', () => { GAMEHUB.Tour.end(); go(); }); else go(); };
+    if ($('#on-forget', root)) $('#on-forget', root).onclick = () => { saveTourNet(null); note = 'Listo: ese torneo ya no sale aquí.'; render(); };
     if ($('#on-tourgo', root)) $('#on-tourgo', root).onclick = () => GAMEHUB.go('torneo');
-    if ($('#on-tourtake', root)) $('#on-tourtake', root).onclick = () => { const L = GAMEHUB.Tour.T; const take = () => { GAMEHUB.Tour.T = tourNet; GAMEHUB.Tour.save(); GAMEHUB.go('torneo'); }; if (L && !L.done) GAMEHUB.confirm('¿Cambiar de torneo?', 'En este aparato hay otro torneo sin terminar; si sigues el de la sala, ese se pierde.', 'Sí, seguir el de la sala', take); else take(); };
+    if ($('#on-tourend', root)) $('#on-tourend', root).onclick = () => { const T = GAMEHUB.Tour.T; if (T) endNetTour(T); };
+    if ($('#on-tourkill', root)) $('#on-tourkill', root).onclick = () => { if (tourNet) endNetTour(tourNet); };
+    if ($('#on-tourtake', root)) $('#on-tourtake', root).onclick = () => { const L = GAMEHUB.Tour.T, T = tourNet; if (!T) return; const take = () => { if (L && L.id !== T.id) GAMEHUB.Tour.end(); GAMEHUB.Tour.T = T; GAMEHUB.Tour.save(); liveTour = T.id; GAMEHUB.go('torneo'); }; if (L && !L.done && L.id !== T.id) GAMEHUB.confirm('¿Cambiar de torneo?', `En este aparato está «${L.name}» sin terminar; si siguen «${T.name}», ese se termina.`, 'Sí, seguir el de la sala', take); else take(); };
   }
   // el anfitrión lanza una prueba del torneo: juegan los dos de la prueba (buscados por nombre en la sala); los demás miran
   function playTour(T, ev) {
@@ -312,15 +370,16 @@ const Online = (() => {
     if (!Net.alive) return;
     if (s.hostGone) { closeNetGame(); hostAway = false; note = 'Se fue el anfitrión: la sala sigue con el siguiente aparato…'; }
     else if (s.newHost && s.me) { closeNetGame(); note = 'Ahora tú eres el anfitrión: la sala sigue con el mismo código y los demás se reconectan solos.'; adoptTour(); }
-    else if (s.newHost) { const n = nameOf(s.newHost); note = n ? `Ahora el anfitrión es ${n}.` : 'La sala sigue con un nuevo anfitrión.'; }
-    else if (s.steppedDown) { closeNetGame(); note = 'Otro aparato quedó de anfitrión: sigues en la sala como invitado.'; }
+    else if (s.newHost) { const n = nameOf(s.newHost); note = n ? `Ahora el anfitrión es ${n}.` : 'La sala sigue con un nuevo anfitrión.'; liveTour = null; goneSentTo = null; }
+    else if (s.steppedDown) { closeNetGame(); liveTour = null; goneSentTo = null; note = 'Otro aparato quedó de anfitrión: sigues en la sala como invitado.'; }
     else return;
     if (visible()) render();
   });
   // el nuevo anfitrión sigue el torneo en línea que todos tenían guardado (si en este aparato no hay otro a medias)
   function adoptTour() {
-    const T = tourNet, L = GAMEHUB.Tour.T; if (!T || !T.online || T.done) return;
-    if (L && !L.done && !L.online) { note += ' El torneo en línea quedó a medias: ábrelo desde «Seguir el torneo» abajo.'; return; }
+    const T = tourNet, L = GAMEHUB.Tour.T; if (!pending(T)) return;
+    if (T.id !== liveTour) return; // (una copia vieja no se adopta sola: queda «a medias», con Seguir o Terminarlo)
+    if (L && !L.done && L.id !== T.id) { note += ' El torneo en línea quedó a medias: ábrelo desde «Seguir el torneo» abajo.'; return; }
     GAMEHUB.Tour.T = T; GAMEHUB.Tour.save();
   }
   /* ---------- pantalla encendida y anfitrión en segundo plano ---------- */

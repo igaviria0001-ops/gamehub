@@ -337,6 +337,17 @@
     T: Store.get('tour', null),
     save() { Store.set('tour', this.T); try { if (this.T && this.T.online && App.onTour) App.onTour(this.T); } catch (e) { /* aún no arranca */ } },
     result(evId, w, info) { if (!this.T) return; const ev = Torneo.record(this.T, evId, w, info); if (ev) { this.save(); if (this.T.done) archive(this.T); } },
+    // terminar (o borrar) el torneo de este aparato. Un torneo terminado a propósito queda «enterrado»: no vuelve a salir
+    // «a medias» en En línea, ni como copia guardada, ni en otro aparato de la sala (el anfitrión avisa a todos).
+    end() {
+      const T = this.T; this.T = null; Store.del('tour'); W = null;
+      if (T && !T.done) this.bury(T.id);
+      try { if (T && App.onTourEnd) App.onTourEnd(T); } catch (e) { /* aún no arranca */ }
+      if (view === 'torneo') renderTorneo(); else if (view === 'home') renderHome();
+    },
+    bury(id) { if (!id) return; id = String(id); const L = Store.get('tourGone', []).filter(x => x && x.id !== id); L.unshift({ id, t: Date.now() }); Store.set('tourGone', L.slice(0, 40)); },
+    gone(id) { return !!id && Store.get('tourGone', []).some(x => x && x.id === String(id)); },
+    goneIds() { return Store.get('tourGone', []).filter(x => x && Date.now() - (x.t || 0) < 45 * 864e5).map(x => x.id).slice(0, 20); },
   };
   if (Tour.T && Tour.T.v !== 1) Tour.T = null;
   const tourActive = () => !!(Tour.T && !Tour.T.done);
@@ -409,7 +420,9 @@
   function stepPlayers() {
     if (W.online) return `<div class="h2">JUGADORES DE LA SALA</div><p class="note">Juegan los de la sala en línea (cada uno desde su aparato). Para cambiar quién juega, cambien la sala.</p><div class="players">${W.players.map(p => `<div class="prow"><span class="swatch" style="background:${p.color}"></span><b style="padding:10px 4px">${esc(p.name)}</b></div>`).join('')}</div>${wfoot()}`;
     const recent = (Store.get('names', [])).filter(n => !W.players.some(p => p.name.trim().toLowerCase() === n.toLowerCase())).slice(0, 12);
-    return `<div class="h2">ARRANQUE RÁPIDO</div>
+    // si este aparato es el anfitrión de una sala en línea, se ofrece armarlo con los de la sala (cada uno desde su aparato)
+    let room = ''; try { const ps = typeof Net !== 'undefined' && Net.alive && Net.isHost ? Online.players() : []; if (ps.length >= 2) room = `<div class="roomtip"><span>Estás en la sala <b>${esc(Net.code)}</b> con ${ps.length} jugadores. ¿Lo arman con los de la sala, cada uno desde su aparato?</span><button class="btn small gold" data-w="room">Torneo con los de la sala</button></div>`; } catch (e) { room = ''; }
+    return `${room}<div class="h2">ARRANQUE RÁPIDO</div>
       <div class="presets">${PRESETS.map((p, i) => `<button class="preset" data-preset="${i}"><b>${esc(p.name)}</b><span>${esc(p.desc)}</span></button>`).join('')}</div>
       <div class="h2">¿QUIÉNES JUEGAN? <span style="color:var(--mute);letter-spacing:0;font-family:var(--body);font-weight:800;font-size:13px">(de 2 a 8)</span></div>
       <div class="players">${W.players.map((p, i) => `<div class="prow"><button class="swatch" style="background:${p.color}" data-color="${i}" aria-label="Cambiar color"></button><input maxlength="16" placeholder="Jugador ${i + 1}" value="${esc(p.name)}" data-name="${i}" autocomplete="off" spellcheck="false"><button class="x" data-del="${i}" aria-label="Quitar" ${W.players.length <= 2 ? 'disabled style="opacity:.3"' : ''}>✕</button></div>`).join('')}</div>
@@ -497,6 +510,7 @@
       const a = b.dataset.w;
       if (a === 'prev') { Snd.back(); W.step = Math.max(0, W.step - 1); re(); }
       else if (a === 'next') { if (!validStep(W.step)) return; if (W.step < 4) { Snd.click(); W.step++; re(); } else startTour(); }
+      else if (a === 'room') { Snd.click(); onlineTour(Online.players()); return; }
       else if (a === 'add') { Snd.click(); addPlayer(); re(); setTimeout(() => { const i = $$('[data-name]', el).pop(); if (i) i.focus(); }, 30); }
     });
     $$('[data-preset]', el).forEach(b => b.onclick = () => { Snd.click(); PRESETS[+b.dataset.preset].apply(); W.step = 0; re(); notify(`Formato «${PRESETS[+b.dataset.preset].name}» listo: pon los nombres y sigue.`); });
@@ -629,8 +643,9 @@
     }
     else if (a === 'again') { const T0 = Tour.T; Tour.T = Torneo.create({ name: T0.name, players: T0.players.map(p => ({ name: p.name, color: p.color })), format: T0.format, rules: T0.rules, pool: T0.pool }); Tour.save(); Snd.shuffle(); renderTorneo(); }
     else if (a === 'end') {
-      if (T.done) { Tour.T = null; Store.del('tour'); W = null; renderTorneo(); return; }
-      confirmBox('¿Terminar el torneo?', 'Se pierde lo jugado de este torneo (no entra al salón de la fama).', 'Sí, terminarlo', () => { Tour.T = null; Store.del('tour'); W = null; renderTorneo(); });
+      const room = T.online && typeof Net !== 'undefined' && Net.alive && Net.isHost; // en una sala: al terminar, de vuelta a la sala
+      if (T.done) { Tour.end(); if (room) go('online'); return; }
+      confirmBox('¿Terminar el torneo?', `Se pierde lo jugado de «${T.name}» (no entra al salón de la fama)${T.online ? ' y se cierra en todos los aparatos de la sala' : ''}. No vuelve a aparecer y puedes armar uno nuevo cuando quieras.`, 'Sí, terminarlo', () => { Tour.end(); if (room) go('online'); notify(room ? 'Torneo terminado. Para otro, toca «Torneo con todos».' : 'Torneo terminado.'); });
     }
   }
   function summaryText(T) {
@@ -658,7 +673,7 @@
 
   // torneo en línea: el anfitrión lo arma con los de la sala (solo juegos que ya van en línea)
   function onlineTour(ps) {
-    const doIt = () => { Tour.T = null; Store.del('tour'); W = newWizard(); W.online = true; W.name = 'Copa en línea'; W.players = ps.map(p => ({ name: p.name, color: p.color })); for (const g of GAMES) if (!g.net && W.pool[g.id]) W.pool[g.id].on = false; W.step = 1; fixFormat(); go('torneo'); };
+    const doIt = () => { if (Tour.T) Tour.end(); W = newWizard(); W.online = true; W.name = 'Copa en línea'; W.players = ps.map(p => ({ name: p.name, color: p.color })); for (const g of GAMES) if (!g.net && W.pool[g.id]) W.pool[g.id].on = false; W.step = 1; fixFormat(); go('torneo'); };
     if (tourActive() && !Tour.T.online) confirmBox('¿Cambiar de torneo?', 'En este aparato hay un torneo sin terminar; si arman uno en línea, ese se pierde.', 'Sí, uno en línea', doIt); else if (tourActive()) go('torneo'); else doIt();
   }
   // los otros aparatos guardan el torneo en línea terminado en su propio salón de la fama
@@ -735,7 +750,7 @@
       </div>${netPanel()}</div></div>`;
     bindNetPanel(el);
     $$('[data-set]', el).forEach(b => b.onclick = () => { const k = b.dataset.set; SET[k] = !SET[k]; saveSet(); Snd.click(); renderSettings(); });
-    $$('[data-clear]', el).forEach(b => b.onclick = () => { const k = b.dataset.clear; confirmBox('¿Seguro?', k === 'tour' ? 'Se borra el torneo que está en curso.' : k === 'fame' ? 'Se borran todos los campeones guardados.' : 'Se olvidan los nombres que salen como sugerencia.', 'Sí, borrar', () => { if (k === 'tour') { Tour.T = null; Store.del('tour'); } else Store.del(k === 'names' ? 'names' : 'fame'); notify('Listo.'); }); });
+    $$('[data-clear]', el).forEach(b => b.onclick = () => { const k = b.dataset.clear; confirmBox('¿Seguro?', k === 'tour' ? 'Se borra el torneo que está en curso.' : k === 'fame' ? 'Se borran todos los campeones guardados.' : 'Se olvidan los nombres que salen como sugerencia.', 'Sí, borrar', () => { if (k === 'tour') Tour.end(); else Store.del(k === 'names' ? 'names' : 'fame'); notify('Listo.'); }); });
     $$('[data-app]', el).forEach(b => b.onclick = () => { Snd.click(); App[b.dataset.app](); });
   }
 

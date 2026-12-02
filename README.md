@@ -90,6 +90,8 @@ Pruebas (con el servidor andando; usan Playwright, `npm i -D playwright`):
 | `node test/offline-eq.js` | **sin conexión idéntico**: la versión de antes del en línea contra la actual, mismo azar, reloj y teclas; estado completo e imagen iguales en todos los modos |
 | `node test/netpred.js` | el personaje propio responde al instante en el remoto (con y sin predicción, `SIN=1`), con red mala simulada |
 | `node test/netsucc.js` | si el anfitrión se va, la sala sigue con el siguiente aparato; el torneo sigue |
+| `node test/nettourfin.js` (servidor local en 8799) | terminar un torneo en línea: se va en todos los aparatos de la sala y no vuelve a salir «a medias» (ni al recargar, ni si otro trae una copia vieja) |
+| `node juegos/sortilegio/test/letrero.js` | el letrero «Ronda para…» de Sortilegio solo sale al terminar la ronda (no se queda pegado al reiniciar o salir) |
 | `node test/netvtgmodos.js` | VÉRTIGO en línea: mano a mano, eliminación, batalla y Gran Premio |
 | `node test/netsrv.js` | el servidor propio (`servidor/`, en local con `cd servidor && npx wrangler dev --port 8799`): sala, mensajes, latido |
 | `node test/srvcae.js` | el servidor deja de contestar, se cae y vuelve, o corta a un aparato que manda de más: el juego sigue por la señal pública y se reconecta solo |
