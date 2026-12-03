@@ -11,7 +11,7 @@ const path = require('path');
     const r = await page.evaluate(([lv, N, HK, P2]) => {
       Game.G.paused = true; const res = { by: {}, win: 0, t: [], lives: [], hpLeft: [], dmgIn: [], deaths: [] };
       // humano: k 0 novato … 0,5 normal … 1 experto
-      const human = k => { const b = new Bot(1); b.P = { react: 0.5 - 0.3 * k, dodge: 0.25 + 0.5 * k, jit: 0.34 - 0.24 * k, think: 0.36 - 0.18 * k, absorb: 0.25, aggro: 0.65 + 0.3 * k }; b.lv = k < 0.5 ? 0 : 1; b.human = true; return b; };
+      const human = k => { const b = new Bot(1); b.P = Object.assign({}, BOT_LV[2], { react: 0.5 - 0.3 * k, dodge: 0.25 + 0.5 * k, jit: 0.34 - 0.24 * k, think: 0.36 - 0.18 * k, absorb: 0.25, aggro: 0.65 + 0.3 * k }); b.lv = k < 0.5 ? 0 : 1; b.human = true; return b; };
       const chars = CHAR_ORDER.slice(); const NC = chars.length;
       for (let n = 0; n < N; n++) {
         const a = chars[(n * 3) % NC], b = chars[(n * 5 + 2) % NC] === a ? chars[(n * 3 + 1) % NC] : chars[(n * 5 + 2) % NC];

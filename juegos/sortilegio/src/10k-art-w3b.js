@@ -20,7 +20,7 @@ const ArtW3B = (() => {
   function warn(x, G, b) {
     const w = b.tele; if (!w) return; const f = 1 - w.t / w.max, E = ELEMENTS[w.el] || ELEMENTS.fire; x.save(); x.translate(b.x, b.y);
     if (w.ring) { x.strokeStyle = E.c1; x.lineWidth = 3; x.setLineDash([10, 7]); x.beginPath(); x.ellipse(0, 0, w.ring, w.ring * 0.55, 0, 0, TAU); x.stroke(); x.setLineDash([]); x.fillStyle = `rgba(${hex(E.c1)},0.22)`; x.beginPath(); x.ellipse(0, 0, w.ring * f, w.ring * 0.55 * f, 0, 0, TAU); x.fill(); }
-    else if (w.line != null) { x.rotate(w.line); const W = w.wide ? 170 : 40; x.fillStyle = `rgba(${hex(E.c1)},${0.1 + f * 0.2})`; x.fillRect(0, -W, w.len, W * 2); x.strokeStyle = E.c1; x.lineWidth = 2; x.setLineDash([12, 8]); x.strokeRect(0, -W, w.len, W * 2); x.setLineDash([]); if (w.wide) { x.strokeStyle = 'rgba(255,255,255,0.7)'; x.lineWidth = 2; for (let k = 0; k < 6; k++) { const p = (G.time * 1.6 + k / 6) % 1; x.beginPath(); x.moveTo(p * w.len, -W * 0.6 + k * W * 0.24); x.lineTo(p * w.len + 60, -W * 0.6 + k * W * 0.24); x.stroke(); } } }
+    else if (w.line != null) { x.rotate(w.line); const W = typeof w.wide === 'number' ? w.wide : w.wide ? 170 : 40; x.fillStyle = `rgba(${hex(w.wide ? E.c2 : E.c1)},${(w.wide ? 0.16 : 0.1) + f * (w.wide ? 0.26 : 0.2)})`; x.fillRect(0, -W, w.len, W * 2); x.strokeStyle = w.wide ? E.c2 : E.c1; x.lineWidth = w.wide ? 3 : 2; x.setLineDash([12, 8]); x.strokeRect(0, -W, w.len, W * 2); x.setLineDash([]); if (w.wide) { x.strokeStyle = `rgba(${INKRGB},${0.25 + f * 0.35})`; x.lineWidth = 3; for (let k = 0; k < 6; k++) { const p = (G.time * 1.6 + k / 6) % 1; x.beginPath(); x.moveTo(p * w.len, -W * 0.6 + k * W * 0.24); x.lineTo(p * w.len + 60, -W * 0.6 + k * W * 0.24); x.stroke(); } } }
     else if (w.cone != null) { x.fillStyle = `rgba(${hex(E.c1)},${0.12 + f * 0.22})`; x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, w.r, w.cone - 0.4, w.cone + 0.4); x.closePath(); x.fill(); x.strokeStyle = E.c1; x.lineWidth = 2; x.stroke(); }
     else { x.strokeStyle = E.c1; x.lineWidth = 2; x.globalAlpha = 0.6 + f * 0.4; x.beginPath(); x.ellipse(0, 0, b.r * 1.6, b.r * 0.8, 0, 0, TAU * f); x.stroke(); }
     x.restore();
@@ -30,7 +30,7 @@ const ArtW3B = (() => {
   function boss(x, G, b) {
     const N = ArtW3B2;
     if (b.w3boss === 'kitsune' || b.w3boss === 'kclone') return N.kitsune(x, G, b);
-    if (b.w3boss === 'raijin' || b.w3boss === 'fujin') return N.god(x, G, b);
+    if (b.w3boss === 'raijin' || b.w3boss === 'fujin') { N.god(x, G, b); const o = G.units && G.units.find(u => u.alive && !u.down && u.w3boss === (b.w3boss === 'raijin' ? 'fujin' : 'raijin')); if (o && !b.down && (o.y < b.y || (o.y === b.y && b.w3boss === 'fujin'))) N.chain(x, G, b, o); return; }
     if (b.w3boss === 'orochi') return N.orochi(x, G, b);
     if (b.w3boss === 'ohead') return N.head(x, G, b);
     if (b.w3boss === 'borron') return N.borron(x, G, b);

@@ -6,9 +6,10 @@
      verdad al descubierto. Además pelea por la estación: en invierno su
      fuego de zorro se apaga a medias, así que ella vuelve el torii al verano.
    · c24 Raijin y Fujin (sobre el Fuji): COORDINACIÓN Y RITMO. Atacan al
-     compás del tambor (rayos en el 1 y el 3, ventarrón en el 4). Juntos se
-     protegen: hay que separarlos. Si cae uno, se levanta a los 12 s… a
-     menos que el otro caiga también.
+     compás del tambor (rayos en el 1 y el 3; el ventarrón se ve en el 2 y
+     sopla en el 4). Juntos se protegen (una cadena los une): hay que
+     separarlos. Si cae uno, se levanta a los 14 s… a menos que el otro
+     caiga también.
    · c26 Orochi y el Borrón (río Hi, Izumo): GIGANTE Y ESTRATEGIA. Ocho
      cabezas, cada una de un elemento (y débil a su contrario). Las tinajas
      de sake las emborrachan (duermen y reciben el doble). Sin cabezas, de
@@ -103,17 +104,25 @@ const W3B = (() => {
 
   /* =================== RAIJIN Y FUJIN =================== */
   const BPM0 = 108;
+  // perillas (medidas con test/gods.js, dos personas simuladas): gustW medio ancho del ventarrón · gustK su empujón ·
+  // gustBeats tiempos de aviso · gustTwice sopla en el 4 de cada compás (0: solo cada dos) · downT segundos para tumbar
+  // al otro · riseK vida con la que se levanta · shieldK/shieldR daño que reciben juntos y a qué distancia.
+  // 3 dic 2026 (antes 170, 380, 1 tiempo, 12 s): el aviso de medio segundo no se alcanzaba a esquivar y el viento los
+  // tiraba de la nube ~20 veces por pelea; ahora ~1 s de aviso, un poco menos de empujón y 14 s para el segundo.
+  const GODS = { gustW: 160, gustK: 340, gustBeats: 2, gustTwice: 1, downT: 14, riseK: 0.35, shieldK: 0.3, shieldR: 330 };
   function godsSpawn(G) {
-    const R = make(G, 'raijin', 1300, 420, { cd: 2, mark: [], beat: -1, target: 0, hurtK: (G2, src) => (isEl(src, 'wind') ? 1.4 : 1) * shieldK(G2) }), F = make(G, 'fujin', 1300, 720, { cd: 2, beat: -1, target: 1, hurtK: (G2, src) => (isEl(src, 'earth') ? 1.4 : 1) * shieldK(G2) });
-    for (const b of [R, F]) { b.downT = 0; b.onZero = G2 => { const o = b === R ? F : R; if (o.down || !o.alive) return true; b.down = true; b.downT = 12; b.hp = 0.01; b.tele = null; G2.events.push({ type: 'bossExposed', x: b.x, y: b.y }); pop(G2, 0, 0, `¡${b.boss === 'raijin' ? 'Raijin' : 'Fujin'} cayó! Tumben al otro antes de 12 s`, '#ffe9a0', { big: true, screen: true }); say(G2, b.boss === 'raijin' ? '¡Hermano, levántame!' : '¡No me dejes caer solo!', b.boss); return false; }; }
+    const R = make(G, 'raijin', 1300, 420, { cd: 2, mark: [], beat: -1, target: 0, hurtK: (G2, src) => (isEl(src, 'wind') ? 1.4 : 1) * guard(G2, R, src) }), F = make(G, 'fujin', 1300, 720, { cd: 2, beat: -1, target: 1, hurtK: (G2, src) => (isEl(src, 'earth') ? 1.4 : 1) * guard(G2, F, src) });
+    for (const b of [R, F]) { b.downT = 0; b.onZero = G2 => { const o = b === R ? F : R; if (o.down || !o.alive) return true; b.down = true; b.downT = GODS.downT; b.hp = 0.01; b.tele = null; G2.events.push({ type: 'bossExposed', x: b.x, y: b.y }); pop(G2, 0, 0, `¡${b.boss === 'raijin' ? 'Raijin' : 'Fujin'} cayó! Tumben al otro antes de ${GODS.downT} s`, '#ffe9a0', { big: true, screen: true }); say(G2, b.boss === 'raijin' ? '¡Hermano, levántame!' : '¡No me dejes caer solo!', b.boss); return false; }; }
     R.update = function (G2, dt) { godStep(G2, this, F, dt); }; F.update = function (G2, dt) { godStep(G2, this, R, dt); };
     G.boss = R; G.boss2 = F; G.units.push(R, F); G.cs.beat0 = 0;
   }
-  const shieldK = G => { const R = G.units.find(u => u.w3boss === 'raijin'), F = G.units.find(u => u.w3boss === 'fujin'); return R && F && !R.down && !F.down && hypot(R.x - F.x, R.y - F.y) < 330 ? 0.3 : 1; };
+  // juntos se protegen: además de la cadena que se ve entre los dos, un aviso cuando se les pega (no más de uno cada 5 s)
+  const guard = (G, b, src) => { const k = shieldK(G); if (k < 1 && !src.dot && G.time - (G.cs.guardT || -9) > 5) { G.cs.guardT = G.time; pop(G, b.x, b.y - 150, '¡Juntos se protegen! Sepárenlos', '#e6d8ff', { small: true }); } return k; };
+  const shieldK = G => { const R = G.units.find(u => u.w3boss === 'raijin'), F = G.units.find(u => u.w3boss === 'fujin'); return R && F && !R.down && !F.down && hypot(R.x - F.x, R.y - F.y) < GODS.shieldR ? GODS.shieldK : 1; };
   function godStep(G, b, o, dt) {
     b.t += dt; b.tickStatus(G, dt); if (!b.alive) return; if (G.state !== 'play') return;
     if (b.down) { b.downT -= dt; b.vx *= 0.9; b.vy *= 0.9; if (o.down || !o.alive) { b.alive = false; b.down = false; G.events.push({ type: 'bossDown', x: b.x, y: b.y, k: b.boss }); G.fx.push({ type: 'boom', x: b.x, y: b.y - 30, r: 160, el: b.el }); if (o.alive) { o.alive = false; o.down = false; G.events.push({ type: 'bossDown', x: o.x, y: o.y, k: o.boss }); G.fx.push({ type: 'boom', x: o.x, y: o.y - 30, r: 160, el: o.el }); } G.slow = 1.3; G.cs.godsDone = 1; return; }
-      if (b.downT <= 0) { b.down = false; b.hp = b.maxHp * 0.35; G.fx.push({ type: 'flashRing', x: b.x, y: b.y, el: b.el, r: 160 }); pop(G, b.x, b.y - 160, '¡Se levantó!', '#ffb0a0', { big: true }); say(G, '¡Otra vez juntos!', b.boss); } return; }
+      if (b.downT <= 0) { b.down = false; b.hp = b.maxHp * GODS.riseK; G.fx.push({ type: 'flashRing', x: b.x, y: b.y, el: b.el, r: 160 }); pop(G, b.x, b.y - 160, '¡Se levantó!', '#ffb0a0', { big: true }); say(G, '¡Otra vez juntos!', b.boss); } return; }
     if (b.busy) return;
     // el compás: rayos en el 1 y el 3 (Raijin), ventarrón en el 4 (Fujin); con los dos heridos, más rápido
     const both = b.hp < b.maxHp * 0.5 && (o.down || o.hp < o.maxHp * 0.5), bpm = BPM0 * (both ? 1.25 : 1), bt = 60 / bpm;
@@ -127,9 +136,10 @@ const W3B = (() => {
       // anillo de tambores (cada dos compases, si lo rodean)
       if (newBeat && beat === 2 && hypot(tgt.x - b.x, tgt.y - b.y) < 200) b.warn(bt * 2, 'bolt', () => { G.fx.push({ type: 'boom', x: b.x, y: b.y, r: 180, el: 'bolt' }); for (const q of G.mages) if (q.alive && hypot(q.x - b.x, q.y - b.y) < 190 && !(q.iframes > 0)) { q.hurt(G, 12, { by: -1, el: 'bolt' }); q.knock(q.x - b.x, q.y - b.y, 300); q.stun(0.25); } }, { ring: 180 });
     } else {
-      // el ventarrón: en el 3 se ve de dónde sopla, en el 4 empuja (hacia el borde de las nubes)
-      if (newBeat && (beat === 2 || beat === 6)) { b.gustA = Math.atan2(tgt.y - b.y, tgt.x - b.x); b.warn(bt, 'wind', () => {}, { line: b.gustA, len: 900, wide: 1 }); }
-      if (newBeat && (beat === 3 || beat === 7) && b.gustA != null) { const a = b.gustA; b.gustA = null; G.events.push({ type: 'gust3', x: b.x, y: b.y }); for (const q of G.mages) { if (!q.alive) continue; const dx = q.x - b.x, dy = q.y - b.y, along = dx * Math.cos(a) + dy * Math.sin(a), side = Math.abs(-dx * Math.sin(a) + dy * Math.cos(a)); if (along > -40 && along < 900 && side < 170 && !(q.iframes > 0)) { q.knock(Math.cos(a), Math.sin(a), 380); q.hurt(G, 5, { by: -1, el: 'wind' }); } } for (let k = 0; k < 8; k++) G.fx.push({ type: 'gust', x: b.x + Math.cos(a) * k * 90, y: b.y + Math.sin(a) * k * 90, vx: Math.cos(a) * 600, vy: Math.sin(a) * 600 }); }
+      // el ventarrón: en el 2 se ve de dónde sopla (Fujin infla el saco y se queda quieto), en el 4 empuja (hacia el borde)
+      const gw = GODS.gustBeats, hit = beat === 7 || (GODS.gustTwice && beat === 3);
+      if (newBeat && (beat === 7 - gw || (GODS.gustTwice && beat === 3 - gw))) { b.gustA = Math.atan2(tgt.y - b.y, tgt.x - b.x); b.warn(bt * gw, 'wind', () => {}, { line: b.gustA, len: 900, wide: GODS.gustW }); }
+      if (newBeat && hit && b.gustA != null) { const a = b.gustA; b.gustA = null; G.events.push({ type: 'gust3', x: b.x, y: b.y }); for (const q of G.mages) { if (!q.alive) continue; const dx = q.x - b.x, dy = q.y - b.y, along = dx * Math.cos(a) + dy * Math.sin(a), side = Math.abs(-dx * Math.sin(a) + dy * Math.cos(a)); if (along > -40 && along < 900 && side < GODS.gustW && !(q.iframes > 0)) { q.knock(Math.cos(a), Math.sin(a), GODS.gustK); q.hurt(G, 5, { by: -1, el: 'wind' }); } } for (let k = 0; k < 8; k++) G.fx.push({ type: 'gust', x: b.x + Math.cos(a) * k * 90, y: b.y + Math.sin(a) * k * 90, vx: Math.cos(a) * 600, vy: Math.sin(a) * 600 }); }
       // abanico de cuchillas de viento
       b.cd -= dt; if (b.cd <= 0 && !b.tele) { b.cd = both ? 3.2 : 4.4; const a0 = Math.atan2(tgt.y - b.y, tgt.x - b.x); b.warn(0.4, 'wind', () => { for (let k = -1; k <= 1; k++) shot(G, b.x, b.y - 30, a0 + k * 0.24, { el: 'wind', dmg: 7, speed: 460, r: 12, life: 1.4 }); }); }
     }
@@ -251,7 +261,7 @@ const W3B = (() => {
     script(G) { if (!G.cs.hi && G.state === 'play') { G.cs.hi = 1; say(G, 'Jijiji… ¿vienen a jugar a las escondidas?', 'kitsune'); say(G, 'Es la Kitsune. Nada de lo que muestra es seguro.', 'sumi', 3); } } };
 
   LV.c24 = { id: 'c24', world: 3, world3: 1, name: 'Raijin y Fujin', place: 'Sobre el monte Fuji', kind: 'Jefe', theme: 'fuji', W: 2000, H: 1150, par: 260, boss: 'gods',
-    text: 'Los dioses del trueno y del viento atacan al compás del tambor. Juntos se protegen: SEPÁRENLOS. Si cae uno, se levanta a los 12 s… a menos que el otro caiga también.',
+    text: `Los dioses del trueno y del viento atacan al compás del tambor: cuando Fujin infla su saco, salgan de la franja del viento. Juntos se protegen: SEPÁRENLOS. Si cae uno, se levanta a los ${GODS.downT} s… a menos que el otro caiga también.`,
     spawns: [[420, 500], [420, 650]],
     sources: [S(300, 330, 'wind'), S(300, 820, 'earth'), S(1000, 200, 'wind'), S(1000, 960, 'earth'), S(1700, 330, 'light'), S(1700, 820, 'water')],
     seasons: { panels: [[0, 2000, 'summer']], toriis: [{ x: 1000, y: 580 }] },
@@ -285,5 +295,5 @@ const W3B = (() => {
 
   // el orden de la campaña: los ocho niveles del Mundo 3 van después del 18
   for (const id of ['c19', 'c20', 'c21', 'c22', 'c23', 'c24', 'c25', 'c26']) Camp.LEVELS.push(LV[id]);
-  return { shieldK, COUNTER, HEADS, headsOf };
+  return { shieldK, COUNTER, HEADS, headsOf, GODS };
 })();

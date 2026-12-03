@@ -171,3 +171,26 @@ Metas de dificultad (jugador normal + compañero, 10 intentos): c19–c20 ganar 
     biombo de pan de oro con brillo, viento y rayo; tormenta de Orochi con lluvia, relámpagos, montes, río y cuellos
     con escamas. Final con los dos magos de cuerpo entero (con su atuendo), fuegos artificiales y estaciones que caen.
   - Arreglo: en línea, la Travesía del anfitrión abre en la pestaña del Mundo 3 si ya va por ahí.
+- **3 dic 2026** — **Raijin y Fujin (c24) nivelados.** Ignacio los sentía demasiado fuertes (mecánica, vida, daño).
+  Versión 3.4.
+  - **Medido** con `juegos/sortilegio/test/gods.js` (nueva): dos «personas» simuladas (máquina más lenta y torpe), con
+    variantes `DODGE=1` (ven los avisos del suelo de cualquier jefe y se salen), `FOCUS=1` (los dos le pegan al mismo
+    dios), `P2=1` (dos personas), `HK` (qué tan buenas) y `GODS='{…}'` para probar perillas sin compilar. Cuenta ganadas,
+    vidas, caídas al vacío y por qué (viento, impulso, caminando; borde o hueco), cuántas veces se levanta un dios y
+    cuánto rato están juntos. Arreglo de paso: en `bossim.js` la «persona» nunca lanzaba hechizos desde que existen
+    los niveles de la máquina (le faltaba `gap` → NaN); ahora parte de `BOT_LV[2]`.
+  - **Lo que estaba pasado**: el ventarrón de Fujin avisaba solo medio segundo (un tiempo del tambor), dos veces por
+    ciclo, en una franja de 340 px: no se alcanzaba a salir y tiraba a los magos de la nube **~20 veces por pelea**
+    (15 de daño y aturdido cada vez; ~70 % de las caídas). Era el jefe que más vidas quitaba por minuto (≈1,4/min;
+    Cóndor 0,9, Buziraco 1,0, Orochi 0,7). Además, al no entender lo de «repartirse», se levantaban ~2 veces.
+  - **Cambios** (perillas `W3B.GODS` en `07f-bosses3.js`): el ventarrón se ve en el 2 y sopla en el 4 (aviso de 2 tiempos,
+    ~1,1 s; Fujin se queda quieto inflando el saco), empujón 380 → 340, franja 170 → 160 de medio ancho; 12 → 14 s
+    para tumbar al segundo. La vida, el escudo ×0,3 y el resto del daño quedan iguales. **Claridad**: una cadena trenzada
+    de trueno y viento los ata mientras se protegen (dibujada encima de los dos), aviso «¡Juntos se protegen!
+    Sepárenlos» al pegarles (uno cada 5 s), franja del viento más visible, texto del nivel con el viento.
+  - **Antes → ahora** (dos personas, 40–48 intentos): ven los avisos 90 % / 3,0 vidas → 98 % / 2,1 · no los ven
+    60 % / 4,7 → 87,5 % / 3,3 · se lanzan al mismo 82 % / 3,7 → 97,5 % / 2,4 · más flojos (HK=0,3) 70 % / 4,1 →
+    95 % / 3,1 · solo + compañero 97,5 % / 2,5 → 100 % / 1,3. Caídas por el viento 16–19 → 9–13. Para comparar (dos
+    personas que ven avisos): Kitsune 100 % / 1,3, Cóndor 81 % / 4,1, Buziraco 81 % / 4,0, Orochi 50 % / 4,3. Queda
+    entre la Kitsune y Orochi, en la meta del plan para c23–c25 (ganar 8–9 de 10, ~3 vidas).
+  - Pruebas: films, bossgal3, err, chaos (78 partidas), `LVS=23 test/netw3-srt.js` (en línea igual en los dos aparatos).

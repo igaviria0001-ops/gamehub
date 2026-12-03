@@ -217,12 +217,25 @@ const ArtW3B2 = (() => {
     x.beginPath(); x.moveTo(-8, hy + 9); x.quadraticCurveTo(3, hy + 7, 12, hy + 9); x.quadraticCurveTo(10, hy + 17, 2, hy + 17); x.quadraticCurveTo(-6, hy + 17, -8, hy + 9); x.closePath(); x.fillStyle = '#6a1210'; x.fill(); ink(x, 1.1, 0.9);
     x.fillStyle = '#fffbe8'; for (const s of [-6, 9]) { x.beginPath(); x.moveTo(s - 1.6, hy + 16); x.lineTo(s, hy + 8.5); x.lineTo(s + 1.6, hy + 16); x.closePath(); x.fill(); }
     return (SPR[k] = c); }
+  // la cadena de los dioses: mientras están cerca (y se protegen) los ata un cordón trenzado de trueno y viento.
+  // Se dibuja encima de los dos (después del que va más abajo en pantalla), con tinta debajo para que se lea en el pasto.
+  function chain(x, G, a, o) {
+    if (W3B.shieldK(G) >= 1) return;
+    const t = G.time, x0 = a.x, y0 = a.y - 92, x1 = o.x, y1 = o.y - 92, dx = x1 - x0, dy = y1 - y0, L = hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, n = Math.max(8, Math.round(L / 22)), p = 0.6 + 0.4 * Math.sin(t * 8), low = lo();
+    const strand = (ph, amp) => { x.beginPath(); for (let k = 0; k <= n; k++) { const f = k / n, e = Math.sin(f * Math.PI), q = Math.sin(f * TAU * 3 + t * 5 + ph) * amp * e + (low ? 0 : Math.sin(k * 12.9 + t * 29 + ph) * 2.5 * e), X = x0 + dx * f + nx * q, Y = y0 + dy * f + ny * q; if (k) x.lineTo(X, Y); else x.moveTo(X, Y); } };
+    x.save(); x.lineCap = 'round'; x.lineJoin = 'round';
+    for (const [col, ph] of [['#b89aff', 0], ['#7ee0a8', Math.PI]]) { strand(ph, 10); x.strokeStyle = `rgba(${IR},0.75)`; x.lineWidth = 7.5; x.stroke(); x.strokeStyle = col; x.lineWidth = 4; x.stroke(); }
+    x.globalCompositeOperation = 'lighter'; for (const [col, ph] of [['200,170,255', 0], ['150,255,200', Math.PI]]) { strand(ph, 10); x.strokeStyle = `rgba(${col},${0.35 * p})`; x.lineWidth = 12; x.stroke(); }
+    // nudos de luz que corren de uno al otro
+    if (!low) for (let k = 0; k < 3; k++) { const f = (t * 0.7 + k / 3) % 1; glow(x, x0 + dx * f, y0 + dy * f, 20, `rgba(255,240,200,${0.7 * p})`); }
+    x.restore();
+  }
   function god(x, G, b) {
     const t = G.time, R = b.w3boss === 'raijin', Y = -70 + Math.sin(t * 1.8 + (R ? 0 : 2)) * 6, dn = b.down, dir = R ? 1 : -1, cs = G.cs || {}, L0 = lo();
     ArtW3B.warn(x, G, b);
     if (R && b.mark) for (const [mx, my] of b.mark) { x.save(); x.translate(mx, my); const p = 0.5 + 0.5 * Math.sin(t * 10); x.strokeStyle = `rgba(200,160,255,${0.5 + p * 0.5})`; x.lineWidth = 3; x.beginPath(); x.ellipse(0, 0, 58, 32, 0, 0, TAU); x.stroke(); ArtW3B.tomoe(x, 0, 0, 16, `rgba(200,160,255,${0.6 + p * 0.4})`); x.restore(); }
     x.save(); x.translate(b.x, b.y); shadow(x, 0, 6, 86, dn ? 0.2 : 0.35); x.scale(1.45, 1.45);
-    if (dn) { x.globalAlpha = 0.65; cloud(x, 120, 26, t, true); x.globalAlpha = 1; const f = b.downT / 12; x.strokeStyle = '#ffe9a0'; x.lineWidth = 5; x.beginPath(); x.arc(0, -60, 30, -Math.PI / 2, -Math.PI / 2 + f * TAU); x.stroke(); x.font = fontB(18, 900); x.textAlign = 'center'; x.fillStyle = '#fff'; x.strokeStyle = INK; x.lineWidth = 4; x.strokeText(Math.ceil(b.downT), 0, -53); x.fillText(Math.ceil(b.downT), 0, -53); x.restore(); return; }
+    if (dn) { x.globalAlpha = 0.65; cloud(x, 120, 26, t, true); x.globalAlpha = 1; const f = b.downT / W3B.GODS.downT; x.strokeStyle = '#ffe9a0'; x.lineWidth = 5; x.beginPath(); x.arc(0, -60, 30, -Math.PI / 2, -Math.PI / 2 + f * TAU); x.stroke(); x.font = fontB(18, 900); x.textAlign = 'center'; x.fillStyle = '#fff'; x.strokeStyle = INK; x.lineWidth = 4; x.strokeText(Math.ceil(b.downT), 0, -53); x.fillText(Math.ceil(b.downT), 0, -53); x.restore(); return; }
     x.translate(0, Y + 40); cloud(x, 136, 26, t, false); x.translate(0, -40);
     x.scale(dir, 1);
     const hit = R ? Math.max(0, 1 - ((cs.beatT || 0) * (cs.bpm || 108) / 60)) : 0, skin = R ? ['#fbf8ff', '#d6cce6', '#a898c0'] : ['#a8dc90', '#5aa85a', '#2e6a36'];
@@ -422,5 +435,5 @@ const ArtW3B2 = (() => {
     if (u.flash > 0) { x.globalCompositeOperation = 'lighter'; x.fillStyle = `rgba(255,250,235,${u.flash * 4})`; x.beginPath(); x.arc(0, -20, 22, 0, TAU); x.fill(); }
     x.restore();
   }
-  return { kitsune, god, orochi, head, borron, copy, jar, FUR, SCALES, TIGER, GRAIN, OSC, tex, flame, curl, neck, cloud, glow };
+  return { kitsune, god, orochi, head, borron, copy, jar, FUR, SCALES, TIGER, GRAIN, OSC, tex, flame, curl, neck, cloud, glow, chain };
 })();
