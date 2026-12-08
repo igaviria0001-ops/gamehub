@@ -122,7 +122,7 @@ const Online = (() => {
   }
   // lo que el anfitrión puede lanzar: juego → modo, escenario y largo → ¡A jugar!
   let pick = null, pickEv = null, lastPick = null;
-  const GAMES = () => (window.GAMEHUB ? GAMEHUB.GAMES : []);
+  const GAMES = () => (window.GAMEHUB ? GAMEHUB.GAMES.concat(GAMEHUB.LAB || []) : []);
   // los modos que ya van en línea (y que admiten tantos jugadores)
   const netModes = (g, n = players(Net.room).length) => g.modes.filter(m => (!g.net || !g.net.modes || g.net.modes.includes(m.id)) && !(g.net && g.net.max && g.net.max[m.id] < n)).concat((g.net && g.net.extra) || []);
   // opciones de sí/no que también van en línea (Modo Fiesta…)
@@ -142,7 +142,7 @@ const Online = (() => {
   const pchips = L => L.map(p => `<span class="on-p" style="--c:${esc(p.color)}"><i></i>${esc(p.name)}</span>`).join('');
   function modeCard(g, x, sel, n) {
     const nS = seatsOf(g, x), w = watchOf(g, x), camp = Array.isArray(x.maps) && !x.maps.length;
-    const meta = [nS === 2 ? (w && n > 2 ? '👥 juegan 2' : '👥 2') : `👥 2 a ${nS}`, x.mins ? `⏱ ~${x.mins} min` : '', camp ? '🗺️ eligen el nivel' : x.map ? '📍 cancha fija' : ''].filter(Boolean);
+    const meta = [nS === 2 ? (w && n > 2 ? '👥 juegan 2' : '👥 2') : `👥 2 a ${nS}`, x.mins ? `⏱ ~${x.mins} min` : '', camp ? x.chip || '🗺️ eligen el nivel' : x.map ? '📍 cancha fija' : ''].filter(Boolean);
     return `<button class="on-mode" data-onmode="${esc(x.id)}" aria-pressed="${sel}"><b>${esc(x.name)}</b><span>${esc((g.net.desc && g.net.desc[x.id]) || x.desc)}</span><small>${meta.map(t => `<em>${t}</em>`).join('')}</small></button>`;
   }
   function hostPlayHTML(ps) {
@@ -163,9 +163,9 @@ const Online = (() => {
     return `${cards}
       <div class="on-cfg" style="${GAMEHUB.gvars ? GAMEHUB.gvars(g) : ''}">
         <div class="on-hero"><img src="${shotFor(g, pickEv.map)}" alt=""><span class="sh"></span><div class="tx"><span class="num">${g.num} · ${esc(g.tag)}</span>${logo(g)}</div><button class="btn small ghost" id="on-back">Otro juego</button></div>
-        <div class="on-sec"><span class="lbl">Uno contra otro</span><div class="on-modes">${vs.map(x => modeCard(g, x, x.id === m.id, ps.length)).join('')}</div></div>
+        ${vs.length ? `<div class="on-sec"><span class="lbl">Uno contra otro</span><div class="on-modes">${vs.map(x => modeCard(g, x, x.id === m.id, ps.length)).join('')}</div></div>` : ''}
         ${co.length ? `<div class="on-sec"><span class="lbl">En equipo · todos juntos</span><div class="on-modes">${co.map(x => modeCard(g, x, x.id === m.id, ps.length)).join('')}</div></div>` : ''}
-        ${camp ? `<div class="on-camp">🗺️ <span>Al entrar se abre el mapa de ${esc(m.name.toLowerCase())}: el anfitrión escoge el nivel entre los que tiene abiertos, y lo que ganen queda guardado en el aparato de cada uno.</span></div>` : ''}
+        ${camp ? `<div class="on-camp">🗺️ <span>${m.note ? esc(m.note) : `Al entrar se abre el mapa de ${esc(m.name.toLowerCase())}: el anfitrión escoge el nivel entre los que tiene abiertos, y lo que ganen queda guardado en el aparato de cada uno.`}</span></div>` : ''}
         ${!camp && maps.length > 1 ? `<div class="on-sec"><span class="lbl">Escenario</span><div class="chips">${[['', '🎲 Al azar']].concat(maps).map(([id, t]) => `<button class="chipbtn" data-onmap="${esc(id)}" aria-pressed="${(pickEv.map || '') === id}">${esc(t)}</button>`).join('')}</div></div>` : ''}
         <div class="on-row">
           ${m.len ? `<div class="on-f"><span class="lbl">Largo</span>${seg('len', m.len.map(n => [n, lenTxt(g, m, n)]), pickEv.len || m.len[1] || m.len[0])}</div>` : ''}
@@ -312,7 +312,7 @@ const Online = (() => {
   // el anfitrión lanza una prueba del torneo: juegan los dos de la prueba (buscados por nombre en la sala); los demás miran
   function playTour(T, ev) {
     if (!Net.alive || !Net.isHost) return 'Para jugar el torneo en línea, primero crea la sala (En línea).';
-    const g = GAMEHUB.GAMES.find(x => x.id === ev.game); if (!g || !g.net) return 'Ese juego todavía no va en línea.';
+    const g = GAMES().find(x => x.id === ev.game); if (!g || !g.net) return 'Ese juego todavía no va en línea.';
     const ps = players(Net.room), byName = id => { const p = T.players.find(x => x.id === id); return p && ps.find(q => q.name.trim().toLowerCase() === p.name.trim().toLowerCase()); };
     const a = byName(ev.j1), b = byName(ev.j2); if (!a || !b) return `Falta en la sala: ${[!a && ev.j1, !b && ev.j2].filter(Boolean).map(id => (T.players.find(x => x.id === id) || {}).name).join(' y ')}.`;
     const nm = id => (T.players.find(x => x.id === id) || {}).name;

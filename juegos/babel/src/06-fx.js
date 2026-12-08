@@ -35,6 +35,7 @@ const FX = (() => {
 
   /* ---------- capa de efectos en pixel art (aditiva) ---------- */
   function jag(q, x0, y0, x1, y1, n, amp) { const pts = [[x0, y0]]; for (let i = 1; i < n; i++) { const t = i / n, nx = -(y1 - y0), ny = x1 - x0, l = Math.hypot(nx, ny) || 1, o = (q() - 0.5) * amp; pts.push([lerp(x0, x1, t) + nx / l * o, lerp(y0, y1, t) + ny / l * o]); } pts.push([x1, y1]); return pts; }
+  const fv = v => (typeof v === 'function' ? v() : v); // (en línea los avisos llegan con números, no con funciones)
   function drawLow(g) { // g ya está en coordenadas del mundo
     for (const o of fx) { const p = o.t / o.life;
       if (o.k === 'bolt') { const q = mulberry(o.seed + Math.floor(o.t * 30)); g.lineCap = 'round';
@@ -44,7 +45,7 @@ const FX = (() => {
       else if (o.k === 'spark') { g.fillStyle = `rgba(255,240,200,${1 - p})`; const r = 2 + p * 10; for (let k = 0; k < 4; k++) { const a = k * PI / 2 + o.rot; g.fillRect(Math.round(o.x + Math.cos(a) * r), Math.round(o.y + Math.sin(a) * r), 1, 1); } g.fillRect(Math.round(o.x) - 1, Math.round(o.y), 3, 1); g.fillRect(Math.round(o.x), Math.round(o.y) - 1, 1, 3); }
       else if (o.k === 'pool') { const q = mulberry(o.seed + Math.floor(o.t * 20)); g.strokeStyle = `rgba(170,230,255,${1 - p})`; g.lineWidth = 1;
         for (let k = 0; k < 6; k++) { const a = q() * TAU, b = q() * TAU, pts = jag(q, o.x + Math.cos(a) * o.rx * 0.8, o.y + Math.sin(a) * o.ry * 0.7, o.x + Math.cos(b) * o.rx * 0.8, o.y + Math.sin(b) * o.ry * 0.7, 5, 8); g.beginPath(); pts.forEach(([x, y], k2) => (k2 ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); } }
-      else if (o.k === 'tele') { const a = 0.35 + 0.35 * Math.sin(o.t * 30); g.strokeStyle = o.col === 'blue' ? `rgba(140,210,255,${a})` : `rgba(255,70,50,${a})`; g.lineWidth = 1; g.beginPath(); g.ellipse(o.x(), o.y(), o.r, o.r * 0.42, 0, 0, TAU); g.stroke(); }
+      else if (o.k === 'tele') { const a = 0.35 + 0.35 * Math.sin(o.t * 30); g.strokeStyle = o.col === 'blue' ? `rgba(140,210,255,${a})` : `rgba(255,70,50,${a})`; g.lineWidth = 1; g.beginPath(); g.ellipse(fv(o.x), fv(o.y), o.r, o.r * 0.42, 0, 0, TAU); g.stroke(); }
       else if (o.k === 'trail') { g.strokeStyle = `rgba(160,220,255,${0.5 * (1 - p)})`; g.lineWidth = 1; g.beginPath(); g.moveTo(o.x0, o.y0); g.lineTo(o.x1, o.y1); g.stroke(); }
     }
   }
@@ -63,5 +64,6 @@ const FX = (() => {
       Pix.text(ctx, t.s, 0, -4, { col: t.col, outline: '#1a0e14', align: 'center' }); ctx.restore(); }
   }
   function clear() { parts = []; fx = []; texts = []; }
-  return { part, burst, text, add, update, drawLow, drawParts, drawTexts, glow, clear, get fx() { return fx; }, get parts() { return parts; } };
+  // cpart/cadd: lo mismo, pero «solo se ve aquí» (en línea no se reenvía: cada aparato lo hace por su cuenta)
+  return { part, burst, text, add, update, drawLow, drawParts, drawTexts, glow, clear, cpart: part, cadd: add, get fx() { return fx; }, get parts() { return parts; } };
 })();

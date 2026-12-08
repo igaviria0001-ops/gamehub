@@ -8,12 +8,15 @@
      3 · partidas guardadas: tocar una para seguirla; ✕ dos veces la borra.
          En el PC: W/S o flechas, Enter para seguir, Supr dos veces borra.
      4 · pausa (Esc o el botón de arriba): seguir o guardar y salir.
+     5 · en línea, «Seguir una partida»: el anfitrión elige cuál (o una nueva).
+     6 · en línea, el remoto espera a que el anfitrión elija.
    ========================================================================= */
 const Main = (() => {
   const cv = document.getElementById('game');
   const KINDS = ['guard', 'arch', 'alch', 'dancer'];
   const ROLE = { guard: 'Lanza y escudo · aguanta adelante', arch: 'Arco · desde lejos', alch: 'Frascos y caldero · controla el suelo', dancer: 'Dos espadas · veloz' };
-  let stage = 1, fade = 0, last = performance.now(), ready = false, two = false, picker = 0, picks = [], sel = 0, lsel = 0, lscroll = 0, delId = null;
+  let stage = 1, fade = 0, last = performance.now(), ready = false, two = false, picker = 0, picks = [], sel = 0, lsel = 0, lscroll = 0, delId = null, online = null;
+  const embedded = typeof Hub !== 'undefined' && Hub.embedded;
   function boot() {
     Hero.get('guard', 0, {}); Beast.init(); Lamassu.init();
     const room = Room.build();
@@ -22,20 +25,22 @@ const Main = (() => {
     cv.addEventListener('pointerdown', onTap, true);
     addEventListener('keydown', onKey, true);
     ready = true; requestAnimationFrame(frame);
+    if (typeof Hub !== 'undefined') Hub.ready();
   }
   /* ---------- zonas tocables (en px css) ---------- */
   const pills = () => { const saved = Partidas.all().length > 0, ids = saved ? ['partidas', 'solo', 'dos'] : ['solo', 'dos'], S = { partidas: 'Partidas', solo: saved ? 'Nueva: jugar' : 'Jugar', dos: 'Dos en este celular' };
     const w = Math.min(210, innerWidth * (saved ? 0.24 : 0.26)), gap = 14, y = innerHeight * 0.66, x0 = innerWidth / 2 - (ids.length * w + (ids.length - 1) * gap) / 2 + w / 2;
     return ids.map((id, i) => ({ id, x: x0 + i * (w + gap), y, w, h: 42, s: S[id] })); };
   /* lista de partidas: filas de 52 px; en el PC la primera fila es «Nueva partida» */
-  const rows = () => { const list = Partidas.all(), pc = !Hud.touch, items = (pc ? [{ nueva: true }] : []).concat(list);
+  const rows = () => { const list = Partidas.all(), pc = !Hud.touch, items = stage === 5 ? [{ nueva: true }].concat(list.filter(p => p.mode === 'linea')) : (pc ? [{ nueva: true }] : []).concat(list);
     const w = Math.min(560, innerWidth * 0.74), h = 50, gap = 8, y0 = innerHeight * 0.2, vis = Math.max(1, Math.floor((innerHeight * 0.62) / (h + gap)));
     lscroll = clamp(lscroll, 0, Math.max(0, items.length - vis));
     return { items, vis, all: items.slice(lscroll, lscroll + vis).map((it, i) => ({ it, i: lscroll + i, x: innerWidth / 2 - w / 2, y: y0 + i * (h + gap), w, h })), more: items.length > vis }; };
-  const listBtns = () => { const y = innerHeight * 0.9, R = rows(); const b = [{ id: 'volver', x: innerWidth / 2, y, w: 150, h: 36, s: 'Volver' }];
+  const listBtns = () => { const y = innerHeight * 0.9, R = rows(); const b = [stage === 5 ? { id: 'sala', x: innerWidth / 2, y, w: 180, h: 36, s: 'Volver a la sala' } : { id: 'volver', x: innerWidth / 2, y, w: 150, h: 36, s: 'Volver' }];
     if (R.more) { b.push({ id: 'arriba', x: innerWidth / 2 - 130, y, w: 60, h: 36, s: '▲' }); b.push({ id: 'abajo', x: innerWidth / 2 + 130, y, w: 60, h: 36, s: '▼' }); } return b; };
   const pauseBtn = () => { const V = Render.V, half = Math.min(150, V.LW * 0.3) / 2 * V.s / V.dpr; return { x: innerWidth / 2 + half + 24, y: 16 + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 0), r: 13 }; };
-  const pausePills = () => { const w = Math.min(220, innerWidth * 0.3), y = innerHeight * 0.55; return [{ id: 'seguir', x: innerWidth / 2 - w * 0.56, y, w, h: 42, s: 'Seguir' }, { id: 'salir', x: innerWidth / 2 + w * 0.56, y, w, h: 42, s: 'Guardar y salir' }]; };
+  const pausePills = () => { const w = Math.min(220, innerWidth * 0.3), y = innerHeight * 0.55; return [{ id: 'seguir', x: innerWidth / 2 - w * 0.56, y, w, h: 42, s: 'Seguir' }, { id: 'salir', x: innerWidth / 2 + w * 0.56, y, w, h: 42, s: online ? 'Volver a la sala' : 'Guardar y salir' }]; };
+  const hubBtn = () => ({ x: 62, y: 24 + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 0), w: 104, h: 30, s: '⌂ GameHub' });
   const inside = (e, p) => Math.abs(e.clientX - p.x) < p.w / 2 && Math.abs(e.clientY - p.y) < p.h / 2 + 6;
   const cards = () => { const n = 4, gap = 10, w = Math.min(170, (innerWidth - 40 - gap * 3) / n), h = Math.min(innerHeight * 0.62, w * 1.45), x0 = innerWidth / 2 - (w * n + gap * (n - 1)) / 2;
     return KINDS.map((k, i) => ({ k, x: x0 + i * (w + gap), y: innerHeight * 0.26, w, h })); };
@@ -43,13 +48,16 @@ const Main = (() => {
     if (!stage && Game.G.boonOffer) { e.stopImmediatePropagation(); Dones.tap(e.clientX, e.clientY); return; }
     if (!stage) { const b = pauseBtn(); if (Hud.touch && Math.hypot(e.clientX - b.x, e.clientY - b.y) < b.r + 8) { e.stopImmediatePropagation(); stage = 4; } return; }
     e.stopImmediatePropagation(); goFull(); Hud.setTouch(true);
+    if (stage === 1 && embedded && !online && inside(e, hubBtn())) { Hub.exit(); return; }
+    if (stage === 6) return;
     if (stage === 1) { for (const p of pills()) if (inside(e, p)) { if (p.id === 'partidas') { stage = 3; lscroll = 0; delId = null; } else { two = p.id === 'dos'; stage = 2; picker = 0; picks = []; } return; } return; }
     if (stage === 2) for (const c of cards()) if (e.clientX > c.x && e.clientX < c.x + c.w && e.clientY > c.y && e.clientY < c.y + c.h) { choose(c.k); return; }
-    if (stage === 3) {
-      for (const b of listBtns()) if (inside(e, b)) { if (b.id === 'volver') stage = 1; else lscroll += b.id === 'abajo' ? 1 : -1; delId = null; return; }
+    if (stage === 3 || stage === 5) {
+      for (const b of listBtns()) if (inside(e, b)) { if (b.id === 'volver') stage = 1; else if (b.id === 'sala') Hub.exit(); else lscroll += b.id === 'abajo' ? 1 : -1; delId = null; return; }
       for (const r of rows().all) if (e.clientX > r.x && e.clientX < r.x + r.w && e.clientY > r.y && e.clientY < r.y + r.h) {
+        if (stage === 5) { NetGame.choose(r.it.nueva ? null : r.it); return; }
         if (r.it.nueva) { two = false; stage = 2; picker = 0; picks = []; return; }
-        if (e.clientX > r.x + r.w - r.h) { if (delId === r.it.id) { Partidas.borrar(r.it.id); delId = null; if (!Partidas.all().length) stage = 1; } else delId = r.it.id; return; }
+        if (e.clientX > r.x + r.w - r.h && stage === 3) { if (delId === r.it.id) { Partidas.borrar(r.it.id); delId = null; if (!Partidas.all().length) stage = 1; } else delId = r.it.id; return; }
         continuar(r.it); return; }
       delId = null; return; }
     if (stage === 4) for (const p of pausePills()) if (inside(e, p)) { if (p.id === 'seguir') stage = 0; else salir(); return; }
@@ -58,15 +66,19 @@ const Main = (() => {
     if (!stage && Game.G.boonOffer) { if (Dones.key(e)) { e.stopImmediatePropagation(); e.preventDefault(); } return; }
     if (!stage) { if (e.code === 'Escape' || e.code === 'KeyP') { stage = 4; e.preventDefault(); e.stopImmediatePropagation(); } return; }
     const k = e.key.toLowerCase(); e.stopImmediatePropagation();
+    if (stage === 6) return;
+    if (stage === 1 && embedded && !online && e.code === 'Escape') { Hub.exit(); return; }
     if (stage === 1) { Hud.setTouch(false); if (Partidas.all().length) { stage = 3; lsel = 0; lscroll = 0; delId = null; } else { two = false; stage = 2; picker = 0; picks = []; } return; }
     e.preventDefault();
     if (stage === 2) {
       if (k === 'a' || e.code === 'ArrowLeft') sel = (sel + 3) % 4; else if (k === 'd' || e.code === 'ArrowRight') sel = (sel + 1) % 4;
       else if (k === 'j' || k === 'enter' || k === ' ') choose(KINDS[sel]); else if (e.code === 'Escape') stage = 1; return; }
-    if (stage === 3) { const R = rows(), n = R.items.length;
+    if (stage === 3 || stage === 5) { const R = rows(), n = R.items.length;
+      if (stage === 5 && (k === 'j' || k === 'enter' || k === ' ')) { const it = R.items[lsel]; NetGame.choose(it && !it.nueva ? it : null); return; }
+      if (stage === 5 && e.code === 'Escape') { Hub.exit(); return; }
       if (k === 'w' || e.code === 'ArrowUp') { lsel = (lsel + n - 1) % n; delId = null; } else if (k === 's' || e.code === 'ArrowDown') { lsel = (lsel + 1) % n; delId = null; }
       else if (k === 'j' || k === 'enter' || k === ' ') { const it = R.items[lsel]; if (it.nueva) { two = false; stage = 2; picker = 0; picks = []; } else continuar(it); }
-      else if (e.code === 'Delete' || e.code === 'Backspace') { const it = R.items[lsel]; if (it && !it.nueva) { if (delId === it.id) { Partidas.borrar(it.id); delId = null; lsel = Math.max(0, lsel - 1); } else delId = it.id; } }
+      else if ((e.code === 'Delete' || e.code === 'Backspace') && stage === 3) { const it = R.items[lsel]; if (it && !it.nueva) { if (delId === it.id) { Partidas.borrar(it.id); delId = null; lsel = Math.max(0, lsel - 1); } else delId = it.id; } }
       else if (e.code === 'Escape') stage = 1;
       if (lsel < lscroll) lscroll = lsel; else if (lsel >= lscroll + R.vis) lscroll = lsel - R.vis + 1; return; }
     if (stage === 4) { if (e.code === 'Escape' || k === 'j' || k === 'enter') stage = 0; else if (k === 'q' || e.code === 'Delete') salir(); }
@@ -90,17 +102,29 @@ const Main = (() => {
     Partidas.abrir(p); Game.startRun(p.kinds, p);
   }
   function salir() {
-    Partidas.write(); stage = Partidas.all().length ? 3 : 1; lscroll = 0; lsel = 0; delId = null; fade = 0.4;
+    Partidas.write(); if (online) { Hub.exit(); return; } stage = Partidas.all().length ? 3 : 1; lscroll = 0; lsel = 0; delId = null; fade = 0.4;
     Game.start(Room.build(), Game.G.kinds); Game.setControl('ai', 'ai');
   }
-  function goFull() { try { const el = document.documentElement; if (matchMedia('(pointer: coarse)').matches && el.requestFullscreen && !document.fullscreenElement) el.requestFullscreen().then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {})).catch(() => {}); } catch (_) {} }
+  /* ---------- en línea (lo arma NetGame con la cfg del anfitrión) ---------- */
+  function netBegin(cfg, opts) {
+    online = cfg; two = false; fade = 0.5; Hud.net = true; Hud.names = Array.isArray(cfg.names) ? cfg.names : null;
+    const mine = NetPlay.mine; Hud.seatOf = i => (i < mine.length ? mine[i] : -1); Hud.local = mine.length ? mine[0] : 0; Hud.split = mine.length > 1;
+    if (opts && opts.wait) { stage = NetPlay.isHost ? 5 : 6; lsel = 0; lscroll = 0; return; }
+    stage = 0; Game.setControl('human', 'human');
+  }
+  function goFull() { if (typeof FS !== 'undefined' && FS.autoEnter) { FS.autoEnter(); return; } try { const el = document.documentElement; if (matchMedia('(pointer: coarse)').matches && el.requestFullscreen && !document.fullscreenElement) el.requestFullscreen().then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {})).catch(() => {}); } catch (_) {} }
   function resize() { Render.resize(innerWidth, innerHeight); Hud.relayout(); }
+  let errN = 0;
   function frame(now) {
+    // un error en un cuadro no detiene el juego (se avisa una vez)
+    try { step(now); } catch (e) { if (errN++ < 3) { console.error(e); if (typeof Hub !== 'undefined' && Hub.embedded) try { window.parent.postMessage({ hub: 'gamehub', source: GAME_META.id, event: 'error', msg: String(e && e.message || e) }, '*'); } catch (_) { /* nada */ } } }
+    requestAnimationFrame(frame);
+  }
+  function step(now) {
     const real = Math.min(0.05, (now - last) / 1000); last = now;
-    Render.quiet = stage !== 0; Hud.update(); if (stage !== 4) { Game.update(real); Dones.tick(real); Partidas.tick(); } Render.draw(real);
+    Render.quiet = stage !== 0 && !(online && stage === 4); Hud.update(); if (stage !== 4 || online) { Game.update(real); Dones.tick(real); Partidas.tick(); } Render.draw(real);
     const ctx = cv.getContext('2d');
     if (stage === 4) { Hud.draw(ctx); drawMenu(ctx); } else if (stage) drawMenu(ctx); else { if (!Game.G.asc) Hud.draw(ctx); Dones.draw(ctx); if (Game.G.trans) { const t = Game.G.trans.t, a = t < 0.4 ? t / 0.4 : Math.max(0, 1 - (t - 0.4) / 0.4); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = `rgba(6,4,12,${a})`; ctx.fillRect(0, 0, cv.width, cv.height); } if (Hud.touch) drawPauseBtn(ctx); if (fade > 0) { fade -= real; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = `rgba(6,4,12,${fade * 1.4})`; ctx.fillRect(0, 0, cv.width, cv.height); } }
-    requestAnimationFrame(frame);
   }
   function rrect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
   function drawMenu(ctx) {
@@ -114,17 +138,22 @@ const Main = (() => {
       const gr = ctx.createLinearGradient(0, ty - fs, 0, ty); gr.addColorStop(0, '#fff6d6'); gr.addColorStop(0.5, '#ffd27a'); gr.addColorStop(1, '#b8741e');
       ctx.shadowColor = 'rgba(255,170,60,0.55)'; ctx.shadowBlur = fs * 0.35; ctx.fillStyle = gr; ctx.fillText('BABEL', W / 2, ty); ctx.shadowBlur = 0; ctx.letterSpacing = '0px';
       ctx.font = `800 ${Math.max(12 * d, fs * 0.16)}px Nunito, sans-serif`; ctx.fillStyle = '#e9dcc0'; ctx.fillText('Suban juntos la torre', W / 2, ty + fs * 0.4);
+      if (embedded && !online) pill(ctx, hubBtn(), d, false);
       if (Hud.touch || matchMedia('(pointer: coarse)').matches) for (const p of pills()) { const x = p.x * d, y = p.y * d, w = p.w * d, h = p.h * d;
         ctx.fillStyle = p.id === pills()[0].id ? 'rgba(120,70,20,0.9)' : 'rgba(20,14,30,0.88)'; ctx.strokeStyle = '#e8b54d'; ctx.lineWidth = 2 * d; rrect(ctx, x - w / 2, y - h / 2, w, h, h / 2); ctx.fill(); ctx.stroke();
         ctx.font = `800 ${14 * d}px Nunito, sans-serif`; ctx.fillStyle = '#ffe9a8'; ctx.textBaseline = 'middle'; ctx.fillText(p.s, x, y + d); ctx.textBaseline = 'alphabetic'; }
       else { ctx.globalAlpha = 0.6 + 0.4 * Math.sin(T * 3); ctx.font = `800 ${15 * d}px Nunito, sans-serif`; ctx.fillStyle = '#ffe9a8'; ctx.fillText('Presiona una tecla', W / 2, H * 0.68); ctx.globalAlpha = 1; }
-    } else if (stage === 3) drawList(ctx, d, W, H);
+    } else if (stage === 3 || stage === 5) drawList(ctx, d, W, H);
+    else if (stage === 6) {
+      ctx.font = `800 ${Math.min(H * 0.12, W * 0.08)}px Cinzel, serif`; ctx.fillStyle = '#ffd27a'; ctx.fillText('BABEL', W / 2, H * 0.4);
+      ctx.globalAlpha = 0.6 + 0.4 * Math.sin(T * 3); ctx.font = `800 ${13 * d}px Nunito, sans-serif`; ctx.fillStyle = '#ffe9a8'; ctx.fillText('El anfitrión está eligiendo la partida…', W / 2, H * 0.52); ctx.globalAlpha = 1;
+    }
     else if (stage === 4) {
       ctx.fillStyle = 'rgba(6,4,12,0.45)'; ctx.fillRect(0, 0, W, H);
       ctx.font = `800 ${Math.min(H * 0.1, 40 * d)}px Cinzel, serif`; ctx.fillStyle = '#ffd27a'; ctx.fillText('Pausa', W / 2, H * 0.36);
-      ctx.font = `800 ${11 * d}px Nunito, sans-serif`; ctx.fillStyle = '#c9b48a'; ctx.fillText('La partida se guarda sola en cada sala', W / 2, H * 0.43);
+      ctx.font = `800 ${11 * d}px Nunito, sans-serif`; ctx.fillStyle = '#c9b48a'; ctx.fillText(online ? 'En línea el juego sigue: tu compañero no se detiene' : 'La partida se guarda sola en cada sala', W / 2, H * 0.43);
       for (const p of pausePills()) pill(ctx, p, d, p.id === 'seguir');
-      if (!Hud.touch) { ctx.font = `800 ${10 * d}px Nunito, sans-serif`; ctx.fillStyle = '#c9b48a'; ctx.fillText('Esc: seguir · Q: guardar y salir', W / 2, H * 0.68); }
+      if (!Hud.touch) { ctx.font = `800 ${10 * d}px Nunito, sans-serif`; ctx.fillStyle = '#c9b48a'; ctx.fillText(online ? 'Esc: seguir · Q: volver a la sala' : 'Esc: seguir · Q: guardar y salir', W / 2, H * 0.68); }
     } else {
       const col = Game.PCOL[picker];
       ctx.font = `800 ${Math.min(H * 0.07, 30 * d)}px Cinzel, serif`; ctx.fillStyle = col.hex;
@@ -140,30 +169,32 @@ const Main = (() => {
         ctx.font = `800 ${Math.min(10.5 * d, w * 0.075)}px Nunito, sans-serif`; ctx.fillStyle = '#cdbf9e'; wrap(ctx, ROLE[c.k], x + w / 2, y + h * 0.88, w * 0.86, 12 * d);
       });
     }
-    ctx.globalAlpha = 0.5; ctx.font = `800 ${9 * d}px Nunito, sans-serif`; ctx.fillStyle = '#c9b48a'; ctx.fillText('Fase 4 · la torre · versión ' + GAME_META.version, W / 2, H * 0.975); ctx.globalAlpha = 1;
+    ctx.globalAlpha = 0.5; ctx.font = `800 ${9 * d}px Nunito, sans-serif`; ctx.fillStyle = '#c9b48a'; ctx.fillText('Fase 5 · en línea · versión ' + GAME_META.version, W / 2, H * 0.975); ctx.globalAlpha = 1;
   }
   function pill(ctx, p, d, main) { const x = p.x * d, y = p.y * d, w = p.w * d, h = p.h * d;
     ctx.fillStyle = main ? 'rgba(120,70,20,0.9)' : 'rgba(20,14,30,0.88)'; ctx.strokeStyle = '#e8b54d'; ctx.lineWidth = 2 * d; rrect(ctx, x - w / 2, y - h / 2, w, h, h / 2); ctx.fill(); ctx.stroke();
     ctx.font = `800 ${14 * d}px Nunito, sans-serif`; ctx.fillStyle = '#ffe9a8'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(p.s, x, y + d); ctx.textBaseline = 'alphabetic'; }
   const MODE = { solo: 'Con la máquina', dos: 'Dos en este celular', linea: 'En línea' };
   function drawList(ctx, d, W, H) {
-    ctx.font = `800 ${Math.min(H * 0.07, 30 * d)}px Cinzel, serif`; ctx.fillStyle = '#ffd27a'; ctx.fillText('Partidas', W / 2, H * 0.13);
+    ctx.font = `800 ${Math.min(H * 0.07, 30 * d)}px Cinzel, serif`; ctx.fillStyle = '#ffd27a'; ctx.fillText(stage === 5 ? 'Partidas en línea' : 'Partidas', W / 2, H * 0.13);
     const R = rows();
     for (const r of R.all) { const x = r.x * d, y = r.y * d, w = r.w * d, h = r.h * d, on = !Hud.touch && r.i === lsel, it = r.it;
       ctx.fillStyle = on ? 'rgba(46,30,14,0.95)' : 'rgba(16,12,26,0.9)'; ctx.strokeStyle = on ? '#ffd27a' : 'rgba(232,181,77,0.5)'; ctx.lineWidth = (on ? 2.5 : 1.2) * d; rrect(ctx, x, y, w, h, 10 * d); ctx.fill(); ctx.stroke();
       ctx.textAlign = 'left';
-      if (it.nueva) { ctx.font = `800 ${15 * d}px Nunito, sans-serif`; ctx.fillStyle = '#ffe9a8'; ctx.fillText('+   Nueva partida', x + 18 * d, y + h / 2 + 5 * d); ctx.textAlign = 'center'; continue; }
+      if (it.nueva) { ctx.font = `800 ${15 * d}px Nunito, sans-serif`; ctx.fillStyle = '#ffe9a8'; ctx.fillText(stage === 5 ? '+   Partida nueva (con los oficios que eligieron)' : '+   Nueva partida', x + 18 * d, y + h / 2 + 5 * d); ctx.textAlign = 'center'; continue; }
       const sc = Math.max(1, Math.floor((h - 10 * d) / 34)), ps = 34 * sc;
       it.kinds.forEach((k, i) => { const spr = Hero.get(k, i, (it.gear || [])[i] || {}); ctx.drawImage(Hud.portraitOf({ kind: k, id: i, spr }), Math.round(x + 6 * d + i * (ps + 4 * d)), Math.round(y + (h - ps) / 2), ps, ps); });
       const tx = x + 14 * d + ps * 2 + 4 * d;
       ctx.font = `800 ${Math.min(15 * d, h * 0.32)}px Cinzel, serif`; ctx.fillStyle = '#f6e2b0'; ctx.fillText(Partidas.lugar(it), tx, y + h * 0.45);
       ctx.font = `800 ${10.5 * d}px Nunito, sans-serif`; ctx.fillStyle = '#c9b48a';
-      ctx.fillText(`${MODE[it.mode] || ''} · ${Game.NAMES[it.kinds[0]]} y ${Game.NAMES[it.kinds[1]]} · ${Partidas.hace(it.t)}`, tx, y + h * 0.78);
+      const md = it.mode === 'linea' && it.nombres ? 'En línea: ' + it.nombres.join(' y ') : MODE[it.mode] || '';
+      ctx.fillText(`${md} · ${Game.NAMES[it.kinds[0]]} y ${Game.NAMES[it.kinds[1]]} · ${Partidas.hace(it.t)}`, tx, y + h * 0.78);
       ctx.textAlign = 'right'; ctx.fillStyle = '#e8d39a'; ctx.fillText(`Oro ${it.oro || 0} · Partes ${it.partes || 0}`, x + w - h - 8 * d, y + h * 0.45);
-      const dx = x + w - h, del = delId === it.id; ctx.fillStyle = del ? 'rgba(170,30,40,0.95)' : 'rgba(60,20,24,0.6)'; rrect(ctx, dx + 6 * d, y + 6 * d, h - 12 * d, h - 12 * d, 8 * d); ctx.fill();
+      const dx = x + w - h, del = delId === it.id; if (stage === 5) continue; ctx.fillStyle = del ? 'rgba(170,30,40,0.95)' : 'rgba(60,20,24,0.6)'; rrect(ctx, dx + 6 * d, y + 6 * d, h - 12 * d, h - 12 * d, 8 * d); ctx.fill();
       ctx.textAlign = 'center'; ctx.fillStyle = '#ffd0d0'; ctx.font = `800 ${(del ? 9 : 14) * d}px Nunito, sans-serif`; ctx.fillText(del ? '¿Borrar?' : '✕', dx + h / 2, y + h / 2 + (del ? 3 : 5) * d); }
     for (const b of listBtns()) pill(ctx, b, d, false);
-    if (!Hud.touch) { ctx.font = `800 ${10 * d}px Nunito, sans-serif`; ctx.fillStyle = '#c9b48a'; ctx.textAlign = 'center'; ctx.fillText('W/S elegir · Enter seguir · Supr dos veces borra · Esc volver', W / 2, H * 0.83); }
+    if (!Hud.touch) { ctx.font = `800 ${10 * d}px Nunito, sans-serif`; ctx.fillStyle = '#c9b48a'; ctx.textAlign = 'center'; ctx.fillText(stage === 5 ? 'W/S elegir · Enter seguir · Esc volver a la sala' : 'W/S elegir · Enter seguir · Supr dos veces borra · Esc volver', W / 2, H * 0.83); }
+    if (stage === 5 && rows().items.length < 2) { ctx.font = `800 ${11 * d}px Nunito, sans-serif`; ctx.fillStyle = '#c9b48a'; ctx.textAlign = 'center'; ctx.fillText('En este aparato no hay partidas en línea guardadas todavía.', W / 2, H * 0.5); }
     ctx.textAlign = 'center';
   }
   function drawPauseBtn(ctx) { const b = pauseBtn(), d = Render.V.dpr, x = b.x * d, y = b.y * d, r = b.r * d;
@@ -172,6 +203,6 @@ const Main = (() => {
   function wrap(ctx, s, x, y, mw, lh) { const words = s.split(' '); let line = '', yy = y; for (const w of words) { const t = line ? line + ' ' + w : w; if (ctx.measureText(t).width > mw && line) { ctx.fillText(line, x, yy); line = w; yy += lh; } else line = t; } if (line) ctx.fillText(line, x, yy); }
   addEventListener('resize', resize);
   (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(boot);
-  return { skip(k0 = 'guard', k1, isTwo = false) { two = isTwo; picks = [k0, k1 || Game.PARTNER[k0]]; begin(picks[0], picks[1]); }, continuar, salir, set stage(v) { stage = v; }, get stage() { return stage; }, get ready() { return ready; } };
+  return { netBegin, get online() { return online; }, skip(k0 = 'guard', k1, isTwo = false) { two = isTwo; picks = [k0, k1 || Game.PARTNER[k0]]; begin(picks[0], picks[1]); }, continuar, salir, set stage(v) { stage = v; }, get stage() { return stage; }, get ready() { return ready; } };
 })();
-window.__babel = { Game, Render, Hud, FX, Main, Hero, Dones, Boss, Subida, Partidas, touch: v => Hud.setTouch(v) };
+window.__babel = { Game, Render, Hud, FX, Main, Hero, Dones, Boss, Subida, Partidas, NetGame: typeof NetGame !== 'undefined' ? NetGame : null, touch: v => Hud.setTouch(v) };

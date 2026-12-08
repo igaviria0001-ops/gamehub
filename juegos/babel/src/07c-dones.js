@@ -101,15 +101,22 @@ const Dones = (() => {
     const s = e.st; let mul = 1;
     if (s) {
       for (const k in s) if (s[k] > 0) s[k] -= sim;
-      if (s.quemado > 0) { e.burnT = (e.burnT || 0) + sim; if (e.burnT > 0.5) { e.burnT = 0; const by = G.heroes.find(h => has(h, 'ataque') && has(h, 'ataque').p === 'sol') || G.heroes[0]; Game.damage(e, 2, by, 0, { noHook: true, tiny: true, noCrit: true, col: '#ffb060' }); } if (Math.random() < 0.3) FX.part({ x: e.x + rr(-8, 8), y: e.y, z: rr(10, 40), vx: 0, vy: 0, vz: rr(20, 40), g: 0, life: 0.5, col: pick(['#ffb040', '#ff6a20']), add: true, floor: false, drag: 1 }); }
-      if (s.mojado > 0) { mul *= 0.7; if (Math.random() < 0.15) FX.part({ x: e.x + rr(-8, 8), y: e.y, z: rr(20, 40), vx: 0, vy: 0, vz: -20, g: 200, life: 0.4, col: '#7fd8ff', floor: true }); }
+      if (s.quemado > 0) { e.burnT = (e.burnT || 0) + sim; if (e.burnT > 0.5) { e.burnT = 0; const by = G.heroes.find(h => has(h, 'ataque') && has(h, 'ataque').p === 'sol') || G.heroes[0]; Game.damage(e, 2, by, 0, { noHook: true, tiny: true, noCrit: true, col: '#ffb060' }); } }
+      if (s.mojado > 0) mul *= 0.7;
       if (s.congelado > 0) mul *= 0.5;
-      if (s.electrizado > 0 && Math.random() < 0.2) FX.add({ k: 'spark', x: e.x + rr(-8, 8), y: e.y - rr(10, 40), life: 0.12, rot: rnd() });
-      if (s.maldito > 0 && Math.random() < 0.2) FX.part({ x: e.x + rr(-8, 8), y: e.y, z: rr(10, 30), vx: 0, vy: 0, vz: 18, g: 0, life: 0.6, col: '#7a4ac8', add: false, floor: false, drag: 1 });
+      fxFoe(e);
     }
     for (const h of G.heroes) if (!h.down && pasivo(h, 'escarcha') && dist(h, e) < 50) mul *= 0.75;
     e.spdMul = mul; e.root = s && s.enredado > 0 ? 1 : 0;
   };
+  // lo que se ve de cada estado (cada aparato lo hace por su cuenta; en línea no viaja)
+  function fxFoe(e) {
+    const s = e.st; if (!s) return;
+    if (s.quemado > 0 && Math.random() < 0.3) FX.cpart({ x: e.x + rr(-8, 8), y: e.y, z: rr(10, 40), vx: 0, vy: 0, vz: rr(20, 40), g: 0, life: 0.5, col: pick(['#ffb040', '#ff6a20']), add: true, floor: false, drag: 1 });
+    if (s.mojado > 0 && Math.random() < 0.15) FX.cpart({ x: e.x + rr(-8, 8), y: e.y, z: rr(20, 40), vx: 0, vy: 0, vz: -20, g: 200, life: 0.4, col: '#7fd8ff', floor: true });
+    if (s.electrizado > 0 && Math.random() < 0.2) FX.cadd({ k: 'spark', x: e.x + rr(-8, 8), y: e.y - rr(10, 40), life: 0.12, rot: rnd() });
+    if (s.maldito > 0 && Math.random() < 0.2) FX.cpart({ x: e.x + rr(-8, 8), y: e.y, z: rr(10, 30), vx: 0, vy: 0, vz: 18, g: 0, life: 0.6, col: '#7a4ac8', add: false, floor: false, drag: 1 });
+  }
   function tick(real) {
     for (const h of G.heroes) if (!h.down && pasivo(h, 'raiz')) h.hp = Math.min(1, h.hp + real * 0.006);
     const O = G.boonOffer; if (!O) return;
@@ -128,8 +135,8 @@ const Dones = (() => {
     G.boonOffer = { cards, order: [first, 1 - first, first], step: 0, t: 0, sel: 0 }; void a; void b;
   }
   Game.offerBoon = offer;
-  function take(c) {
-    const O = G.boonOffer; if (!O) return; const i = O.order[O.step], h = G.heroes[i];
+  function take(c, net) {
+    const O = G.boonOffer; if (!O) return; if (!net && Game.netTake && Game.netTake(c)) return; const i = O.order[O.step], h = G.heroes[i];
     G.dones[i] = (G.dones[i] || []).filter(d => c.duo || d.slot !== c.slot || d.duo); G.dones[i].push(c);
     const col = c.duo ? '#ffe9a8' : PAT[c.p].col;
     FX.text(h.x, h.y - 78, '+' + nameOf(c).toUpperCase(), col, true); FX.burst(h.x, h.y, 20, 20, [col, '#ffffff'], 90, { add: true, g: 40 }); FX.add({ k: 'ring', x: h.x, y: h.y, r0: 4, r1: 36, w: 3, col: hexA(col), life: 0.4 });
@@ -178,5 +185,5 @@ const Dones = (() => {
   function key(e) { const O = G.boonOffer; if (!O) return false; const p = O.order[O.step]; if (G.ctrl[p] !== 'human') return true; const k = e.key.toLowerCase(), n = O.cards.length;
     const left = p === 0 ? k === 'a' : e.code === 'ArrowLeft', right = p === 0 ? k === 'd' : e.code === 'ArrowRight', ok = p === 0 ? (k === 'j' || k === ' ' || k === 'enter') : (e.code === 'Numpad1' || e.code === 'Comma' || k === 'enter');
     if (left) O.sel = (O.sel + n - 1) % n; if (right) O.sel = (O.sel + 1) % n; if (ok) take(O.cards[O.sel]); return true; }
-  return { PAT, SLOTS, DUO, draw, tap, key, tick, apply, sigil, nameOf, has };
+  return { PAT, SLOTS, DUO, draw, tap, key, tick, apply, sigil, nameOf, has, take, fxFoe };
 })();

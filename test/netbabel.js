@@ -1,0 +1,89 @@
+// BABEL en línea: anfitrión + remoto en la sala de GameHub (señal por BroadcastChannel, WebRTC real).
+// Necesita docs/ servido en :8765 (cd docs && python3 -m http.server 8765) y `node build.js` antes.
+// Comprueba: elegir oficio en la sala de espera; los dos entran a la misma sala; el remoto ve las criaturas y su héroe se
+// mueve, ataca y rueda con SUS teclas (en el anfitrión); tarjetas de los Patronos por turnos (cada quien en su aparato);
+// cambio de sala y jefe en los dos; la partida en línea queda guardada en los dos; «Seguir una partida» la retoma.
+// MOB=1: con red de datos móviles simulada (60 ms, vaivén, 3 % de pérdida, rachas). OUT=/tmp/ para las capturas.
+const { chromium } = require('playwright');
+const BASE = process.env.URL || 'http://127.0.0.1:8765/', OUT = process.env.OUT || '/tmp/';
+const Q = 'net=bc' + (process.env.MOB ? '&netmob=1' : '');
+const wait = ms => new Promise(r => setTimeout(r, ms));
+let fails = 0; const ok = (c, m) => { console.log((c ? 'ok · ' : 'FALLA: ') + m); if (!c) fails++; };
+(async () => {
+  const b = await chromium.launch({ args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] });
+  const ctx = await b.newContext({ viewport: { width: 844, height: 390 } }); const errs = [];
+  await ctx.addInitScript(() => { window.__errs = []; addEventListener('error', e => window.__errs.push(String(e.message).slice(0, 200))); });
+  const page = async () => { const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push('c:' + m.text().slice(0, 160)); }); await p.goto(BASE + '?' + Q + '#online'); await wait(700); return p; };
+  const H = await page(), C = await page();
+  await H.evaluate(() => localStorage.removeItem('bab_partidas'));
+  await H.fill('[data-pname="0"]', 'Ana'); await H.click('#on-host'); await wait(400);
+  const code = await H.evaluate(() => Net.code);
+  await C.fill('[data-pname="0"]', 'Beto'); await C.fill('#on-code', code); await C.click('#on-join');
+  for (let i = 0; i < 80; i++) { if (await H.evaluate(() => Net.room && Net.room.devices.length === 2 && Net.room.devices.every(d => d.host || d.open))) break; await wait(300); }
+  await H.click('[data-ong="babel"]'); await wait(500);
+  const sala = await H.evaluate(() => document.querySelector('#on-play') && document.querySelector('#on-play').textContent.replace(/\s+/g, ' ').slice(0, 900));
+  ok(/Partida nueva/.test(sala) && /Seguir una partida/.test(sala), 'la sala muestra BABEL con «Partida nueva» y «Seguir una partida»');
+  await H.click('[data-onmode="nueva"]'); await wait(200); await H.click('#on-go');
+  const frameOf = async (p, cond) => { for (let i = 0; i < 120; i++) { const f = p.frames().find(x => x !== p.mainFrame() && x.url() !== 'about:blank'); if (f) { try { if (await f.evaluate(cond)) return f; } catch (e) { /* cargando */ } } await wait(400); } return null; };
+  // elegir oficio: el anfitrión la Danzante, el remoto la Alquimista
+  const fhp = await frameOf(H, () => typeof NetPlay !== 'undefined' && NetPlay.pickState.on), fcp = await frameOf(C, () => typeof NetPlay !== 'undefined' && NetPlay.pickState.on);
+  ok(!!fhp && !!fcp, 'los dos ven la sala de espera para elegir oficio');
+  const pickIn = async (f, id) => f.evaluate(id => { const b = [...document.querySelectorAll('#netWait button')].find(x => x.dataset.id === id); if (b) b.click(); }, id);
+  if (fhp) await pickIn(fhp, 'dancer'); if (fcp) await pickIn(fcp, 'alch'); await wait(400);
+  await H.screenshot({ path: OUT + 'netbabel-pick.png' });
+  for (const f of [fhp, fcp]) if (f) await f.evaluate(() => { const b = [...document.querySelectorAll('#netWait .pf button')].find(x => !x.classList.contains('no')); if (b) b.click(); });
+  const inGame = () => typeof Game !== 'undefined' && Game.G.net && !!Game.G.floor && Game.G.heroes.length === 2;
+  const fh = await frameOf(H, inGame), fc = await frameOf(C, inGame);
+  ok(!!fh && !!fc, 'los dos entran a la torre');
+  const kinds = async f => f.evaluate(() => Game.G.heroes.map(h => h.kind).join('+'));
+  ok((await kinds(fh)) === 'dancer+alch' && (await kinds(fc)) === 'dancer+alch', 'cada quien con el oficio que eligió: ' + (await kinds(fh)));
+  // a la primera sala de combate
+  await fh.evaluate(() => Game.enterRoom(1, 'don')); await wait(2500);
+  const view = f => f.evaluate(() => { const G = Game.G; return { idx: G.floor.idx, kind: G.floor.seq[G.floor.idx].kind, foes: G.foes.filter(e => e.state !== 'die').length, h1: [Math.round(G.heroes[1].x), Math.round(G.heroes[1].y)] }; });
+  let vh = await view(fh), vc = await view(fc);
+  ok(vh.idx === 1 && vc.idx === 1 && vc.kind === 'fight', 'los dos en la sala 1');
+  ok(vc.foes > 0 && Math.abs(vc.foes - vh.foes) <= 1, `el remoto ve las criaturas (anfitrión ${vh.foes}, remoto ${vc.foes})`);
+  // el remoto camina con sus teclas (WASD = su héroe, el J2 de la partida)
+  const x0 = (await view(fh)).h1[0];
+  await fc.evaluate(() => { Game.Input.keys.d = true; }); await wait(900); await fc.evaluate(() => { Game.Input.keys.d = false; });
+  await wait(400); vh = await view(fh); vc = await view(fc);
+  ok(vh.h1[0] > x0 + 40, `el héroe del remoto se movió en el anfitrión (${x0} → ${vh.h1[0]})`);
+  ok(Math.abs(vh.h1[0] - vc.h1[0]) < 30, `y donde lo ve el remoto coincide (${vh.h1[0]} / ${vc.h1[0]})`);
+  // ataque y esquive del remoto (un toque cada uno)
+  const animsH = []; const watchA = setInterval(async () => { try { animsH.push(await fh.evaluate(() => Game.G.heroes[1].anim)); } catch (e) { /* nada */ } }, 60);
+  await fc.evaluate(() => Game.press('ataque', 1)); await wait(700); await fc.evaluate(() => Game.press('esquive', 1)); await wait(700); clearInterval(watchA);
+  ok(animsH.some(a => /^a\d$/.test(a)) && animsH.includes('roll'), 'el remoto ataca y rueda (lo ve el anfitrión): ' + [...new Set(animsH)].join(','));
+  await H.screenshot({ path: OUT + 'netbabel-host.png' }); await C.screenshot({ path: OUT + 'netbabel-remoto.png' });
+  // se despeja la sala: tarjetas de los Patronos por turnos
+  await fh.evaluate(() => { const G = Game.G; G.queue = []; G.wave = 9; for (const e of G.foes) { e.hp = 1; Game.damage(e, 99, G.heroes[0], 100, { big: true }); } });
+  let bo = null; for (let i = 0; i < 30 && !bo; i++) { await wait(300); bo = await fc.evaluate(() => Game.G.boonOffer && { order: Game.G.boonOffer.order, step: Game.G.boonOffer.step, n: Game.G.boonOffer.cards.length }); }
+  ok(!!bo && bo.n === 3, 'el remoto ve las tres tarjetas de los Patronos'); if (!bo) console.log('  anfitrión:', JSON.stringify(await fh.evaluate(() => ({ cl: Game.G.cleared, rew: Game.G.reward, bo: !!Game.G.boonOffer, foes: Game.G.foes.length, t: Game.G.time, errs: window.__errs }))), errs.filter(e => !/404/.test(e)));
+  const takeTurn = async () => { for (const [f, seat] of [[fh, 0], [fc, 1]]) await f.evaluate(seat => { const O = Game.G.boonOffer; if (O && O.order[O.step] === seat) Dones.take(O.cards[0]); }, seat); };
+  for (let i = 0; i < 12; i++) { await takeTurn(); await wait(350); if (!(await fh.evaluate(() => !!Game.G.boonOffer))) break; }
+  const dn = await fh.evaluate(() => Game.G.dones.map(d => d.length)), dnc = await fc.evaluate(() => Game.G.dones.map(d => d.length));
+  ok(dn[0] + dn[1] === 3 && JSON.stringify(dn) === JSON.stringify(dnc), `cada uno eligió en su turno (dones ${JSON.stringify(dn)} · remoto ve ${JSON.stringify(dnc)})`);
+  // la sala del jefe: el remoto ve al Lamassu
+  await fh.evaluate(() => Game.enterRoom(4)); await wait(3500);
+  const boss = await fc.evaluate(() => Game.G.boss && { st: Game.G.boss.state, hp: Game.G.boss.hp, kind: Game.G.room.kind });
+  ok(!!boss && boss.kind === 'boss', 'el remoto ve al Lamassu en la sala del jefe: ' + JSON.stringify(boss));
+  await C.screenshot({ path: OUT + 'netbabel-jefe-remoto.png' });
+  // guardado en los dos (el remoto recibe la copia)
+  const saves = await fc.evaluate(() => { const L = JSON.parse(localStorage.getItem('bab_partidas') || '{}').list || []; return L.filter(p => p.mode === 'linea').map(p => [p.idx, p.kinds.join('+'), (p.nombres || []).join('+')]); });
+  ok(saves.length >= 1 && saves[0][0] === 4 && saves[0][2] === 'Ana+Beto', 'la partida en línea queda guardada (copia del remoto): ' + JSON.stringify(saves[0]));
+  // medidas de la red
+  const st = await fc.evaluate(() => NetPlay.stats), sz = await fh.evaluate(() => NetPlay.stats.sz);
+  console.log(`red · instantánea ~${sz} B · colchón ${st.lag} ms · hambre ${(100 * st.hungry / Math.max(1, st.fr)).toFixed(1)} % · perdidas ${st.miss}`);
+  ok(sz > 0 && sz < 1500, 'instantánea pequeña (' + sz + ' B)');
+  // de vuelta a la sala y «Seguir una partida»
+  await fh.evaluate(() => Main.netBegin && Hub.exit()); await wait(2500);
+  await H.click('[data-ong="babel"]').catch(() => {}); await wait(300);
+  await H.click('[data-onmode="seguir"]'); await wait(200); await H.click('#on-go');
+  const fh2 = await frameOf(H, () => typeof Main !== 'undefined' && Main.stage === 5), fc2 = await frameOf(C, () => typeof Main !== 'undefined' && Main.stage === 6);
+  ok(!!fh2 && !!fc2, 'seguir: el anfitrión ve sus partidas en línea y el remoto espera');
+  if (fh2) await fh2.evaluate(() => { const p = Partidas.all().find(x => x.mode === 'linea'); NetGame.choose(p); });
+  const fh3 = await frameOf(H, () => Game.G.net && Game.G.floor && Game.G.floor.idx === 4), fc3 = await frameOf(C, () => Game.G.net && Game.G.floor && Game.G.floor.idx === 4);
+  ok(!!fh3 && !!fc3, 'los dos siguen en la sala del jefe donde quedaron');
+  if (fh3) ok((await kinds(fh3)) === 'dancer+alch', 'con los mismos oficios');
+  const real = errs.filter(e => !/404/.test(e)); ok(!real.length, real.length ? 'errores: ' + real.slice(0, 6).join(' | ') : 'sin errores');
+  await b.close(); process.exit(fails ? 1 : 0);
+})();

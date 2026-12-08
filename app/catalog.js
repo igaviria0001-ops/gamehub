@@ -97,7 +97,25 @@ const GAMES = [
     extras: ['Vuelta al mundo (campaña, también en línea)', 'Gran Premio de 3 copas', 'Persecución de jefes', 'Escuela y 24 desafíos'],
   },
 ];
-const GAME = Object.fromEntries(GAMES.map(g => [g.id, g]));
+/* Juegos en construcción («laboratorio»): todavía no salen en la portada ni en el torneo, pero ya se pueden abrir y jugar en
+   línea desde la sala. Al terminarlos pasan a GAMES (ver GUIA-JUEGO-NUEVO.md §6). */
+const LAB = [
+  {
+    id: 'babel', file: 'games/babel.html', name: 'BABEL', short: 'BABEL', num: '05', lab: true,
+    net: { pick: ['oficio', 'oficios'], seats: 2, watch: true, mode: 'nueva', modes: [],
+      extra: [{ id: 'nueva', name: 'Partida nueva', coop: true, seats: 2, watch: true, maps: [['torre', 'La torre']], desc: 'Los dos suben juntos la Torre de Babel, cada uno en su celular. La partida queda guardada en los dos aparatos.' },
+        { id: 'seguir', name: 'Seguir una partida', coop: true, seats: 2, watch: true, maps: [], chip: '💾 partida guardada', note: 'Al entrar, el anfitrión elige una de las partidas en línea guardadas en su aparato (o una nueva). Cada uno sigue con su héroe, y lo que ganen queda guardado en los dos aparatos.', desc: 'El anfitrión elige una de las partidas en línea guardadas en su aparato y siguen donde quedaron.' }] },
+    tag: 'La torre para dos', kind: 'RPG de acción en equipo',
+    desc: 'Dos héroes suben juntos la Torre de Babel: cada piso es una cultura del mundo, con dones de los dioses, jefes y la Subida.',
+    c1: '#ffd27a', c2: '#2f98ea', c3: '#e8b54d', ink: '#0a0810', font: 'babel',
+    shots: ['babel-babilonia', 'babel-lamassu', 'babel-subida', 'babel-campamento'],
+    modes: [], maps: [['torre', 'La torre']], opts: [], chars: true, charsName: 'oficios',
+    keys: [['J1', 'WASD moverse · J ataque · K especial · L esquive · I pareja'], ['J2', 'Flechas moverse · 1 ataque · 2 especial · 3 esquive · 0 pareja']],
+    touch: 'En el celular: palanca, ataque, especial, esquive y pareja.',
+    extras: ['En construcción'],
+  },
+];
+const GAME = Object.fromEntries(GAMES.concat(LAB).map(g => [g.id, g]));
 // escenarios que sirven para un modo (algunos modos tienen cancha fija o usan arenas)
 function mapsFor(g, mode) {
   const M = g.modes.find(m => m.id === mode);

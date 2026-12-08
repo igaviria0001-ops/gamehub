@@ -39,10 +39,10 @@ const Boss = (() => {
     if (e.state === 'idle') { e.anim = 'walk'; e.cd -= sim;
       if (t) { e.face = Math.sign(t.x - e.x) || e.face; const dx = t.x - e.x, dy = t.y - e.y, l = Math.hypot(dx, dy) || 1; if (l > 80) { e.x += dx / l * 28 * sim; e.y += dy / l * 22 * sim; } else e.anim = 'idle'; }
       if (e.cd <= 0) { e.cd = e.phase === 2 ? rr(0.4, 0.8) : rr(0.8, 1.3); choose(e); } }
-    else if (e.state === 'cwind') { e.anim = 'wind'; if (Math.random() < 0.4) FX.part({ x: e.x + e.face * 30, y: e.y, z: 0, vx: -e.face * rr(20, 60), vy: rr(-10, 10), vz: rr(10, 40), g: 200, life: 0.5, col: '#d8c49a', floor: true });
+    else if (e.state === 'cwind') { e.anim = 'wind'; fxBoss(e);
       if (e.t > (e.phase === 2 ? 0.7 : 0.95)) { set(e, 'charge'); G.shake = 4; } }
     else if (e.state === 'charge') { e.anim = 'charge'; const sp = e.phase === 2 ? 380 : 330; e.x += e.dir[0] * sp * sim; e.y += e.dir[1] * sp * sim;
-      if (Math.random() < 0.6) FX.part({ x: e.x - e.face * 30, y: e.y, z: 2, vx: -e.face * 40, vy: 0, vz: 20, g: 120, life: 0.5, col: '#d8c49a', floor: true });
+      fxBoss(e);
       for (const h of G.heroes) if (!h.down && Math.hypot(h.x - e.x, (h.y - e.y) * 1.6) < 34 && Game.hurtHero(h, 0.22, e)) { h.vx += e.dir[0] * 260; h.vy += e.dir[1] * 200; G.shake = 8; }
       const hitWall = e.x < x0 + 20 || e.x > x1 - 20 || e.y < y0 + 10 || e.y > y1 - 4;
       if (hitWall || e.t > 1.3) { e.x = clamp(e.x, x0 + 20, x1 - 20); e.y = clamp(e.y, y0 + 10, y1 - 4);
@@ -84,6 +84,11 @@ const Boss = (() => {
   Game.onBossHit = e => { if (e.hp <= 0 && e.state !== 'die') { e.state = 'die'; e.t = 0; G.slow = 1.2; G.flash = 0.4; G.shake = 14; G.banner = { s: '¡EL LAMASSU CAE!', t: 0, life: 2.6 }; G.hazards = []; } };
   void _dmg;
   /* ---------- dibujo (capa de efectos en pixel art) ---------- */
+  // polvo de las pezuñas (lo hace cada aparato; en línea no viaja)
+  function fxBoss(e) {
+    if (e.state === 'cwind' && Math.random() < 0.4) FX.cpart({ x: e.x + e.face * 30, y: e.y, z: 0, vx: -e.face * rr(20, 60), vy: rr(-10, 10), vz: rr(10, 40), g: 200, life: 0.5, col: '#d8c49a', floor: true });
+    if (e.state === 'charge' && Math.random() < 0.6) FX.cpart({ x: e.x - e.face * 30, y: e.y, z: 2, vx: -e.face * 40, vy: 0, vz: 20, g: 120, life: 0.5, col: '#d8c49a', floor: true });
+  }
   function drawLow(g) {
     const e = G.boss;
     if (e && e.state === 'cwind') { const a = 0.25 + 0.25 * Math.sin(e.t * 26), L = 420, w = 34, ang = Math.atan2(e.dir[1], e.dir[0]);
@@ -100,5 +105,5 @@ const Boss = (() => {
         else { g.fillStyle = `rgba(255,250,220,${a * 0.8})`; g.fillRect(Math.round(z.x - 6), Math.round(z.y - 140), 12, 140); } }
     }
   }
-  return { start, step, update, drawLow, HP };
+  return { start, step, update, drawLow, HP, fxBoss };
 })();

@@ -104,7 +104,7 @@
   /* ---------- logotipos de los juegos ---------- */
   function glogo(g, cls = '') {
     if (g.font === 'tya') return `<h2 class="glogo tya ${cls}">Tira<span class="y">y</span><span class="a2">Afloja</span></h2>`;
-    const c = { vento: 'vento', sorti: 'sorti', vtg: 'vtg' }[g.font];
+    const c = { vento: 'vento', sorti: 'sorti', vtg: 'vtg', babel: 'babel' }[g.font];
     return `<h2 class="glogo ${c} ${cls}">${esc(g.name)}</h2>`;
   }
   const gvars = g => `--c1:${g.c1};--c2:${g.c2};--gc1:${g.c1};--gc2:${g.c2}`;
@@ -794,7 +794,7 @@
     const installed = () => { try { return matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true; } catch (e) { return false; } };
     const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     const android = /Android/i.test(navigator.userAgent);
-    const PREFIXES = ['tya_', 'vto_', 'srt_', 'vtg_', PRE];
+    const PREFIXES = ['tya_', 'vto_', 'srt_', 'vtg_', 'bab_', PRE];
     let deferred = null, persisted = false, pendingUpdate = false;
     const btn = $('#instbtn');
     // en Android el botón siempre está (si Chrome no da su ventanita de instalar, se explica cómo)
@@ -886,7 +886,7 @@
 
   /* ---------- arranque ---------- */
   const h = (location.hash || '').slice(1);
-  window.GAMEHUB = { Tour, Torneo, Launcher, go, GAMES, FS, App, onlineTour, fameAdd, tourHTML, confirm: confirmBox, glogo, gvars, Snd };
+  window.GAMEHUB = { Tour, Torneo, Launcher, go, GAMES, LAB, FS, App, onlineTour, fameAdd, tourHTML, confirm: confirmBox, glogo, gvars, Snd };
   // un enlace de invitación (?sala=CÓDIGO) abre directo la sala en línea
   if (new URLSearchParams(location.search).get('sala')) go('online', null, false);
   else if (h.startsWith('ficha-') && GAME[h.slice(6)]) go('game', h.slice(6), false);
@@ -895,5 +895,5 @@
   BG.start();
   // en GitHub Pages: app instalable, sin internet y con actualizaciones que no tocan el progreso
   App.register();
-  window.GAMEHUB = { Tour, Torneo, Launcher, go, GAMES, FS, App, onlineTour, fameAdd, tourHTML, confirm: confirmBox, glogo, gvars, Snd };
+  window.GAMEHUB = { Tour, Torneo, Launcher, go, GAMES, LAB, FS, App, onlineTour, fameAdd, tourHTML, confirm: confirmBox, glogo, gvars, Snd };
 })();

@@ -42,7 +42,7 @@ servidor/       el servidor de las salas (Cloudflare Worker + Durable Object, pl
 ONLINE.md       diseño y bitácora del modo en línea · RED-CLOUDFLARE.md: plan y bitácora del servidor propio · README.md: cómo funciona todo · GUIA-GITHUB.md: guía vieja de la primera subida
 ```
 
-Juegos actuales: `tira-y-afloja` (prefijo `tya_`), `ventolera` (`vto_`), `sortilegio` (`srt_`), `vertigo` (`vtg_`). La portada guarda con `gamehub_`.
+Juegos actuales: `tira-y-afloja` (prefijo `tya_`), `ventolera` (`vto_`), `sortilegio` (`srt_`), `vertigo` (`vtg_`). La portada guarda con `gamehub_`. En construcción (rama `juego-babel`): `babel` (`bab_`), en `LAB` de `app/catalog.js` (solo sale en la sala En línea; plan y bitácora en `BABEL.md`).
 
 ## Compilar y probar
 

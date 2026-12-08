@@ -302,17 +302,25 @@ const Game = (() => {
     // charcos y caldero
     for (const p of G.pools) { p.t += sim; if (Math.floor(p.t / 0.4) !== Math.floor((p.t - sim) / 0.4)) for (const e of crowd(p.x, p.y, p.r)) { damage(e, 3, p.by, 0, { tiny: true, noCrit: true, col: '#b8ffcf' }); e.slow = 0.5; } }
     G.pools = G.pools.filter(p => p.t < p.life);
-    for (const c of G.cauldrons) { c.t += sim; for (const h of G.heroes) if (!h.down && dist(h, c) < 44) { h.hp = Math.min(1, h.hp + sim * 0.12); if (Math.random() < 0.15) FX.part({ x: h.x + rr(-6, 6), y: h.y, z: rr(10, 40), vx: 0, vy: 0, vz: 30, g: 0, life: 0.6, col: '#9fffc0', add: true, floor: false, drag: 1 }); }
-      if (Math.random() < 0.4) FX.part({ x: c.x + rr(-4, 4), y: c.y, z: 12, vx: rr(-4, 4), vy: 0, vz: rr(14, 30), g: 0, life: rr(0.6, 1.2), col: pick(['#9fffc0', '#e0ffe8', '#5fd890']), add: true, floor: false, drag: 1 }); }
+    for (const c of G.cauldrons) { c.t += sim; for (const h of G.heroes) if (!h.down && dist(h, c) < 44) h.hp = Math.min(1, h.hp + sim * 0.12); }
     G.cauldrons = G.cauldrons.filter(c => c.t < c.life);
     lootStep(sim);
-    for (const h of G.heroes) if ((h.dash > 0 || h.fly) && sim > 0 && Math.random() < 0.7) G.ghosts.push({ x: h.x, y: h.y, z: h.z, h, anim: h.anim, at: h.at, face: h.face, t: 0 });
-    for (const o of G.ghosts) o.t += real; G.ghosts = G.ghosts.filter(o => o.t < 0.25);
     addLazo(real * (G.demo ? 1.5 : 0.6)); G.autoAsc -= real;
     if (G.lazo >= 100 && !G.asc && G.demo && G.autoAsc < 0) { ascension(); G.autoAsc = 22; }
-    if (Math.random() < 0.25) FX.part({ x: rr(R.bounds[0], R.bounds[1]), y: rr(R.bounds[2], R.bounds[3]), z: rr(10, 60), vx: rr(-3, 3), vy: 0, vz: rr(2, 6), g: 0, life: rr(2, 4), col: '#fff0c0', add: true, size: 1, floor: false, drag: 1 });
-    for (const p of R.props) if (p.fire && Math.random() < 0.3) FX.part({ x: p.x + rr(-3, 3), y: p.y, z: 30, vx: rr(-6, 6), vy: 0, vz: rr(18, 40), g: -10, life: rr(0.5, 1), col: pick(['#ffb040', '#ff7a20', '#ffe080']), add: true, size: 1, floor: false, drag: 0.98 });
+    cosmetic(real, sim);
     FX.update(real);
+  }
+  /* lo que solo se ve (polvo, chispas de los braseros, estelas, burbujas del caldero): cada aparato lo hace por su cuenta,
+     también el remoto en línea (no viaja por la red) */
+  function cosmetic(real, sim) {
+    const R = G.room;
+    for (const c of G.cauldrons) { for (const h of G.heroes) if (!h.down && dist(h, c) < 44 && Math.random() < 0.15) FX.cpart({ x: h.x + rr(-6, 6), y: h.y, z: rr(10, 40), vx: 0, vy: 0, vz: 30, g: 0, life: 0.6, col: '#9fffc0', add: true, floor: false, drag: 1 });
+      if (Math.random() < 0.4) FX.cpart({ x: c.x + rr(-4, 4), y: c.y, z: 12, vx: rr(-4, 4), vy: 0, vz: rr(14, 30), g: 0, life: rr(0.6, 1.2), col: pick(['#9fffc0', '#e0ffe8', '#5fd890']), add: true, floor: false, drag: 1 }); }
+    for (const h of G.heroes) if ((h.dash > 0 || h.fly) && sim > 0 && Math.random() < 0.7) G.ghosts.push({ x: h.x, y: h.y, z: h.z, h, anim: h.anim, at: h.at, face: h.face, t: 0 });
+    for (const o of G.ghosts) o.t += real; G.ghosts = G.ghosts.filter(o => o.t < 0.25);
+    if (Math.random() < 0.25) FX.cpart({ x: rr(R.bounds[0], R.bounds[1]), y: rr(R.bounds[2], R.bounds[3]), z: rr(10, 60), vx: rr(-3, 3), vy: 0, vz: rr(2, 6), g: 0, life: rr(2, 4), col: '#fff0c0', add: true, size: 1, floor: false, drag: 1 });
+    for (const p of R.props) if (p.fire && Math.random() < 0.3) FX.cpart({ x: p.x + rr(-3, 3), y: p.y, z: 30, vx: rr(-6, 6), vy: 0, vz: rr(18, 40), g: -10, life: rr(0.5, 1), col: pick(['#ffb040', '#ff7a20', '#ffe080']), add: true, size: 1, floor: false, drag: 0.98 });
+    if (G.sub && Subida.cosmetic) Subida.cosmetic(real, sim);
   }
   /* golpe desde el aire tras el salto del escudo, según el oficio del que salta */
   function aerial(h) {
@@ -325,7 +333,7 @@ const Game = (() => {
     const R = G.room;
     for (const s of G.shots) {
       if (s.k === 'arrow') { s.px = s.x; s.py = s.y; s.x += s.vx * sim; s.y += s.vy * sim; s.life -= sim;
-        if (sim > 0) FX.add({ k: 'trail', x0: s.px, y0: s.py, x1: s.x, y1: s.y, life: s.pierce ? 0.25 : 0.12 });
+        if (sim > 0) FX.cadd({ k: 'trail', x0: s.px, y0: s.py, x1: s.x, y1: s.y, life: s.pierce ? 0.25 : 0.12 });
         for (const e of G.foes) if (e.state !== 'die' && e.state !== 'enter' && !s.hitSet.has(e) && Math.hypot(e.x - s.x, (e.y - 22) - s.y) < e.r + 4) {
           damage(e, s.power, s.from, s.pierce ? 120 : 70, { crit: s.crit, big: s.pierce, slot: s.slot }); s.hitSet.add(e); FX.burst(s.x, s.y, 0, 5, ['#d8f0ff', '#ffffff'], 60, { add: true, g: 0, floor: false }); if (!s.pierce) { s.life = 0; break; } }
         if (s.x < 0 || s.x > R.RW || s.y < 0 || s.y > R.RH) s.life = 0; }
@@ -343,7 +351,7 @@ const Game = (() => {
   }
   function reviveStep(h, sim) {
     const o = G.heroes[1 - h.id];
-    if (!o.down && dist(o, h) < 26) { h.revive += sim / 1.6; if (Math.random() < 0.3) FX.part({ x: h.x + rr(-8, 8), y: h.y, z: 2, vx: 0, vy: 0, vz: rr(20, 40), g: 0, life: 0.7, col: o.P.hex, add: true, size: 1, floor: false, drag: 1 }); }
+    if (!o.down && dist(o, h) < 26) { h.revive += sim / 1.6; if (Math.random() < 0.3) FX.cpart({ x: h.x + rr(-8, 8), y: h.y, z: 2, vx: 0, vy: 0, vz: rr(20, 40), g: 0, life: 0.7, col: o.P.hex, add: true, size: 1, floor: false, drag: 1 }); }
     else h.revive = Math.max(0, h.revive - sim * 0.25);
     if (h.revive >= 1) { h.down = false; h.hp = 0.45; h.inv = 1.2; h.anim = 'idle'; h.at = 0; FX.text(h.x, h.y - 70, '¡DE PIE!', o.P.hex, true); FX.add({ k: 'ring', x: h.x, y: h.y, r0: 4, r1: 40, w: 3, col: 'rgba(255,240,200,A)', life: 0.4 }); addLazo(12); }
   }
@@ -403,22 +411,23 @@ const Game = (() => {
     const t = [[[['golem', 2], ['mush', 1]], [['golem', 2], ['mush', 2]]], [[['mush', 3], ['golem', 1]], [['golem', 3], ['mush', 2]]], [[['golem', 2], ['mush', 2]], [['mush', 4], ['golem', 1]], [['golem', 3], ['mush', 3]]]];
     return t[clamp(lvl - 1, 0, 2)];
   }
-  function startRun(kinds, save) {
+  function startRun(kinds, save, puppet) {
     G.kinds = kinds; G.floor = floorPlan(save && save.piso || 1); G.gold = 0; G.parts = 0; G.gear = [{}, {}]; G.dones = [[], []];
     if (save) { G.floor.idx = save.idx || 0; G.gold = save.oro || 0; G.parts = save.partes || 0; G.gear = save.gear || [{}, {}]; G.dones = save.dones || [[], []]; G.lazo = save.lazo || 0; }
     G.heroes = [hero(kinds[0], 0, 0, 0), hero(kinds[1], 0, 0, 1)];
     G.heroes.forEach((h, i) => { h.spr = Hero.get(h.kind, i, G.gear[i]); if (save && save.hp) h.hp = save.hp[i]; });
-    enterRoom(G.floor.idx, save ? save.reward : null, !!(save && save.cleared));
+    enterRoom(G.floor.idx, save ? save.reward : null, !!(save && save.cleared), puppet);
   }
   function nextFloor() { G.floor = floorPlan(G.floor.n + 1); enterRoom(0); }
-  function enterRoom(idx, reward, done) {
-    G.dmg = [0, 0];
+  function enterRoom(idx, reward, done, puppet) {
+    G.dmg = [0, 0]; G.roomN = (G.roomN || 0) + 1;
     const F = G.floor, sp = F.seq[idx]; F.idx = idx;
     const room = Room.build(sp.kind === 'subida' ? 'boss' : sp.kind, 100 + F.n * 37 + idx * 11, sp.doors || 2); G.room = room; G.hazards = [];
     G.foes = []; G.shots = []; G.loot = []; G.ghosts = []; G.pools = []; G.cauldrons = []; G.asc = null; timers = [];
     G.reward = reward || null; G.cleared = false; G.clearT = 0; G.wave = 0; G.queue = []; G.boss = null; G.sub = null;
     const cx = room.RW / 2, cy = room.bounds[3] - 24;
     G.heroes.forEach((h, i) => { h.x = cx + (i ? 22 : -22); h.y = cy; h.vx = 0; h.vy = -60; h.face = i ? -1 : 1; h.anim = 'run'; h.down = false; h.z = 0; h.vault = null; h.fly = null; if (sp.kind === 'camp') h.hp = 1; });
+    if (puppet) { G.roomWaves = null; if (sp.kind === 'subida' && Game.startSubida) Game.startSubida(true); return; } // en línea, el remoto: la sala igual, sin criaturas (llegan de la red)
     if (done && sp.kind !== 'camp') { G.roomWaves = null; G.banner = { s: 'PISO ' + F.n + ' · ' + (sp.kind === 'boss' ? 'SALA DEL JEFE' : 'SALA ' + idx), t: 0, life: 2 }; roomCleared(true); }
     else if (sp.kind === 'fight') { G.roomWaves = wavesFor(sp.lvl); nextWave(1); }
     else if (sp.kind === 'camp') { G.roomWaves = null; G.banner = { s: 'CAMPAMENTO · PISO ' + F.n, t: 0, life: 2.2 }; roomCleared(true); }
@@ -457,5 +466,5 @@ const Game = (() => {
     else if (r === 'don') { if (Game.offerBoon) Game.offerBoon(); }
   }
   function mid() { const [g, a] = G.heroes; return { x: (g.x + a.x) / 2, y: (g.y + a.y) / 2, id: 2 }; }
-  return { G, Input, start, startRun, nextFloor, floorPlan, grant, special, dodge, pareja, attack, enterRoom, roomCleared, update, press, release, setControl, setKinds, hurtHero, damage, ascension, mid, later, addLazo, crowd, live, nearestFoe, hpMul, ADUR, PCOL, SPCD, NAMES, PARTNER, REWARDS, FOE, busy };
+  return { G, Input, start, startRun, nextFloor, floorPlan, cosmetic, grant, special, dodge, pareja, attack, enterRoom, roomCleared, update, press, release, setControl, setKinds, hurtHero, damage, ascension, mid, later, addLazo, crowd, live, nearestFoe, hpMul, ADUR, PCOL, SPCD, NAMES, PARTNER, REWARDS, FOE, busy };
 })();

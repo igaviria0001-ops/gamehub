@@ -45,14 +45,15 @@ const Subida = (() => {
     }, { pal: Pal.set('gold', 'bronze'), dither: 0, outline: true, rim: 0.4 }));
   }
   /* ---------- empezar ---------- */
-  function start() {
+  function start(puppet) {
     if (!facade) bakeArt();
     const R = G.room, [x0, x1, y0, y1] = R.bounds;
     const dev = [{ x: x0 + 46, y: y0 + 70 }, { x: x1 - 46, y: y0 + 70 }, { x: R.RW / 2, y: y0 + 16 }];
     G.sub = { t: 0, T: 48, prog: 0, jamAt: [0.24, 0.53, 0.8], jam: null, fixed: 0, spawnT: 2.5, done: false, y: 0, chain: 0, dev };
     dev.forEach((d, i) => R.props.push({ x: d.x, y: d.y, img: winch, ox: 17, oy: 27, shadow: 16, draw: (img) => drawDevice(img, i) }));
-    G.banner = { s: 'LA SUBIDA', t: 0, life: 2.4 }; G.cleared = false; G.shake = 6;
-    for (const D of R.doors) D.open = false;
+    for (const D of R.doors) D.open = false; G.cleared = false;
+    if (puppet) return;
+    G.banner = { s: 'LA SUBIDA', t: 0, life: 2.4 }; G.shake = 6;
     FX.text(R.RW / 2, y0 + 120, 'SI SE TRABA UN TORNO: LOS DOS + PAREJA', '#9fe8ff', true);
   }
   Game.startSubida = start;
@@ -70,15 +71,20 @@ const Subida = (() => {
     if (S.jam != null) { const d = S.dev[S.jam];
       for (const h of G.heroes) if (G.ctrl[h.id] === 'ai' && !h.down && dist(h, d) > 30) h.goTo = { x: d.x + (h.id ? 16 : -16), y: d.y + 12, t: 0.4 };
       if (G.heroes.every(h => G.ctrl[h.id] === 'ai' || h.down) && G.heroes.every(h => h.down || dist(h, d) < 44)) { S.aiFix = (S.aiFix || 0) + sim; if (S.aiFix > 0.6) { S.aiFix = 0; fix(); } }
-      if (Math.random() < 0.3) FX.part({ x: d.x + rr(-8, 8), y: d.y, z: rr(14, 22), vx: rr(-40, 40), vy: rr(-10, 10), vz: rr(40, 120), g: 400, life: 0.4, col: pick(['#ffb040', '#fff0a0']), add: true, floor: false }); }
+    }
     // criaturas que saltan a la plataforma
     if (!S.done) { S.spawnT -= sim; const alive = G.foes.filter(f => f.state !== 'die').length;
       if (S.spawnT <= 0 && alive < (jammed ? 6 : 4)) { S.spawnT = jammed ? rr(1.2, 2) : rr(2.4, 3.6); drop(); } }
-    // polvo y chispas que caen: se siente que la plataforma sube
-    if (v > 5 && Math.random() < 0.6) FX.part({ x: rr(R.bounds[0], R.bounds[1]), y: rr(R.bounds[2], R.bounds[3]), z: rr(120, 200), vx: rr(-4, 4), vy: 0, vz: -v * rr(3, 4.5), g: 0, life: 0.7, col: pick(['rgba(255,240,210,0.55)', 'rgba(200,190,170,0.5)']), add: true, vstreak: 4, floor: false, drag: 1 });
     if (S.prog >= 1 && !jammed && !S.done) { S.done = true; S.t = S.T; G.banner = { s: '¡LLEGARON AL PISO ' + (G.floor.n + 1) + '!', t: 0, life: 3 }; Game.addLazo(25);
       G.foes.forEach(f => { if (f.state !== 'die') { f.hp = 1; Game.damage(f, 99, Game.mid(), 200, { big: true }); } }); G.shake = 6;
       Game.later(3, () => { if (Game.onFloorEnd) Game.onFloorEnd(); }); }
+    void real;
+  }
+  // lo que solo se ve (cada aparato por su cuenta): polvo que cae (se siente que la plataforma sube) y chispas del torno trabado
+  function cosmetic(real, sim) {
+    const S = G.sub, R = G.room; if (!S || !sim) return; const v = S.jam != null ? 0 : S.done ? Math.max(0, 70 - (S.t - S.T) * 60) : 70;
+    if (v > 5 && Math.random() < 0.6) FX.cpart({ x: rr(R.bounds[0], R.bounds[1]), y: rr(R.bounds[2], R.bounds[3]), z: rr(120, 200), vx: rr(-4, 4), vy: 0, vz: -v * rr(3, 4.5), g: 0, life: 0.7, col: pick(['rgba(255,240,210,0.55)', 'rgba(200,190,170,0.5)']), add: true, vstreak: 4, floor: false, drag: 1 });
+    if (S.jam != null && Math.random() < 0.3) { const d = S.dev[S.jam]; FX.cpart({ x: d.x + rr(-8, 8), y: d.y, z: rr(14, 22), vx: rr(-40, 40), vy: rr(-10, 10), vz: rr(40, 120), g: 400, life: 0.4, col: pick(['#ffb040', '#fff0a0']), add: true, floor: false }); }
     void real;
   }
   function drop() {
@@ -160,5 +166,5 @@ const Subida = (() => {
     Pix.text(ctx, 'PISO ' + (G.floor.n + 1), x + w + 5, y - 3, { col: '#ffe9a8', outline: '#140c14' });
     ctx.restore();
   }
-  return { start, update, fix, drawBack, glow, lights, bands, drawTop, drawHud };
+  return { start, update, fix, cosmetic, drawBack, glow, lights, bands, drawTop, drawHud };
 })();

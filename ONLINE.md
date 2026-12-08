@@ -470,3 +470,4 @@ Parte B cuando Ignacio mande la dirección del Worker (pasos en `servidor/GUIA-C
   - «Revancha» dentro del juego mantiene los mismos personajes (es para seguir rápido); para cambiar, «Volver a la sala».
 - Prueba nueva `test/netelige.js` (G=juego, CH=random): la pantalla en los dos aparatos, clic y teclas, el bloqueo de
   repetidos, que arranca sin esperar la cuenta y que cada uno juega con el que escogió. Las pruebas viejas confirman solas.
+- **8 dic 2026** — BABEL (rama `juego-babel`, juego en construcción en `LAB` de `app/catalog.js`): cooperativo de 2 con la base de siempre (`juegos/babel/src/09n-net.js`). Novedades reutilizables: entradas con contadores de botones (no se pierden toques), `FX.cpart/cadd` para adornos que no viajan, modos `extra` con `chip` y `note` propios en la sala (`app/online.js`). Prueba `test/netbabel.js`.

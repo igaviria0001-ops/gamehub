@@ -6,7 +6,7 @@
 // Uso: node build.js            (todo)   ·   node build.js --solo-app   (sin reconstruir los juegos)
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const ROOT = __dirname, OUT = path.join(ROOT, 'docs');
-const GAMES = [['tira-y-afloja', 'tira-y-afloja'], ['ventolera', 'ventolera'], ['sortilegio', 'sortilegio'], ['vertigo', 'vertigo']];
+const GAMES = [['tira-y-afloja', 'tira-y-afloja'], ['ventolera', 'ventolera'], ['sortilegio', 'sortilegio'], ['vertigo', 'vertigo'], ['babel', 'babel']]; // babel: en construcción (solo en la sala en línea)
 const soloApp = process.argv.includes('--solo-app');
 const srcDir = id => process.env['SRC_' + id.replace(/-/g, '_').toUpperCase()] || path.join(ROOT, 'juegos', id);
 fs.mkdirSync(path.join(OUT, 'games'), { recursive: true });
@@ -26,7 +26,7 @@ const A = path.join(ROOT, 'assets');
 const b64 = f => fs.readFileSync(path.join(A, 'fonts', f)).toString('base64');
 const ff = (fam, file, w, fmt = 'woff2') => `@font-face { font-family: "${fam}"; font-style: normal; font-weight: ${w}; font-display: swap; src: url(data:font/${fmt};base64,${b64(file)}) format("${fmt === 'ttf' ? 'truetype' : fmt}"); }`;
 const fonts = [ff('Bungee', 'bungee-latin-400-normal.woff2', 400), ff('Nunito', 'nunito-latin-600-normal.woff2', 600), ff('Nunito', 'nunito-latin-800-normal.woff2', 800), ff('Nunito', 'nunito-latin-800-normal.woff2', 900),
-  ff('Fredoka', 'fredoka-latin-700-normal.woff2', 700), ff('Comfortaa', 'comfortaa-latin-700-normal.woff2', 700), ff('Macondo', 'macondo-latin-400-normal.woff2', 400), ff('Russo One', 'RussoOne-Regular.ttf', 400, 'ttf')].join('\n');
+  ff('Fredoka', 'fredoka-latin-700-normal.woff2', 700), ff('Comfortaa', 'comfortaa-latin-700-normal.woff2', 700), ff('Macondo', 'macondo-latin-400-normal.woff2', 400), ff('Russo One', 'RussoOne-Regular.ttf', 400, 'ttf'), ff('Cinzel', 'cinzel-latin-800-normal.woff2', 800)].join('\n');
 const read = f => fs.readFileSync(path.join(ROOT, 'app', f), 'utf8');
 
 // 3) galaxia, fotos e íconos
