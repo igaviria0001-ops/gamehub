@@ -27,7 +27,7 @@ canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: blo
    BABEL — núcleo: datos del juego, guardado, matemáticas y colores.
    ========================================================================= */
 'use strict';
-const GAME_META = { id: 'babel', name: 'BABEL', version: '0.6', storagePrefix: 'bab_' };
+const GAME_META = { id: 'babel', name: 'BABEL', version: '0.7', storagePrefix: 'bab_' };
 
 const Store = {
   get(k, d) { try { const v = localStorage.getItem(GAME_META.storagePrefix + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -2011,6 +2011,226 @@ const Lamassu = (() => {
   return { init, FW, FH, OX, OY, ANIM };
 })();
 
+/* ===== 04c-bestias-egipto.js ===== */
+/* =========================================================================
+   CRIATURAS DE EGIPTO (piso 2) — se suman a Beast.DEF y se hornean igual.
+   · Escarabajo sagrado: caparazón de esmalte verde azulado con borde de oro,
+     cuernos del clípeo, seis patas; al prepararse levanta los élitros y deja
+     ver las alas doradas. Vienen en enjambre, rápidos y frágiles.
+   · Guardián chacal: guerrero de la necrópolis con cabeza negra de chacal,
+     orejas altas, collar ancho (wesekh) de oro y fayenza, faldellín de lino y
+     el khopesh (espada curva) en alto. Lento, aguanta y golpea fuerte.
+   ========================================================================= */
+(() => {
+  const R = Pal.R;
+  R.ink = Col.ramp('#22263a', 6, { lo: 0.04, hi: 0.56, shift: -8 });
+  R.scarab = Col.ramp('#1d8a7a', 6, { lo: 0.06, hi: 0.78, shift: 22 });
+  R.faience = Col.ramp('#2aa8b8', 6, { lo: 0.1, hi: 0.86 });
+  R.sand = Col.ramp('#d4a46a', 7, { lo: 0.16, hi: 0.92, shift: 10 });
+  R.ochre = Col.ramp('#b8482e', 6, { lo: 0.1, hi: 0.76 });
+  const C = (n, i) => Pal.c(n, i);
+  const lin = (g, x0, y0, x1, y1, st) => { const gr = g.createLinearGradient(x0, y0, x1, y1); st.forEach((s, i) => gr.addColorStop(i / (st.length - 1), s)); return gr; };
+  function stroke(g, pts, w, col) { g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = col; g.lineWidth = w; g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.stroke(); }
+
+  /* ---------- escarabajo sagrado ---------- */
+  function scarab(g, P, mark) {
+    const b = P.bob || 0, w = P.wind || 0, ln = P.lunge || 0, ph = P.walk || 0, mv = P.move || 0, tw = P.tw || 0;
+    g.save(); g.translate(-w * 3 + ln * 9, b);
+    // patas (tres de atrás, en sombra)
+    const leg = (x, s, far) => { const sw = Math.cos(ph + s) * 4 * mv + Math.sin(tw + s) * 0.6, lf = Math.max(0, Math.sin(ph + s)) * 2 * mv;
+      const pts = [[x, -7], [x + (x < 0 ? -4 : 4) + sw * 0.4, -5 - lf], [x + (x < 0 ? -6 : 7) + sw, -1 - lf * 0.5]];
+      stroke(g, pts, far ? 1.6 : 2.2, C('ink', 0)); stroke(g, pts, far ? 1 : 1.3, C('ink', far ? 1 : 3)); };
+    for (const [x, s] of [[-8, 0], [-1, 2], [6, 4]]) leg(x, s, 1);
+    // alas doradas (al prepararse se abren los élitros)
+    if (w > 0.2) { g.fillStyle = C('gold', 4); g.beginPath(); g.moveTo(-4, -14 - w * 4); g.quadraticCurveTo(-16, -22 - w * 8, -20, -12); g.quadraticCurveTo(-10, -12, -4, -11); g.closePath(); g.fill(); g.fillStyle = C('gold', 6); g.fillRect(-14, -17 - Math.round(w * 5), 6, 1); }
+    // cuerpo: abdomen y élitros con brillo de esmalte
+    g.save(); g.translate(0, -9); g.rotate(-w * 0.35);
+    g.beginPath(); g.ellipse(-2, 0, 12, 7.5, 0, PI, TAU); g.lineTo(10, 2); g.quadraticCurveTo(-2, 5, -14, 2); g.closePath();
+    g.fillStyle = lin(g, 0, -8, 0, 4, [C('scarab', 5), C('scarab', 3), C('scarab', 1)]); g.fill(); g.strokeStyle = C('ink', 0); g.lineWidth = 1; g.stroke();
+    g.strokeStyle = C('gold', 4); g.beginPath(); g.ellipse(-2, 0, 11, 6.5, 0, PI + 0.15, TAU - 0.1); g.stroke(); // borde de oro
+    g.strokeStyle = C('scarab', 0); g.beginPath(); g.moveTo(-2, -7); g.lineTo(-2, 2); g.stroke(); // la sutura de los élitros
+    g.fillStyle = C('violet', 4); g.fillRect(-9, -5, 5, 1); g.fillStyle = '#ffffff'; g.fillRect(-7, -6, 3, 1); // reflejo irisado
+    // cabeza con el clípeo dentado y cuernos
+    g.fillStyle = C('scarab', 2); g.beginPath(); g.ellipse(11, -1, 4.5, 3.6, 0, 0, TAU); g.fill(); g.strokeStyle = C('ink', 0); g.stroke();
+    g.fillStyle = C('gold', 3); for (const [x, y] of [[14, -3], [15, -1], [14, 1]]) g.fillRect(x, y, 2, 1);
+    stroke(g, [[13, -3], [17, -7 - w * 3], [19, -6 - w * 3]], 1, C('ink', 1)); // antena
+    mark.eyes = [[11, -10 + b]];
+    g.restore();
+    // patas de adelante
+    for (const [x, s] of [[-6, 1], [1, 3], [8, 5]]) leg(x, s, 0);
+    g.restore();
+  }
+
+  /* ---------- guardián chacal ---------- */
+  function jackal(g, P, mark) {
+    const b = P.bob || 0, w = P.wind || 0, sl = P.slam || 0, ph = P.walk || 0, mv = P.move || 0;
+    const lift = s => Math.max(0, Math.sin(ph + s)) * 3 * mv, sw = s => Math.cos(ph + s) * 5 * mv;
+    // piernas oscuras con sandalias
+    for (const [s, far] of [[PI, 1], [0, 0]]) { const x = (far ? -4 : 4) + sw(s), y = -lift(s);
+      stroke(g, [[x * 0.6, -24 + b * 0.4], [x + 1, -12 + y], [x, -2 + y]], far ? 5 : 5.6, C('ink', 0)); stroke(g, [[x * 0.6, -24 + b * 0.4], [x + 1, -12 + y], [x, -2 + y]], far ? 3.6 : 4.2, C('ink', far ? 1 : 2));
+      g.fillStyle = C('sand', far ? 2 : 4); g.fillRect(x - 3, -2 + y, 8, 2); }
+    // brazo de atrás
+    const raise = w - sl * 0.3;
+    const armB = [[-8, -42 + b], [-12 - raise * 2, -32 + b - raise * 6], [-10 + sl * 6, -24 + b - raise * 4]];
+    stroke(g, armB, 5, C('ink', 0)); stroke(g, armB, 3.6, C('ink', 2)); g.fillStyle = C('gold', 3); g.fillRect(armB[1][0] - 2, armB[1][1] - 1, 4, 3); // brazalete
+    g.save(); g.translate(0, b + sl * 2); g.rotate(-w * 0.06 + sl * 0.14);
+    // faldellín de lino (shendyt) con pliegues y cinturón
+    g.beginPath(); g.moveTo(-9, -27); g.lineTo(10, -27); g.lineTo(12, -15); g.lineTo(3, -13); g.lineTo(-10, -15); g.closePath();
+    g.fillStyle = lin(g, 0, -27, 0, -13, [C('linen', 4), C('linen', 2)]); g.fill(); g.strokeStyle = C('linen', 0); g.lineWidth = 1; g.stroke();
+    g.strokeStyle = C('linen', 1); for (const x of [-5, -1, 3, 7]) { g.beginPath(); g.moveTo(x, -26); g.lineTo(x + 1.5, -14); g.stroke(); }
+    g.fillStyle = C('gold', 4); g.fillRect(-9, -29, 19, 3); g.fillStyle = C('faience', 3); for (let x = -7; x < 9; x += 4) g.fillRect(x, -28, 2, 1);
+    g.fillStyle = C('gold', 3); g.fillRect(0, -26, 3, 9); g.fillStyle = C('ochre', 3); g.fillRect(1, -24, 1, 6); // el delantal
+    // torso
+    g.beginPath(); g.moveTo(-9, -29); g.lineTo(9, -29); g.lineTo(11, -45); g.quadraticCurveTo(0, -49, -11, -45); g.closePath();
+    g.fillStyle = lin(g, -10, -48, 10, -30, [C('ink', 3), C('ink', 2), C('ink', 1)]); g.fill(); g.strokeStyle = C('ink', 0); g.stroke();
+    // collar ancho (wesekh): franjas de oro y fayenza
+    for (const [r, col] of [[10.5, C('gold', 4)], [8.5, C('faience', 3)], [6.5, C('gold', 5)], [4.6, C('ochre', 3)]]) { g.fillStyle = col; g.beginPath(); g.ellipse(0, -45, r, r * 0.62, 0, 0, PI); g.fill(); }
+    g.fillStyle = C('gold', 6); g.fillRect(-6, -42, 3, 1);
+    // cabeza de chacal: hocico largo, orejas altas, ojo de oro
+    g.save(); g.translate(1, -48);
+    g.fillStyle = C('ink', 2); g.beginPath(); g.moveTo(-5, 0); g.lineTo(-6, -9); g.quadraticCurveTo(-2, -14, 3, -11); g.lineTo(13, -7); g.lineTo(14, -5); g.lineTo(5, -3); g.lineTo(2, 1); g.closePath(); g.fill(); g.strokeStyle = C('ink', 0); g.stroke();
+    g.fillStyle = C('ink', 4); g.fillRect(-3, -11, 5, 1); g.fillRect(4, -9, 7, 1);
+    for (const [x, tall] of [[-4, 13], [0, 12]]) { g.fillStyle = C('ink', 2); g.beginPath(); g.moveTo(x - 1.6, -10); g.lineTo(x + 0.6, -10 - tall); g.lineTo(x + 3, -9); g.closePath(); g.fill(); g.strokeStyle = C('ink', 0); g.stroke(); g.fillStyle = C('gold', 3); g.fillRect(x + 0.4, -12 - tall * 0.5, 1, 4); }
+    g.fillStyle = C('gold', 4); g.fillRect(-6, -2, 9, 2); // franja dorada del tocado
+    g.restore();
+    mark.eyes = [[5, -56 + b + sl * 2]];
+    g.restore();
+    // brazo de adelante con el khopesh: en alto al prepararse, tajo hacia adelante al golpear
+    const armF = [[8, -42 + b], [13 + raise * 2 + sl * 4, -34 + b - raise * 8], [15 + raise * 1 + sl * 12, -30 + b - raise * 16 + sl * 4]];
+    stroke(g, armF, 5.4, C('ink', 0)); stroke(g, armF, 4, C('ink', 3)); g.fillStyle = C('gold', 4); g.fillRect(armF[1][0] - 2, armF[1][1] - 1, 4, 3);
+    const hnd = armF[2], ang = -0.25 - raise * 1.1 + sl * 1.9;
+    g.save(); g.translate(hnd[0], hnd[1]); g.rotate(ang);
+    g.fillStyle = C('bronze', 1); g.fillRect(-2, -1, 4, 7); g.fillStyle = C('gold', 4); g.fillRect(-2, -2, 4, 2); // empuñadura y guarda
+    // hoja: recta hacia arriba y luego la hoz hacia adelante
+    g.beginPath(); g.moveTo(-2, -2); g.lineTo(-2.2, -11); g.quadraticCurveTo(-1, -20, 8, -20); g.quadraticCurveTo(11, -19, 10, -16); g.quadraticCurveTo(4, -17, 2.4, -12); g.lineTo(2, -2); g.closePath();
+    g.fillStyle = lin(g, -3, -20, 10, -2, [C('gold', 4), C('gold', 3), C('bronze', 3)]); g.fill(); g.strokeStyle = C('bronze', 0); g.lineWidth = 1; g.stroke();
+    g.fillStyle = C('gold', 5); g.fillRect(-2, -11, 1, 8); g.fillRect(1, -19, 5, 1); g.fillStyle = C('bronze', 2); g.fillRect(1, -11, 1, 8);
+    g.restore();
+    if (sl > 0.3) { g.strokeStyle = 'rgba(255,240,190,0.9)'; g.lineWidth = 2; g.beginPath(); g.arc(12, -30, 22, -1.9 + sl * 0.5, -0.1 + sl * 0.7); g.stroke(); }
+  }
+
+  Beast.DEF.scarab = { draw: scarab, pal: () => Pal.set('scarab', 'gold', 'ink', 'violet'), eye: [140, 255, 214], anims: {
+    idle: { n: 4, f: t => ({ tw: t * TAU, bob: Math.sin(t * TAU) * 0.4 }) },
+    walk: { n: 6, f: t => ({ walk: t * TAU, move: 1, bob: -Math.abs(Math.sin(t * TAU * 2)) * 0.6 }) },
+    wind: { n: 3, f: t => ({ wind: 0.4 + t * 0.6 }) },
+    atk: { n: 2, f: t => ({ lunge: 1 - t * 0.4 }) },
+    hurt: { n: 1, f: () => ({ wind: -0.3, bob: 1 }) } } };
+  Beast.DEF.jackal = { draw: jackal, pal: () => Pal.set('ink', 'gold', 'linen', 'faience', 'ochre', 'sand', 'wood', 'bronze'), eye: [255, 207, 64], anims: {
+    idle: { n: 4, f: t => ({ bob: Math.sin(t * TAU) * 0.8 }) },
+    walk: { n: 6, f: t => ({ walk: t * TAU, move: 1, bob: -Math.abs(Math.sin(t * TAU)) * 1.4 }) },
+    wind: { n: 3, f: t => ({ wind: 0.4 + t * 0.6, bob: -t * 0.6 }) },
+    atk: { n: 3, f: t => ({ wind: Math.max(0, 1 - t * 2.5), slam: Math.min(1, t * 2.2), bob: 0.6 }) },
+    hurt: { n: 1, f: () => ({ bob: 1, wind: -0.3 }) } } };
+})();
+
+/* ===== 04d-bestias-angkor.js ===== */
+/* =========================================================================
+   CRIATURAS DE ANGKOR (piso 3) — se suman a Beast.DEF.
+   · Macaco del templo: mono de cola larga, pelaje dorado y cara rosada, con un
+     collar de cuentas robado a una ofrenda; salta y muerde (rápido, frágil).
+   · Guardián yaksa: gigante de piedra de las puertas de Angkor Thom: corona
+     escalonada, ojos saltones, colmillos, musgo en los hombros y una maza de
+     piedra. Lento y duro.
+   ========================================================================= */
+(() => {
+  const R = Pal.R;
+  R.moss = Col.ramp('#4f7a2e', 6, { lo: 0.08, hi: 0.72, shift: 14 });
+  R.khmer = Col.ramp('#7d7a64', 7, { lo: 0.08, hi: 0.8, shift: 8 });
+  R.fur = Col.ramp('#9a6a34', 6, { lo: 0.08, hi: 0.8, shift: 14 });
+  R.pink = Col.ramp('#e07a8e', 4, { lo: 0.4, hi: 0.9 });
+  R.laterite = Col.ramp('#9c4a2c', 5, { lo: 0.1, hi: 0.66 });
+  const C = (n, i) => Pal.c(n, i);
+  const lin = (g, x0, y0, x1, y1, st) => { const gr = g.createLinearGradient(x0, y0, x1, y1); st.forEach((s, i) => gr.addColorStop(i / (st.length - 1), s)); return gr; };
+  function stroke(g, pts, w, col) { g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = col; g.lineWidth = w; g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.stroke(); }
+
+  /* ---------- macaco del templo ---------- */
+  function macaque(g, P, mark) {
+    const b = P.bob || 0, w = P.wind || 0, ln = P.lunge || 0, ph = P.walk || 0, mv = P.move || 0;
+    g.save(); g.translate(-w * 4 + ln * 10, b - ln * 6);
+    // cola larga en S
+    stroke(g, [[-8, -16], [-16, -20 - Math.sin(ph) * 2], [-20, -30], [-16, -36 + Math.sin(ph + 1) * 2]], 3, C('fur', 0)); stroke(g, [[-8, -16], [-16, -20 - Math.sin(ph) * 2], [-20, -30], [-16, -36 + Math.sin(ph + 1) * 2]], 1.8, C('fur', 2));
+    // patas (cuatro, galope)
+    const leg = (x, s, far) => { const sw = Math.cos(ph + s) * 5 * mv, lf = Math.max(0, Math.sin(ph + s)) * 3 * mv; const pts = [[x, -14], [x + sw * 0.4, -8 - lf], [x + sw, -1 - lf]];
+      stroke(g, pts, far ? 3.2 : 3.8, C('fur', 0)); stroke(g, pts, far ? 2 : 2.6, C('fur', far ? 1 : 3)); g.fillStyle = C('pink', far ? 0 : 1); g.fillRect(pts[2][0] - 1, pts[2][1] - 1, 3, 2); };
+    leg(-7, PI, 1); leg(6, 0, 1);
+    // cuerpo encorvado
+    g.save(); g.rotate(-w * 0.25 - ln * 0.1);
+    g.beginPath(); g.ellipse(0, -17, 10, 7, -0.15, 0, TAU); g.fillStyle = lin(g, 0, -24, 0, -10, [C('fur', 5), C('fur', 3), C('fur', 2)]); g.fill(); g.strokeStyle = C('fur', 0); g.lineWidth = 1; g.stroke();
+    g.fillStyle = C('fur', 4); g.beginPath(); g.ellipse(2, -20, 6, 3, -0.2, 0, TAU); g.fill();
+    // collar de cuentas
+    for (let i = 0; i < 5; i++) { g.fillStyle = i % 2 ? C('gold', 4) : C('laterite', 3); g.fillRect(6 + i, -20 + Math.abs(i - 2), 2, 2); }
+    // cabeza: corona de pelo, cara rosada, ojos
+    g.fillStyle = C('fur', 4); g.beginPath(); g.ellipse(12, -24, 6, 5.4, 0, 0, TAU); g.fill(); g.strokeStyle = C('fur', 0); g.stroke();
+    g.fillStyle = C('fur', 5); g.beginPath(); g.moveTo(8, -28); g.lineTo(11, -31); g.lineTo(14, -29); g.lineTo(16, -30); g.lineTo(16, -27); g.closePath(); g.fill();
+    g.fillStyle = C('pink', 2); g.beginPath(); g.ellipse(14.5, -23, 3.6, 3.2, 0, 0, TAU); g.fill();
+    g.fillStyle = C('pink', 1); g.fillRect(16, -21, 2, 1); g.fillStyle = C('fur', 0); g.fillRect(15 + (w > 0.3 ? 1 : 0), -20, 2, 1); // boca (enseña los dientes al prepararse)
+    if (w > 0.3 || ln > 0.3) { g.fillStyle = '#ffffff'; g.fillRect(16, -20, 2, 1); }
+    g.fillStyle = C('fur', 2); g.fillRect(8, -25, 2, 3); // oreja
+    mark.eyes = [[14, -25 + b - ln * 6]];
+    g.restore();
+    leg(-5, PI + 1, 0); leg(8, 1, 0);
+    g.restore();
+  }
+
+  /* ---------- guardián yaksa de piedra ---------- */
+  function yaksha(g, P, mark) {
+    const b = P.bob || 0, w = P.wind || 0, sl = P.slam || 0, ph = P.walk || 0, mv = P.move || 0;
+    const lift = s => Math.max(0, Math.sin(ph + s)) * 3 * mv, sw = s => Math.cos(ph + s) * 4 * mv;
+    for (const [s, far] of [[PI, 1], [0, 0]]) { const x = (far ? -6 : 6) + sw(s), y = -lift(s);
+      g.fillStyle = lin(g, x - 6, -24, x + 6, 0, [C('khmer', far ? 2 : 4), C('khmer', far ? 1 : 2)]); g.fillRect(x - 6, -23 + y + b * 0.3, 12, 22);
+      g.fillStyle = C('khmer', far ? 0 : 1); g.fillRect(x - 7, -4 + y, 14, 4); g.fillStyle = C('moss', 2); g.fillRect(x - 6, -6 + y, 5, 2); }
+    // brazo de atrás
+    const raise = w - sl * 0.2;
+    const armB = [[-14, -48 + b], [-18 - raise * 2, -34 + b - raise * 10], [-15, -22 + b - raise * 8]];
+    stroke(g, armB, 9, C('khmer', 0)); stroke(g, armB, 7.4, C('khmer', 2));
+    g.save(); g.translate(0, b + sl * 3); g.rotate(-w * 0.07 + sl * 0.16);
+    // sampot (faldón) con cinturón
+    g.fillStyle = lin(g, 0, -28, 0, -16, [C('laterite', 3), C('laterite', 1)]); g.beginPath(); g.moveTo(-13, -28); g.lineTo(13, -28); g.lineTo(15, -16); g.lineTo(-15, -16); g.closePath(); g.fill(); g.strokeStyle = C('laterite', 0); g.lineWidth = 1; g.stroke();
+    g.fillStyle = C('gold', 4); g.fillRect(-13, -30, 26, 3); g.fillStyle = C('gold', 6); for (let x = -11; x < 12; x += 5) g.fillRect(x, -29, 2, 1);
+    // torso de piedra, ancho, con grietas y musgo
+    g.beginPath(); g.moveTo(-14, -30); g.lineTo(14, -30); g.lineTo(18, -50); g.quadraticCurveTo(0, -56, -18, -50); g.closePath();
+    g.fillStyle = lin(g, -16, -54, 16, -30, [C('khmer', 5), C('khmer', 4), C('khmer', 3), C('khmer', 2)]); g.fill(); g.strokeStyle = C('khmer', 0); g.stroke();
+    g.strokeStyle = C('khmer', 1); g.beginPath(); g.moveTo(6, -50); g.lineTo(3, -44); g.lineTo(6, -39); g.lineTo(2, -33); g.stroke(); g.beginPath(); g.moveTo(-8, -46); g.lineTo(-5, -40); g.stroke();
+    g.fillStyle = C('moss', 3); g.beginPath(); g.ellipse(-12, -50, 7, 3, 0.2, 0, TAU); g.fill(); g.fillStyle = C('moss', 4); g.fillRect(-15, -52, 5, 1); g.fillStyle = C('moss', 2); g.fillRect(12, -50, 5, 2);
+    // collar de oro
+    g.fillStyle = C('gold', 4); g.beginPath(); g.ellipse(0, -50, 10, 4.4, 0, 0, PI); g.fill(); g.fillStyle = C('gold', 6); g.fillRect(-6, -48, 3, 1);
+    // cabeza: ojos saltones, colmillos, corona escalonada (mukuta)
+    g.save(); g.translate(1, -52);
+    g.fillStyle = lin(g, 0, -16, 0, 0, [C('khmer', 5), C('khmer', 3)]); g.beginPath(); g.moveTo(-8, 0); g.lineTo(-9, -11); g.quadraticCurveTo(0, -16, 10, -11); g.lineTo(11, -2); g.lineTo(5, 1); g.closePath(); g.fill(); g.strokeStyle = C('khmer', 0); g.stroke();
+    g.fillStyle = C('khmer', 6); g.beginPath(); g.arc(4, -8, 2.6, 0, TAU); g.fill(); // ojo saltón (el brillo se pone aparte)
+    g.fillStyle = C('khmer', 1); g.fillRect(1, -11, 7, 1); g.fillRect(5, -4, 6, 2); // ceño y boca
+    g.fillStyle = C('bone', 4); g.fillRect(6, -4, 1, 3); g.fillRect(9, -4, 1, 3); // colmillos
+    for (let i = 0; i < 4; i++) { const wi = 18 - i * 4; g.fillStyle = i % 2 ? C('gold', 5) : C('gold', 3); g.fillRect(-wi / 2 + 1, -14 - i * 4, wi, 4); }
+    g.fillStyle = C('gold', 6); g.fillRect(0, -32, 2, 3);
+    g.restore();
+    mark.eyes = [[5, -60 + b + sl * 3]];
+    g.restore();
+    // brazo de adelante con la maza
+    const armF = [[13, -48 + b], [18 + raise * 3, -34 + b - raise * 18], [16 + raise * 2 + sl * 14, -22 + b - raise * 28 + sl * 18]];
+    stroke(g, armF, 10, C('khmer', 0)); stroke(g, armF, 8.2, C('khmer', 3)); stroke(g, armF.map(p => [p[0] - 1, p[1] - 1]), 2, C('khmer', 5));
+    g.fillStyle = C('gold', 4); g.fillRect(armF[1][0] - 3, armF[1][1] - 1, 6, 3);
+    const hd = armF[2], ang = -0.4 - raise * 0.8 + sl * 1.6;
+    g.save(); g.translate(hd[0], hd[1]); g.rotate(ang);
+    g.fillStyle = C('laterite', 1); g.fillRect(-1.5, -18, 3, 22);
+    g.fillStyle = lin(g, -6, -28, 6, -16, [C('khmer', 5), C('khmer', 3)]); g.beginPath(); g.moveTo(-5, -16); g.lineTo(-6, -24); g.quadraticCurveTo(0, -31, 6, -24); g.lineTo(5, -16); g.closePath(); g.fill(); g.strokeStyle = C('khmer', 0); g.stroke();
+    g.fillStyle = C('gold', 4); g.fillRect(-5, -17, 10, 2);
+    g.restore();
+  }
+
+  Beast.DEF.macaque = { draw: macaque, pal: () => Pal.set('fur', 'pink', 'gold', 'laterite'), eye: [255, 190, 80], anims: {
+    idle: { n: 4, f: t => ({ bob: Math.sin(t * TAU) * 0.6, walk: t * 0.6 }) },
+    walk: { n: 6, f: t => ({ walk: t * TAU, move: 1, bob: -Math.abs(Math.sin(t * TAU * 2)) * 1.6 }) },
+    wind: { n: 3, f: t => ({ wind: 0.4 + t * 0.6 }) },
+    atk: { n: 2, f: t => ({ lunge: 1 - t * 0.5 }) },
+    hurt: { n: 1, f: () => ({ wind: -0.4, bob: 1 }) } } };
+  Beast.DEF.yaksha = { draw: yaksha, pal: () => Pal.set('khmer', 'moss', 'gold', 'laterite', 'bone'), eye: [255, 120, 60], anims: {
+    idle: { n: 4, f: t => ({ bob: Math.sin(t * TAU) * 0.7 }) },
+    walk: { n: 6, f: t => ({ walk: t * TAU, move: 1, bob: -Math.abs(Math.sin(t * TAU)) * 1.4 }) },
+    wind: { n: 3, f: t => ({ wind: 0.4 + t * 0.6, bob: -t }) },
+    atk: { n: 3, f: t => ({ wind: Math.max(0, 1 - t * 2.5), slam: Math.min(1, t * 2.2), bob: 1 }) },
+    hurt: { n: 1, f: () => ({ bob: 1, wind: -0.3 }) } } };
+})();
+
 /* ===== 05-babilonia.js ===== */
 /* =========================================================================
    PISO 1 · BABILONIA — la sala pintada en pixel art.
@@ -2229,7 +2449,9 @@ const Room = (() => {
     return { kind, seed, doors, pools, medals };
   }
   let fire = null, statics = null;
-  function build(kind = 'fight', seed = 77, nDoors = 2) {
+  function build(kind = 'fight', seed = 77, nDoors = 2, world) {
+    if (world === 'egipto' && typeof Egipto !== 'undefined') return Egipto.build(kind, seed, nDoors);
+    if (world === 'angkor' && typeof Angkor !== 'undefined') return Angkor.build(kind, seed, nDoors);
     const spec = makeSpec(kind, seed, nDoors);
     const bg = Pix.canvas(RW, RH), g = bg.getContext('2d');
     paint(g, spec);
@@ -2260,7 +2482,433 @@ const Room = (() => {
       for (const [x, y, w] of [[-26, 4, 14], [14, 6, 14]]) { g.fillStyle = C('terra', 2); g.fillRect(x, y, w, 5); g.fillStyle = C('linen', 3); g.fillRect(x, y, w, 2); } },
       { pal: Pal.set('stone', 'wood', 'terra', 'linen'), dither: 0.2, outline: true, rim: 0.25 });
   }
-  return { build, RW, RH, WALL, FRONT };
+  return { build, RW, RH, WALL, FRONT, fireFrames: () => (statics ? statics.fire : fireFrames()), campSprite };
+})();
+
+/* ===== 05b-egipto.js ===== */
+/* =========================================================================
+   SALA DE EGIPTO (piso 2) — sala hipóstila de un templo del Imperio Nuevo
+   (Karnak, Abu Simbel): muro de arenisca con relieves pintados (registros de
+   jeroglíficos, cartuchos reales), cornisa de garganta con franjas azules,
+   verdes y rojas, disco solar alado sobre cada puerta (portadas en forma de
+   pilono), columnas papiriformes en las esquinas, esfinges guardianas,
+   losas de arenisca con arena que entra con el viento, la vía de caliza con
+   borde de fayenza turquesa y estanques sagrados de lotos azules.
+   Mismas medidas que Babilonia (RW, RH, WALL, FRONT): todo lo demás encaja.
+   ========================================================================= */
+const Egipto = (() => {
+  const RW = 672, RH = 416, CAP = 18, WALL = 118, FRONT = 398, SIDE = 22;
+  const C = (n, i) => Pal.c(n, i);
+  Object.assign(Pal.R, {
+    papyrus: Col.ramp('#5a9a46', 5, { lo: 0.12, hi: 0.72, shift: 12 }),
+    lotus: Col.ramp('#5f7fe0', 4, { lo: 0.3, hi: 0.86 }),
+  });
+  const lin = (g, x0, y0, x1, y1, st) => { const gr = g.createLinearGradient(x0, y0, x1, y1); st.forEach((s, i) => gr.addColorStop(i / (st.length - 1), s)); return gr; };
+
+  /* ---------- jeroglíficos (pictogramas chiquitos pintados) ---------- */
+  function glyph(g, k, x, y, col) {
+    g.fillStyle = col; g.strokeStyle = col; g.lineWidth = 1;
+    switch (k % 9) {
+      case 0: g.beginPath(); g.ellipse(x + 2, y + 1.5, 1.6, 1.6, 0, 0, TAU); g.stroke(); g.fillRect(x + 2, y + 3, 1, 4); g.fillRect(x, y + 4, 5, 1); break; // ankh
+      case 1: g.fillRect(x, y + 2, 6, 1); g.beginPath(); g.ellipse(x + 3, y + 2, 2.4, 1.4, 0, 0, TAU); g.stroke(); g.fillRect(x + 3, y + 2, 1, 1); g.fillRect(x + 1, y + 4, 1, 2); break; // ojo
+      case 2: g.beginPath(); g.moveTo(x, y + 6); g.lineTo(x + 2, y + 1); g.lineTo(x + 5, y); g.lineTo(x + 4, y + 3); g.lineTo(x + 6, y + 6); g.fill(); break; // ave
+      case 3: for (let i = 0; i < 3; i++) { g.fillRect(x + i * 2, y + (i % 2), 1, 1); g.fillRect(x + i * 2 + 1, y + 1 - (i % 2), 1, 1); } break; // agua
+      case 4: g.beginPath(); g.arc(x + 3, y + 3, 2.2, 0, TAU); g.fill(); break; // sol
+      case 5: g.fillRect(x + 1, y, 1, 7); g.fillRect(x + 2, y + 1, 2, 1); g.fillRect(x + 3, y + 2, 1, 1); break; // junco
+      case 6: g.fillRect(x, y + 5, 6, 2); g.fillRect(x + 1, y + 3, 4, 2); break; // pan
+      case 7: g.beginPath(); g.moveTo(x, y + 6); g.quadraticCurveTo(x + 3, y - 1, x + 6, y + 6); g.stroke(); break; // cuerda
+      default: g.fillRect(x + 2, y, 2, 7); g.fillRect(x, y + 2, 6, 1); // djed
+    }
+  }
+  function cartouche(g, x, y, h, q) {
+    g.fillStyle = C('gold', 5); g.beginPath(); g.roundRect(x - 5, y, 10, h, 5); g.fill(); g.strokeStyle = C('ochre', 1); g.lineWidth = 1; g.stroke();
+    g.fillStyle = C('ochre', 2); g.fillRect(x - 5, y + h, 10, 2);
+    for (let i = 0; i < Math.floor((h - 4) / 8); i++) glyph(g, Math.floor(q() * 9), x - 3, y + 3 + i * 8, i % 2 ? C('faience', 2) : C('ochre', 1));
+  }
+
+  /* ---------- piezas horneadas ---------- */
+  // columna papiriforme: fuste con bandas pintadas y capitel de papiro abierto
+  function columnSprite(seed) {
+    return Pix.bake(48, 124, g => {
+      const q = mulberry(seed); g.translate(24, 122);
+      g.fillStyle = lin(g, -12, 0, 12, 0, [C('sand', 2), C('sand', 5), C('sand', 4), C('sand', 2)]); g.beginPath(); g.moveTo(-12, 0); g.lineTo(-10, -92); g.lineTo(10, -92); g.lineTo(12, 0); g.closePath(); g.fill();
+      g.fillStyle = C('sand', 1); g.fillRect(-14, -3, 28, 3); g.fillStyle = C('sand', 3); g.fillRect(-14, -4, 28, 1);
+      for (const y of [-16, -60, -84]) { g.fillStyle = C('faience', 2); g.fillRect(-11, y, 22, 3); g.fillStyle = C('ochre', 2); g.fillRect(-11, y + 3, 22, 2); g.fillStyle = C('gold', 4); g.fillRect(-11, y - 1, 22, 1); }
+      for (let i = 0; i < 4; i++) glyph(g, Math.floor(q() * 9), -4, -54 + i * 9, C('ochre', 1));
+      // capitel de papiro: campana abierta con hojas pintadas
+      g.beginPath(); g.moveTo(-10, -92); g.quadraticCurveTo(-22, -104, -20, -114); g.lineTo(20, -114); g.quadraticCurveTo(22, -104, 10, -92); g.closePath();
+      g.fillStyle = lin(g, 0, -114, 0, -92, [C('papyrus', 3), C('papyrus', 2), C('sand', 3)]); g.fill();
+      for (let i = -3; i <= 3; i++) { g.strokeStyle = i % 2 ? C('faience', 3) : C('ochre', 2); g.lineWidth = 1.4; g.beginPath(); g.moveTo(i * 2.4, -93); g.quadraticCurveTo(i * 5.6, -104, i * 5.8, -113); g.stroke(); }
+      g.fillStyle = C('sand', 4); g.fillRect(-15, -120, 30, 6); g.fillStyle = C('sand', 6); g.fillRect(-15, -120, 30, 1);
+    }, { pal: Pal.set('sand', 'faience', 'ochre', 'gold', 'papyrus'), dither: 0.25, outline: true, rim: 0.28 });
+  }
+  // esfinge echada con nemes a rayas
+  function sphinxSprite() {
+    return Pix.bake(70, 60, g => {
+      g.translate(6, 56);
+      g.fillStyle = C('sand', 1); g.fillRect(0, -8, 62, 8); g.fillStyle = C('sand', 3); g.fillRect(0, -9, 62, 2); g.fillStyle = C('faience', 2); g.fillRect(2, -5, 58, 1);
+      g.fillStyle = lin(g, 0, -30, 0, -8, [C('sand', 5), C('sand', 3)]); g.beginPath(); g.moveTo(4, -9); g.quadraticCurveTo(4, -26, 18, -26); g.lineTo(40, -24); g.quadraticCurveTo(46, -18, 46, -9); g.closePath(); g.fill();
+      g.fillRect(40, -12, 20, 4); g.fillStyle = C('sand', 2); g.fillRect(44, -9, 16, 1); // patas delanteras
+      // cabeza con nemes
+      g.fillStyle = lin(g, 0, -46, 0, -22, [C('gold', 5), C('gold', 3)]); g.beginPath(); g.moveTo(34, -24); g.lineTo(36, -40); g.quadraticCurveTo(44, -48, 52, -40); g.lineTo(54, -24); g.closePath(); g.fill();
+      g.fillStyle = C('faience', 2); for (let y = -38; y < -24; y += 3) g.fillRect(35, y, 19, 1);
+      g.fillStyle = C('sand', 4); g.fillRect(41, -38, 9, 12); g.fillStyle = C('ochre', 1); g.fillRect(47, -34, 2, 1); g.fillStyle = C('ink', 1); g.fillRect(44, -24, 3, 4); // cara y barba
+      g.fillStyle = C('gold', 6); g.fillRect(45, -44, 2, 3); // uraeus
+    }, { pal: Pal.set('sand', 'gold', 'faience', 'ochre', 'ink'), dither: 0.25, outline: true, rim: 0.3 });
+  }
+  // brasero de ofrendas: pie alto de bronce con cuenco
+  function brazierSprite() {
+    return Pix.bake(24, 40, g => {
+      g.translate(12, 38);
+      g.fillStyle = C('bronze', 1); g.fillRect(-6, -2, 12, 2); g.fillStyle = lin(g, -2, 0, 2, 0, [C('bronze', 1), C('gold', 4), C('bronze', 2)]); g.fillRect(-2, -24, 4, 22);
+      g.fillStyle = lin(g, -10, 0, 10, 0, [C('bronze', 1), C('gold', 5), C('bronze', 2), C('bronze', 1)]); g.beginPath(); g.moveTo(-10, -30); g.lineTo(10, -30); g.quadraticCurveTo(8, -22, 0, -22); g.quadraticCurveTo(-8, -22, -10, -30); g.closePath(); g.fill();
+      g.fillStyle = C('faience', 3); g.fillRect(-9, -29, 18, 1); g.fillStyle = C('ochre', 0); g.fillRect(-8, -31, 16, 2);
+    }, { pal: Pal.set('bronze', 'gold', 'faience', 'ochre'), dither: 0.2, outline: true, rim: 0.3 });
+  }
+  // vasija canópica / ánfora junto a los muros
+  function jarSprite(k) {
+    return Pix.bake(14, 22, g => {
+      g.translate(7, 21);
+      g.fillStyle = lin(g, -6, 0, 6, 0, k ? [C('ochre', 2), C('ochre', 4), C('ochre', 1)] : [C('sand', 2), C('sand', 5), C('sand', 2)]); g.beginPath(); g.moveTo(-3, 0); g.quadraticCurveTo(-7, -9, -4, -16); g.lineTo(4, -16); g.quadraticCurveTo(7, -9, 3, 0); g.closePath(); g.fill();
+      g.fillStyle = k ? C('ink', 2) : C('gold', 4); g.beginPath(); g.ellipse(0, -17, 3.6, 3, 0, 0, TAU); g.fill(); g.fillStyle = C('faience', 3); g.fillRect(-5, -10, 10, 1);
+    }, { pal: Pal.set('sand', 'ochre', 'gold', 'faience', 'ink'), dither: 0.2, outline: true, rim: 0.3 });
+  }
+  // matas de papiro junto al agua
+  function papyrusSprite(seed) {
+    return Pix.bake(44, 54, g => {
+      const q = mulberry(seed); g.translate(22, 52);
+      for (let i = 0; i < 8; i++) { const x = (q() - 0.5) * 16, h = 28 + q() * 18, lean = (q() - 0.5) * 14, tx = x + lean, ty = -h;
+        g.strokeStyle = C('papyrus', 1 + (i % 2)); g.lineWidth = 1.6; g.beginPath(); g.moveTo(x, 0); g.quadraticCurveTo(x + lean * 0.3, -h * 0.6, tx, ty); g.stroke();
+        // umbela: abanico de filamentos verdes con puntas claras
+        for (let k = -3; k <= 3; k++) { const a = -PI / 2 + k * 0.32 + lean * 0.02; g.strokeStyle = C('papyrus', 2 + (k & 1)); g.lineWidth = 1; g.beginPath(); g.moveTo(tx, ty); g.lineTo(tx + Math.cos(a) * 7, ty + Math.sin(a) * 6); g.stroke(); g.fillStyle = C('papyrus', 4); g.fillRect(Math.round(tx + Math.cos(a) * 7), Math.round(ty + Math.sin(a) * 6), 1, 1); } }
+      g.fillStyle = C('papyrus', 0); g.beginPath(); g.ellipse(0, -1, 10, 3, 0, 0, TAU); g.fill();
+    }, { pal: Pal.set('papyrus'), dither: 0.15, outline: true, rim: 0.3 });
+  }
+  /* ---------- el fondo ---------- */
+  function paint(g, spec) {
+    const q = mulberry(spec.seed * 7 + 3), rr = (a, b) => a + (b - a) * q(), ri = (a, b) => Math.floor(rr(a, b + 1));
+    g.fillStyle = Col.str(Pal.R.void[0]); g.fillRect(0, 0, RW, RH);
+    // muro de arenisca: hiladas de sillares
+    for (let y = CAP, row = 0; y < WALL; y += 12, row++) for (let x = -(row % 2) * 22; x < RW; x += 44) {
+      g.fillStyle = C('sand', q() < 0.15 ? 2 : q() < 0.8 ? 3 : 4); g.fillRect(x + 1, y + 1, 43, 11); g.fillStyle = C('sand', 5); g.fillRect(x + 1, y + 1, 43, 1); g.fillStyle = C('sand', 1); g.fillRect(x, y + 11, 44, 1); }
+    // registros de jeroglíficos y cartuchos entre las puertas
+    const free = x => !spec.doors.some(d => Math.abs(x - d.x) < d.w + 22);
+    for (const y0 of [58, 84]) { g.fillStyle = C('ochre', 2); g.fillRect(SIDE, y0 - 2, RW - SIDE * 2, 1);
+      for (let x = SIDE + 6; x < RW - SIDE - 8; x += 9) if (free(x)) glyph(g, ri(0, 8), x, y0 + 2, q() < 0.25 ? C('faience', 2) : C('ochre', 1)); }
+    for (let x = 70; x < RW - 60; x += 116) if (free(x)) cartouche(g, x, 54, 50, q);
+    // zócalo con banda de lotos
+    g.fillStyle = C('sand', 2); g.fillRect(0, WALL - 14, RW, 14); g.fillStyle = C('faience', 2); g.fillRect(0, WALL - 14, RW, 2);
+    for (let x = 4; x < RW; x += 12) { g.fillStyle = C('lotus', 2); g.beginPath(); g.moveTo(x, WALL - 3); g.lineTo(x + 3, WALL - 10); g.lineTo(x + 6, WALL - 3); g.fill(); g.fillStyle = C('papyrus', 2); g.fillRect(x + 7, WALL - 6, 3, 3); }
+    // cornisa de garganta: franjas pintadas y bocel
+    g.fillStyle = C('sand', 2); g.fillRect(0, CAP - 2, RW, 18);
+    for (let x = 0; x < RW; x += 6) { g.fillStyle = [C('faience', 2), C('sand', 5), C('papyrus', 2), C('sand', 5), C('ochre', 2), C('sand', 5)][(x / 6) % 6]; g.fillRect(x, CAP, 4, 12); }
+    g.fillStyle = C('gold', 4); g.fillRect(0, CAP + 12, RW, 2); for (let x = 0; x < RW; x += 4) { g.fillStyle = C('ochre', 1); g.fillRect(x, CAP + 14, 2, 2); }
+    // puertas en forma de pilono, con disco solar alado encima
+    for (const D of spec.doors) {
+      const aw = D.w, top = 34 + (54 - aw) * 0.9;
+      g.fillStyle = C('sand', 1); g.fillRect(D.x - aw - 10, top - 10, aw * 2 + 20, WALL - top + 10);
+      g.fillStyle = lin(g, 0, top - 10, 0, WALL, [C('sand', 4), C('sand', 3)]); g.fillRect(D.x - aw - 8, top - 8, aw * 2 + 16, WALL - top + 8);
+      for (let i = 0; i < 3; i++) { g.fillStyle = i % 2 ? C('faience', 2) : C('ochre', 2); g.fillRect(D.x - aw - 8 + i * 2, top - 8, 1, WALL - top + 8); g.fillRect(D.x + aw + 7 - i * 2, top - 8, 1, WALL - top + 8); }
+      g.fillStyle = '#0c0a14'; g.fillRect(D.x - aw, top, aw * 2, WALL - top);
+      for (let i = 0; i < 5; i++) { const y = WALL - 4 - i * 6, w = aw - 4 - i * 5; g.fillStyle = Col.str(Col.mix(Pal.R.sand[1], [12, 10, 20], 0.4 + i * 0.12)); g.fillRect(D.x - w, y, w * 2, 3); }
+      // disco solar alado (Behedety)
+      const sy = top - 16; g.fillStyle = C('gold', 5); g.beginPath(); g.arc(D.x, sy, 5, 0, TAU); g.fill(); g.fillStyle = C('ochre', 3); g.beginPath(); g.arc(D.x, sy, 3, 0, TAU); g.fill();
+      for (const s of [-1, 1]) for (let f = 0; f < 4; f++) { g.fillStyle = [C('faience', 3), C('gold', 4), C('faience', 2), C('lotus', 2)][f]; g.fillRect(s < 0 ? D.x - 8 - (26 - f * 4) : D.x + 8, sy - 3 + f * 2, 26 - f * 4, 2); }
+      for (const s of [-1, 1]) { g.fillStyle = C('gold', 6); g.fillRect(D.x + s * 6 - 1, sy - 7, 2, 4); }
+    }
+    // suelo: losas grandes de arenisca, cada una con su bisel (luz arriba a la izquierda, sombra abajo a la derecha)
+    for (let y = WALL, row = 0; y < FRONT; y += 22, row++) for (let x = SIDE - (row % 2) * 26; x < RW - SIDE; x += 52) {
+      const v = q(), base = v < 0.1 ? 2 : v < 0.55 ? 3 : v < 0.9 ? 4 : 5, warm = q() < 0.12;
+      g.fillStyle = warm ? Col.str(Col.mix(Pal.R.sand[base], Pal.R.ochre[3], 0.25)) : C('sand', base); g.fillRect(x + 1, y + 1, 51, 21);
+      g.fillStyle = lin(g, x, y, x + 50, y + 22, ['rgba(255,240,200,0.12)', 'rgba(0,0,0,0)', 'rgba(60,26,6,0.16)']); g.fillRect(x + 1, y + 1, 51, 21);
+      g.fillStyle = C('sand', 0); g.fillRect(x, y + 21, 52, 1); g.fillRect(x, y, 1, 22); g.fillStyle = C('sand', 1); g.fillRect(x + 1, y + 20, 51, 1); g.fillRect(x + 51, y + 1, 1, 20);
+      g.fillStyle = C('sand', Math.min(6, base + 2)); g.fillRect(x + 1, y + 1, 50, 1); g.fillRect(x + 1, y + 1, 1, 19);
+      if (q() < 0.16) { g.strokeStyle = C('sand', 1); g.lineWidth = 1; g.beginPath(); g.moveTo(x + rr(4, 20), y + 2); g.lineTo(x + rr(16, 34), y + rr(8, 14)); g.lineTo(x + rr(26, 46), y + 20); g.stroke(); }
+      if (q() < 0.2) for (let k = 0; k < 4; k++) { g.fillStyle = C('sand', base - 1); g.fillRect(Math.round(x + rr(4, 46)), Math.round(y + rr(4, 18)), ri(1, 3), 1); } // picaduras
+    }
+    // manchas suaves de luz y desgaste
+    for (let i = 0; i < 26; i++) { const x = rr(SIDE, RW - SIDE), y = rr(WALL, FRONT), r = rr(14, 40); const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, q() < 0.4 ? 'rgba(255,236,190,0.14)' : 'rgba(90,44,14,0.2)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
+    // arena que entra con el viento: dunitas con ondas junto a muros y rincones
+    const drift = (cx, cy, rx, ry) => {
+      g.save(); g.translate(cx, cy); g.scale(1, ry / rx); const gr = g.createRadialGradient(0, 0, 0, 0, 0, rx);
+      gr.addColorStop(0, Col.str(Pal.R.sand[5])); gr.addColorStop(0.65, Col.str(Pal.R.sand[5], 0.7)); gr.addColorStop(1, Col.str(Pal.R.sand[5], 0)); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, rx, 0, TAU); g.fill(); g.restore();
+      for (let k = 0; k < 6; k++) { const yy = cy - ry * 0.5 + k * ry * 0.2; g.strokeStyle = Col.str(Pal.R.sand[3], 0.45); g.lineWidth = 1; g.beginPath(); for (let x = cx - rx * 0.6; x < cx + rx * 0.6; x += 4) g.lineTo(x, yy + Math.sin(x * 0.18 + k) * 1.2); g.stroke(); } };
+    drift(70, WALL + 22, 70, 18); drift(RW - 80, WALL + 20, 80, 16); drift(60, FRONT - 20, 60, 18); drift(RW - 60, FRONT - 24, 64, 20);
+    for (let i = 0; i < 4; i++) drift(rr(120, RW - 120), rr(WALL + 60, FRONT - 40), rr(24, 44), rr(8, 12));
+    // vía de caliza pulida con borde de fayenza
+    const gx = RW / 2, pw = 52;
+    for (let y = WALL; y < FRONT; y += 14) for (let x = gx - pw; x < gx + pw; x += 26) { g.fillStyle = C('bone', q() < 0.7 ? 3 : 2); g.fillRect(x + 1, y + 1, 25, 13); g.fillStyle = C('bone', 1); g.fillRect(x, y + 13, 26, 1); g.fillRect(x, y, 1, 14); }
+    for (const sx of [gx - pw - 7, gx + pw]) { g.fillStyle = C('faience', 2); g.fillRect(sx, WALL, 7, FRONT - WALL); g.fillStyle = C('faience', 4); g.fillRect(sx, WALL, 1, FRONT - WALL);
+      for (let y = WALL + 4; y < FRONT; y += 12) { g.fillStyle = C('gold', 4); g.fillRect(sx + 2, y, 3, 3); g.fillStyle = C('lotus', 2); g.fillRect(sx + 2, y + 6, 3, 2); } }
+    // estanques sagrados: rectángulos de piedra con lotos azules
+    for (const p of spec.pools) {
+      g.fillStyle = C('sand', 1); g.beginPath(); g.roundRect(p.x - p.rx - 6, p.y - p.ry - 5, (p.rx + 6) * 2, (p.ry + 5) * 2 + 2, 4); g.fill();
+      g.fillStyle = C('sand', 5); g.beginPath(); g.roundRect(p.x - p.rx - 6, p.y - p.ry - 5, (p.rx + 6) * 2, (p.ry + 5) * 2, 4); g.fill();
+      g.fillStyle = C('faience', 1); g.beginPath(); g.roundRect(p.x - p.rx, p.y - p.ry, p.rx * 2, p.ry * 2, 3); g.fill();
+      g.fillStyle = lin(g, 0, p.y - p.ry, 0, p.y + p.ry, [C('water', 1), C('water', 2), C('water', 3)]); g.beginPath(); g.roundRect(p.x - p.rx + 2, p.y - p.ry + 3, p.rx * 2 - 4, p.ry * 2 - 4, 2); g.fill();
+      for (let k = 0; k < 6; k++) { const lx = p.x + (q() - 0.5) * p.rx * 1.5, ly = p.y + (q() - 0.3) * p.ry * 1.1; g.fillStyle = C('papyrus', 2); g.beginPath(); g.ellipse(lx, ly, 3.4, 1.8, 0, 0.3, TAU - 0.3); g.fill();
+        if (k % 2) { g.fillStyle = C('lotus', 3); g.fillRect(Math.round(lx) - 1, Math.round(ly) - 3, 3, 2); g.fillStyle = C('lotus', 1); g.fillRect(Math.round(lx), Math.round(ly) - 4, 1, 1); } }
+    }
+    // medallón (en la sala del jefe: el disco solar alado de Ra en mosaico)
+    for (const [mx, my, big] of spec.medals) { if (!big && Math.abs(mx - gx) < 80) continue; const s = big ? 2.4 : 1;
+      g.save(); g.translate(mx, my); g.scale(s, s);
+      g.fillStyle = C('sand', 2); g.beginPath(); g.ellipse(0, 1, 17, 9.5, 0, 0, TAU); g.fill(); g.fillStyle = C('faience', 1); g.beginPath(); g.ellipse(0, 0, 16, 9, 0, 0, TAU); g.fill();
+      for (let f = 0; f < 3; f++) for (const sd of [-1, 1]) { g.fillStyle = [C('gold', 4), C('faience', 3), C('lotus', 2)][f]; g.beginPath(); g.ellipse(sd * (6 + f * 2.5), -1 + f * 1.8, 8 - f * 1.5, 1.3, sd * -0.15, 0, TAU); g.fill(); }
+      g.fillStyle = C('gold', 5); g.beginPath(); g.ellipse(0, 0, 4, 2.6, 0, 0, TAU); g.fill(); g.fillStyle = C('ochre', 3); g.beginPath(); g.ellipse(0, 0, 2.4, 1.5, 0, 0, TAU); g.fill();
+      g.strokeStyle = C('gold', 3); g.lineWidth = 0.8; g.beginPath(); g.ellipse(0, 0, 16, 9, 0, 0, TAU); g.stroke(); g.restore(); }
+    // tiestos, papiros sueltos y granos de arena
+    for (let i = 0; i < 10; i++) { const x = rr(SIDE + 30, RW - SIDE - 30), y = rr(WALL + 24, FRONT - 16); if (Math.abs(x - gx) < 70) continue; g.fillStyle = C('ochre', ri(1, 3)); g.fillRect(Math.round(x), Math.round(y), ri(2, 4), 2); g.fillStyle = C('ochre', 4); g.fillRect(Math.round(x), Math.round(y), 1, 1); }
+    for (let i = 0; i < 90; i++) { const x = Math.round(rr(SIDE + 6, RW - SIDE - 6)), y = Math.round(rr(WALL + 8, FRONT - 6)); g.fillStyle = C('sand', q() < 0.5 ? 2 : 6); g.fillRect(x, y, 1, 1); }
+    // sombra al pie del muro
+    g.fillStyle = lin(g, 0, WALL, 0, WALL + 26, ['rgba(50,24,8,0.5)', 'rgba(50,24,8,0)']); g.fillRect(0, WALL, RW, 26);
+    // muros laterales y parapeto (arenisca con franja pintada)
+    for (const [x0, w] of [[0, SIDE], [RW - SIDE, SIDE]]) {
+      g.fillStyle = lin(g, x0, 0, x0 + w, 0, x0 ? [C('sand', 2), C('sand', 4), C('sand', 1)] : [C('sand', 1), C('sand', 4), C('sand', 2)]); g.fillRect(x0, CAP, w, RH - CAP);
+      for (let y = CAP; y < RH; y += 22) { g.fillStyle = C('sand', 1); g.fillRect(x0, y, w, 1); }
+      g.fillStyle = C('faience', 2); g.fillRect(x0 ? x0 + 2 : x0 + w - 4, CAP, 2, RH - CAP); g.fillStyle = C('gold', 3); g.fillRect(x0 ? x0 : x0 + w - 1, CAP, 1, RH - CAP);
+      g.fillStyle = lin(g, x0 ? x0 - 16 : w, 0, x0 ? x0 : w + 16, 0, x0 ? ['rgba(50,24,8,0)', 'rgba(50,24,8,0.4)'] : ['rgba(50,24,8,0.4)', 'rgba(50,24,8,0)']); g.fillRect(x0 ? x0 - 16 : w, WALL, 16, FRONT - WALL);
+    }
+    g.fillStyle = lin(g, 0, FRONT, 0, RH, [C('sand', 4), C('sand', 3), C('sand', 1)]); g.fillRect(0, FRONT, RW, RH - FRONT);
+    g.fillStyle = C('gold', 3); g.fillRect(0, FRONT, RW, 1); g.fillStyle = C('faience', 2); g.fillRect(0, FRONT + 2, RW, 2);
+    for (let x = 8; x < RW; x += 10) glyph(g, Math.floor(q() * 9), x, FRONT + 6, C('ochre', 1));
+  }
+  function makeSpec(kind, seed, nDoors) {
+    const q = mulberry(seed + 900); const r = (a, b) => a + (b - a) * q();
+    const doors = kind === 'boss' || nDoors === 1 || kind === 'camp' ? [{ x: RW / 2, w: 54 }] : [{ x: RW / 2 - 150, w: 40 }, { x: RW / 2 + 150, w: 40 }];
+    const pools = []; if (kind === 'fight') { const n = q() < 0.5 ? 1 : 2; for (let i = 0; i < n; i++) pools.push({ x: Math.round(r(130, RW - 130)), y: Math.round(r(WALL + 80, FRONT - 56)), rx: Math.round(r(34, 46)), ry: Math.round(r(14, 18)) });
+      pools.forEach(p => { if (Math.abs(p.x - RW / 2) < 110) p.x += p.x < RW / 2 ? -120 : 120; }); if (pools.length === 2 && Math.abs(pools[0].x - pools[1].x) < 110) pools[1].x = RW - pools[0].x; }
+    const medals = kind === 'boss' ? [[RW / 2, 270, true]] : [0, 1, 2].map(() => [Math.round(r(110, RW - 110)), Math.round(r(WALL + 50, FRONT - 40))]).filter(m => !pools.some(p => Math.abs(m[0] - p.x) < p.rx + 30 && Math.abs(m[1] - p.y) < p.ry + 20));
+    return { kind, seed, doors, pools, medals };
+  }
+  let statics = null;
+  function build(kind = 'fight', seed = 77, nDoors = 2) {
+    const spec = makeSpec(kind, seed, nDoors);
+    const bg = Pix.canvas(RW, RH), g = bg.getContext('2d');
+    paint(g, spec);
+    Pix.process(bg, { pal: Pal.set('sand', 'faience', 'ochre', 'gold', 'papyrus', 'lotus', 'water', 'bone', 'ink').concat(Pal.R.void, [[12, 10, 20], [30, 20, 26], [56, 36, 30]]), dither: 0.35, alpha: 1, pop: 0.16 });
+    if (!statics) statics = { fire: Room.fireFrames(), col: [columnSprite(4), columnSprite(11)], sph: sphinxSprite(), br: brazierSprite(), jars: [jarSprite(0), jarSprite(1)], pap: [papyrusSprite(2), papyrusSprite(7)], camp: Room.campSprite() };
+    const S = statics, props = [], lights = [];
+    const brazier = (x, y) => { props.push({ x, y, img: S.br, ox: 12, oy: 38, fire: true, fireY: 29, shadow: 8 }); lights.push({ x, y: y - 32, r: 150, c: [255, 160, 70], a: 1, flick: true }); };
+    const column = (x, y, k) => props.push({ x, y, img: S.col[k], ox: 24, oy: 122, shadow: 16 });
+    if (spec.doors.length === 1 && kind !== 'boss') props.push({ x: RW / 2 - 104, y: WALL + 22, img: S.sph, ox: 35, oy: 56, shadow: 28 }, { x: RW / 2 + 104, y: WALL + 22, img: Pix.flip(S.sph), ox: 35, oy: 56, shadow: 28 });
+    column(46, WALL + 28, 0); column(RW - 46, WALL + 28, 1); column(44, FRONT - 4, 1); column(RW - 44, FRONT - 4, 0);
+    if (kind === 'boss') { brazier(124, WALL + 34); brazier(RW - 124, WALL + 34); brazier(112, FRONT - 30); brazier(RW - 112, FRONT - 30); }
+    else if (spec.doors.length === 2) { brazier(RW / 2 - 62, WALL + 28); brazier(RW / 2 + 62, WALL + 28); brazier(150, 362); brazier(RW - 150, 362); }
+    else { brazier(RW / 2 - 140, WALL + 28); brazier(RW / 2 + 140, WALL + 28); brazier(150, 362); brazier(RW - 150, 362); }
+    for (const [x, y, k] of [[86, WALL + 16, 0], [98, WALL + 20, 1], [RW - 92, WALL + 18, 1], [RW - 80, FRONT - 14, 0]]) props.push({ x, y, img: S.jars[k], ox: 7, oy: 21, shadow: 5 });
+    for (const p of spec.pools) props.push({ x: p.x + p.rx + 4, y: p.y + 2, img: S.pap[0], ox: 22, oy: 52, shadow: 8 }, { x: p.x - p.rx - 4, y: p.y - p.ry + 4, img: S.pap[1], ox: 22, oy: 52, shadow: 8 });
+    if (kind === 'camp') { props.push({ x: RW / 2, y: 290, img: S.camp, ox: 30, oy: 20, fire: 'camp', shadow: 22 }); lights.push({ x: RW / 2, y: 280, r: 210, c: [255, 150, 70], a: 1, flick: true }); }
+    lights.push({ x: RW / 2, y: WALL + 120, r: 300, c: [255, 226, 180], a: 0.26 });
+    for (const D of spec.doors) lights.push({ x: D.x, y: WALL - 20, r: 90, c: [255, 170, 90], a: 0.3 });
+    return { id: 'egipto', kind, name: 'Egipto', n: 2, RW, RH, bg, props, lights, pools: spec.pools, fire: S.fire, doors: spec.doors.map(d => Object.assign({ open: kind === 'camp', reward: null }, d)),
+      bounds: [SIDE + 14, RW - SIDE - 14, WALL + 14, FRONT - 6], ambient: kind === 'boss' ? [150, 120, 108] : [166, 138, 116], sun: true,
+      grade: { tint: [255, 206, 130], amt: 0.08, vig: 0.6 }, spawn: { x: RW / 2, y: WALL + 10 } };
+  }
+  return { build };
+})();
+
+/* ===== 05c-angkor.js ===== */
+/* =========================================================================
+   SALA DE ANGKOR (piso 3) — un templo jemer tragado por la selva (Angkor Wat,
+   Ta Prohm, Bayon): muro de arenisca gris verdosa con un friso de apsaras
+   bailando, cornisa de pétalos de loto, portadas de gopura con su torre
+   escalonada, el rostro sereno del Bayon tallado entre las puertas y raíces
+   de ficus estrangulador que bajan por el muro hasta el suelo. Losas con
+   musgo en las juntas, hojas caídas, la calzada con barandas de naga (la
+   serpiente de siete cabezas) y estanques de lotos rosados.
+   ========================================================================= */
+const Angkor = (() => {
+  const RW = 672, RH = 416, CAP = 18, WALL = 118, FRONT = 398, SIDE = 22;
+  const C = (n, i) => Pal.c(n, i);
+  Object.assign(Pal.R, { pond: Col.ramp('#2f7a5e', 5, { lo: 0.1, hi: 0.66 }), bark: Col.ramp('#6a4a30', 5, { lo: 0.08, hi: 0.6 }) });
+  const lin = (g, x0, y0, x1, y1, st) => { const gr = g.createLinearGradient(x0, y0, x1, y1); st.forEach((s, i) => gr.addColorStop(i / (st.length - 1), s)); return gr; };
+  function stroke(g, pts, w, col) { g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = col; g.lineWidth = w; g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.stroke(); }
+  // una raíz que serpentea (con grosor que se afina)
+  function root(g, q, x, y, ang, len, w) {
+    let a = ang; const pts = [[x, y]];
+    for (let i = 0; i < len; i += 6) { a += (q() - 0.5) * 0.5; x += Math.cos(a) * 6; y += Math.sin(a) * 6; pts.push([x, y]); }
+    for (let i = 1; i < pts.length; i++) { const k = 1 - i / pts.length, ww = Math.max(1, w * k);
+      stroke(g, [pts[i - 1], pts[i]], ww + 1.2, C('bark', 0)); stroke(g, [pts[i - 1], pts[i]], ww, C('bark', 2)); if (ww > 2) stroke(g, [[pts[i - 1][0] - 0.6, pts[i - 1][1] - ww * 0.3], [pts[i][0] - 0.6, pts[i][1] - ww * 0.3]], 1, C('bark', 4)); }
+    return pts[pts.length - 1];
+  }
+  /* apsara chiquita del friso (bailarina celestial) */
+  function apsara(g, x, y, k) {
+    g.fillStyle = C('khmer', 4); g.fillRect(x - 1, y - 9, 3, 3); // cabeza
+    g.fillStyle = C('khmer', 4); g.fillRect(x - 1, y - 12, 3, 2); g.fillRect(x, y - 14, 1, 2); g.fillStyle = C('khmer', 5); g.fillRect(x - 1, y - 12, 1, 5); // tocado y luz de borde
+    g.fillStyle = C('khmer', 3); g.fillRect(x - 1, y - 6, 3, 5); // cuerpo
+    const s = k % 2 ? 1 : -1; g.fillRect(x + 2, y - 6 - (k % 3), 3, 1); g.fillRect(x - 4, y - 4 + (k % 2), 3, 1); // brazos
+    g.fillRect(x - 2 + s, y - 1, 2, 4); g.fillRect(x + 1 + s * 2, y, 2, 3); // piernas en paso de danza
+    g.fillStyle = C('khmer', 2); g.fillRect(x - 1, y - 1, 4, 1);
+  }
+  /* ---------- piezas horneadas ---------- */
+  // ficus estrangulador: tronco de raíces trenzadas y algo de follaje
+  function figSprite(seed) {
+    return Pix.bake(70, 130, g => {
+      const q = mulberry(seed); g.translate(35, 126);
+      for (let i = 0; i < 6; i++) root(g, q, (q() - 0.5) * 8, -60 - q() * 30, PI / 2 + (q() - 0.5) * 1.4, 50 + q() * 30, 6);
+      g.fillStyle = lin(g, -12, 0, 12, 0, [C('bark', 1), C('bark', 3), C('bark', 2)]); g.beginPath(); g.moveTo(-10, -50); g.quadraticCurveTo(-14, -90, -6, -124); g.lineTo(8, -124); g.quadraticCurveTo(14, -90, 10, -50); g.closePath(); g.fill();
+      for (let i = 0; i < 5; i++) stroke(g, [[-8 + i * 4, -52], [-7 + i * 4 + (q() - 0.5) * 4, -90], [-5 + i * 3, -122]], 1, C('bark', i % 2 ? 0 : 4));
+      for (let i = 0; i < 26; i++) { const a = q() * TAU, r = 10 + q() * 24; g.fillStyle = C('moss', 1 + Math.floor(q() * 4)); g.beginPath(); g.ellipse(Math.cos(a) * r, -112 + Math.sin(a) * r * 0.5, 5 + q() * 4, 3 + q() * 2, a, 0, TAU); g.fill(); }
+    }, { pal: Pal.set('bark', 'moss'), dither: 0.3, outline: true, rim: 0.3 });
+  }
+  // león guardián (singha) sobre su pedestal
+  function singhaSprite() {
+    return Pix.bake(44, 64, g => {
+      g.translate(22, 62);
+      g.fillStyle = C('khmer', 2); g.fillRect(-16, -10, 32, 10); g.fillStyle = C('khmer', 4); g.fillRect(-16, -11, 32, 2); g.fillStyle = C('moss', 2); g.fillRect(-14, -3, 9, 3);
+      g.fillStyle = lin(g, 0, -50, 0, -10, [C('khmer', 5), C('khmer', 3)]); g.beginPath(); g.moveTo(-12, -11); g.lineTo(-10, -32); g.quadraticCurveTo(-4, -40, 6, -36); g.lineTo(12, -24); g.lineTo(12, -11); g.closePath(); g.fill();
+      g.beginPath(); g.ellipse(4, -44, 10, 9, 0, 0, TAU); g.fill(); // melena
+      g.fillStyle = C('khmer', 4); for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; g.fillRect(Math.round(4 + Math.cos(a) * 8), Math.round(-44 + Math.sin(a) * 7), 2, 2); }
+      g.fillStyle = C('khmer', 6); g.fillRect(6, -47, 4, 3); g.fillStyle = C('khmer', 0); g.fillRect(8, -46, 2, 1); g.fillRect(9, -40, 4, 2); // ojo y fauces
+      g.fillStyle = C('moss', 3); g.fillRect(-8, -30, 6, 2);
+    }, { pal: Pal.set('khmer', 'moss'), dither: 0.25, outline: true, rim: 0.3 });
+  }
+  // lámpara de aceite en pedestal de piedra
+  function lampSprite() {
+    return Pix.bake(22, 40, g => {
+      g.translate(11, 38);
+      g.fillStyle = C('khmer', 2); g.fillRect(-7, -4, 14, 4); g.fillStyle = lin(g, -4, 0, 4, 0, [C('khmer', 2), C('khmer', 5), C('khmer', 3)]); g.fillRect(-4, -24, 8, 20);
+      for (const y of [-24, -14]) { g.fillStyle = C('khmer', 5); g.fillRect(-6, y, 12, 2); }
+      g.fillStyle = lin(g, -8, 0, 8, 0, [C('laterite', 1), C('gold', 4), C('laterite', 2)]); g.beginPath(); g.moveTo(-8, -29); g.lineTo(8, -29); g.quadraticCurveTo(6, -24, 0, -24); g.quadraticCurveTo(-6, -24, -8, -29); g.closePath(); g.fill();
+    }, { pal: Pal.set('khmer', 'laterite', 'gold'), dither: 0.2, outline: true, rim: 0.3 });
+  }
+  // cabezas de la naga (abanico de siete) al final de cada baranda
+  function nagaSprite() {
+    return Pix.bake(52, 58, g => {
+      g.translate(26, 56);
+      g.fillStyle = lin(g, -7, 0, 7, 0, [C('khmer', 2), C('khmer', 5), C('khmer', 3)]); g.fillRect(-7, -18, 14, 18); // cuello
+      for (let y = -16; y < -2; y += 3) { g.fillStyle = C('khmer', 2); g.fillRect(-6, y, 12, 1); }
+      // la capucha en abanico
+      g.beginPath(); g.moveTo(-7, -16); g.quadraticCurveTo(-24, -22, -22, -38); g.quadraticCurveTo(0, -56, 22, -38); g.quadraticCurveTo(24, -22, 7, -16); g.closePath();
+      g.fillStyle = lin(g, 0, -54, 0, -16, [C('khmer', 5), C('khmer', 4), C('khmer', 2)]); g.fill(); g.strokeStyle = C('khmer', 0); g.lineWidth = 1; g.stroke();
+      for (let i = -3; i <= 3; i++) { const a = -PI / 2 + i * 0.36; g.strokeStyle = C('khmer', 2); g.beginPath(); g.moveTo(0, -18); g.lineTo(Math.cos(a) * 16, -34 + Math.sin(a) * 12 + 6); g.stroke(); }
+      // siete cabezas sobre el borde
+      for (let i = -3; i <= 3; i++) { const a = -PI / 2 + i * 0.36, x = Math.cos(a) * 19, y = -36 + Math.sin(a) * 14;
+        g.fillStyle = lin(g, 0, y - 5, 0, y + 4, [C('khmer', 6), C('khmer', 4)]); g.beginPath(); g.ellipse(x, y, 3.8, 4.6, a + PI / 2, 0, TAU); g.fill(); g.strokeStyle = C('khmer', 0); g.stroke();
+        g.fillStyle = C('khmer', 0); g.fillRect(Math.round(x - 2), Math.round(y - 1), 1, 1); g.fillRect(Math.round(x + 1), Math.round(y - 1), 1, 1); }
+      g.fillStyle = C('gold', 4); g.fillRect(-1, -56, 2, 3); g.fillStyle = C('moss', 3); g.fillRect(-14, -24, 7, 3); g.fillStyle = C('moss', 2); g.fillRect(-6, -4, 8, 3);
+    }, { pal: Pal.set('khmer', 'gold', 'moss'), dither: 0.25, outline: true, rim: 0.3 });
+  }
+  // flor de loto rosada (para los estanques)
+  function lotusFlower(g, x, y) { g.fillStyle = C('pink', 2); g.beginPath(); g.moveTo(x - 3, y); g.lineTo(x - 1, y - 4); g.lineTo(x, y - 2); g.lineTo(x + 1, y - 4); g.lineTo(x + 3, y); g.closePath(); g.fill(); g.fillStyle = C('pink', 3); g.fillRect(x, y - 4, 1, 2); }
+
+  /* ---------- el fondo ---------- */
+  function paint(g, spec) {
+    const q = mulberry(spec.seed * 5 + 11), rr = (a, b) => a + (b - a) * q(), ri = (a, b) => Math.floor(rr(a, b + 1));
+    g.fillStyle = Col.str(Pal.R.void[0]); g.fillRect(0, 0, RW, RH);
+    // muro: sillares grises verdosos, irregulares, con musgo
+    for (let y = CAP, row = 0; y < WALL; y += 13, row++) for (let x = -(row % 2) * 18 - ri(0, 6); x < RW; x += ri(30, 42)) {
+      const w = 42; g.fillStyle = C('khmer', q() < 0.2 ? 2 : q() < 0.8 ? 3 : 4); g.fillRect(x + 1, y + 1, w, 12); g.fillStyle = C('khmer', 5); g.fillRect(x + 1, y + 1, w, 1); g.fillStyle = C('khmer', 1); g.fillRect(x, y + 12, w + 1, 1); g.fillRect(x, y, 1, 13);
+      if (q() < 0.3) { g.fillStyle = C('moss', ri(1, 3)); g.beginPath(); g.ellipse(x + rr(6, 36), y + 12, rr(4, 10), 2.5, 0, 0, TAU); g.fill(); } }
+    const free = x => !spec.doors.some(d => Math.abs(x - d.x) < d.w + 20);
+    // friso de apsaras bailando (bajorrelieve)
+    g.fillStyle = C('khmer', 2); g.fillRect(SIDE, 64, RW - SIDE * 2, 24); g.fillStyle = C('khmer', 5); g.fillRect(SIDE, 64, RW - SIDE * 2, 1); g.fillStyle = C('khmer', 1); g.fillRect(SIDE, 87, RW - SIDE * 2, 1);
+    for (let x = SIDE + 8, k = 0; x < RW - SIDE - 6; x += 12, k++) if (free(x)) apsara(g, x, 84, k);
+    // rostros del Bayon entre las puertas
+    const faceAt = x => { g.save(); g.translate(x, 40);
+      g.fillStyle = lin(g, 0, -22, 0, 22, [C('khmer', 5), C('khmer', 3)]); g.beginPath(); g.ellipse(0, 2, 15, 19, 0, 0, TAU); g.fill(); g.strokeStyle = C('khmer', 1); g.lineWidth = 1; g.stroke();
+      for (let i = 0; i < 3; i++) { g.fillStyle = C('khmer', 4 - i % 2); g.fillRect(-12 + i * 2, -22 - i * 4, 24 - i * 4, 4); }
+      g.fillStyle = C('khmer', 1); g.fillRect(-9, -2, 6, 1); g.fillRect(3, -2, 6, 1); g.fillRect(-9, -5, 6, 1); g.fillRect(3, -5, 6, 1); // cejas y ojos cerrados
+      g.fillStyle = C('khmer', 2); g.fillRect(-1, 0, 2, 8); g.fillStyle = C('khmer', 1); g.beginPath(); g.moveTo(-6, 12); g.quadraticCurveTo(0, 16, 6, 12); g.stroke(); // nariz y sonrisa
+      g.fillStyle = C('moss', 2); g.beginPath(); g.ellipse(-10, 14, 5, 3, 0.4, 0, TAU); g.fill(); g.restore(); };
+    for (const x of [110, RW / 2, RW - 110]) if (free(x)) faceAt(x);
+    // cornisa de pétalos de loto
+    g.fillStyle = C('khmer', 2); g.fillRect(0, CAP - 2, RW, 12);
+    for (let x = 0; x < RW; x += 8) { g.fillStyle = C('khmer', 4); g.beginPath(); g.moveTo(x, CAP + 10); g.quadraticCurveTo(x + 4, CAP - 4, x + 8, CAP + 10); g.fill(); g.fillStyle = C('khmer', 6); g.fillRect(x + 3, CAP + 1, 2, 2); }
+    g.fillStyle = C('khmer', 1); g.fillRect(0, CAP + 10, RW, 2);
+    // zócalo
+    g.fillStyle = C('laterite', 0); g.fillRect(0, WALL - 12, RW, 12); g.fillStyle = C('laterite', 2); g.fillRect(0, WALL - 12, RW, 1);
+    for (let x = 0; x < RW; x += 14) { g.fillStyle = C('laterite', 0); g.fillRect(x, WALL - 11, 1, 11); }
+    // portadas de gopura: dintel tallado y torre escalonada en punta
+    for (const D of spec.doors) {
+      const aw = D.w, top = 34 + (54 - aw) * 0.9;
+      g.fillStyle = C('khmer', 2); g.beginPath(); g.moveTo(D.x - aw - 12, WALL); g.lineTo(D.x - aw - 12, top - 4); for (let i = 0; i < 4; i++) { const w = aw + 12 - i * (aw / 4); g.lineTo(D.x - w, top - 4 - i * 6); g.lineTo(D.x - w + 3, top - 10 - i * 6); } g.lineTo(D.x, top - 36); for (let i = 3; i >= 0; i--) { const w = aw + 12 - i * (aw / 4); g.lineTo(D.x + w - 3, top - 10 - i * 6); g.lineTo(D.x + w, top - 4 - i * 6); } g.lineTo(D.x + aw + 12, WALL); g.closePath(); g.fill();
+      g.strokeStyle = C('khmer', 5); g.lineWidth = 1; g.stroke();
+      g.fillStyle = '#0a0c0e'; g.fillRect(D.x - aw, top, aw * 2, WALL - top);
+      for (let i = 0; i < 5; i++) { const y = WALL - 4 - i * 6, w = aw - 4 - i * 5; g.fillStyle = Col.str(Col.mix(Pal.R.khmer[1], [10, 12, 14], 0.4 + i * 0.12)); g.fillRect(D.x - w, y, w * 2, 3); }
+      g.fillStyle = C('khmer', 4); g.fillRect(D.x - aw - 6, top - 6, aw * 2 + 12, 6); // dintel
+      for (let x = D.x - aw - 4; x < D.x + aw + 4; x += 5) { g.fillStyle = C('khmer', 6); g.fillRect(x, top - 5, 2, 2); g.fillStyle = C('khmer', 2); g.fillRect(x + 2, top - 3, 2, 2); }
+      g.fillStyle = C('gold', 4); g.fillRect(D.x - 1, top - 38, 2, 4);
+    }
+    // raíces de ficus que bajan por el muro y entran al suelo
+    for (const x0 of [rr(40, 120), rr(RW - 140, RW - 50), rr(230, 440)]) { if (!free(x0)) continue; for (let i = 0; i < 3; i++) root(g, q, x0 + rr(-10, 10), CAP + 4, PI / 2 + rr(-0.5, 0.5), rr(90, 170), rr(3, 5)); }
+    // suelo: losas desiguales con musgo en las juntas
+    for (let y = WALL, row = 0; y < FRONT; y += 20, row++) for (let x = SIDE - (row % 2) * 20 - ri(0, 8); x < RW - SIDE; x += 40) {
+      const v = q(), base = v < 0.15 ? 2 : v < 0.6 ? 3 : v < 0.92 ? 4 : 5; g.fillStyle = C('khmer', base); g.fillRect(x + 1, y + 1, 39, 19);
+      g.fillStyle = lin(g, x, y, x + 40, y + 20, ['rgba(230,240,210,0.1)', 'rgba(0,0,0,0)', 'rgba(10,20,6,0.18)']); g.fillRect(x + 1, y + 1, 39, 19);
+      g.fillStyle = C('khmer', 0); g.fillRect(x, y + 19, 40, 1); g.fillRect(x, y, 1, 20); g.fillStyle = C('khmer', Math.min(6, base + 2)); g.fillRect(x + 1, y + 1, 38, 1);
+      if (q() < 0.45) { g.fillStyle = C('moss', ri(1, 3)); g.fillRect(x + ri(0, 30), y + 18, ri(4, 12), 2); }
+      if (q() < 0.25) { g.fillStyle = C('moss', ri(2, 4)); g.beginPath(); g.ellipse(x + rr(6, 34), y + rr(4, 16), rr(3, 8), rr(2, 4), 0, 0, TAU); g.fill(); }
+      if (q() < 0.1) { g.strokeStyle = C('khmer', 1); g.lineWidth = 1; g.beginPath(); g.moveTo(x + rr(4, 16), y + 2); g.lineTo(x + rr(14, 26), y + rr(8, 12)); g.lineTo(x + rr(22, 36), y + 18); g.stroke(); } }
+    // humedad y sombras de la selva
+    for (let i = 0; i < 24; i++) { const x = rr(SIDE, RW - SIDE), y = rr(WALL, FRONT), r = rr(16, 44); const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, q() < 0.35 ? 'rgba(220,240,180,0.12)' : 'rgba(10,30,10,0.22)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
+    // raíces que cruzan el suelo
+    for (let i = 0; i < 4; i++) root(g, q, rr(SIDE + 10, RW - SIDE - 10), rr(WALL + 4, WALL + 20), PI / 2 + rr(-0.9, 0.9), rr(40, 90), rr(3, 4.5));
+    // calzada con baranda de naga
+    const gx = RW / 2, pw = 50;
+    for (let y = WALL; y < FRONT; y += 16) for (let x = gx - pw; x < gx + pw; x += 25) { g.fillStyle = C('khmer', q() < 0.7 ? 5 : 4); g.fillRect(x + 1, y + 1, 24, 15); g.fillStyle = C('khmer', 2); g.fillRect(x, y + 15, 25, 1); g.fillRect(x, y, 1, 16); if (q() < 0.2) { g.fillStyle = C('moss', 2); g.fillRect(x + 2, y + 14, 6, 2); } }
+    for (const sx of [gx - pw - 9, gx + pw + 1]) { g.fillStyle = C('khmer', 1); g.fillRect(sx, WALL, 8, FRONT - WALL); g.fillStyle = lin(g, sx, 0, sx + 8, 0, [C('khmer', 3), C('khmer', 6), C('khmer', 3)]); g.fillRect(sx + 1, WALL, 6, FRONT - WALL - 4);
+      for (let y = WALL + 3; y < FRONT - 6; y += 5) { g.fillStyle = C('khmer', 2); g.fillRect(sx + 2, y, 4, 1); } // escamas
+      for (let y = WALL + 20; y < FRONT - 8; y += 30) { g.fillStyle = C('khmer', 2); g.fillRect(sx - 1, y, 10, 4); } }
+    // estanques de lotos (orillas naturales)
+    for (const p of spec.pools) {
+      g.fillStyle = C('moss', 1); g.beginPath(); g.ellipse(p.x, p.y + 2, p.rx + 6, p.ry + 5, 0, 0, TAU); g.fill();
+      g.fillStyle = C('khmer', 3); g.beginPath(); g.ellipse(p.x, p.y, p.rx + 5, p.ry + 4, 0, 0, TAU); g.fill();
+      g.fillStyle = lin(g, 0, p.y - p.ry, 0, p.y + p.ry, [C('pond', 1), C('pond', 2), C('pond', 3)]); g.beginPath(); g.ellipse(p.x, p.y + 1, p.rx, p.ry, 0, 0, TAU); g.fill();
+      g.fillStyle = C('pond', 0); g.beginPath(); g.ellipse(p.x, p.y - p.ry + 3, p.rx - 4, 2, 0, 0, TAU); g.fill();
+      for (let k = 0; k < 7; k++) { const lx = p.x + (q() - 0.5) * p.rx * 1.4, ly = p.y + (q() - 0.3) * p.ry; g.fillStyle = C('moss', 3); g.beginPath(); g.ellipse(lx, ly, 4, 2, 0, 0.4, TAU - 0.2); g.fill(); if (k % 2) lotusFlower(g, Math.round(lx + 2), Math.round(ly)); }
+    }
+    // medallón (en la sala del jefe: la flor de loto de piedra, grande)
+    for (const [mx, my, big] of spec.medals) { if (!big && Math.abs(mx - gx) < 80) continue; const s = big ? 2.4 : 1;
+      g.save(); g.translate(mx, my); g.scale(s, s * 0.55);
+      for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; g.fillStyle = i % 2 ? C('khmer', 5) : C('khmer', 4); g.beginPath(); g.ellipse(Math.cos(a) * 9, Math.sin(a) * 9, 6, 3, a, 0, TAU); g.fill(); }
+      g.fillStyle = C('gold', 4); g.beginPath(); g.arc(0, 0, 5, 0, TAU); g.fill(); g.fillStyle = C('khmer', 2); g.beginPath(); g.arc(0, 0, 2.6, 0, TAU); g.fill(); g.restore(); }
+    // hojas caídas y semillas
+    for (let i = 0; i < 70; i++) { const x = Math.round(rr(SIDE + 6, RW - SIDE - 6)), y = Math.round(rr(WALL + 6, FRONT - 6)); const c = q(); g.fillStyle = c < 0.4 ? C('moss', ri(2, 4)) : c < 0.7 ? C('gold', 2) : C('laterite', 2); g.fillRect(x, y, ri(1, 3), 1); g.fillRect(x + 1, y + 1, 1, 1); }
+    // sombra al pie del muro
+    g.fillStyle = lin(g, 0, WALL, 0, WALL + 28, ['rgba(8,16,8,0.55)', 'rgba(8,16,8,0)']); g.fillRect(0, WALL, RW, 28);
+    // muros laterales y parapeto
+    for (const [x0, w] of [[0, SIDE], [RW - SIDE, SIDE]]) {
+      g.fillStyle = lin(g, x0, 0, x0 + w, 0, x0 ? [C('khmer', 2), C('khmer', 4), C('khmer', 1)] : [C('khmer', 1), C('khmer', 4), C('khmer', 2)]); g.fillRect(x0, CAP, w, RH - CAP);
+      for (let y = CAP; y < RH; y += 18) { g.fillStyle = C('khmer', 1); g.fillRect(x0, y, w, 1); if (q() < 0.4) { g.fillStyle = C('moss', 2); g.fillRect(x0 + 2, y - 3, w - 4, 3); } }
+      g.fillStyle = lin(g, x0 ? x0 - 18 : w, 0, x0 ? x0 : w + 18, 0, x0 ? ['rgba(8,16,8,0)', 'rgba(8,16,8,0.45)'] : ['rgba(8,16,8,0.45)', 'rgba(8,16,8,0)']); g.fillRect(x0 ? x0 - 18 : w, WALL, 18, FRONT - WALL);
+    }
+    g.fillStyle = lin(g, 0, FRONT, 0, RH, [C('khmer', 4), C('khmer', 3), C('khmer', 1)]); g.fillRect(0, FRONT, RW, RH - FRONT);
+    g.fillStyle = C('khmer', 6); g.fillRect(0, FRONT, RW, 1); for (let x = 6; x < RW; x += 16) { g.fillStyle = C('khmer', 2); g.fillRect(x, FRONT + 4, 10, 6); g.fillStyle = C('moss', 2); if (q() < 0.4) g.fillRect(x, FRONT + 9, 6, 2); }
+  }
+  function makeSpec(kind, seed, nDoors) {
+    const q = mulberry(seed + 1700); const r = (a, b) => a + (b - a) * q();
+    const doors = kind === 'boss' || nDoors === 1 || kind === 'camp' ? [{ x: RW / 2, w: 54 }] : [{ x: RW / 2 - 150, w: 40 }, { x: RW / 2 + 150, w: 40 }];
+    const pools = []; if (kind === 'fight') { const n = q() < 0.5 ? 2 : 3; for (let i = 0; i < n; i++) pools.push({ x: Math.round(r(110, RW - 110)), y: Math.round(r(WALL + 70, FRONT - 50)), rx: Math.round(r(28, 44)), ry: Math.round(r(13, 19)) });
+      pools.forEach(p => { if (Math.abs(p.x - RW / 2) < 110) p.x += p.x < RW / 2 ? -115 : 115; }); }
+    const medals = kind === 'boss' ? [[RW / 2, 270, true]] : [];
+    return { kind, seed, doors, pools, medals };
+  }
+  let statics = null;
+  function build(kind = 'fight', seed = 77, nDoors = 2) {
+    const spec = makeSpec(kind, seed, nDoors);
+    const bg = Pix.canvas(RW, RH), g = bg.getContext('2d');
+    paint(g, spec);
+    Pix.process(bg, { pal: Pal.set('khmer', 'moss', 'bark', 'laterite', 'pond', 'pink', 'gold').concat(Pal.R.void, [[8, 12, 10], [18, 26, 20], [34, 42, 32]]), dither: 0.35, alpha: 1, pop: 0.18 });
+    if (!statics) statics = { fire: Room.fireFrames(), figs: [figSprite(3), figSprite(8)], lion: singhaSprite(), lamp: lampSprite(), naga: nagaSprite(), camp: Room.campSprite() };
+    const S = statics, props = [], lights = [];
+    const lamp = (x, y) => { props.push({ x, y, img: S.lamp, ox: 11, oy: 38, fire: true, fireY: 28, shadow: 8 }); lights.push({ x, y: y - 32, r: 140, c: [255, 170, 80], a: 1, flick: true }); };
+    const fig = (x, y, k) => props.push({ x, y, img: S.figs[k], ox: 35, oy: 126, shadow: 18 });
+    if (spec.doors.length === 1 && kind !== 'boss') props.push({ x: RW / 2 - 96, y: WALL + 20, img: S.lion, ox: 22, oy: 62, shadow: 16 }, { x: RW / 2 + 96, y: WALL + 20, img: Pix.flip(S.lion), ox: 22, oy: 62, shadow: 16 });
+    fig(40, WALL + 26, 0); fig(RW - 40, WALL + 26, 1); fig(36, FRONT - 2, 1); fig(RW - 36, FRONT - 2, 0);
+    props.push({ x: RW / 2 - 55, y: FRONT - 4, img: S.naga, ox: 26, oy: 56, shadow: 12 }, { x: RW / 2 + 55, y: FRONT - 4, img: Pix.flip(S.naga), ox: 26, oy: 56, shadow: 12 });
+    if (kind === 'boss') { lamp(124, WALL + 34); lamp(RW - 124, WALL + 34); lamp(112, FRONT - 34); lamp(RW - 112, FRONT - 34); }
+    else if (spec.doors.length === 2) { lamp(RW / 2 - 64, WALL + 28); lamp(RW / 2 + 64, WALL + 28); lamp(150, 358); lamp(RW - 150, 358); }
+    else { lamp(RW / 2 - 140, WALL + 28); lamp(RW / 2 + 140, WALL + 28); lamp(150, 358); lamp(RW - 150, 358); }
+    if (kind === 'camp') { props.push({ x: RW / 2, y: 290, img: S.camp, ox: 30, oy: 20, fire: 'camp', shadow: 22 }); lights.push({ x: RW / 2, y: 280, r: 210, c: [255, 150, 70], a: 1, flick: true }); }
+    // claros de luz que atraviesan la selva
+    for (const [x, y] of [[180, 200], [480, 300], [300, 340]]) lights.push({ x, y, r: 110, c: [230, 255, 190], a: 0.16 });
+    for (const D of spec.doors) lights.push({ x: D.x, y: WALL - 20, r: 90, c: [255, 190, 110], a: 0.26 });
+    return { id: 'angkor', kind, name: 'Angkor', n: 3, RW, RH, bg, props, lights, pools: spec.pools, fire: S.fire, doors: spec.doors.map(d => Object.assign({ open: kind === 'camp', reward: null }, d)),
+      bounds: [SIDE + 14, RW - SIDE - 14, WALL + 14, FRONT - 6], ambient: kind === 'boss' ? [130, 140, 128] : [146, 156, 136], sun: true,
+      grade: { tint: [200, 255, 170], amt: 0.06, vig: 0.66 }, spawn: { x: RW / 2, y: WALL + 10 } };
+  }
+  return { build };
 })();
 
 /* ===== 06-fx.js ===== */
@@ -2364,7 +3012,19 @@ const Game = (() => {
   const ADMG = { guard: { a1: 14, a2: 16, a3: 30 }, dancer: { a1: 9, a2: 10, a3: 20 } };
   const SPCD = { guard: 3.2, arch: 7, alch: 11, dancer: 6 };
   const SPEED = { guard: 120, arch: 118, alch: 114, dancer: 132 };
-  const FOE = { golem: { hp: 64, r: 13, spd: 44, reach: 34, wind: 0.55, dmg: 0.16, atk: 0.32 }, mush: { hp: 42, r: 15, spd: 66, reach: 48, wind: 0.42, dmg: 0.11, atk: 0.28 } };
+  /* criaturas: «brute» (golpe pesado que solo se interrumpe con golpe fuerte) o «lunger» (se lanza); shadow/eye/markY/cols: cómo se ven */
+  const FOE = {
+    golem: { hp: 64, r: 13, spd: 44, reach: 34, wind: 0.55, dmg: 0.16, atk: 0.32, type: 'brute', shadow: 15, eye: '#58b0ff', markY: 72, wa: 0.62, cols: ['#e0925e', '#a85a32', '#ffd0a0', '#6a3420'] },
+    mush: { hp: 42, r: 15, spd: 66, reach: 48, wind: 0.42, dmg: 0.11, atk: 0.28, type: 'lunger', shadow: 19, eye: '#ffc040', markY: 58, wa: 0.5, cols: ['#3c8a7a', '#1f4f48', '#e8b84a', '#9fe0cc'] },
+    scarab: { hp: 26, r: 10, spd: 86, reach: 40, wind: 0.34, dmg: 0.07, atk: 0.24, type: 'lunger', shadow: 12, eye: '#8cffd6', markY: 40, wa: 0.42, cols: ['#1d8a7a', '#7fe0cc', '#ffd24a', '#0c3a34'] },
+    jackal: { hp: 76, r: 12, spd: 50, reach: 36, wind: 0.5, dmg: 0.17, atk: 0.3, type: 'brute', shadow: 14, eye: '#ffcf40', markY: 76, wa: 0.55, cols: ['#22263a', '#ffd24a', '#e8dcc0', '#2aa8b8'] },
+    macaque: { hp: 34, r: 11, spd: 96, reach: 52, wind: 0.32, dmg: 0.09, atk: 0.26, type: 'lunger', shadow: 13, eye: '#ffbe50', markY: 46, wa: 0.4, cols: ['#9a6a34', '#e8b878', '#e07a8e', '#3a2410'] },
+    yaksha: { hp: 96, r: 14, spd: 40, reach: 38, wind: 0.62, dmg: 0.2, atk: 0.34, type: 'brute', shadow: 17, eye: '#ff7a3c', markY: 96, wa: 0.66, cols: ['#7d7a64', '#bdb89a', '#4f7a2e', '#ffd24a'] },
+  };
+  const brute = e => (FOE[e.kind] || {}).type === 'brute';
+  // qué criaturas hay en cada mundo: [la pesada, la que se lanza]
+  const WORLD_FOES = { babilonia: ['golem', 'mush'], egipto: ['jackal', 'scarab'], angkor: ['yaksha', 'macaque'] };
+  const foesOf = () => WORLD_FOES[(G.floor && G.floor.world) || 'babilonia'] || WORLD_FOES.babilonia;
   const WAVES = [[['golem', 2], ['mush', 2]], [['mush', 4], ['golem', 1]], [['golem', 3], ['mush', 4]]];
 
   function hero(kind, x, y, id) {
@@ -2408,13 +3068,13 @@ const Game = (() => {
     if (from.id === 0 || from.id === 1) G.dmg[from.id] = (G.dmg[from.id] || 0) + amt;
     e.hp -= amt; e.hurt = 0.12; G.hitStop = Math.max(G.hitStop, opts.tiny ? 0.02 : crit ? 0.1 : opts.big ? 0.08 : 0.045); G.shake = Math.max(G.shake, opts.tiny ? 0.8 : crit ? 5 : opts.big ? 4.5 : 2.2);
     if (crit) { FX.text(e.x, e.y - 70, '¡CRÍTICO!', '#ffd23a'); FX.add({ k: 'ring', x: e.x, y: e.y - 24, r0: 2, r1: 22, w: 2, col: 'rgba(255,230,120,A)', life: 0.2 }); }
-    const a = Math.atan2(e.y - from.y, e.x - from.x), km = e.boss ? 0 : e.kind === 'golem' ? (opts.big ? 0.6 : 0.3) : 0.8; e.vx += Math.cos(a) * kb * km; e.vy += Math.sin(a) * kb * km * 0.6;
-    if (e.state === 'wind' && opts.stagger && (opts.big || e.kind !== 'golem')) { e.state = 'rec'; e.t = 0; removeTele(e); FX.text(e.x, e.y - 62, '¡INTERRUMPIDO!', '#ffd27a'); }
+    const a = Math.atan2(e.y - from.y, e.x - from.x), km = e.boss ? 0 : brute(e) ? (opts.big ? 0.6 : 0.3) : 0.8; e.vx += Math.cos(a) * kb * km; e.vy += Math.sin(a) * kb * km * 0.6;
+    if (e.state === 'wind' && opts.stagger && (opts.big || !brute(e))) { e.state = 'rec'; e.t = 0; removeTele(e); FX.text(e.x, e.y - 62, '¡INTERRUMPIDO!', '#ffd27a'); }
     if (from.id === 0 || from.id === 1) { e.last[from.id] = G.time;
       if (Math.abs(e.last[0] - e.last[1]) < 1.2) { e.last = [-9, -9]; addLazo(8); FX.text(e.x, e.y - 58, '¡JUNTOS!', '#ffe39a'); } }
     if (!opts.tiny || crit) FX.text(e.x + rr(-6, 6), e.y - 44, Math.round(amt), crit ? '#ffd23a' : opts.col || '#fff6e0', opts.big || crit);
     if (Game.onHit && !opts.noHook && (from.id === 0 || from.id === 1)) Game.onHit(e, from, opts, amt);
-    const cols = e.kind === 'golem' ? ['#e0925e', '#a85a32', '#ffd0a0', '#6a3420'] : ['#3c8a7a', '#1f4f48', '#e8b84a', '#9fe0cc'];
+    const cols = (FOE[e.kind] || FOE.golem).cols;
     FX.burst(e.x, e.y, 22, opts.tiny ? 2 : 7, cols, 70);
     if (!opts.tiny) FX.add({ k: 'spark', x: e.x - (e.x - from.x) * 0.3, y: e.y - 24, life: 0.18, rot: rnd() });
     if (e.boss) { if (e.hp <= 0 && Game.onBossHit) Game.onBossHit(e); return; }
@@ -2657,6 +3317,14 @@ const Game = (() => {
     for (const o of G.ghosts) o.t += real; G.ghosts = G.ghosts.filter(o => o.t < 0.25);
     if (Math.random() < 0.25) FX.cpart({ x: rr(R.bounds[0], R.bounds[1]), y: rr(R.bounds[2], R.bounds[3]), z: rr(10, 60), vx: rr(-3, 3), vy: 0, vz: rr(2, 6), g: 0, life: rr(2, 4), col: '#fff0c0', add: true, size: 1, floor: false, drag: 1 });
     for (const p of R.props) if (p.fire && Math.random() < 0.3) FX.cpart({ x: p.x + rr(-3, 3), y: p.y, z: 30, vx: rr(-6, 6), vy: 0, vz: rr(18, 40), g: -10, life: rr(0.5, 1), col: pick(['#ffb040', '#ff7a20', '#ffe080']), add: true, size: 1, floor: false, drag: 0.98 });
+    // vida del lugar: pétalos en Babilonia, arena que sopla en Egipto, hojas que caen y luciérnagas en Angkor
+    const wid = R.id, X = () => rr(R.bounds[0], R.bounds[1]), Y = () => rr(R.bounds[2], R.bounds[3]);
+    if (wid === 'babilonia' && Math.random() < 0.05) FX.cpart({ x: X(), y: Y() - 40, z: rr(60, 110), vx: rr(8, 20), vy: rr(2, 6), vz: -rr(8, 16), g: 0, life: rr(3, 5), col: pick(['#e690b6', '#f4b8d0', '#ffffff']), floor: true, drag: 1 });
+    if (wid === 'egipto' && Math.random() < 0.35) FX.cpart({ x: R.bounds[0] - 10, y: Y(), z: rr(0, 30), vx: rr(60, 120), vy: rr(-4, 4), vz: rr(-4, 4), g: 0, life: rr(3, 6), col: pick(['rgba(255,226,170,0.7)', 'rgba(230,190,130,0.6)']), streak: Math.random() < 0.3, floor: false, drag: 1 });
+    if (wid === 'angkor') {
+      if (Math.random() < 0.08) FX.cpart({ x: X(), y: Y() - 30, z: rr(80, 130), vx: rr(-10, 10), vy: rr(0, 6), vz: -rr(10, 22), g: 0, life: rr(4, 7), col: pick(['#6f9a3a', '#a8b848', '#c89a40', '#5a7a2a']), size: 2, floor: true, drag: 1 });
+      if (Math.random() < 0.06) { const p = (R.pools || [])[Math.floor(Math.random() * Math.max(1, R.pools.length))]; if (p || Math.random() < 0.4) FX.cpart({ x: p ? p.x + rr(-p.rx, p.rx) : X(), y: p ? p.y + rr(-p.ry, p.ry) : Y(), z: rr(8, 40), vx: rr(-8, 8), vy: rr(-4, 4), vz: rr(-4, 6), g: 0, life: rr(1.5, 3), col: '#d8ff8a', add: true, floor: false, drag: 0.99 }); }
+    }
     if (G.sub && Subida.cosmetic) Subida.cosmetic(real, sim);
   }
   /* golpe desde el aire tras el salto del escudo, según el oficio del que salta */
@@ -2724,17 +3392,17 @@ const Game = (() => {
     if (e.state === 'walk' || e.state === 'idle') {
       e.face = Math.sign(tgt.x - e.x) || e.face;
       if (d > F.reach) { const kx = (tgt.x - Math.sign(tgt.x - e.x) * F.reach * 0.8 - e.x), ky = (tgt.y - e.y); const l = Math.hypot(kx, ky) || 1; e.x += kx / l * spd * sim; e.y += ky / l * spd * 0.8 * sim; e.anim = 'walk'; }
-      else { e.anim = 'idle'; if (e.t > (e.kind === 'golem' ? 0.9 : 0.6)) { e.state = 'wind'; e.t = 0; e.at = 0; e.face = Math.sign(tgt.x - e.x) || e.face;
-        e.tele = { k: 'tele', x: () => e.x + e.face * (e.kind === 'golem' ? 20 : 28), y: () => e.y, r: e.kind === 'golem' ? 18 : 22, life: 9 }; FX.add(e.tele); } } }
-    else if (e.state === 'wind') { e.anim = 'wind'; if (e.t > F.wind) { e.state = 'atk'; e.t = 0; e.at = 0; removeTele(e); if (e.kind === 'mush') { e.vx = e.face * 230; e.vy = (tgt.y - e.y) * 1.2; } } }
+      else { e.anim = 'idle'; if (e.t > (brute(e) ? 0.9 : 0.6)) { e.state = 'wind'; e.t = 0; e.at = 0; e.face = Math.sign(tgt.x - e.x) || e.face;
+        e.tele = { k: 'tele', x: () => e.x + e.face * (brute(e) ? 20 : e.kind === 'scarab' ? 22 : 28), y: () => e.y, r: brute(e) ? 18 : e.kind === 'scarab' ? 16 : 22, life: 9 }; FX.add(e.tele); } } }
+    else if (e.state === 'wind') { e.anim = 'wind'; if (e.t > F.wind) { e.state = 'atk'; e.t = 0; e.at = 0; removeTele(e); if (!brute(e)) { e.vx = e.face * (e.kind === 'scarab' ? 260 : 230); e.vy = (tgt.y - e.y) * 1.2; } } }
     else if (e.state === 'atk') { e.anim = 'atk';
-      const hx = e.x + e.face * (e.kind === 'golem' ? 20 : 22), hy = e.y;
-      if (!e.struck && e.t > (e.kind === 'golem' ? 0.1 : 0.02)) { for (const h of G.heroes) {
-          if (Math.hypot(h.x - hx, (h.y - hy) * 1.6) < (e.kind === 'golem' ? 22 : 18)) {
+      const hx = e.x + e.face * (brute(e) ? 20 : 22), hy = e.y;
+      if (!e.struck && e.t > (brute(e) ? 0.1 : 0.02)) { for (const h of G.heroes) {
+          if (Math.hypot(h.x - hx, (h.y - hy) * 1.6) < (brute(e) ? 22 : e.kind === 'scarab' ? 15 : 18)) {
             const wall = G.heroes.find(q => q.kind === 'guard' && q.block > 0 && !q.down && Math.sign(e.x - q.x) === q.face && (q === h || Math.abs(h.y - q.y) < 22 && (h.x - q.x) * q.face < 0 && Math.abs(h.x - q.x) < 50));
             if (wall && !h.down) { e.struck = true; FX.burst(wall.x + wall.face * 12, wall.y, 30, 10, ['#ffe39a', '#ffffff'], 90, { add: true, g: 0, floor: false }); FX.text(wall.x, wall.y - 70, '¡BLOQUEO!', '#ffe39a'); e.vx = -e.face * 160; e.state = 'rec'; e.t = -0.4; G.hitStop = 0.06; addLazo(5); break; }
             else if (hurtHero(h, F.dmg, e)) e.struck = true; } }
-        if (e.kind === 'golem' && !e.dust) { e.dust = true; G.shake = Math.max(G.shake, 3); FX.burst(hx, hy, 0, 10, ['#e8d8b0', '#c8a878'], 50, { g: 200 }); FX.add({ k: 'ring', x: hx, y: hy, r0: 3, r1: 22, w: 2, col: 'rgba(255,230,180,A)', life: 0.25 }); } }
+        if (brute(e) && !e.dust) { e.dust = true; G.shake = Math.max(G.shake, 3); FX.burst(hx, hy, 0, 10, ['#e8d8b0', '#c8a878'], 50, { g: 200 }); FX.add({ k: 'ring', x: hx, y: hy, r0: 3, r1: 22, w: 2, col: 'rgba(255,230,180,A)', life: 0.25 }); } }
       if (e.t > F.atk) { e.state = 'rec'; e.t = 0; e.struck = false; e.dust = false; } }
     else if (e.state === 'rec') { e.anim = 'idle'; if (e.t > 0.6) { e.state = 'walk'; e.t = 0; e.struck = false; } }
     const [x0, x1, y0, y1] = G.room.bounds; e.x = clamp(e.x, x0 - 4, x1 + 4); e.y = clamp(e.y, y0 - 8, y1);
@@ -2742,10 +3410,13 @@ const Game = (() => {
   /* ---------- la torre: salas, puertas y recompensas ---------- */
   const REWARDS = { don: 'DON', oro: 'ORO', salud: 'SALUD', equipo: 'EQUIPO', jefe: 'JEFE', subida: 'LA SUBIDA' };
   function floorPlan(n) {
-    return { n, idx: 0, seq: [{ kind: 'camp' }, { kind: 'fight', lvl: 1 }, { kind: 'fight', lvl: 2 }, { kind: 'fight', lvl: 3, doors: 1 }, { kind: 'boss' }, { kind: 'subida' }] };
+    const world = ['babilonia', 'egipto', 'angkor'][(n - 1) % 3];
+    return { n, world, idx: 0, seq: [{ kind: 'camp' }, { kind: 'fight', lvl: 1 }, { kind: 'fight', lvl: 2 }, { kind: 'fight', lvl: 3, doors: 1 }, { kind: 'boss' }, { kind: 'subida' }] };
   }
+  // oleadas por nivel de sala con las criaturas del mundo (A = la pesada, B = la que se lanza; en Egipto los escarabajos vienen en enjambre)
   function wavesFor(lvl) {
-    const t = [[[['golem', 2], ['mush', 1]], [['golem', 2], ['mush', 2]]], [[['mush', 3], ['golem', 1]], [['golem', 3], ['mush', 2]]], [[['golem', 2], ['mush', 2]], [['mush', 4], ['golem', 1]], [['golem', 3], ['mush', 3]]]];
+    const [A, B] = foesOf(), sw = B === 'scarab' ? 2 : 1;
+    const t = [[[[A, 2], [B, 1 * sw]], [[A, 2], [B, 2 * sw]]], [[[B, 3 * sw], [A, 1]], [[A, 3], [B, 2 * sw]]], [[[A, 2], [B, 2 * sw]], [[B, 4 * sw], [A, 1]], [[A, 3], [B, 3 * sw]]]];
     return t[clamp(lvl - 1, 0, 2)];
   }
   function startRun(kinds, save, puppet) {
@@ -2759,7 +3430,7 @@ const Game = (() => {
   function enterRoom(idx, reward, done, puppet) {
     G.dmg = [0, 0]; G.roomN = (G.roomN || 0) + 1;
     const F = G.floor, sp = F.seq[idx]; F.idx = idx;
-    const room = Room.build(sp.kind === 'subida' ? 'boss' : sp.kind, 100 + F.n * 37 + idx * 11, sp.doors || 2); G.room = room; G.hazards = [];
+    const room = Room.build(sp.kind === 'subida' ? 'boss' : sp.kind, 100 + F.n * 37 + idx * 11, sp.doors || 2, F.world); room.n = F.n; G.room = room; G.hazards = [];
     G.foes = []; G.shots = []; G.loot = []; G.ghosts = []; G.pools = []; G.cauldrons = []; G.asc = null; timers = [];
     G.reward = reward || null; G.cleared = false; G.clearT = 0; G.wave = 0; G.queue = []; G.boss = null; G.sub = null;
     const cx = room.RW / 2, cy = room.bounds[3] - 24;
@@ -2768,13 +3439,15 @@ const Game = (() => {
     if (done && sp.kind !== 'camp') { G.roomWaves = null; G.banner = { s: 'PISO ' + F.n + ' · ' + (sp.kind === 'boss' ? 'SALA DEL JEFE' : 'SALA ' + idx), t: 0, life: 2 }; roomCleared(true); }
     else if (sp.kind === 'fight') { G.roomWaves = wavesFor(sp.lvl); nextWave(1); }
     else if (sp.kind === 'camp') { G.roomWaves = null; G.banner = { s: 'CAMPAMENTO · PISO ' + F.n, t: 0, life: 2.2 }; roomCleared(true); }
-    else if (sp.kind === 'boss') { G.roomWaves = null; G.hazards = []; if (Game.startBoss) Game.startBoss(); }
+    else if (sp.kind === 'boss' && F.world === 'babilonia') { G.roomWaves = null; G.hazards = []; if (Game.startBoss) Game.startBoss(); }
+    else if (sp.kind === 'boss') { // la Esfinge y la Naga llegan en la fase 7: mientras, los guardianes del piso
+      const [A, B] = foesOf(); G.roomWaves = wavesFor(3).concat([[[A, 3], [B, B === 'scarab' ? 8 : 4]]]); nextWave(1); G.banner = { s: 'LOS GUARDIANES DEL PISO', t: 0, life: 2.4 }; }
     else if (sp.kind === 'subida') { G.roomWaves = null; if (Game.startSubida) Game.startSubida(); }
     if (Game.onRoom) Game.onRoom(idx);
   }
   function floorStep(real) {
     const sp = G.floor.seq[G.floor.idx];
-    if (sp.kind === 'fight' && !G.cleared) {
+    if ((sp.kind === 'fight' || (sp.kind === 'boss' && G.roomWaves)) && !G.cleared) {
       if (!G.queue.length && !G.foes.length) { if (G.wave < G.roomWaves.length) { if (!G.clearT) G.clearT = 1.1; G.clearT -= real; if (G.clearT <= 0) { G.clearT = 0; nextWave(0.4); } } else roomCleared(); } }
     // entrar por una puerta abierta
     if (G.cleared && !G.trans && !G.boonOffer) for (const d of G.room.doors) { if (!d.open) continue;
@@ -2803,7 +3476,7 @@ const Game = (() => {
     else if (r === 'don') { if (Game.offerBoon) Game.offerBoon(); }
   }
   function mid() { const [g, a] = G.heroes; return { x: (g.x + a.x) / 2, y: (g.y + a.y) / 2, id: 2 }; }
-  return { G, Input, start, startRun, nextFloor, floorPlan, cosmetic, grant, special, dodge, pareja, attack, enterRoom, roomCleared, update, press, release, setControl, setKinds, hurtHero, damage, ascension, mid, later, addLazo, crowd, live, nearestFoe, hpMul, ADUR, PCOL, SPCD, NAMES, PARTNER, REWARDS, FOE, busy };
+  return { G, Input, start, startRun, nextFloor, floorPlan, cosmetic, foesOf, brute, grant, special, dodge, pareja, attack, enterRoom, roomCleared, update, press, release, setControl, setKinds, hurtHero, damage, ascension, mid, later, addLazo, crowd, live, nearestFoe, hpMul, ADUR, PCOL, SPCD, NAMES, PARTNER, REWARDS, FOE, busy };
 })();
 
 /* ===== 07c-dones.js ===== */
@@ -3199,7 +3872,7 @@ const Subida = (() => {
     void real;
   }
   function drop() {
-    const R = G.room, kind = rnd() < 0.55 ? 'golem' : 'mush', F = Game.FOE[kind], x = rr(R.bounds[0] + 30, R.bounds[1] - 30), y = rr(R.bounds[2] + 40, R.bounds[3] - 30);
+    const R = G.room, [A, B] = Game.foesOf(), kind = rnd() < 0.55 ? A : B, F = Game.FOE[kind], x = rr(R.bounds[0] + 30, R.bounds[1] - 30), y = rr(R.bounds[2] + 40, R.bounds[3] - 30);
     FX.add({ k: 'tele', x: () => x, y: () => y, r: 18, life: 0.55 });
     Game.later(0.55, () => { if (!G.sub || G.sub.done) return; const hp = F.hp * Game.hpMul();
       G.foes.push({ kind, x, y, vx: 0, vy: 0, face: x < R.RW / 2 ? 1 : -1, anim: 'walk', at: 0, hp, max: hp, state: 'enter', t: 0.3, hurt: 0, last: [-9, -9], alpha: 0.6, r: F.r, tele: null, mark: 0, slow: 0 });
@@ -3418,7 +4091,7 @@ const Render = (() => {
     // sombras y aros de los jugadores (en el suelo)
     for (const p of R.props) img(shadowSpr(p.shadow || 12), p.x, p.y, p.shadow || 12, 4, 0.3);
     for (const h of G.heroes) { img(shadowSpr(11 - h.z * 0.08), h.x, h.y, 11, 4, 0.42); }
-    for (const e of G.foes) if (!e.boss && (e.state !== 'enter' || e.alpha > 0.3)) img(shadowSpr(e.kind === 'golem' ? 15 : 19), e.x, e.y, e.kind === 'golem' ? 15 : 19, 6, 0.3 * (e.alpha == null ? 1 : e.alpha));
+    for (const e of G.foes) if (!e.boss && (e.state !== 'enter' || e.alpha > 0.3)) img(shadowSpr((Game.FOE[e.kind] || Game.FOE.golem).shadow), e.x, e.y, (Game.FOE[e.kind] || Game.FOE.golem).shadow, 6, 0.3 * (e.alpha == null ? 1 : e.alpha));
     ctx.globalCompositeOperation = 'lighter'; for (const h of G.heroes) img(spr.ring[h.id], h.x, h.y + 1, 20, 8, 0.85); ctx.globalCompositeOperation = 'source-over';
     // todo lo que tiene altura, ordenado por profundidad
     const list = [];
@@ -3430,7 +4103,7 @@ const Render = (() => {
     list.sort((a, b) => a.y - b.y);
     for (const it of list) {
       const o = it.o;
-      if (it.k === 'prop') { if (o.draw) { o.draw(img); continue; } img(o.img, o.x, o.y, o.ox, o.oy); if (o.fire === 'camp') { for (const [dx, dy, k] of [[-6, -1, 0], [6, 0, 2], [0, -3, 4]]) img(R.fire[Math.floor(T * 11 + k) % 6], o.x + dx, o.y + dy - 4, 9, 25); } else if (o.fire) img(R.fire[Math.floor(T * 11 + o.x) % 6], o.x, o.y - 22, 9, 25); }
+      if (it.k === 'prop') { if (o.draw) { o.draw(img); continue; } img(o.img, o.x, o.y, o.ox, o.oy); if (o.fire === 'camp') { for (const [dx, dy, k] of [[-6, -1, 0], [6, 0, 2], [0, -3, 4]]) img(R.fire[Math.floor(T * 11 + k) % 6], o.x + dx, o.y + dy - 4, 9, 25); } else if (o.fire) img(R.fire[Math.floor(T * 11 + o.x) % 6], o.x, o.y - (o.fireY || 22), 9, 25); }
       else if (it.k === 'hero') drawHero(o);
       else if (it.k === 'foe') drawFoe(o);
       else if (it.k === 'cauldron') { const a = Math.min(1, (o.life - o.t) / 0.4, o.t / 0.15); img(shadowSpr(12), o.x, o.y, 12, 4, 0.35 * a); img(spr.caldron, o.x, o.y - Math.max(0, 0.15 - o.t) * 80, 13, 20, a); }
@@ -3461,9 +4134,9 @@ const Render = (() => {
     // brillos aditivos
     ctx.globalCompositeOperation = 'lighter';
     if (G.sub) Subida.glow(glowAt);
-    for (const p of R.props) if (p.fire) { const f = 0.85 + 0.15 * Math.sin(T * 13 + p.x), camp = p.fire === 'camp'; glowAt('#ff9a40', p.x, p.y - (camp ? 14 : 30), (camp ? 60 : 34) * f, 0.9); glowAt('#ffd080', p.x, p.y - (camp ? 16 : 32), camp ? 20 : 12, 0.8); }
+    for (const p of R.props) if (p.fire) { const f = 0.85 + 0.15 * Math.sin(T * 13 + p.x), camp = p.fire === 'camp'; glowAt('#ff9a40', p.x, p.y - (camp ? 14 : (p.fireY || 22) + 8), (camp ? 60 : 34) * f, 0.9); glowAt('#ffd080', p.x, p.y - (camp ? 16 : (p.fireY || 22) + 10), camp ? 20 : 12, 0.8); }
     for (const e of G.foes) { if (e.state === 'die' || e.boss) continue; const fr = frameOf(Beast.sets[e.kind], 'idle', 0, true); const eyes = fr.eyes || [];
-      for (const [ex, ey] of eyes) glowAt(e.kind === 'golem' ? '#58b0ff' : '#ffc040', e.x + (e.face > 0 ? ex + 1 : -ex - 1), e.y + ey, 7, 0.8 * (e.alpha == null ? 1 : e.alpha)); }
+      for (const [ex, ey] of eyes) glowAt((Game.FOE[e.kind] || Game.FOE.golem).eye, e.x + (e.face > 0 ? ex + 1 : -ex - 1), e.y + ey, 7, 0.8 * (e.alpha == null ? 1 : e.alpha)); }
     for (const l of G.loot) glowAt(l.kind === 'part' ? '#a070ff' : '#ffc850', l.x, l.y - l.z - 6, 10, 0.7);
     for (const r of G.shots) { if (r.k === 'arrow') glowAt(r.pierce ? '#e0f6ff' : '#9fd8ff', r.x, r.y, r.pierce ? 10 : 6, 0.6); else if (r.k === 'flask') glowAt('#7fffb0', r.x, r.y - r.z, 8, 0.7); else if (r.k === 'crystal') glowAt('#9fe8ff', r.x, r.y - r.z, 9, 0.8); }
     for (const o of FX.fx) { if (o.k === 'bolt') for (const p of o.pts) glowAt('#6fb8ff', p.x, p.y, 40, 0.9 * (1 - o.t / o.life)); if (o.k === 'spark') glowAt('#fff0c0', o.x, o.y, 14, 1 - o.t / o.life); }
@@ -3515,13 +4188,13 @@ const Render = (() => {
   function drawFoe(e) {
     if (e.boss) return drawBoss(e);
     const set = Beast.sets[e.kind], loopy = e.anim === 'walk' || e.anim === 'idle';
-    const dur = e.anim === 'wind' ? (e.kind === 'golem' ? 0.62 : 0.5) : e.anim === 'atk' ? 0.3 : 1;
+    const dur = e.anim === 'wind' ? (Game.FOE[e.kind] || Game.FOE.golem).wa : e.anim === 'atk' ? 0.3 : 1;
     const fr = loopy ? frameOf(set, e.anim, e.at * (e.anim === 'walk' ? 1.4 : 0.8), true) : frameOf(set, e.anim, e.t / dur, false);
     const a = e.alpha == null ? 1 : clamp(e.alpha, 0, 1), ox = e.face > 0 ? Beast.OX : Beast.FW - Beast.OX;
     const dy = e.state === 'enter' ? (1 - a) * 8 : 0;
     img(e.face > 0 ? fr.r : fr.l, e.x, e.y + dy, ox, Beast.OY, a);
     if (e.hurt > 0) img(e.face > 0 ? fr.wr : fr.wl, e.x, e.y, ox, Beast.OY, Math.min(1, e.hurt / 0.12) * 0.9);
-    if (e.mark > 0 && e.state !== 'die') { const y = e.y - (e.kind === 'golem' ? 72 : 58) + Math.sin(Game.G.time * 6) * 1.5; ctx.save(); ctx.setTransform(V.s, 0, 0, V.s, sx(e.x), sy(y)); ctx.fillStyle = '#ff6a4a'; ctx.fillRect(-1, -3, 2, 1); ctx.fillRect(-3, -1, 1, 2); ctx.fillRect(2, -1, 1, 2); ctx.fillRect(-1, 2, 2, 1); ctx.fillStyle = '#ffe0d0'; ctx.fillRect(0, 0, 1, 1); ctx.restore(); }
+    if (e.mark > 0 && e.state !== 'die') { const y = e.y - (Game.FOE[e.kind] || Game.FOE.golem).markY + Math.sin(Game.G.time * 6) * 1.5; ctx.save(); ctx.setTransform(V.s, 0, 0, V.s, sx(e.x), sy(y)); ctx.fillStyle = '#ff6a4a'; ctx.fillRect(-1, -3, 2, 1); ctx.fillRect(-3, -1, 1, 2); ctx.fillRect(2, -1, 1, 2); ctx.fillRect(-1, 2, 2, 1); ctx.fillStyle = '#ffe0d0'; ctx.fillRect(0, 0, 1, 1); ctx.restore(); }
     if (e.state !== 'die' && e.hp < e.max) { const w = 22, x = Math.round(e.x - w / 2), y = Math.round(e.y + 4); ctx.fillStyle = 'rgba(20,10,16,0.8)'; ctx.fillRect(sx(x - 1), sy(y - 1), (w + 2) * V.s, 3 * V.s); ctx.fillStyle = '#e04a3a'; ctx.fillRect(sx(x), sy(y), Math.max(0, Math.round(w * e.hp / e.max)) * V.s, V.s); ctx.fillStyle = '#ff9a7a'; ctx.fillRect(sx(x), sy(y), Math.max(0, Math.round(w * e.hp / e.max)) * V.s, Math.max(1, V.s >> 1)); }
   }
   function lightMap(T) {
@@ -4237,7 +4910,7 @@ const Main = (() => {
         ctx.font = `800 ${Math.min(10.5 * d, w * 0.075)}px Nunito, sans-serif`; ctx.fillStyle = '#cdbf9e'; wrap(ctx, ROLE[c.k], x + w / 2, y + h * 0.88, w * 0.86, 12 * d);
       });
     }
-    ctx.globalAlpha = 0.5; ctx.font = `800 ${9 * d}px Nunito, sans-serif`; ctx.fillStyle = '#c9b48a'; ctx.fillText('Fase 5 · en línea · versión ' + GAME_META.version, W / 2, H * 0.975); ctx.globalAlpha = 1;
+    ctx.globalAlpha = 0.5; ctx.font = `800 ${9 * d}px Nunito, sans-serif`; ctx.fillStyle = '#c9b48a'; ctx.fillText('Fase 6 · tres mundos · versión ' + GAME_META.version, W / 2, H * 0.975); ctx.globalAlpha = 1;
   }
   function pill(ctx, p, d, main) { const x = p.x * d, y = p.y * d, w = p.w * d, h = p.h * d;
     ctx.fillStyle = main ? 'rgba(120,70,20,0.9)' : 'rgba(20,14,30,0.88)'; ctx.strokeStyle = '#e8b54d'; ctx.lineWidth = 2 * d; rrect(ctx, x - w / 2, y - h / 2, w, h, h / 2); ctx.fill(); ctx.stroke();

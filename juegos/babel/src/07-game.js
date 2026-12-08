@@ -33,10 +33,12 @@ const Game = (() => {
     mush: { hp: 42, r: 15, spd: 66, reach: 48, wind: 0.42, dmg: 0.11, atk: 0.28, type: 'lunger', shadow: 19, eye: '#ffc040', markY: 58, wa: 0.5, cols: ['#3c8a7a', '#1f4f48', '#e8b84a', '#9fe0cc'] },
     scarab: { hp: 26, r: 10, spd: 86, reach: 40, wind: 0.34, dmg: 0.07, atk: 0.24, type: 'lunger', shadow: 12, eye: '#8cffd6', markY: 40, wa: 0.42, cols: ['#1d8a7a', '#7fe0cc', '#ffd24a', '#0c3a34'] },
     jackal: { hp: 76, r: 12, spd: 50, reach: 36, wind: 0.5, dmg: 0.17, atk: 0.3, type: 'brute', shadow: 14, eye: '#ffcf40', markY: 76, wa: 0.55, cols: ['#22263a', '#ffd24a', '#e8dcc0', '#2aa8b8'] },
+    macaque: { hp: 34, r: 11, spd: 96, reach: 52, wind: 0.32, dmg: 0.09, atk: 0.26, type: 'lunger', shadow: 13, eye: '#ffbe50', markY: 46, wa: 0.4, cols: ['#9a6a34', '#e8b878', '#e07a8e', '#3a2410'] },
+    yaksha: { hp: 96, r: 14, spd: 40, reach: 38, wind: 0.62, dmg: 0.2, atk: 0.34, type: 'brute', shadow: 17, eye: '#ff7a3c', markY: 96, wa: 0.66, cols: ['#7d7a64', '#bdb89a', '#4f7a2e', '#ffd24a'] },
   };
   const brute = e => (FOE[e.kind] || {}).type === 'brute';
   // qué criaturas hay en cada mundo: [la pesada, la que se lanza]
-  const WORLD_FOES = { babilonia: ['golem', 'mush'], egipto: ['jackal', 'scarab'], angkor: ['golem', 'mush'] };
+  const WORLD_FOES = { babilonia: ['golem', 'mush'], egipto: ['jackal', 'scarab'], angkor: ['yaksha', 'macaque'] };
   const foesOf = () => WORLD_FOES[(G.floor && G.floor.world) || 'babilonia'] || WORLD_FOES.babilonia;
   const WAVES = [[['golem', 2], ['mush', 2]], [['mush', 4], ['golem', 1]], [['golem', 3], ['mush', 4]]];
 
@@ -330,6 +332,14 @@ const Game = (() => {
     for (const o of G.ghosts) o.t += real; G.ghosts = G.ghosts.filter(o => o.t < 0.25);
     if (Math.random() < 0.25) FX.cpart({ x: rr(R.bounds[0], R.bounds[1]), y: rr(R.bounds[2], R.bounds[3]), z: rr(10, 60), vx: rr(-3, 3), vy: 0, vz: rr(2, 6), g: 0, life: rr(2, 4), col: '#fff0c0', add: true, size: 1, floor: false, drag: 1 });
     for (const p of R.props) if (p.fire && Math.random() < 0.3) FX.cpart({ x: p.x + rr(-3, 3), y: p.y, z: 30, vx: rr(-6, 6), vy: 0, vz: rr(18, 40), g: -10, life: rr(0.5, 1), col: pick(['#ffb040', '#ff7a20', '#ffe080']), add: true, size: 1, floor: false, drag: 0.98 });
+    // vida del lugar: pétalos en Babilonia, arena que sopla en Egipto, hojas que caen y luciérnagas en Angkor
+    const wid = R.id, X = () => rr(R.bounds[0], R.bounds[1]), Y = () => rr(R.bounds[2], R.bounds[3]);
+    if (wid === 'babilonia' && Math.random() < 0.05) FX.cpart({ x: X(), y: Y() - 40, z: rr(60, 110), vx: rr(8, 20), vy: rr(2, 6), vz: -rr(8, 16), g: 0, life: rr(3, 5), col: pick(['#e690b6', '#f4b8d0', '#ffffff']), floor: true, drag: 1 });
+    if (wid === 'egipto' && Math.random() < 0.35) FX.cpart({ x: R.bounds[0] - 10, y: Y(), z: rr(0, 30), vx: rr(60, 120), vy: rr(-4, 4), vz: rr(-4, 4), g: 0, life: rr(3, 6), col: pick(['rgba(255,226,170,0.7)', 'rgba(230,190,130,0.6)']), streak: Math.random() < 0.3, floor: false, drag: 1 });
+    if (wid === 'angkor') {
+      if (Math.random() < 0.08) FX.cpart({ x: X(), y: Y() - 30, z: rr(80, 130), vx: rr(-10, 10), vy: rr(0, 6), vz: -rr(10, 22), g: 0, life: rr(4, 7), col: pick(['#6f9a3a', '#a8b848', '#c89a40', '#5a7a2a']), size: 2, floor: true, drag: 1 });
+      if (Math.random() < 0.06) { const p = (R.pools || [])[Math.floor(Math.random() * Math.max(1, R.pools.length))]; if (p || Math.random() < 0.4) FX.cpart({ x: p ? p.x + rr(-p.rx, p.rx) : X(), y: p ? p.y + rr(-p.ry, p.ry) : Y(), z: rr(8, 40), vx: rr(-8, 8), vy: rr(-4, 4), vz: rr(-4, 6), g: 0, life: rr(1.5, 3), col: '#d8ff8a', add: true, floor: false, drag: 0.99 }); }
+    }
     if (G.sub && Subida.cosmetic) Subida.cosmetic(real, sim);
   }
   /* golpe desde el aire tras el salto del escudo, según el oficio del que salta */
@@ -444,13 +454,15 @@ const Game = (() => {
     if (done && sp.kind !== 'camp') { G.roomWaves = null; G.banner = { s: 'PISO ' + F.n + ' · ' + (sp.kind === 'boss' ? 'SALA DEL JEFE' : 'SALA ' + idx), t: 0, life: 2 }; roomCleared(true); }
     else if (sp.kind === 'fight') { G.roomWaves = wavesFor(sp.lvl); nextWave(1); }
     else if (sp.kind === 'camp') { G.roomWaves = null; G.banner = { s: 'CAMPAMENTO · PISO ' + F.n, t: 0, life: 2.2 }; roomCleared(true); }
-    else if (sp.kind === 'boss') { G.roomWaves = null; G.hazards = []; if (Game.startBoss) Game.startBoss(); }
+    else if (sp.kind === 'boss' && F.world === 'babilonia') { G.roomWaves = null; G.hazards = []; if (Game.startBoss) Game.startBoss(); }
+    else if (sp.kind === 'boss') { // la Esfinge y la Naga llegan en la fase 7: mientras, los guardianes del piso
+      const [A, B] = foesOf(); G.roomWaves = wavesFor(3).concat([[[A, 3], [B, B === 'scarab' ? 8 : 4]]]); nextWave(1); G.banner = { s: 'LOS GUARDIANES DEL PISO', t: 0, life: 2.4 }; }
     else if (sp.kind === 'subida') { G.roomWaves = null; if (Game.startSubida) Game.startSubida(); }
     if (Game.onRoom) Game.onRoom(idx);
   }
   function floorStep(real) {
     const sp = G.floor.seq[G.floor.idx];
-    if (sp.kind === 'fight' && !G.cleared) {
+    if ((sp.kind === 'fight' || (sp.kind === 'boss' && G.roomWaves)) && !G.cleared) {
       if (!G.queue.length && !G.foes.length) { if (G.wave < G.roomWaves.length) { if (!G.clearT) G.clearT = 1.1; G.clearT -= real; if (G.clearT <= 0) { G.clearT = 0; nextWave(0.4); } } else roomCleared(); } }
     // entrar por una puerta abierta
     if (G.cleared && !G.trans && !G.boonOffer) for (const d of G.room.doors) { if (!d.open) continue;
