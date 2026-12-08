@@ -307,7 +307,7 @@ const Hero = (() => {
       for (let i = 0; i < A.n; i++) {
         const P = A.f(i / A.n), mark = {};
         const c = Pix.bake(FW, FH, g => { g.translate(OX, OY); draw(g, P, mark); }, {
-          pal, dither: 0.3, outline: true, rim: 0.3,
+          pal, dither: 0.3, outline: true, rim: 0.4,
           post: g => { if (mark.eye) { const [x, y] = mark.eye; Pix.px(g, OX + x, OY + y - 1, Pal.R.eye[0], 1, 2); Pix.px(g, OX + x - 1, OY + y - 2, Pal.R.eye[0], 2, 1); } }
         });
         out[name].push({ r: c, l: Pix.flip(c), w: Pix.tint(c, '#fff') });

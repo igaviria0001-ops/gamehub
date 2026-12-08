@@ -9,8 +9,8 @@ const Room = (() => {
   const RW = 672, RH = 416, CAP = 18, WALL = 118, FRONT = 398, SIDE = 22;
   const C = (n, i) => Pal.c(n, i);
   Object.assign(Pal.R, {
-    lime: Col.ramp('#d2bd92', 6, { lo: 0.2, hi: 0.9, shift: 14 }),
-    glaze: Col.ramp('#2b5fbf', 6, { lo: 0.1, hi: 0.78 }),
+    lime: Col.ramp('#cdb68a', 6, { lo: 0.13, hi: 0.93, shift: 16 }),
+    glaze: Col.ramp('#2457c4', 6, { lo: 0.07, hi: 0.78 }),
     leaf: Col.ramp('#4f8f3a', 5, { lo: 0.1, hi: 0.7 }),
     flower: Col.ramp('#e690b6', 3, { lo: 0.55, hi: 0.9 }),
     water: Col.ramp('#2a96a6', 5, { lo: 0.12, hi: 0.78 }),
@@ -156,6 +156,28 @@ const Room = (() => {
       for (let k = 0; k < 4; k++) { g.fillStyle = C('lime', rnd() < 0.5 ? 2 : 4); g.fillRect(x + ri(3, 28), y + ri(3, 16), 1, 1); }
       if (rnd() < 0.14) { g.fillStyle = C('lime', 2); let cx = x + ri(4, 26), cy = y + ri(3, 10); for (let k = 0; k < 7; k++) { g.fillRect(cx, cy, 1, 1); cx += ri(-1, 1); cy += 1; } }
     }
+    // cenefa de ladrillo vidriado al pie de los muros
+    const band = (x, y, w, h) => { g.fillStyle = C('glaze', 1); g.fillRect(x, y, w, h); g.fillStyle = C('glaze', 3); g.fillRect(x, y, w, 1);
+      for (let i = 0; i < (w > h ? w : h); i += 10) { const px = w > h ? x + i + 4 : x + Math.floor(w / 2) - 1, py = w > h ? y + Math.floor(h / 2) - 1 : y + i + 4; g.fillStyle = C('gold', 4); g.fillRect(px, py, 2, 2); g.fillStyle = C('gold', 6); g.fillRect(px, py, 1, 1); } };
+    band(SIDE, WALL, RW - SIDE * 2, 7); band(SIDE, WALL, 6, FRONT - WALL); band(RW - SIDE - 6, WALL, 6, FRONT - WALL); band(SIDE, FRONT - 6, RW - SIDE * 2, 6);
+    // medallones de mosaico (estrella de ocho puntas en lapislázuli y oro)
+    for (const [mx, my] of [[200, 200], [472, 300], [252, 352], [430, 172]]) {
+      g.fillStyle = C('lime', 1); g.beginPath(); g.ellipse(mx, my + 1, 17, 10, 0, 0, TAU); g.fill();
+      g.fillStyle = C('glaze', 2); g.beginPath(); g.ellipse(mx, my, 16, 9.5, 0, 0, TAU); g.fill();
+      g.fillStyle = C('gold', 4); g.beginPath(); for (let k = 0; k < 16; k++) { const a = k / 16 * TAU, r = k % 2 ? 6 : 13; g.lineTo(mx + Math.cos(a) * r, my + Math.sin(a) * r * 0.58); } g.closePath(); g.fill();
+      g.fillStyle = C('glaze', 1); g.beginPath(); g.ellipse(mx, my, 4.5, 2.7, 0, 0, TAU); g.fill(); g.fillStyle = C('gold', 6); g.fillRect(mx - 1, my - 1, 2, 1);
+      g.strokeStyle = C('gold', 3); g.lineWidth = 1; g.beginPath(); g.ellipse(mx, my, 16, 9.5, 0, 0, TAU); g.stroke(); }
+    // losas rotas con tierra y cascajo
+    for (let i = 0; i < 9; i++) { const x = rr(SIDE + 30, RW - SIDE - 30), y = rr(WALL + 30, FRONT - 20); if (Math.abs(x - RW / 2) < 70) continue;
+      g.fillStyle = C('terra', 0); g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 6; k++) g.lineTo(x + Math.cos(k) * rr(4, 9), y + Math.sin(k) * rr(2, 5)); g.closePath(); g.fill();
+      for (let k = 0; k < 5; k++) { g.fillStyle = C('lime', ri(1, 3)); g.fillRect(Math.round(x + rr(-7, 7)), Math.round(y + rr(-3, 4)), ri(1, 2), 1); } }
+    // piedritas
+    for (let i = 0; i < 70; i++) { const x = Math.round(rr(SIDE + 8, RW - SIDE - 8)), y = Math.round(rr(WALL + 10, FRONT - 8)); g.fillStyle = C('lime', 1); g.fillRect(x, y + 1, 2, 1); g.fillStyle = C('lime', 5); g.fillRect(x, y, 1, 1); }
+    // pétalos y hojas caídas cerca de las enredaderas, palmeras y estanques
+    for (const [cx, cy, n] of [[48, WALL + 20, 30], [RW - 48, WALL + 20, 30], [44, FRONT - 20, 24], [RW - 44, FRONT - 20, 24], [150, 300, 26], [540, 220, 22]]) for (let i = 0; i < n; i++) {
+      const x = Math.round(cx + rr(-38, 38)), y = Math.round(cy + rr(-14, 16)); if (y < WALL + 2 || y > FRONT - 2) continue; g.fillStyle = rnd() < 0.55 ? C('flower', ri(0, 2)) : C('leaf', ri(2, 4)); g.fillRect(x, y, rnd() < 0.5 ? 2 : 1, 1); }
+    // polvo acumulado al pie del muro
+    for (let x = SIDE; x < RW - SIDE; x += 2) if (rnd() < 0.5) { g.fillStyle = C('lime', 4); g.fillRect(x, WALL + 7 + ri(0, 2), 2, 1); }
     // vía procesional (centro) con bordes de lapislázuli
     const pw = 52;
     for (let y = WALL; y < FRONT; y += 12) for (let x = gx - pw; x < gx + pw; x += 26) { g.fillStyle = C('lime', rnd() < 0.7 ? 4 : 3); g.fillRect(x + 1, y + 1, 25, 11); g.fillStyle = C('lime', 2); g.fillRect(x, y + 11, 26, 1); g.fillRect(x, y, 1, 12); }
@@ -189,19 +211,19 @@ const Room = (() => {
   function build() {
     const bg = Pix.canvas(RW, RH), g = bg.getContext('2d');
     paint(g);
-    Pix.process(bg, { pal: Pal.set('lime', 'glaze', 'gold', 'leaf', 'flower', 'water', 'stone', 'terra', 'bone').concat(Pal.R.void, [[7, 6, 14], [20, 15, 34], [42, 28, 46]]), dither: 0.35, alpha: 1 });
+    Pix.process(bg, { pal: Pal.set('lime', 'glaze', 'gold', 'leaf', 'flower', 'water', 'stone', 'terra', 'bone').concat(Pal.R.void, [[7, 6, 14], [20, 15, 34], [42, 28, 46]]), dither: 0.35, alpha: 1, pop: 0.18 });
     fire = fireFrames();
     const props = [];
     const lam = lamassuSprite();
-    props.push({ x: RW / 2 - 92, y: WALL + 18, img: lam, ox: 32, oy: 80 }, { x: RW / 2 + 92, y: WALL + 18, img: Pix.flip(lam), ox: 32, oy: 80 });
+    props.push({ x: RW / 2 - 92, y: WALL + 18, img: lam, ox: 32, oy: 80, shadow: 28 }, { x: RW / 2 + 92, y: WALL + 18, img: Pix.flip(lam), ox: 32, oy: 80, shadow: 28 });
     const palms = [palmSprite(3), palmSprite(9)];
-    for (const [x, y, k] of [[48, WALL + 30, 0], [RW - 48, WALL + 30, 1], [44, FRONT - 6, 1], [RW - 44, FRONT - 6, 0]]) props.push({ x, y, img: palms[k], ox: 48, oy: 116 });
+    for (const [x, y, k] of [[48, WALL + 30, 0], [RW - 48, WALL + 30, 1], [44, FRONT - 6, 1], [RW - 44, FRONT - 6, 0]]) props.push({ x, y, img: palms[k], ox: 48, oy: 116, shadow: 16 });
     const br = brazierSprite(), lights = [];
-    for (const [x, y] of [[RW / 2 - 132, WALL + 26], [RW / 2 + 132, WALL + 26], [150, 360], [RW - 150, 360]]) { props.push({ x, y, img: br, ox: 14, oy: 32, fire: true }); lights.push({ x, y: y - 26, r: 120, c: [255, 160, 70], a: 0.9, flick: true }); }
+    for (const [x, y] of [[RW / 2 - 132, WALL + 26], [RW / 2 + 132, WALL + 26], [150, 360], [RW - 150, 360]]) { props.push({ x, y, img: br, ox: 14, oy: 32, fire: true, shadow: 10 }); lights.push({ x, y: y - 26, r: 140, c: [255, 156, 64], a: 1, flick: true }); }
     lights.push({ x: RW / 2, y: WALL - 20, r: 90, c: [255, 120, 80], a: 0.35 }, { x: RW / 2, y: WALL + 120, r: 300, c: [255, 236, 200], a: 0.28 });
     return { id: 'babilonia', name: 'Babilonia', n: 1, RW, RH, bg, props, lights, pools: POOLS, fire,
-      bounds: [SIDE + 14, RW - SIDE - 14, WALL + 14, FRONT - 6], ambient: [206, 180, 158], sun: true,
-      grade: { tint: [255, 196, 120], amt: 0.06, vig: 0.5 }, spawn: { x: RW / 2, y: WALL + 10 } };
+      bounds: [SIDE + 14, RW - SIDE - 14, WALL + 14, FRONT - 6], ambient: [188, 160, 146], sun: true,
+      grade: { tint: [255, 196, 120], amt: 0.06, vig: 0.62, pop: 0.38 }, spawn: { x: RW / 2, y: WALL + 10 } };
   }
   return { build, RW, RH, WALL, FRONT };
 })();

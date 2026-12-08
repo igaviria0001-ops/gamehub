@@ -7,15 +7,15 @@
    ========================================================================= */
 const Game = (() => {
   const G = { room: null, heroes: [], foes: [], arrows: [], loot: [], ghosts: [], lazo: 0, asc: null, shake: 0, hitStop: 0, time: 0,
-    kills: 0, gold: 0, parts: 0, wave: 0, waveT: 0, toSpawn: 0, banner: null, ctrl: ['ai', 'ai'], demo: true, hurtFlash: [0, 0], autoAsc: 16 };
+    kills: 0, gold: 0, parts: 0, wave: 0, waveT: 0, toSpawn: 0, banner: null, ctrl: ['ai', 'ai'], demo: true, hurtFlash: [0, 0], autoAsc: 16, hold: [false, false], slow: 0 };
   const Input = { p: [{ mx: 0, my: 0 }, { mx: 0, my: 0 }], keys: {} };
   const PCOL = [{ ring: [255, 196, 80], name: 'Guardián', hex: '#ffc450' }, { ring: [110, 200, 255], name: 'Arquera', hex: '#6ec8ff' }];
-  const ADUR = { a1: 0.36, a2: 0.38, a3: 0.56, shoot: 0.4, cast: 0.42, block: 0.9, hurt: 0.28 };
+  const ADUR = { a1: 0.26, a2: 0.28, a3: 0.42, shoot: 0.28, cast: 0.34, block: 0.7, hurt: 0.22 };
   const AHIT = { a1: 0.45, a2: 0.5, a3: 0.58 };
   const ADMG = { a1: 14, a2: 16, a3: 30 };
   const SPCD = { guard: 3.2, arch: 6 }; // recarga del especial
-  const FOE = { golem: { hp: 60, r: 13, spd: 34, reach: 34, wind: 0.62, dmg: 0.16, atk: 0.35 }, mush: { hp: 42, r: 15, spd: 50, reach: 48, wind: 0.5, dmg: 0.11, atk: 0.3 } };
-  const WAVES = [[['golem', 2], ['mush', 1]], [['mush', 3], ['golem', 1]], [['golem', 3], ['mush', 3]]];
+  const FOE = { golem: { hp: 64, r: 13, spd: 44, reach: 34, wind: 0.55, dmg: 0.16, atk: 0.32 }, mush: { hp: 42, r: 15, spd: 66, reach: 48, wind: 0.42, dmg: 0.11, atk: 0.28 } };
+  const WAVES = [[['golem', 2], ['mush', 2]], [['mush', 4], ['golem', 1]], [['golem', 3], ['mush', 4]]];
 
   function hero(kind, x, y, id) {
     return { kind, id, x, y, vx: 0, vy: 0, face: id ? -1 : 1, anim: 'idle', at: 0, hp: 1, hurt: 0, cd: 0, combo: 0, comboT: 0, block: 0, sp: 0, z: 0, P: PCOL[id], hit: false, dash: 0, dashCd: 0, inv: 0, down: false, revive: 0, r: 10, aiCd: 0.6 };
@@ -44,19 +44,23 @@ const Game = (() => {
   /* ---------- combate ---------- */
   function damage(e, amt, from, kb, opts = {}) {
     if (e.state === 'die' || e.state === 'enter') return;
-    e.hp -= amt; e.hurt = 0.12; G.hitStop = Math.max(G.hitStop, opts.big ? 0.09 : 0.05); G.shake = Math.max(G.shake, opts.big ? 5 : 2.5);
+    let crit = false;
+    if ((from.id === 0 || from.id === 1) && !opts.noCrit && (e.state === 'wind' || Math.sign(from.x - e.x) === -e.face || opts.crit)) { crit = true; amt *= 1.5; }
+    e.hp -= amt; e.hurt = 0.12; G.hitStop = Math.max(G.hitStop, crit ? 0.1 : opts.big ? 0.08 : 0.045); G.shake = Math.max(G.shake, crit ? 5 : opts.big ? 4.5 : 2.2);
+    if (crit) { FX.text(e.x, e.y - 70, '¡CRÍTICO!', '#ffd23a'); FX.add({ k: 'ring', x: e.x, y: e.y - 24, r0: 2, r1: 22, w: 2, col: 'rgba(255,230,120,A)', life: 0.2 }); }
     const a = Math.atan2(e.y - from.y, e.x - from.x), km = e.kind === 'golem' ? (opts.big ? 0.6 : 0.3) : 0.8; e.vx += Math.cos(a) * kb * km; e.vy += Math.sin(a) * kb * km * 0.6;
     if (e.state === 'wind' && opts.stagger && (opts.big || e.kind !== 'golem')) { e.state = 'rec'; e.t = 0; removeTele(e); FX.text(e.x, e.y - 62, '¡INTERRUMPIDO!', '#ffd27a'); }
     if (from.id === 0 || from.id === 1) { e.last[from.id] = G.time;
       if (Math.abs(e.last[0] - e.last[1]) < 1.2) { e.last = [-9, -9]; addLazo(8); FX.text(e.x, e.y - 58, '¡JUNTOS!', '#ffe39a'); } }
-    FX.text(e.x + rr(-6, 6), e.y - 44, Math.round(amt), opts.col || '#fff6e0', opts.big);
+    FX.text(e.x + rr(-6, 6), e.y - 44, Math.round(amt), crit ? '#ffd23a' : opts.col || '#fff6e0', opts.big || crit);
     const cols = e.kind === 'golem' ? ['#e0925e', '#a85a32', '#ffd0a0', '#6a3420'] : ['#3c8a7a', '#1f4f48', '#e8b84a', '#9fe0cc'];
     FX.burst(e.x, e.y, 22, 7, cols, 70);
     FX.add({ k: 'spark', x: e.x - (e.x - from.x) * 0.3, y: e.y - 24, life: 0.18, rot: rnd() });
     if (e.hp <= 0) { e.state = 'die'; e.t = 0; removeTele(e); G.kills++;
       FX.burst(e.x, e.y, 20, 26, cols, 110); FX.burst(e.x, e.y, 24, 8, ['#fff2c0', '#ffd27a'], 80, { add: true, g: 40, floor: false });
       FX.add({ k: 'ring', x: e.x, y: e.y, r0: 4, r1: 34, w: 3, col: 'rgba(255,220,150,A)', life: 0.35 });
-      G.loot.push({ x: e.x, y: e.y, t: 0, kind: rnd() < 0.3 ? 'part' : 'gold', vz: 90, z: 6 }); addLazo(6); }
+      G.loot.push({ x: e.x, y: e.y, t: 0, kind: rnd() < 0.3 ? 'part' : 'gold', vz: 90, z: 6 }); addLazo(6);
+      if (!G.queue.length && !G.foes.some(f => f !== e && f.state !== 'die')) { G.slow = 0.45; G.shake = 7; } }
   }
   function hurtHero(h, amt, from) {
     if (h.down || h.inv > 0 || h.z > 10 || G.asc) return false;
@@ -78,32 +82,37 @@ const Game = (() => {
   }
   /* ataque del Guardián: combo de tres golpes */
   function guardAttack(h) {
-    if (busy(h) && h.anim !== 'block' && h.at < 0.62) { h.buffer = true; return; }
-    if (h.cd > 0) { h.buffer = true; return; }
-    const t = nearestFoe(h, 70); if (t) h.face = Math.sign(t.x - h.x) || h.face;
-    const next = G.time - h.comboT < 0.6 ? (h.combo % 3) + 1 : 1; h.combo = next; h.comboT = G.time;
-    play(h, 'a' + next); h.cd = next === 3 ? 0.18 : 0.08; h.buffer = false; h.vx += h.face * (next === 3 ? 120 : 70);
+    const running = h.dash > 0 || G.time - (h.dashEnd || -9) < 0.14;
+    if (!running && busy(h) && h.anim !== 'block' && h.anim !== 'hurt' && h.at < 0.45) { h.buffer = true; return; }
+    if (!running && h.cd > 0) { h.buffer = true; return; }
+    const t = nearestFoe(h, 80); if (t) h.face = Math.sign(t.x - h.x) || h.face;
+    if (running) { h.dash = 0; h.combo = 1; h.comboT = G.time; play(h, 'a1'); h.dashStrike = true; h.vx = h.face * 300; h.cd = 0.06; h.buffer = false; FX.add({ k: 'ring', x: h.x, y: h.y, r0: 2, r1: 16, w: 2, col: 'rgba(255,220,150,A)', life: 0.18 }); return; }
+    const next = G.time - h.comboT < 0.5 ? (h.combo % 3) + 1 : 1; h.combo = next; h.comboT = G.time; h.dashStrike = false;
+    play(h, 'a' + next); h.cd = next === 3 ? 0.12 : 0.04; h.buffer = false; h.vx += h.face * (next === 3 ? 150 : 90);
   }
   function resolveGuard(h) {
     const big = h.anim === 'a3', reach = big ? 56 : h.anim === 'a1' ? 54 : 50, depth = big ? 22 : 16;
     let any = false;
     for (const e of G.foes) { const dx = (e.x - h.x) * h.face, dy = Math.abs(e.y - h.y);
-      if (dx > -10 && dx < reach && dy < depth + e.r * 0.4) { damage(e, ADMG[h.anim] * rr(0.9, 1.1), h, big ? 220 : 120, { big, stagger: true }); any = true; } }
+      if (dx > -10 && dx < reach + (h.dashStrike ? 10 : 0) && dy < depth + e.r * 0.4) { damage(e, ADMG[h.anim] * rr(0.9, 1.1) * (h.dashStrike ? 1.5 : 1), h, big || h.dashStrike ? 220 : 120, { big: big || h.dashStrike, stagger: true, crit: h.dashStrike }); any = true; } }
     if (big) { G.shake = Math.max(G.shake, 4); FX.burst(h.x + h.face * 34, h.y, 0, 14, ['#e8d8b0', '#c8b080', '#a89060'], 60, { g: 200, size: 1 }); FX.add({ k: 'ring', x: h.x + h.face * 34, y: h.y, r0: 4, r1: 30, w: 2, col: 'rgba(255,230,170,A)', life: 0.3 }); }
     if (any) addLazo(2);
   }
   /* disparo de la Arquera: apunta sola a la criatura más cercana hacia donde mira */
   function archAttack(a) {
-    if (busy(a) && a.anim !== 'hurt') { if (a.at > 0.7) a.buffer = true; return; }
+    const running = a.dash > 0 || G.time - (a.dashEnd || -9) < 0.14;
+    if (!running && busy(a) && a.anim !== 'hurt') { if (a.at > 0.55) a.buffer = true; return; }
     const t = nearestFoe(a, 260, true) || nearestFoe(a, 160);
-    a.tgt = t; if (t) a.face = Math.sign(t.x - a.x) || a.face; a.power = 9; play(a, 'shoot'); a.buffer = false;
+    a.tgt = t; if (t) a.face = Math.sign(t.x - a.x) || a.face; a.power = 9; a.buffer = false;
+    if (running) { a.dash = 0; a.power = 13; a.crit = true; play(a, 'shoot'); a.at = 0.6; return; }
+    a.crit = false; play(a, 'shoot');
   }
   function releaseArrow(a) {
     const tgt = a.tgt && a.tgt.state !== 'die' ? a.tgt : null;
     const sx = a.x + a.face * 14, sy = a.y - 34;
     const tx = tgt ? tgt.x + tgt.vx * 0.12 : a.x + a.face * 200, ty = tgt ? tgt.y - 22 : sy;
     const ang = Math.atan2(ty - sy, tx - sx), sp = 430;
-    G.arrows.push({ x: sx, y: sy, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, life: 0.9, power: a.power, from: a, px: sx, py: sy });
+    G.arrows.push({ x: sx, y: sy, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, life: 0.9, power: a.power, from: a, px: sx, py: sy, crit: a.crit });
   }
   function tormenta(a) {
     const live = G.foes.filter(e => e.state !== 'die' && e.state !== 'enter'); if (!live.length) return false;
@@ -136,7 +145,7 @@ const Game = (() => {
   function ascension() { if (G.asc) return; G.lazo = 100; G.asc = { t: 0, hit: false }; }
   function dodge(h, dx, dy) {
     if (h.dashCd > 0 || h.down) return; let l = Math.hypot(dx, dy); if (l < 0.2) { dx = h.face; dy = 0; l = 1; }
-    h.dash = 0.2; h.dashCd = 0.55; h.inv = Math.max(h.inv, 0.3); h.vx = dx / l * 270; h.vy = dy / l * 200; if (Math.abs(dx) > 0.2) h.face = Math.sign(dx);
+    h.dash = 0.17; h.dashCd = 0.32; h.inv = Math.max(h.inv, 0.26); h.vx = dx / l * 340; h.vy = dy / l * 250; if (Math.abs(dx) > 0.2) h.face = Math.sign(dx); h.buffer = false;
     if (busy(h) && h.anim !== 'block') { h.anim = 'walk'; h.at = 0; }
     FX.burst(h.x, h.y, 2, 6, ['#e8d8b0', '#c8b890'], 40, { g: 200 });
   }
@@ -191,7 +200,8 @@ const Game = (() => {
         FX.burst(c.x, c.y, 30, 50, ['#fff2c0', '#ffd27a', '#9fd8ff'], 220, { add: true, g: 60 }); }
       if (A.t > 2.7) { G.asc = null; G.lazo = 0; } }
     if (G.hitStop > 0) { G.hitStop -= real; dt = 0; }
-    const sim = G.asc ? dt * (G.asc.t < 1.15 ? 0.15 : 0.5) : dt;
+    if (G.slow > 0) G.slow -= real;
+    const sim = G.asc ? dt * (G.asc.t < 1.15 ? 0.15 : 0.5) : G.slow > 0 ? dt * 0.3 : dt;
     G.shake = Math.max(0, G.shake - real * 22); if (G.flash > 0) G.flash -= real;
     for (const i of [0, 1]) if (G.hurtFlash[i] > 0) G.hurtFlash[i] -= real;
     if (G.poolFlash) { G.poolFlash.t -= real; if (G.poolFlash.t <= 0) G.poolFlash = null; }
@@ -207,7 +217,8 @@ const Game = (() => {
       if (h.vault) { h.vault.t += sim; const p = h.vault.t / 0.8; h.z = Math.sin(Math.min(1, p) * PI) * 46;
         if (h.vault.t > 0.3 && !h.vault.shot) { h.vault.shot = true; G.foes.filter(e => e.state !== 'die' && e.state !== 'enter').slice(0, 3).forEach((e, i) => later(i * 0.07, () => { if (e.state !== 'die') { h.tgt = e; h.power = 14; releaseArrow(h); } })); }
         if (p >= 1) { h.vault = null; h.z = 0; FX.burst(h.x, h.y, 0, 10, ['#e8dcc0', '#c8b890'], 50, { g: 200 }); } ix = iy = 0; }
-      heroStep(h, ix, iy, sim, h.kind === 'guard' ? 92 : 88);
+      if (G.hold[h.id] && G.ctrl[h.id] === 'human' && !G.asc && (!busy(h) || (h.anim !== 'block' && h.at > 0.5))) (h.kind === 'guard' ? guardAttack : archAttack)(h);
+      heroStep(h, ix, iy, sim, h.kind === 'guard' ? 122 : 118);
     }
     const [g, a] = G.heroes;
     const dh = dist(g, a); if (dh > 300 && !g.down && !a.down) { const k = (dh - 300) * 0.03; a.x += (g.x - a.x) / dh * k; a.y += (g.y - a.y) / dh * k; }
@@ -217,7 +228,7 @@ const Game = (() => {
     // --- criaturas y oleadas
     for (const e of G.foes) foeStep(e, sim, real);
     G.waveT -= sim;
-    if (G.queue.length && G.waveT <= 0 && G.foes.filter(e => e.state !== 'die').length < 5) { spawn(G.queue.shift()); G.waveT = rr(0.4, 1.1); }
+    if (G.queue.length && G.waveT <= 0 && G.foes.filter(e => e.state !== 'die').length < 6) { spawn(G.queue.shift()); G.waveT = rr(0.25, 0.7); }
     if (!G.queue.length && !G.foes.length && !G.clearT) { G.clearT = 2.2; G.banner = { s: '¡SALA DESPEJADA!', t: 0, life: 2 }; addLazo(15); }
     if (G.clearT) { G.clearT -= real; if (G.clearT <= 0) { G.clearT = 0; nextWave(0.5); } }
     // separación
@@ -228,7 +239,7 @@ const Game = (() => {
     // flechas
     for (const r of G.arrows) { r.px = r.x; r.py = r.y; r.x += r.vx * sim; r.y += r.vy * sim; r.life -= sim;
       if (sim > 0) FX.add({ k: 'trail', x0: r.px, y0: r.py, x1: r.x, y1: r.y, life: 0.12 });
-      for (const e of G.foes) if (e.state !== 'die' && e.state !== 'enter' && Math.hypot(e.x - r.x, (e.y - 22) - r.y) < e.r + 4) { damage(e, r.power, r.from, 70); r.life = 0; FX.burst(r.x, r.y, 0, 5, ['#d8f0ff', '#ffffff'], 60, { add: true, g: 0, floor: false }); break; }
+      for (const e of G.foes) if (e.state !== 'die' && e.state !== 'enter' && Math.hypot(e.x - r.x, (e.y - 22) - r.y) < e.r + 4) { damage(e, r.power, r.from, 70, { crit: r.crit }); r.life = 0; FX.burst(r.x, r.y, 0, 5, ['#d8f0ff', '#ffffff'], 60, { add: true, g: 0, floor: false }); break; }
       if (r.x < 0 || r.x > R.RW || r.y < 0 || r.y > R.RH) r.life = 0; }
     G.arrows = G.arrows.filter(r => r.life > 0);
     // botín
@@ -256,8 +267,9 @@ const Game = (() => {
   function heroStep(h, ix, iy, dt, spd) {
     const l = Math.hypot(ix, iy); if (l > 1) { ix /= l; iy /= l; }
     const b = busy(h);
-    let tx = ix * spd * (b ? 0.15 : 1), ty = iy * spd * 0.78 * (b ? 0.15 : 1);
-    if (h.dash > 0) { h.dash -= dt; tx = h.vx; ty = h.vy; } else { h.vx += (tx - h.vx) * Math.min(1, dt * 14); h.vy += (ty - h.vy) * Math.min(1, dt * 14); }
+    const slow = !b ? 1 : h.anim === 'shoot' ? 0.45 : h.anim === 'block' ? 0.35 : 0.2;
+    let tx = ix * spd * slow, ty = iy * spd * 0.8 * slow;
+    if (h.dash > 0) { h.dash -= dt; tx = h.vx; ty = h.vy; if (h.dash <= 0) h.dashEnd = G.time; } else { const k = Math.min(1, dt * (b ? 10 : 24)); h.vx += (tx - h.vx) * k; h.vy += (ty - h.vy) * k; }
     h.x += h.vx * dt; h.y += h.vy * dt;
     if (h.cd > 0) h.cd -= dt; if (h.block > 0) h.block -= dt;
     const moving = Math.hypot(h.vx, h.vy) > 12;

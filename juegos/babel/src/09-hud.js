@@ -1,17 +1,20 @@
 /* =========================================================================
    INTERFAZ — retratos, vida, el hilo del Lazo, la palanca y los botones,
-   todo dibujado en el mismo pixel art del juego (escala de la pantalla).
-   Táctil: palanca flotante a la izquierda, botones en arco a la derecha.
+   todo en el mismo pixel art del juego.
+   Celular, uno solo: palanca flotante a la izquierda, botones en arco a la
+     derecha; el otro héroe lo maneja la máquina.
+   Celular, dos en uno («split»): cada uno su mitad. J1 palanca en el borde
+     izquierdo y botones hacia el centro; J2 en espejo a la derecha.
+   Mantener ATAQUE apretado sigue atacando.
    Teclado (PC), dos en un teclado:
      J1 (Guardián): WASD mover · J ataque · K especial · L esquive · I pareja.
-     J2 (Arquera): flechas · 1 o , ataque · 2 o . especial · 3 o - esquive · 0 o M pareja
-     (los números del teclado numérico).
+     J2 (Arquera): flechas · 1 o , ataque · 2 o . especial · 3 o - esquive · 0 o M pareja.
    ========================================================================= */
 const Hud = (() => {
-  let u = 1, dpr = 1, W = 0, H = 0, safeL = 0, safeR = 0, touchUI = matchMedia('(pointer: coarse)').matches, local = 0;
+  let u = 1, dpr = 1, W = 0, H = 0, safeL = 0, safeR = 0, touchUI = matchMedia('(pointer: coarse)').matches, local = 0, split = false;
   const B = {}; let L = null;
-  const stick = { id: null, ox: 0, oy: 0, x: 0, y: 0, mx: 0, my: 0 };
-  const pressedT = {};
+  const sticks = [{ id: null, ox: 0, oy: 0, mx: 0, my: 0 }, { id: null, ox: 0, oy: 0, mx: 0, my: 0 }];
+  const pressedT = {}, holdPtr = new Map();
   const C = (n, i) => Pal.c(n, i);
 
   /* ---------- piezas horneadas al cambiar el tamaño ---------- */
@@ -29,7 +32,7 @@ const Hud = (() => {
     }, { pal: Pal.set('gold', 'bronze', 'crimson').concat([[10, 8, 16], [22, 16, 36], [40, 32, 62], [64, 52, 90], [110, 96, 140], [255, 255, 255]]), dither: 0.5, outline: false, alpha: 100 });
   }
   function icon(kind, r) {
-    const S = Math.round(r * 1.3);
+    const S = Math.max(8, Math.round(r * 1.3));
     return Pix.bake(S, S, g => {
       const c = S / 2; g.translate(c, c); g.lineCap = 'round';
       if (kind === 'ataque') { g.rotate(-0.8); g.fillStyle = C('wood', 3); g.fillRect(-S * 0.42, -1, S * 0.7, 2.2); g.fillStyle = C('gold', 5); g.beginPath(); g.moveTo(S * 0.22, -S * 0.12); g.lineTo(S * 0.46, 0); g.lineTo(S * 0.22, S * 0.12); g.closePath(); g.fill(); }
@@ -38,7 +41,7 @@ const Hud = (() => {
       if (kind === 'especial') { g.fillStyle = C('lapis', 3); g.beginPath(); g.ellipse(0, 0, S * 0.3, S * 0.38, 0, 0, TAU); g.fill(); g.strokeStyle = C('gold', 5); g.lineWidth = 1.4; g.stroke(); g.fillStyle = C('bone', 3); g.fillRect(-1, -1, 2, 2); }
       if (kind === 'esquive') { g.strokeStyle = '#d8f0ff'; g.lineWidth = Math.max(1.4, S * 0.09); g.beginPath(); g.arc(0, 0, S * 0.28, -2.6, 1.1); g.stroke(); g.fillStyle = '#d8f0ff'; g.beginPath(); g.moveTo(S * 0.16, S * 0.36); g.lineTo(S * 0.38, S * 0.16); g.lineTo(S * 0.06, S * 0.12); g.closePath(); g.fill(); }
       if (kind === 'pareja') { g.lineWidth = Math.max(1.4, S * 0.09); g.strokeStyle = '#ffd470'; g.beginPath(); g.arc(-S * 0.11, 0, S * 0.2, 0, TAU); g.stroke(); g.strokeStyle = '#7fd0ff'; g.beginPath(); g.arc(S * 0.11, 0, S * 0.2, 0, TAU); g.stroke(); }
-    }, { pal: Pal.set('wood', 'gold', 'lapis', 'bone').concat([[216, 240, 255], [255, 212, 112], [127, 208, 255]]), dither: 0, outline: 'dark', alpha: 100 });
+    }, { pal: Pal.set('wood', 'gold', 'lapis', 'bone').concat([[216, 240, 255], [255, 212, 112], [127, 208, 255], [191, 232, 255]]), dither: 0, outline: 'dark', alpha: 100 });
   }
   function stickBase(r) {
     const S = r * 2 + 4;
@@ -55,19 +58,24 @@ const Hud = (() => {
       for (const [x, y] of [[0, 0], [S + 2, 0], [0, S + 2], [S + 2, S + 2]]) { g.fillStyle = C('gold', 6); g.fillRect(x, y, 2, 2); }
     }, { outline: false, alpha: 10 });
   }
+  /* un juego de controles: palanca + 4 botones (en espejo si el ataque queda a la izquierda de la palanca) */
+  function controls(who, stickX, attackX, Rb, Rs) {
+    const rs = Rb * 0.62, cy = H - Rb - 18, d = Rb + rs + 8, dir = attackX > stickX ? 1 : -1;
+    return { who, Rs, stick: { x: stickX, y: H - Rs - 20 },
+      btn: [{ id: 'ataque', x: attackX, y: cy, r: Rb, big: true }, { id: 'especial', x: attackX - dir * d, y: cy + Rb * 0.18, r: rs }, { id: 'esquive', x: attackX - dir * d * 0.74, y: cy - d * 0.72, r: rs }, { id: 'pareja', x: attackX - dir * Rb * 0.05, y: cy - d * 1.02, r: rs }] };
+  }
   function layout() {
     dpr = Render.V.dpr; W = Render.V.W; H = Render.V.H; u = Render.V.s;
     const css = getComputedStyle(document.documentElement); safeL = parseFloat(css.getPropertyValue('--sal')) || 0; safeR = parseFloat(css.getPropertyValue('--sar')) || 0;
-    const k = dpr / u, Rb = clamp(H * 0.115, 34, 52), rs = Rb * 0.62, Rs = clamp(H * 0.14, 44, 66);
-    const cx = W - Rb - 22 - safeR, cy = H - Rb - 20, d = Rb + rs + 9;
-    L = { k, Rb, rs, Rs,
-      stick: { x: Rs + 22 + safeL, y: H - Rs - 22 },
-      btn: [{ id: 'ataque', label: 'ATAQUE', x: cx, y: cy, r: Rb, big: true }, { id: 'especial', label: 'ESPECIAL', x: cx - d, y: cy + Rb * 0.18, r: rs }, { id: 'esquive', label: 'ESQUIVE', x: cx - d * 0.74, y: cy - d * 0.72, r: rs }, { id: 'pareja', label: 'PAREJA', x: cx - Rb * 0.05, y: cy - d * 1.02, r: rs }] };
-    B.big = disc(Math.round(Rb * k), 'big'); B.small = disc(Math.round(rs * k), 'small');
-    for (const b of L.btn) B['i_' + b.id] = icon(b.id, Math.round(b.r * k));
-    B.i_ataque_arch = icon('disparo', Math.round(L.btn[0].r * k)); B.i_especial_arch = icon('tormenta', Math.round(L.btn[1].r * k));
-    B.stick = stickBase(Math.round(Rs * k)); B.knob = disc(Math.round(Rs * 0.42 * k), 'small');
-    B.pG = portrait('guard'); B.pA = portrait('arch');
+    const k = dpr / u;
+    L = { k, sets: [] };
+    if (split) { const Rb = clamp(H * 0.085, 28, 40), Rs = clamp(H * 0.115, 38, 54), gap = clamp(W * 0.085, 50, 90);
+      L.sets.push(controls(0, Rs + 14 + safeL, W / 2 - Rb - gap, Rb, Rs), controls(1, W - Rs - 14 - safeR, W / 2 + Rb + gap, Rb, Rs)); }
+    else { const Rb = clamp(H * 0.115, 34, 52), Rs = clamp(H * 0.14, 44, 66); L.sets.push(controls(local, Rs + 22 + safeL, W - Rb - 22 - safeR, Rb, Rs)); }
+    for (const S of L.sets) for (const b of S.btn) { const key = (b.big ? 'big' : 'small') + Math.round(b.r * k); if (!B[key]) B[key] = disc(Math.round(b.r * k), b.big ? 'big' : 'small'); b.disc = key;
+      for (const ic of [b.id, b.id === 'ataque' ? 'disparo' : b.id === 'especial' ? 'tormenta' : b.id]) { const ik = ic + Math.round(b.r * k); if (!B[ik]) B[ik] = icon(ic, Math.round(b.r * k)); } }
+    for (const S of L.sets) { const kk = 'st' + Math.round(S.Rs * k); if (!B[kk]) B[kk] = stickBase(Math.round(S.Rs * k)); S.base = kk; const nk = 'small' + Math.round(S.Rs * 0.42 * k); if (!B[nk]) B[nk] = disc(Math.round(S.Rs * 0.42 * k), 'small'); S.knob = nk; }
+    B.pG = B.pG || portrait('guard'); B.pA = B.pA || portrait('arch');
   }
 
   /* ---------- dibujo ---------- */
@@ -76,18 +84,19 @@ const Hud = (() => {
     const G = Game.G, k = L.k, T = G.time, hw = W * k, hh = H * k;
     ctx.setTransform(u, 0, 0, u, 0, 0); ctx.globalCompositeOperation = 'source-over'; ctx.imageSmoothingEnabled = false;
     const P = (x, y, c) => ctx.drawImage(c, Math.round(x), Math.round(y));
-    // retratos y vida
+    // retratos, vida y carga del especial
     const top = 6, side = 8 + safeL * k;
     for (const i of [0, 1]) {
-      const h = G.heroes[i], right = i === 1, px = right ? hw - side - safeR * k - 34 + safeL * k : side;
+      const h = G.heroes[i], right = i === 1, px = right ? hw - 8 - safeR * k - 34 : side;
       if (h.down) ctx.globalAlpha = 0.45; P(px, top, right ? B.pA : B.pG); ctx.globalAlpha = 1;
       const bw = Math.round(Math.min(78, hw * 0.16)), bx = right ? px - 4 - bw : px + 38, by = top + 12;
-      Pix.text(ctx, h.P.name, right ? bx + bw : bx, top + 2, { col: '#f6ead0', outline: '#140c14', align: right ? 'right' : 'left' });
+      Pix.text(ctx, h.P.name + (G.ctrl[i] === 'ai' && !G.demo ? ' · IA' : ''), right ? bx + bw : bx, top + 2, { col: '#f6ead0', outline: '#140c14', align: right ? 'right' : 'left' });
       ctx.fillStyle = '#140c14'; ctx.fillRect(bx - 1, by - 1, bw + 2, 7); ctx.fillStyle = '#3a1c24'; ctx.fillRect(bx, by, bw, 5);
-      const fw = Math.round(bw * h.hp); ctx.fillStyle = '#c83a34'; ctx.fillRect(right ? bx + bw - fw : bx, by, fw, 5); ctx.fillStyle = '#ff8a6a'; ctx.fillRect(right ? bx + bw - fw : bx, by, fw, 1); ctx.fillStyle = '#8a2028'; ctx.fillRect(right ? bx + bw - fw : bx, by + 4, fw, 1);
+      const fw = Math.round(bw * h.hp), fx = right ? bx + bw - fw : bx; ctx.fillStyle = '#c83a34'; ctx.fillRect(fx, by, fw, 5); ctx.fillStyle = '#ff8a6a'; ctx.fillRect(fx, by, fw, 1); ctx.fillStyle = '#8a2028'; ctx.fillRect(fx, by + 4, fw, 1);
       ctx.fillStyle = 'rgba(20,12,20,0.5)'; for (let x = 8; x < bw; x += 8) ctx.fillRect(bx + x, by, 1, 5);
       ctx.fillStyle = Pal.c('gold', 4); ctx.fillRect(bx - 2, by - 1, 1, 7); ctx.fillRect(bx + bw + 1, by - 1, 1, 7);
-      for (let j = 0; j < 3; j++) { const gx = right ? bx + bw - 4 - j * 8 : bx + 2 + j * 8, gy = by + 9, on = j < 2; ctx.fillStyle = on ? Col.str(h.P.ring) : 'rgba(255,255,255,0.2)'; ctx.fillRect(gx + 1, gy, 2, 1); ctx.fillRect(gx, gy + 1, 4, 2); ctx.fillRect(gx + 1, gy + 3, 2, 1); if (on) { ctx.fillStyle = '#fff'; ctx.fillRect(gx + 1, gy + 1, 1, 1); } }
+      const spf = 1 - clamp(h.sp / Game.SPCD[h.kind], 0, 1), sw = 22, sx0 = right ? bx + bw - sw : bx;
+      ctx.fillStyle = '#140c14'; ctx.fillRect(sx0 - 1, by + 8, sw + 2, 4); ctx.fillStyle = spf >= 1 ? Col.str(h.P.ring) : 'rgba(255,255,255,0.35)'; ctx.fillRect(right ? sx0 + sw - Math.round(sw * spf) : sx0, by + 9, Math.round(sw * spf), 2);
     }
     // el Lazo
     const lw = Math.round(Math.min(150, hw * 0.3)), lx = Math.round(hw / 2 - lw / 2), ly = top + 10, full = G.lazo >= 100, fw = Math.round(lw / 2 * G.lazo / 100);
@@ -96,68 +105,76 @@ const Hud = (() => {
     ctx.fillStyle = 'rgba(255,255,255,0.55)'; for (let x = 0; x < fw; x += 4) { ctx.fillRect(lx + x + ((T * 20) | 0) % 4, ly - 1, 1, 1); ctx.fillRect(lx + lw - x - 1 - ((T * 20) | 0) % 4, ly - 1, 1, 1); }
     if (full) { const p = 0.5 + 0.5 * Math.sin(T * 8); ctx.fillStyle = `rgba(255,244,210,${0.5 + p * 0.5})`; ctx.fillRect(lx, ly - 1, lw, 3); }
     for (const [x, c] of [[lx - 3, Game.PCOL[0].ring], [lx + lw - 2, Game.PCOL[1].ring]]) { ctx.fillStyle = '#140c14'; ctx.fillRect(x - 1, ly - 4, 7, 9); ctx.fillStyle = Col.str(c); ctx.fillRect(x, ly - 3, 5, 7); ctx.fillStyle = '#fff'; ctx.fillRect(x + 1, ly - 2, 1, 2); }
-    Pix.text(ctx, full ? 'LAZO LISTO' : 'LAZO', hw / 2, ly + 6, { col: full ? '#ffe9a8' : '#e9dcc0', outline: '#140c14', align: 'center' });
+    Pix.text(ctx, full ? 'LAZO LISTO · PAREJA' : 'LAZO', hw / 2, ly + 6, { col: full ? '#ffe9a8' : '#e9dcc0', outline: '#140c14', align: 'center' });
     Pix.text(ctx, `PISO ${G.room.n} · ${G.room.name}`, hw / 2, ly + 16, { col: '#c9b48a', outline: '#140c14', align: 'center' });
-    // botín
-    Pix.text(ctx, `ORO ${G.gold}   PARTES ${G.parts}`, hw / 2, hh - (touchUI ? 10 : 12), { col: '#e8d39a', outline: '#140c14', align: 'center' });
+    Pix.text(ctx, `ORO ${G.gold} · PARTES ${G.parts}`, hw / 2, ly + 26, { col: '#e8d39a', outline: '#140c14', align: 'center' });
     if (!touchUI) { Pix.text(ctx, 'J1: WASD · J K L I', hw * 0.25, hh - 12, { col: 'rgba(255,214,140,0.8)', outline: '#140c14', align: 'center' });
       Pix.text(ctx, G.ctrl[1] === 'human' ? 'J2: FLECHAS · 1 2 3 0' : 'J2: TOCA LAS FLECHAS PARA ENTRAR', hw * 0.75, hh - 12, { col: 'rgba(160,214,255,0.8)', outline: '#140c14', align: 'center' }); return; }
-    // palanca
-    const sp = stick.id != null ? { x: stick.ox, y: stick.oy } : L.stick;
-    ctx.globalAlpha = stick.id != null ? 1 : 0.7; P(sp.x * k - B.stick.width / 2, sp.y * k - B.stick.height / 2, B.stick);
-    const kx = (sp.x + stick.mx * L.Rs * 0.55) * k, ky = (sp.y + stick.my * L.Rs * 0.55) * k; P(kx - B.knob.width / 2, ky - B.knob.height / 2, B.knob); ctx.globalAlpha = 1;
-    // botones
+    if (split) { ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(Math.round(hw / 2), Math.round(hh * 0.55), 1, Math.round(hh * 0.4)); }
     const near = dist(G.heroes[0], G.heroes[1]) < 90;
-    for (const b of L.btn) {
-      const me = G.heroes[local], arch = me.kind === 'arch';
-      const hot = b.id === 'pareja' && (near || G.lazo >= 100), pr = (pressedT[b.id] || 0) > T, c = b.big ? B.big : B.small, ic = (arch && B['i_' + b.id + '_arch']) || B['i_' + b.id];
-      const x = b.x * k, y = b.y * k + (pr ? 1 : 0);
-      if (hot) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'lighter'; const r = b.r * dpr * 1.9; ctx.globalAlpha = 0.5 + 0.3 * Math.sin(T * 6); ctx.drawImage(FX.glow(G.lazo >= 100 ? '#ffe0a0' : '#8fd8ff'), b.x * dpr - r, b.y * dpr - r, r * 2, r * 2); ctx.restore(); }
-      ctx.globalAlpha = pr ? 0.8 : 0.92; P(x - c.width / 2, y - c.height / 2, c); P(x - ic.width / 2, y - ic.height / 2, ic); ctx.globalAlpha = 1;
-      if (b.id === 'especial' && me.sp > 0) { const f = clamp(me.sp / Game.SPCD[me.kind], 0, 1); ctx.fillStyle = 'rgba(8,6,14,0.62)'; ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, b.r * k - 1, -PI / 2, -PI / 2 + TAU * f); ctx.closePath(); ctx.fill(); }
-      const lab = arch && b.id === 'ataque' ? 'DISPARO' : arch && b.id === 'especial' ? 'TORMENTA' : b.id === 'especial' ? 'ESCUDO' : b.label;
-      Pix.text(ctx, lab, x, y + b.r * k + 3, { col: hot ? '#cdeeff' : '#e9dcc0', outline: '#140c14', align: 'center' });
+    for (const S of L.sets) {
+      const st = sticks[S.who], me = G.heroes[S.who], arch = me.kind === 'arch', B0 = B[S.base], Kn = B[S.knob];
+      const sp = st.id != null ? { x: st.ox, y: st.oy } : S.stick;
+      ctx.globalAlpha = st.id != null ? 1 : 0.7; P(sp.x * k - B0.width / 2, sp.y * k - B0.height / 2, B0);
+      P((sp.x + st.mx * S.Rs * 0.55) * k - Kn.width / 2, (sp.y + st.my * S.Rs * 0.55) * k - Kn.height / 2, Kn); ctx.globalAlpha = 1;
+      if (split) Pix.text(ctx, S.who ? 'J2' : 'J1', sp.x * k, sp.y * k - S.Rs * k - 9, { col: Col.str(me.P.ring), outline: '#140c14', align: 'center' });
+      for (const b of S.btn) {
+        const hot = b.id === 'pareja' && (near || G.lazo >= 100), pr = (pressedT[S.who + b.id] || 0) > T || (b.id === 'ataque' && G.hold[S.who]);
+        const c = B[b.disc], ic = B[(arch && b.id === 'ataque' ? 'disparo' : arch && b.id === 'especial' ? 'tormenta' : b.id) + Math.round(b.r * k)];
+        const x = b.x * k, y = b.y * k + (pr ? 1 : 0);
+        if (hot) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'lighter'; const r = b.r * dpr * 1.9; ctx.globalAlpha = 0.5 + 0.3 * Math.sin(T * 6); ctx.drawImage(FX.glow(G.lazo >= 100 ? '#ffe0a0' : '#8fd8ff'), b.x * dpr - r, b.y * dpr - r, r * 2, r * 2); ctx.restore(); }
+        ctx.globalAlpha = pr ? 0.8 : 0.92; P(x - c.width / 2, y - c.height / 2, c); P(x - ic.width / 2, y - ic.height / 2, ic); ctx.globalAlpha = 1;
+        if (b.id === 'especial' && me.sp > 0) { const f = clamp(me.sp / Game.SPCD[me.kind], 0, 1); ctx.fillStyle = 'rgba(8,6,14,0.62)'; ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, b.r * k - 1, -PI / 2, -PI / 2 + TAU * f); ctx.closePath(); ctx.fill(); }
+        if (!split || b.big) { const lab = arch && b.id === 'ataque' ? 'DISPARO' : arch && b.id === 'especial' ? 'TORMENTA' : b.id === 'especial' ? 'ESCUDO' : b.id.toUpperCase();
+          Pix.text(ctx, lab, x, y + b.r * k + 3, { col: hot ? '#cdeeff' : '#e9dcc0', outline: '#140c14', align: 'center' }); }
+      }
     }
   }
 
   /* ---------- entrada ---------- */
-  function hitBtn(x, y) { if (!L) return null; for (const b of L.btn) if (Math.hypot(x - b.x, y - b.y) < b.r * 1.22) return b.id; return null; }
+  function setOf(x) { if (!L) return null; if (!split) return L.sets[0]; return L.sets[x < W / 2 ? 0 : 1]; }
+  function hitBtn(S, x, y) { for (const b of S.btn) if (Math.hypot(x - b.x, y - b.y) < b.r * 1.25) return b.id; return null; }
   function bind(cv) {
-    const ptrs = new Map();
     cv.addEventListener('pointerdown', e => {
-      if (e.pointerType === 'touch' && !touchUI) { touchUI = true; }
-      const id = hitBtn(e.clientX, e.clientY);
-      if (id && touchUI) { pressedT[id] = Game.G.time + 0.12; Game.press(id, local); ptrs.set(e.pointerId, 'btn'); return; }
-      if (touchUI && e.clientX < W * 0.48 && stick.id == null) { stick.id = e.pointerId; stick.ox = e.clientX; stick.oy = e.clientY; stick.mx = stick.my = 0; ptrs.set(e.pointerId, 'stick'); try { cv.setPointerCapture(e.pointerId); } catch (_) {} }
+      if (e.pointerType === 'touch' && !touchUI) { touchUI = true; L = null; }
+      if (!touchUI) return; if (!L) layout(); const S = setOf(e.clientX); if (!S) return;
+      const id = hitBtn(S, e.clientX, e.clientY), who = S.who;
+      if (id) { pressedT[who + id] = Game.G.time + 0.12; Game.press(id, who); if (id === 'ataque') { Game.G.hold[who] = true; holdPtr.set(e.pointerId, who); } return; }
+      const st = sticks[who], zone = split ? (who === 0 ? e.clientX < W * 0.26 : e.clientX > W * 0.74) : e.clientX < W * 0.48;
+      if (zone && st.id == null) { st.id = e.pointerId; st.ox = e.clientX; st.oy = e.clientY; st.mx = st.my = 0; try { cv.setPointerCapture(e.pointerId); } catch (_) {} }
     });
     cv.addEventListener('pointermove', e => {
-      if (e.pointerId !== stick.id) return;
-      let dx = (e.clientX - stick.ox) / (L.Rs * 0.8), dy = (e.clientY - stick.oy) / (L.Rs * 0.8); const l = Math.hypot(dx, dy);
-      if (l > 1.35) { stick.ox += (dx / l) * (l - 1.35) * L.Rs * 0.8; stick.oy += (dy / l) * (l - 1.35) * L.Rs * 0.8; dx = dx / l * 1.35; dy = dy / l * 1.35; }
-      const m = Math.min(1, Math.hypot(dx, dy) / 0.75), a = Math.atan2(dy, dx), on = Math.hypot(dx, dy) > 0.1;
-      stick.mx = on ? Math.cos(a) * m : 0; stick.my = on ? Math.sin(a) * m : 0;
+      sticks.forEach((st, i) => { if (e.pointerId !== st.id) return; const S = L.sets.find(s => s.who === i) || L.sets[0];
+        let dx = (e.clientX - st.ox) / (S.Rs * 0.8), dy = (e.clientY - st.oy) / (S.Rs * 0.8); const l = Math.hypot(dx, dy);
+        if (l > 1.35) { st.ox += (dx / l) * (l - 1.35) * S.Rs * 0.8; st.oy += (dy / l) * (l - 1.35) * S.Rs * 0.8; dx = dx / l * 1.35; dy = dy / l * 1.35; }
+        const m = Math.min(1, Math.hypot(dx, dy) / 0.6), a = Math.atan2(dy, dx), on = Math.hypot(dx, dy) > 0.08;
+        st.mx = on ? Math.cos(a) * m : 0; st.my = on ? Math.sin(a) * m : 0; });
     });
-    const up = e => { if (e.pointerId === stick.id) { stick.id = null; stick.mx = stick.my = 0; } ptrs.delete(e.pointerId); };
+    const up = e => { for (const st of sticks) if (e.pointerId === st.id) { st.id = null; st.mx = st.my = 0; } if (holdPtr.has(e.pointerId)) { Game.G.hold[holdPtr.get(e.pointerId)] = false; holdPtr.delete(e.pointerId); } };
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
     const K1 = { j: 'ataque', ' ': 'ataque', k: 'especial', l: 'esquive', i: 'pareja' };
     const K2 = { Numpad1: 'ataque', Comma: 'ataque', Numpad2: 'especial', Period: 'especial', Numpad3: 'esquive', Slash: 'esquive', Minus: 'esquive', Numpad0: 'pareja', KeyM: 'pareja' };
-    addEventListener('keydown', e => { if (e.repeat) return; const k = e.key.toLowerCase(); Game.Input.keys[k] = true; Game.Input.keys[e.code] = true;
-      const G = Game.G;
-      if (K1[k] || 'wasd'.includes(k) && k.length === 1) { if (G.ctrl[0] !== 'human') Game.setControl('human', G.ctrl[1]); }
-      if (K2[e.code] || e.code.startsWith('Arrow')) { if (G.ctrl[1] !== 'human') { Game.setControl(G.ctrl[0], 'human'); FX.text(G.heroes[1].x, G.heroes[1].y - 70, '¡J2 ENTRA!', '#9fd8ff'); } e.preventDefault(); }
-      if (K1[k]) { pressedT[K1[k]] = G.time + 0.12; Game.press(K1[k], 0); }
-      if (K2[e.code]) Game.press(K2[e.code], 1); });
-    addEventListener('keyup', e => { Game.Input.keys[e.key.toLowerCase()] = false; Game.Input.keys[e.code] = false; });
+    addEventListener('keydown', e => { const k = e.key.toLowerCase(), G = Game.G; Game.Input.keys[k] = true; Game.Input.keys[e.code] = true;
+      if (K2[e.code] || e.code.startsWith('Arrow')) e.preventDefault();
+      if (e.repeat) return;
+      if (K1[k] || ('wasd'.includes(k) && k.length === 1)) { if (G.ctrl[0] !== 'human') Game.setControl('human', G.ctrl[1]); }
+      if (K2[e.code] || e.code.startsWith('Arrow')) { if (G.ctrl[1] !== 'human') { Game.setControl(G.ctrl[0], 'human'); FX.text(G.heroes[1].x, G.heroes[1].y - 70, '¡J2 ENTRA!', '#9fd8ff'); } }
+      if (K1[k]) { pressedT[0 + K1[k]] = G.time + 0.12; Game.press(K1[k], 0); if (K1[k] === 'ataque') G.hold[0] = true; }
+      if (K2[e.code]) { pressedT[1 + K2[e.code]] = G.time + 0.12; Game.press(K2[e.code], 1); if (K2[e.code] === 'ataque') G.hold[1] = true; } });
+    addEventListener('keyup', e => { const k = e.key.toLowerCase(); Game.Input.keys[k] = false; Game.Input.keys[e.code] = false;
+      if (K1[k] === 'ataque') Game.G.hold[0] = false; if (K2[e.code] === 'ataque') Game.G.hold[1] = false; });
   }
-  /* cada cuadro: palanca y teclas → movimiento de cada jugador */
+  /* cada cuadro: palancas y teclas → movimiento de cada jugador */
   function update() {
     const k = Game.Input.keys, P = Game.Input.p;
-    const k1 = [(k.d ? 1 : 0) - (k.a ? 1 : 0), (k.s ? 1 : 0) - (k.w ? 1 : 0)], k2 = [(k.ArrowRight ? 1 : 0) - (k.ArrowLeft ? 1 : 0), (k.ArrowDown ? 1 : 0) - (k.ArrowUp ? 1 : 0)];
-    const st = [stick.mx, stick.my];
-    const add = (i, v) => { P[i].mx += v[0]; P[i].my += v[1]; };
     P[0].mx = P[0].my = P[1].mx = P[1].my = 0;
-    add(local, st); add(0, k1); add(1, k2);
+    const add = (i, x, y) => { P[i].mx += x; P[i].my += y; };
+    if (split) { add(0, sticks[0].mx, sticks[0].my); add(1, sticks[1].mx, sticks[1].my); } else add(local, sticks[local].mx, sticks[local].my);
+    add(0, (k.d ? 1 : 0) - (k.a ? 1 : 0), (k.s ? 1 : 0) - (k.w ? 1 : 0));
+    add(1, (k.ArrowRight ? 1 : 0) - (k.ArrowLeft ? 1 : 0), (k.ArrowDown ? 1 : 0) - (k.ArrowUp ? 1 : 0));
     for (const p of P) { const l = Math.hypot(p.mx, p.my); if (l > 1) { p.mx /= l; p.my /= l; } }
   }
-  return { draw, layout, bind, update, setTouch(v) { touchUI = v; }, relayout() { L = null; }, get touch() { return touchUI; }, get local() { return local; }, set local(v) { local = v; } };
+  return { draw, layout, bind, update, setTouch(v) { touchUI = v; L = null; }, relayout() { L = null; },
+    get touch() { return touchUI; }, get local() { return local; }, set local(v) { if (local !== v) { local = v; sticks[1 - v].id = null; } L = null; },
+    get split() { return split; }, set split(v) { split = v; L = null; } };
 })();

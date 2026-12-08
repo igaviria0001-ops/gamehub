@@ -15,15 +15,17 @@ const Main = (() => {
     Game.start(room); Game.setControl('ai', 'ai'); Hud.bind(cv);
     cv.addEventListener('pointerdown', e => {
       if (intro !== 1) return; e.stopImmediatePropagation();
-      const pick = e.clientX < innerWidth / 2 ? 0 : 1; begin(pick, true); goFull();
+      const pr = pill(); if (Math.abs(e.clientX - pr.x) < pr.w / 2 && Math.abs(e.clientY - pr.y) < pr.h / 2 + 6) { begin(0, true, true); goFull(); return; }
+      const pick = e.clientX < innerWidth / 2 ? 0 : 1; begin(pick, true, false); goFull();
     }, true);
-    addEventListener('keydown', e => { if (intro !== 1) return; begin(e.code.startsWith('Arrow') || /^Numpad/.test(e.code) ? 1 : 0, false); }, true);
+    addEventListener('keydown', e => { if (intro !== 1) return; begin(e.code.startsWith('Arrow') || /^Numpad/.test(e.code) ? 1 : 0, false, false); }, true);
     ready = true; requestAnimationFrame(frame);
   }
-  function begin(who, touch) {
-    intro = 2; introT = 0; Hud.local = who; Store.set('heroe', who);
+  const pill = () => ({ x: innerWidth / 2, y: innerHeight * 0.66, w: Math.min(250, innerWidth * 0.28), h: 38 });
+  function begin(who, touch, two) {
+    intro = 2; introT = 0; Hud.local = who; Hud.split = !!two; Store.set('heroe', who);
     if (touch) Hud.setTouch(true);
-    Game.setControl(who === 0 ? 'human' : 'ai', who === 1 ? 'human' : 'ai');
+    if (two) Game.setControl('human', 'human'); else Game.setControl(who === 0 ? 'human' : 'ai', who === 1 ? 'human' : 'ai');
     Game.G.heroes.forEach(h => { h.goTo = null; });
   }
   function goFull() { try { const el = document.documentElement; if (matchMedia('(pointer: coarse)').matches && el.requestFullscreen && !document.fullscreenElement) el.requestFullscreen().then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {})).catch(() => {}); } catch (_) {} }
@@ -58,12 +60,15 @@ const Main = (() => {
     const p = 0.6 + 0.4 * Math.sin(Game.G.time * 3);
     ctx.globalAlpha = a * p; ctx.font = `800 ${Math.max(13 * V.dpr, fs * 0.17)}px Nunito, sans-serif`; ctx.fillStyle = '#ffe9a8';
     ctx.fillText(touch ? 'Toca tu héroe' : 'J1: cualquier tecla · J2: las flechas', W / 2, H * 0.52);
+    if (touch) { const pr = pill(), d = V.dpr, x = pr.x * d, y = pr.y * d, w = pr.w * d, h = pr.h * d; ctx.globalAlpha = a;
+      ctx.fillStyle = 'rgba(20,14,30,0.85)'; ctx.strokeStyle = '#e8b54d'; ctx.lineWidth = 2 * d; ctx.beginPath(); ctx.roundRect(x - w / 2, y - h / 2, w, h, h / 2); ctx.fill(); ctx.stroke();
+      ctx.font = `800 ${13 * d}px Nunito, sans-serif`; ctx.fillStyle = '#ffe9a8'; ctx.textBaseline = 'middle'; ctx.fillText('Dos en este celular', x, y + d); ctx.textBaseline = 'alphabetic'; }
     ctx.globalAlpha = a * 0.55; ctx.font = `800 ${Math.max(9 * V.dpr, fs * 0.1)}px Nunito, sans-serif`; ctx.fillStyle = '#c9b48a';
-    ctx.fillText('Fase 2 · combate · versión ' + GAME_META.version, W / 2, H * 0.97);
+    ctx.fillText('Fase 2 · combate ágil · versión ' + GAME_META.version, W / 2, H * 0.97);
     ctx.restore();
   }
   addEventListener('resize', resize);
   (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(boot);
-  return { skip(who = 0) { begin(who, Hud.touch); intro = 0; }, get ready() { return ready; } };
+  return { skip(who = 0, two = false) { begin(who, Hud.touch, two); intro = 0; }, get ready() { return ready; } };
 })();
 window.__babel = { Game, Render, Hud, FX, Main, touch: v => Hud.setTouch(v) };

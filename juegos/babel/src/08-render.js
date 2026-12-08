@@ -30,7 +30,8 @@ const Render = (() => {
   let camX = null, camY = null;
   function camera(real) {
     const G = Game.G, R = G.room, m = Game.mid();
-    const tx = m.x - V.LW / 2, ty = m.y - V.LH * 0.62;
+    const hs = G.heroes, lvx = (hs[0].vx + hs[1].vx) / 2, lvy = (hs[0].vy + hs[1].vy) / 2;
+    const tx = m.x + clamp(lvx * 0.22, -40, 40) - V.LW / 2, ty = m.y + clamp(lvy * 0.18, -24, 24) - V.LH * 0.62;
     if (camX == null) { camX = tx; camY = ty; }
     camX += (tx - camX) * Math.min(1, real * 4); camY += (ty - camY) * Math.min(1, real * 4);
     let cx = V.LW >= R.RW ? (R.RW - V.LW) / 2 : clamp(camX, 0, R.RW - V.LW);
@@ -53,7 +54,8 @@ const Render = (() => {
       ctx.fillStyle = k % 3 ? 'rgba(200,245,255,0.75)' : 'rgba(255,255,255,0.9)'; ctx.fillRect(sx(Math.round(x)), sy(Math.round(y)), V.s * (k % 2 ? 3 : 2), V.s); }
     if (G.poolFlash) { const p = G.poolFlash.p; ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = G.poolFlash.t * 1.4; ctx.drawImage(FX.glow('#7fd0ff'), sx(p.x - p.rx * 1.3), sy(p.y - p.ry * 1.6), p.rx * 2.6 * V.s, p.ry * 3.2 * V.s); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
     // sombras y aros de los jugadores (en el suelo)
-    for (const h of G.heroes) { img(shadowSpr(11 - h.z * 0.08), h.x, h.y, 11, 4, 0.32); }
+    for (const p of R.props) img(shadowSpr(p.shadow || 12), p.x, p.y, p.shadow || 12, 4, 0.3);
+    for (const h of G.heroes) { img(shadowSpr(11 - h.z * 0.08), h.x, h.y, 11, 4, 0.42); }
     for (const e of G.foes) if (e.state !== 'enter' || e.alpha > 0.3) img(shadowSpr(e.kind === 'golem' ? 15 : 19), e.x, e.y, e.kind === 'golem' ? 15 : 19, 6, 0.3 * (e.alpha == null ? 1 : e.alpha));
     ctx.globalCompositeOperation = 'lighter'; for (const h of G.heroes) img(spr.ring[h.id], h.x, h.y + 1, 20, 8, 0.85); ctx.globalCompositeOperation = 'source-over';
     // todo lo que tiene altura, ordenado por profundidad
