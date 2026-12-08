@@ -81,7 +81,7 @@ const Boss = (() => {
   }
   /* al morir */
   const _dmg = Game.damage;
-  Game.onBossHit = e => { if (e.hp <= 0 && e.state !== 'die') { e.state = 'die'; e.t = 0; G.slow = 1.2; G.flash = 0.4; G.shake = 14; G.banner = { s: '¡EL LAMASSU CAE!', t: 0, life: 2.6 }; G.hazards = []; } };
+  Game.onBossHit = e => { if (e.hp <= 0 && e.state !== 'die') { e.state = 'die'; e.t = 0; e.dieT = 0; G.slow = 1.2; G.flash = 0.4; G.shake = 14; G.banner = { s: e.kind === 'sphinx' ? '¡LA ESFINGE SE DESHACE EN ARENA!' : '¡EL LAMASSU CAE!', t: 0, life: 2.6 }; G.hazards = []; } };
   void _dmg;
   /* ---------- dibujo (capa de efectos en pixel art) ---------- */
   // polvo de las pezuñas (lo hace cada aparato; en línea no viaja)

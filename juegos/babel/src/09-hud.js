@@ -118,7 +118,7 @@ const Hud = (() => {
     if (G.boss && G.boss.state !== 'enter') { const e = G.boss, bw = Math.round(Math.min(220, hw * 0.42)), bx = Math.round(hw / 2 - bw / 2), by = Math.round(hh - (touchUI ? 22 : 34)), f = Math.max(0, e.hp / e.max);
       ctx.fillStyle = '#140c14'; ctx.fillRect(bx - 2, by - 2, bw + 4, 8); ctx.fillStyle = '#2a1420'; ctx.fillRect(bx, by, bw, 4); ctx.fillStyle = e.phase === 2 ? '#ff9a3a' : '#e8b54d'; ctx.fillRect(bx, by, Math.round(bw * f), 4); ctx.fillStyle = '#fff2c0'; ctx.fillRect(bx, by, Math.round(bw * f), 1);
       ctx.fillStyle = Pal.c('gold', 4); ctx.fillRect(bx + bw / 2, by - 2, 1, 8); ctx.fillRect(bx - 3, by - 3, 2, 10); ctx.fillRect(bx + bw + 1, by - 3, 2, 10);
-      Pix.text(ctx, 'EL LAMASSU · GUARDIÁN DE LA PUERTA', hw / 2, by - 10, { col: '#ffe2a0', outline: '#140c14', align: 'center' }); }
+      Pix.text(ctx, e.title || Game.BOSS_TITLE[e.kind] || 'EL LAMASSU · GUARDIÁN DE LA PUERTA', hw / 2, by - 10, { col: '#ffe2a0', outline: '#140c14', align: 'center' }); }
     if (!touchUI) {
       if (API.net) { // en línea: solo los de este aparato, bajo su lado de la pantalla
         const KT = ['WASD · J K L I', 'FLECHAS · 1 2 3 0'];

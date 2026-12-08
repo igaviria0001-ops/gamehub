@@ -84,7 +84,7 @@ const NetGame = (() => {
       l: G.loot.map(x => [idOf(x), x.kind === 'part' ? 1 : 0, r1(x.x), r1(x.y), r1(x.z)]),
       p: G.pools.map(x => [r1(x.x), r1(x.y), r1(x.r), r2(x.t), r2(x.life)]),
       c: G.cauldrons.map(x => [r1(x.x), r1(x.y), r2(x.t), r2(x.life)]),
-      z: (G.hazards || []).map(x => [idOf(x), x.k, r1(x.x), r1(x.y), r1(x.r || 0), r1(x.max || 0), Math.round(x.vx || 0), Math.round(x.vy || 0), r2(x.t || 0), r2(x.T || 0), x.boom ? 1 : 0]),
+      z: (G.hazards || []).map(x => [idOf(x), x.k, r1(x.x), r1(x.y), r1(x.r || 0), r1(x.max || 0), Math.round(x.vx || 0), Math.round(x.vy || 0), r2(x.t || 0), r2(x.T || 0), x.boom === true ? 1 : x.boom || 0]),
       g: [r1(G.lazo), G.gold, G.parts, G.cleared ? 1 : 0, r2(G.shake), r2(Math.max(0, G.flash)), r2(Math.max(0, G.hurtFlash[0])), r2(Math.max(0, G.hurtFlash[1])), r2(Math.max(0, G.slow)), r2(G.wipe || 0)],
       a: G.asc ? [r2(G.asc.t), G.asc.hit ? 1 : 0] : 0,
       q: G.ascReq ? [G.ascReq.by, r2(G.ascReq.t)] : 0,
@@ -128,7 +128,7 @@ const NetGame = (() => {
     // criaturas y jefe
     const fa = byId(A.f), seen = new Set(), list = [];
     for (const b of B.f) { const id = b[0]; seen.add(id); let e = fmap.get(id);
-      if (!e) { e = { nid: id, kind: b[1], boss: !!b[2], r: b[2] ? 30 : (Game.FOE[b[1]] || { r: 12 }).r, st: {}, last: [-9, -9], tele: null }; fmap.set(id, e); }
+      if (!e) { e = { nid: id, kind: b[1], boss: !!b[2], title: Game.BOSS_TITLE[b[1]], r: b[2] ? 30 : (Game.FOE[b[1]] || { r: 12 }).r, st: {}, last: [-9, -9], tele: null }; fmap.set(id, e); }
       const a = fa.get(id) || b, near = Math.abs(a[3] - b[3]) < 140 && Math.abs(a[4] - b[4]) < 140;
       e.x = near ? lerp(a[3], b[3], k) : b[3]; e.y = near ? lerp(a[4], b[4], k) : b[4]; e.face = b[5]; e.anim = b[6];
       e.at = a[6] === b[6] && b[7] >= a[7] ? lerp(a[7], b[7], k) : b[7]; e.t = a[11] === b[11] && b[8] >= a[8] ? lerp(a[8], b[8], k) : b[8];
@@ -143,7 +143,7 @@ const NetGame = (() => {
     G.shots = lerpList(A.s, B.s, smap, b => ({ nid: b[0], k: b[1] }), (o, a, b) => { const px = o.x, py = o.y; o.x = lerp(a[2], b[2], k); o.y = lerp(a[3], b[3], k); o.z = lerp(a[4], b[4], k); o.vx = b[5]; o.vy = b[6]; o.rot = b[7]; o.pierce = !!b[8];
       if (o.k === 'arrow' && px != null && Math.hypot(o.x - px, o.y - py) < 80) FX.cadd({ k: 'trail', x0: px, y0: py, x1: o.x, y1: o.y, life: o.pierce ? 0.25 : 0.12 }); });
     G.loot = lerpList(A.l, B.l, lmap, b => ({ nid: b[0], kind: b[1] ? 'part' : 'gold' }), (o, a, b) => { o.x = lerp(a[2], b[2], k); o.y = lerp(a[3], b[3], k); o.z = lerp(a[4], b[4], k); });
-    G.hazards = lerpList(A.z, B.z, zmap, b => ({ nid: b[0], k: b[1] }), (o, a, b) => { o.x = lerp(a[2], b[2], k); o.y = lerp(a[3], b[3], k); o.r = lerp(a[4], b[4], k); o.max = b[5]; o.vx = b[6]; o.vy = b[7]; o.t = lerp(a[8], b[8], k); o.T = b[9]; o.boom = !!b[10]; });
+    G.hazards = lerpList(A.z, B.z, zmap, b => ({ nid: b[0], k: b[1] }), (o, a, b) => { o.x = lerp(a[2], b[2], k); o.y = lerp(a[3], b[3], k); o.r = lerp(a[4], b[4], k); o.max = b[5]; o.vx = b[6]; o.vy = b[7]; o.t = lerp(a[8], b[8], k); o.T = b[9]; o.boom = b[10] === 2 ? 2 : !!b[10]; });
     G.pools = B.p.map(p => ({ x: p[0], y: p[1], r: p[2], t: p[3], life: p[4] }));
     G.cauldrons = B.c.map(c => ({ x: c[0], y: c[1], t: c[2], life: c[3] }));
     // lo del juego

@@ -112,7 +112,7 @@ const Render = (() => {
     // capa de efectos en pixel art
     fxg.setTransform(1, 0, 0, 1, 0, 0); fxg.clearRect(0, 0, fxc.width, fxc.height);
     const fx0 = Math.floor(V.cx), fy0 = Math.floor(V.cy); fxg.setTransform(1, 0, 0, 1, -fx0, -fy0);
-    FX.drawLow(fxg); Boss.drawLow(fxg); if (G.asc) ascWorld(fxg);
+    FX.drawLow(fxg); Boss.drawLow(fxg); EsfingeJefe.drawLow(fxg); if (G.asc) ascWorld(fxg);
     ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(fxc, Math.round((fx0 - V.cx) * V.s), Math.round((fy0 - V.cy) * V.s), fxc.width * V.s, fxc.height * V.s);
     ctx.globalCompositeOperation = 'source-over';
     FX.drawParts(ctx, V, false);
@@ -139,6 +139,7 @@ const Render = (() => {
     grade(R);
     for (const i of [0, 1]) if (G.hurtFlash[i] > 0 && G.ctrl[i] === 'human') { const vg = ctx.createRadialGradient(V.Wd / 2, V.Hd / 2, Math.min(V.Wd, V.Hd) * 0.35, V.Wd / 2, V.Hd / 2, Math.max(V.Wd, V.Hd) * 0.7); vg.addColorStop(0, 'rgba(160,0,0,0)'); vg.addColorStop(1, `rgba(170,10,20,${G.hurtFlash[i] * 1.2})`); ctx.fillStyle = vg; ctx.fillRect(0, 0, V.Wd, V.Hd); }
     if (G.sub) Subida.drawHud(ctx, V);
+    if (G.boss && G.boss.kind === 'sphinx') EsfingeJefe.drawHud(ctx, V);
     if (G.banner && !Render.quiet) banner(G.banner);
     if (G.flash > 0) { ctx.fillStyle = `rgba(200,230,255,${G.flash * 1.2})`; ctx.fillRect(0, 0, V.Wd, V.Hd); }
     if (G.asc) ascScreen();
@@ -169,11 +170,19 @@ const Render = (() => {
   }
   function drawFlip(c, x, y, face, a) { ctx.save(); ctx.globalAlpha = a; ctx.translate(sx(x), sy(y)); ctx.scale(face, 1); ctx.drawImage(c, -Hero.OX * V.s, -Hero.OY * V.s, c.width * V.s, c.height * V.s); ctx.restore(); }
   function drawBoss(e) {
+    if (e.kind === 'sphinx') return drawArt(e, Esfinge);
     const S = Lamassu.init()[e.phase === 2 ? 'g' : 'n'], loopy = e.anim === 'walk' || e.anim === 'idle' || e.anim === 'charge' || e.anim === 'stun' || e.anim === 'wind';
     const fr = frameOf(S, e.anim, loopy ? e.at * (e.anim === 'charge' ? 3 : 1.2) : e.t / (e.anim === 'die' ? 2 : e.anim === 'rear' ? 0.75 : 0.6), loopy);
     const a = e.alpha == null ? 1 : clamp(e.alpha, 0, 1), ox = e.face > 0 ? Lamassu.OX : Lamassu.FW - Lamassu.OX;
     img(shadowSpr(40), e.x, e.y, 40, 8, 0.4 * a); img(e.face > 0 ? fr.r : fr.l, e.x, e.y, ox, Lamassu.OY, a);
     if (e.hurt > 0) img(e.face > 0 ? fr.wr : fr.wl, e.x, e.y, ox, Lamassu.OY, Math.min(1, e.hurt / 0.12) * 0.7);
+  }
+  // jefe con su módulo de arte (Esfinge…): LOOP = animaciones en bucle (velocidad), DUR = las de una vez (segundos)
+  function drawArt(e, A) {
+    const S = A.init()[e.phase === 2 ? 'g' : 'n'], lp = A.LOOP[e.anim], fr = lp ? frameOf(S, e.anim, e.at * lp, true) : frameOf(S, e.anim, e.t / (A.DUR[e.anim] || 0.6), false);
+    const a = e.alpha == null ? 1 : clamp(e.alpha, 0, 1), ox = e.face > 0 ? A.OX : A.FW - A.OX, lift = e.anim === 'leap' ? Math.sin(Math.min(1, e.t / 0.55) * PI) * 40 : 0;
+    img(shadowSpr(Math.max(24, 46 - lift * 0.3)), e.x, e.y, Math.max(24, 46 - lift * 0.3), 8, 0.4 * a); img(e.face > 0 ? fr.r : fr.l, e.x, e.y - lift, ox, A.OY, a);
+    if (e.hurt > 0) img(e.face > 0 ? fr.wr : fr.wl, e.x, e.y - lift, ox, A.OY, Math.min(1, e.hurt / 0.12) * 0.7);
   }
   function drawFoe(e) {
     if (e.boss) return drawBoss(e);
