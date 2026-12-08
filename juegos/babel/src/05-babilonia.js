@@ -107,8 +107,8 @@ const Room = (() => {
   }
 
   /* ---------- el fondo ---------- */
-  function paint(g) {
-    rnd = mulberry(77);
+  function paint(g, spec) {
+    rnd = mulberry(spec.seed || 77);
     g.fillStyle = Col.str(Pal.R.void[0]); g.fillRect(0, 0, RW, RH);
     // remate del muro visto desde arriba
     g.fillStyle = lin(g, 0, 0, 0, CAP, [C('stone', 2), C('stone', 3), C('stone', 2)]); g.fillRect(0, 0, RW, CAP);
@@ -125,18 +125,18 @@ const Room = (() => {
     rosetteBand(g, CAP + 10, 0, RW); rosetteBand(g, WALL - 22, 0, RW);
     // friso de leones
     const lion = lionSprite(), lionL = Pix.flip(lion), gx = RW / 2;
-    for (let x = 18; x < RW - 40; x += 60) { if (Math.abs(x + 23 - gx) < 92) continue; g.drawImage(x + 23 < gx ? lion : lionL, x, CAP + 26); }
+    void gx; for (let x = 18; x < RW - 40; x += 60) { const d0 = spec.doors.find(d => Math.abs(x + 23 - d.x) < d.w + 40); if (d0) continue; const near = spec.doors.reduce((b, d) => Math.abs(d.x - x) < Math.abs(b.x - x) ? d : b, spec.doors[0]); g.drawImage(x + 23 < near.x ? lion : lionL, x, CAP + 26); }
     // zócalo de caliza
     g.fillStyle = C('lime', 2); g.fillRect(0, WALL - 12, RW, 12); g.fillStyle = C('lime', 4); g.fillRect(0, WALL - 12, RW, 2); g.fillStyle = C('lime', 1); g.fillRect(0, WALL - 2, RW, 2);
     for (let x = 0; x < RW; x += 30) { g.fillStyle = C('lime', 1); g.fillRect(x, WALL - 10, 1, 8); }
-    // la gran puerta en arco
-    const ax = gx, aw = 54, top = CAP + 16;
+    // las puertas en arco
+    for (const D of spec.doors) { const ax = D.x, aw = D.w, top = CAP + 16 + (54 - aw) * 0.9;
     g.fillStyle = C('gold', 3); g.beginPath(); g.moveTo(ax - aw - 8, WALL); g.lineTo(ax - aw - 8, top + aw); g.arc(ax, top + aw, aw + 8, PI, 0); g.lineTo(ax + aw + 8, WALL); g.closePath(); g.fill();
     g.fillStyle = C('glaze', 3); g.beginPath(); g.moveTo(ax - aw - 4, WALL); g.lineTo(ax - aw - 4, top + aw); g.arc(ax, top + aw, aw + 4, PI, 0); g.lineTo(ax + aw + 4, WALL); g.closePath(); g.fill();
     for (let a = PI; a <= TAU + 0.01; a += PI / 12) { g.fillStyle = C('bone', 4); g.fillRect(Math.round(ax + Math.cos(a) * (aw + 6)), Math.round(top + aw + Math.sin(a) * (aw + 6)), 2, 2); }
     g.fillStyle = lin(g, 0, top, 0, WALL, ['#07060e', '#140f22', '#2a1c2e']); g.beginPath(); g.moveTo(ax - aw, WALL); g.lineTo(ax - aw, top + aw); g.arc(ax, top + aw, aw, PI, 0); g.lineTo(ax + aw, WALL); g.closePath(); g.fill();
     // escalones que suben al fondo de la puerta (profundidad)
-    for (let i = 0; i < 5; i++) { const y = WALL - 4 - i * 7, w = aw - 6 - i * 6; g.fillStyle = Col.str(Col.mix(Pal.R.lime[1], [14, 10, 24], 0.35 + i * 0.13)); g.fillRect(ax - w, y, w * 2, 4); g.fillStyle = Col.str(Col.mix(Pal.R.lime[3], [14, 10, 24], 0.35 + i * 0.13)); g.fillRect(ax - w, y, w * 2, 1); }
+    for (let i = 0; i < 5; i++) { const y = WALL - 4 - i * 7, w = aw - 6 - i * 6; g.fillStyle = Col.str(Col.mix(Pal.R.lime[1], [14, 10, 24], 0.35 + i * 0.13)); g.fillRect(ax - w, y, w * 2, 4); g.fillStyle = Col.str(Col.mix(Pal.R.lime[3], [14, 10, 24], 0.35 + i * 0.13)); g.fillRect(ax - w, y, w * 2, 1); } }
     // jardines colgantes
     for (const vx of [40, 120, 196, 476, 552, 632]) {
       const len = ri(34, 60);
@@ -161,12 +161,12 @@ const Room = (() => {
       for (let i = 0; i < (w > h ? w : h); i += 10) { const px = w > h ? x + i + 4 : x + Math.floor(w / 2) - 1, py = w > h ? y + Math.floor(h / 2) - 1 : y + i + 4; g.fillStyle = C('gold', 4); g.fillRect(px, py, 2, 2); g.fillStyle = C('gold', 6); g.fillRect(px, py, 1, 1); } };
     band(SIDE, WALL, RW - SIDE * 2, 7); band(SIDE, WALL, 6, FRONT - WALL); band(RW - SIDE - 6, WALL, 6, FRONT - WALL); band(SIDE, FRONT - 6, RW - SIDE * 2, 6);
     // medallones de mosaico (estrella de ocho puntas en lapislázuli y oro)
-    for (const [mx, my] of [[200, 200], [472, 300], [252, 352], [430, 172]]) {
+    for (const [mx, my, big] of spec.medals) { if (big) { g.save(); g.translate(mx, my); g.scale(2.6, 2.6); g.translate(-mx, -my); }
       g.fillStyle = C('lime', 1); g.beginPath(); g.ellipse(mx, my + 1, 17, 10, 0, 0, TAU); g.fill();
       g.fillStyle = C('glaze', 2); g.beginPath(); g.ellipse(mx, my, 16, 9.5, 0, 0, TAU); g.fill();
       g.fillStyle = C('gold', 4); g.beginPath(); for (let k = 0; k < 16; k++) { const a = k / 16 * TAU, r = k % 2 ? 6 : 13; g.lineTo(mx + Math.cos(a) * r, my + Math.sin(a) * r * 0.58); } g.closePath(); g.fill();
       g.fillStyle = C('glaze', 1); g.beginPath(); g.ellipse(mx, my, 4.5, 2.7, 0, 0, TAU); g.fill(); g.fillStyle = C('gold', 6); g.fillRect(mx - 1, my - 1, 2, 1);
-      g.strokeStyle = C('gold', 3); g.lineWidth = 1; g.beginPath(); g.ellipse(mx, my, 16, 9.5, 0, 0, TAU); g.stroke(); }
+      g.strokeStyle = C('gold', 3); g.lineWidth = 1; g.beginPath(); g.ellipse(mx, my, 16, 9.5, 0, 0, TAU); g.stroke(); if (big) g.restore(); }
     // losas rotas con tierra y cascajo
     for (let i = 0; i < 9; i++) { const x = rr(SIDE + 30, RW - SIDE - 30), y = rr(WALL + 30, FRONT - 20); if (Math.abs(x - RW / 2) < 70) continue;
       g.fillStyle = C('terra', 0); g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 6; k++) g.lineTo(x + Math.cos(k) * rr(4, 9), y + Math.sin(k) * rr(2, 5)); g.closePath(); g.fill();
@@ -174,7 +174,7 @@ const Room = (() => {
     // piedritas
     for (let i = 0; i < 70; i++) { const x = Math.round(rr(SIDE + 8, RW - SIDE - 8)), y = Math.round(rr(WALL + 10, FRONT - 8)); g.fillStyle = C('lime', 1); g.fillRect(x, y + 1, 2, 1); g.fillStyle = C('lime', 5); g.fillRect(x, y, 1, 1); }
     // pétalos y hojas caídas cerca de las enredaderas, palmeras y estanques
-    for (const [cx, cy, n] of [[48, WALL + 20, 30], [RW - 48, WALL + 20, 30], [44, FRONT - 20, 24], [RW - 44, FRONT - 20, 24], [150, 300, 26], [540, 220, 22]]) for (let i = 0; i < n; i++) {
+    for (const [cx, cy, n] of [[48, WALL + 20, 30], [RW - 48, WALL + 20, 30], [44, FRONT - 20, 24], [RW - 44, FRONT - 20, 24]].concat(spec.pools.map(p => [p.x, p.y, 24]))) for (let i = 0; i < n; i++) {
       const x = Math.round(cx + rr(-38, 38)), y = Math.round(cy + rr(-14, 16)); if (y < WALL + 2 || y > FRONT - 2) continue; g.fillStyle = rnd() < 0.55 ? C('flower', ri(0, 2)) : C('leaf', ri(2, 4)); g.fillRect(x, y, rnd() < 0.5 ? 2 : 1, 1); }
     // polvo acumulado al pie del muro
     for (let x = SIDE; x < RW - SIDE; x += 2) if (rnd() < 0.5) { g.fillStyle = C('lime', 4); g.fillRect(x, WALL + 7 + ri(0, 2), 2, 1); }
@@ -184,7 +184,7 @@ const Room = (() => {
     for (const sx of [gx - pw - 7, gx + pw]) { g.fillStyle = C('glaze', 2); g.fillRect(sx, WALL, 7, FRONT - WALL); g.fillStyle = C('glaze', 4); g.fillRect(sx, WALL, 1, FRONT - WALL);
       for (let y = WALL + 5; y < FRONT; y += 10) { g.fillStyle = C('gold', 4); g.fillRect(sx + 2, y, 3, 3); g.fillStyle = C('gold', 6); g.fillRect(sx + 2, y, 1, 1); } }
     // estanques (en la regla del piso, el agua conduce el rayo)
-    for (const p of POOLS) {
+    for (const p of spec.pools) {
       g.fillStyle = C('lime', 1); g.beginPath(); g.ellipse(p.x, p.y + 2, p.rx + 5, p.ry + 4, 0, 0, TAU); g.fill();
       g.fillStyle = C('lime', 4); g.beginPath(); g.ellipse(p.x, p.y, p.rx + 5, p.ry + 4, 0, 0, TAU); g.fill();
       g.fillStyle = C('glaze', 1); g.beginPath(); g.ellipse(p.x, p.y + 1, p.rx, p.ry, 0, 0, TAU); g.fill();
@@ -205,25 +205,46 @@ const Room = (() => {
     g.fillStyle = C('gold', 3); g.fillRect(0, FRONT, RW, 1); g.fillStyle = C('stone', 4); g.fillRect(0, FRONT + 1, RW, 1);
     for (let x = 12; x < RW; x += 24) { g.fillStyle = C('stone', 1); g.fillRect(x, FRONT + 2, 1, RH - FRONT); }
   }
-  const POOLS = [{ x: 150, y: 300, rx: 44, ry: 20 }, { x: 540, y: 220, rx: 38, ry: 17 }];
-
-  let fire = null;
-  function build() {
+  /* una sala: 'camp' (campamento), 'fight' (combate, 1 o 2 puertas) o 'boss' (el Lamassu) */
+  function makeSpec(kind, seed, nDoors) {
+    const q = mulberry(seed); const r = (a, b) => a + (b - a) * q();
+    const doors = kind === 'boss' || nDoors === 1 || kind === 'camp' ? [{ x: RW / 2, w: 54 }] : [{ x: RW / 2 - 150, w: 40 }, { x: RW / 2 + 150, w: 40 }];
+    const pools = []; if (kind === 'fight') { const n = q() < 0.5 ? 2 : 3; for (let i = 0; i < n; i++) pools.push({ x: Math.round(r(110, RW - 110)), y: Math.round(r(WALL + 70, FRONT - 50)), rx: Math.round(r(30, 46)), ry: Math.round(r(14, 20)) });
+      pools.forEach(p => { if (Math.abs(p.x - RW / 2) < 100) p.x += p.x < RW / 2 ? -110 : 110; }); }
+    const medals = kind === 'boss' ? [[RW / 2, 270, true]] : [0, 1, 2, 3].map(() => [Math.round(r(100, RW - 100)), Math.round(r(WALL + 40, FRONT - 40))]).filter(m => !pools.some(p => Math.hypot(m[0] - p.x, (m[1] - p.y) * 2) < p.rx + 26));
+    return { kind, seed, doors, pools, medals };
+  }
+  let fire = null, statics = null;
+  function build(kind = 'fight', seed = 77, nDoors = 2) {
+    const spec = makeSpec(kind, seed, nDoors);
     const bg = Pix.canvas(RW, RH), g = bg.getContext('2d');
-    paint(g);
+    paint(g, spec);
     Pix.process(bg, { pal: Pal.set('lime', 'glaze', 'gold', 'leaf', 'flower', 'water', 'stone', 'terra', 'bone').concat(Pal.R.void, [[7, 6, 14], [20, 15, 34], [42, 28, 46]]), dither: 0.35, alpha: 1, pop: 0.18 });
-    fire = fireFrames();
-    const props = [];
-    const lam = lamassuSprite();
-    props.push({ x: RW / 2 - 92, y: WALL + 18, img: lam, ox: 32, oy: 80, shadow: 28 }, { x: RW / 2 + 92, y: WALL + 18, img: Pix.flip(lam), ox: 32, oy: 80, shadow: 28 });
-    const palms = [palmSprite(3), palmSprite(9)];
-    for (const [x, y, k] of [[48, WALL + 30, 0], [RW - 48, WALL + 30, 1], [44, FRONT - 6, 1], [RW - 44, FRONT - 6, 0]]) props.push({ x, y, img: palms[k], ox: 48, oy: 116, shadow: 16 });
-    const br = brazierSprite(), lights = [];
-    for (const [x, y] of [[RW / 2 - 132, WALL + 26], [RW / 2 + 132, WALL + 26], [150, 360], [RW - 150, 360]]) { props.push({ x, y, img: br, ox: 14, oy: 32, fire: true, shadow: 10 }); lights.push({ x, y: y - 26, r: 140, c: [255, 156, 64], a: 1, flick: true }); }
-    lights.push({ x: RW / 2, y: WALL - 20, r: 90, c: [255, 120, 80], a: 0.35 }, { x: RW / 2, y: WALL + 120, r: 300, c: [255, 236, 200], a: 0.28 });
-    return { id: 'babilonia', name: 'Babilonia', n: 1, RW, RH, bg, props, lights, pools: POOLS, fire,
-      bounds: [SIDE + 14, RW - SIDE - 14, WALL + 14, FRONT - 6], ambient: [188, 160, 146], sun: true,
-      grade: { tint: [255, 196, 120], amt: 0.06, vig: 0.62, pop: 0.38 }, spawn: { x: RW / 2, y: WALL + 10 } };
+    if (!statics) statics = { fire: fireFrames(), lam: lamassuSprite(), palms: [palmSprite(3), palmSprite(9)], br: brazierSprite(), camp: campSprite() };
+    fire = statics.fire;
+    const S = statics, props = [], lights = [];
+    const brazier = (x, y) => { props.push({ x, y, img: S.br, ox: 14, oy: 32, fire: true, shadow: 10 }); lights.push({ x, y: y - 26, r: 140, c: [255, 156, 64], a: 1, flick: true }); };
+    const palmAt = (x, y, k) => props.push({ x, y, img: S.palms[k], ox: 48, oy: 116, shadow: 16 });
+    if (spec.doors.length === 1 && kind !== 'boss') props.push({ x: RW / 2 - 92, y: WALL + 18, img: S.lam, ox: 32, oy: 80, shadow: 28 }, { x: RW / 2 + 92, y: WALL + 18, img: Pix.flip(S.lam), ox: 32, oy: 80, shadow: 28 });
+    palmAt(48, WALL + 30, 0); palmAt(RW - 48, WALL + 30, 1); palmAt(44, FRONT - 6, 1); palmAt(RW - 44, FRONT - 6, 0);
+    if (kind === 'boss') { brazier(120, WALL + 30); brazier(RW - 120, WALL + 30); brazier(110, FRONT - 30); brazier(RW - 110, FRONT - 30); }
+    else if (spec.doors.length === 2) { brazier(RW / 2 - 60, WALL + 26); brazier(RW / 2 + 60, WALL + 26); brazier(150, 360); brazier(RW - 150, 360); }
+    else { brazier(RW / 2 - 132, WALL + 26); brazier(RW / 2 + 132, WALL + 26); brazier(150, 360); brazier(RW - 150, 360); }
+    if (kind === 'camp') { props.push({ x: RW / 2, y: 290, img: S.camp, ox: 30, oy: 20, fire: 'camp', shadow: 22 }); lights.push({ x: RW / 2, y: 280, r: 210, c: [255, 150, 70], a: 1, flick: true }); }
+    lights.push({ x: RW / 2, y: WALL + 120, r: 300, c: [255, 236, 200], a: 0.28 });
+    for (const D of spec.doors) lights.push({ x: D.x, y: WALL - 20, r: 90, c: [255, 120, 80], a: 0.3 });
+    return { id: 'babilonia', kind, name: 'Babilonia', n: 1, RW, RH, bg, props, lights, pools: spec.pools, fire, doors: spec.doors.map(d => Object.assign({ open: kind === 'camp', reward: null }, d)),
+      bounds: [SIDE + 14, RW - SIDE - 14, WALL + 14, FRONT - 6], ambient: kind === 'boss' ? [170, 140, 140] : [188, 160, 146], sun: true,
+      grade: { tint: [255, 196, 120], amt: 0.06, vig: 0.62 }, spawn: { x: RW / 2, y: WALL + 10 } };
+  }
+  /* fogata del campamento: piedras y leña (el fuego se dibuja encima) */
+  function campSprite() {
+    return Pix.bake(60, 30, g => { g.translate(30, 20);
+      for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; g.fillStyle = C('stone', 2 + (i % 2)); g.beginPath(); g.ellipse(Math.cos(a) * 15, Math.sin(a) * 6, 5, 3.4, 0, 0, TAU); g.fill(); }
+      g.fillStyle = C('wood', 1); g.save(); g.rotate(0.3); g.fillRect(-12, -2, 24, 4); g.restore(); g.save(); g.rotate(-0.35); g.fillRect(-11, -2, 22, 4); g.restore();
+      g.fillStyle = C('terra', 0); g.beginPath(); g.ellipse(0, 0, 8, 3, 0, 0, TAU); g.fill();
+      for (const [x, y, w] of [[-26, 4, 14], [14, 6, 14]]) { g.fillStyle = C('terra', 2); g.fillRect(x, y, w, 5); g.fillStyle = C('linen', 3); g.fillRect(x, y, w, 2); } },
+      { pal: Pal.set('stone', 'wood', 'terra', 'linen'), dither: 0.2, outline: true, rim: 0.25 });
   }
   return { build, RW, RH, WALL, FRONT };
 })();

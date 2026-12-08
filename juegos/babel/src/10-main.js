@@ -25,11 +25,13 @@ const Main = (() => {
   const cards = () => { const n = 4, gap = 10, w = Math.min(170, (innerWidth - 40 - gap * 3) / n), h = Math.min(innerHeight * 0.62, w * 1.45), x0 = innerWidth / 2 - (w * n + gap * (n - 1)) / 2;
     return KINDS.map((k, i) => ({ k, x: x0 + i * (w + gap), y: innerHeight * 0.26, w, h })); };
   function onTap(e) {
+    if (!stage && Game.G.boonOffer) { e.stopImmediatePropagation(); Dones.tap(e.clientX, e.clientY); return; }
     if (!stage) return; e.stopImmediatePropagation(); goFull(); Hud.setTouch(true);
     if (stage === 1) { for (const p of pills()) if (Math.abs(e.clientX - p.x) < p.w / 2 && Math.abs(e.clientY - p.y) < p.h / 2 + 8) { two = p.id === 'dos'; stage = 2; picker = 0; picks = []; return; } return; }
     if (stage === 2) for (const c of cards()) if (e.clientX > c.x && e.clientX < c.x + c.w && e.clientY > c.y && e.clientY < c.y + c.h) { choose(c.k); return; }
   }
   function onKey(e) {
+    if (!stage && Game.G.boonOffer) { if (Dones.key(e)) { e.stopImmediatePropagation(); e.preventDefault(); } return; }
     if (!stage) return;
     if (stage === 1) { two = false; stage = 2; picker = 0; picks = []; Hud.setTouch(false); e.stopImmediatePropagation(); return; }
     const k = e.key.toLowerCase();
@@ -46,16 +48,16 @@ const Main = (() => {
   function begin(k0, k1) {
     stage = 0; fade = 0.5; Store.set('oficios', [k0, k1]);
     Hud.local = 0; Hud.split = two;
-    Game.setKinds(k0, k1); Game.start(Game.G.room, [k0, k1]);
     Game.setControl('human', two ? 'human' : 'ai');
+    Game.startRun([k0, k1]);
   }
   function goFull() { try { const el = document.documentElement; if (matchMedia('(pointer: coarse)').matches && el.requestFullscreen && !document.fullscreenElement) el.requestFullscreen().then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {})).catch(() => {}); } catch (_) {} }
   function resize() { Render.resize(innerWidth, innerHeight); Hud.relayout(); }
   function frame(now) {
     const real = Math.min(0.05, (now - last) / 1000); last = now;
-    Hud.update(); Game.update(real); Render.draw(real);
+    Hud.update(); Game.update(real); Dones.tick(real); Render.draw(real);
     const ctx = cv.getContext('2d');
-    if (stage) drawMenu(ctx); else { if (!Game.G.asc) Hud.draw(ctx); if (fade > 0) { fade -= real; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = `rgba(6,4,12,${fade * 1.4})`; ctx.fillRect(0, 0, cv.width, cv.height); } }
+    if (stage) drawMenu(ctx); else { if (!Game.G.asc) Hud.draw(ctx); Dones.draw(ctx); if (Game.G.trans) { const t = Game.G.trans.t, a = t < 0.4 ? t / 0.4 : Math.max(0, 1 - (t - 0.4) / 0.4); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = `rgba(6,4,12,${a})`; ctx.fillRect(0, 0, cv.width, cv.height); } if (fade > 0) { fade -= real; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = `rgba(6,4,12,${fade * 1.4})`; ctx.fillRect(0, 0, cv.width, cv.height); } }
     requestAnimationFrame(frame);
   }
   function rrect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
@@ -89,11 +91,11 @@ const Main = (() => {
         ctx.font = `800 ${Math.min(10.5 * d, w * 0.075)}px Nunito, sans-serif`; ctx.fillStyle = '#cdbf9e'; wrap(ctx, ROLE[c.k], x + w / 2, y + h * 0.88, w * 0.86, 12 * d);
       });
     }
-    ctx.globalAlpha = 0.5; ctx.font = `800 ${9 * d}px Nunito, sans-serif`; ctx.fillStyle = '#c9b48a'; ctx.fillText('Fase 3 · personajes · versión ' + GAME_META.version, W / 2, H * 0.975); ctx.globalAlpha = 1;
+    ctx.globalAlpha = 0.5; ctx.font = `800 ${9 * d}px Nunito, sans-serif`; ctx.fillStyle = '#c9b48a'; ctx.fillText('Fase 4 · la torre · versión ' + GAME_META.version, W / 2, H * 0.975); ctx.globalAlpha = 1;
   }
   function wrap(ctx, s, x, y, mw, lh) { const words = s.split(' '); let line = '', yy = y; for (const w of words) { const t = line ? line + ' ' + w : w; if (ctx.measureText(t).width > mw && line) { ctx.fillText(line, x, yy); line = w; yy += lh; } else line = t; } if (line) ctx.fillText(line, x, yy); }
   addEventListener('resize', resize);
   (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(boot);
   return { skip(k0 = 'guard', k1, isTwo = false) { two = isTwo; picks = [k0, k1 || Game.PARTNER[k0]]; begin(picks[0], picks[1]); }, get ready() { return ready; } };
 })();
-window.__babel = { Game, Render, Hud, FX, Main, Hero, touch: v => Hud.setTouch(v) };
+window.__babel = { Game, Render, Hud, FX, Main, Hero, Dones, touch: v => Hud.setTouch(v) };

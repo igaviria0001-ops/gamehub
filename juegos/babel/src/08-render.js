@@ -17,6 +17,12 @@ const Render = (() => {
     spr.flask = ['jade', 'violet', 'cyan'].map(k => Pix.bake(7, 9, g => { const c = k === 'cyan' ? '#8fe8ff' : Pal.c(k, 3); g.fillStyle = '#e8dcc0'; g.fillRect(2, 0, 3, 3); g.fillStyle = c; g.beginPath(); g.ellipse(3.5, 5.5, 3, 3, 0, 0, TAU); g.fill(); g.fillStyle = '#ffffff'; g.fillRect(2, 4, 1, 2); }, { dither: 0, outline: true }));
     spr.caldron = Pix.bake(26, 22, g => { g.fillStyle = Pal.c('bronze', 1); g.beginPath(); g.ellipse(13, 13, 11, 8, 0, 0, TAU); g.fill(); g.fillStyle = Pal.c('bronze', 3); g.beginPath(); g.ellipse(13, 12, 10, 7, 0, PI, TAU); g.fill();
       g.fillStyle = Pal.c('jade', 3); g.beginPath(); g.ellipse(13, 7, 9, 3, 0, 0, TAU); g.fill(); g.fillStyle = Pal.c('jade', 5); g.fillRect(9, 6, 3, 1); g.fillStyle = Pal.c('bronze', 0); for (const x of [5, 13, 21]) g.fillRect(x - 1, 18, 2, 4); g.fillStyle = Pal.c('gold', 4); g.fillRect(3, 9, 20, 1); }, { pal: Pal.set('bronze', 'jade', 'gold'), dither: 0, outline: true, rim: 0.3 });
+    spr.rew = {
+      don: Pix.bake(14, 14, g => { g.fillStyle = '#ffd24a'; for (let k = 0; k < 8; k++) { const a = k / 8 * TAU; g.fillRect(Math.round(7 + Math.cos(a) * 5.5) - 1, Math.round(7 + Math.sin(a) * 5.5) - 1, 2, 2); } g.beginPath(); g.arc(7, 7, 3.4, 0, TAU); g.fill(); g.fillStyle = '#fff6d0'; g.fillRect(6, 5, 2, 2); }, { dither: 0, outline: 'dark' }),
+      oro: Pix.bake(14, 14, g => { for (const [x, y] of [[4, 9], [10, 9], [7, 5]]) { g.fillStyle = '#c88a20'; g.beginPath(); g.ellipse(x, y + 1, 3.6, 2.4, 0, 0, TAU); g.fill(); g.fillStyle = '#ffd24a'; g.beginPath(); g.ellipse(x, y, 3.6, 2.4, 0, 0, TAU); g.fill(); g.fillStyle = '#fff2b0'; g.fillRect(x - 1, y - 1, 2, 1); } }, { dither: 0, outline: 'dark' }),
+      salud: Pix.bake(14, 14, g => { g.fillStyle = '#e83a4a'; g.beginPath(); g.moveTo(7, 12); g.bezierCurveTo(0, 7, 1, 1, 7, 4); g.bezierCurveTo(13, 1, 14, 7, 7, 12); g.fill(); g.fillStyle = '#ffb0b8'; g.fillRect(4, 4, 2, 2); }, { dither: 0, outline: 'dark' }),
+      equipo: Pix.bake(14, 14, g => { g.fillStyle = '#b98cff'; g.beginPath(); g.moveTo(2, 9); g.quadraticCurveTo(2, 2, 7, 2); g.quadraticCurveTo(12, 2, 12, 9); g.lineTo(10, 9); g.lineTo(10, 12); g.lineTo(4, 12); g.lineTo(4, 9); g.closePath(); g.fill(); g.fillStyle = '#2a1a40'; g.fillRect(5, 7, 4, 2); g.fillStyle = '#efe0ff'; g.fillRect(4, 3, 3, 1); }, { dither: 0, outline: 'dark' }),
+      jefe: Pix.bake(14, 14, g => { g.fillStyle = '#e8dcc0'; g.beginPath(); g.ellipse(7, 7, 4.5, 4.5, 0, 0, TAU); g.fill(); g.fillRect(4, 9, 6, 3); g.fillStyle = '#ffd24a'; g.beginPath(); g.moveTo(3, 5); g.lineTo(0, 0); g.lineTo(5, 3); g.fill(); g.beginPath(); g.moveTo(11, 5); g.lineTo(14, 0); g.lineTo(9, 3); g.fill(); g.fillStyle = '#2a1010'; g.fillRect(4, 6, 2, 2); g.fillRect(8, 6, 2, 2); }, { dither: 0, outline: 'dark' }) };
     spr.glyph = Pix.bake(9, 9, g => { g.fillStyle = '#ffe9a8'; for (const [x, y, r] of [[2, 2, 0], [6, 2, 0], [4, 6, 1.57]]) { g.save(); g.translate(x, y); g.rotate(r); g.beginPath(); g.moveTo(-2, -2); g.lineTo(2, 0); g.lineTo(-2, 2); g.closePath(); g.fill(); g.restore(); } }, { dither: 0, outline: false, alpha: 60 });
   }
   function shadowSpr(rx) { rx = Math.round(rx); if (spr.shadow[rx]) return spr.shadow[rx]; const ry = Math.max(2, Math.round(rx * 0.36));
@@ -56,6 +62,16 @@ const Render = (() => {
     for (const p of R.pools) for (let k = 0; k < 7; k++) { const a = T * 0.6 + k * 2.1, x = p.x + Math.cos(a * (0.7 + k * 0.05) + k) * p.rx * 0.6, y = p.y + 2 + Math.sin(a * 0.9 + k * 1.3) * p.ry * 0.45;
       ctx.fillStyle = k % 3 ? 'rgba(200,245,255,0.75)' : 'rgba(255,255,255,0.9)'; ctx.fillRect(sx(Math.round(x)), sy(Math.round(y)), V.s * (k % 2 ? 3 : 2), V.s); }
     if (G.poolFlash) { const p = G.poolFlash.p; ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = G.poolFlash.t * 1.4; ctx.drawImage(FX.glow('#7fd0ff'), sx(p.x - p.rx * 1.3), sy(p.y - p.ry * 1.6), p.rx * 2.6 * V.s, p.ry * 3.2 * V.s); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
+    // puertas: rejas cerradas o abiertas con su premio encima
+    for (const D of R.doors || []) { const top = 34 + (54 - D.w) * 0.9, bx = D.x - D.w, bw = D.w * 2, bot = Room.WALL;
+      ctx.save(); ctx.setTransform(V.s, 0, 0, V.s, Math.round(-V.cx * V.s), Math.round(-V.cy * V.s));
+      if (!D.open) { ctx.fillStyle = 'rgba(10,6,14,0.55)'; ctx.fillRect(bx + 2, top + D.w * 0.5, bw - 4, bot - top - D.w * 0.5);
+        for (let x = bx + 4; x < bx + bw - 3; x += 6) { ctx.fillStyle = '#4a3a2a'; ctx.fillRect(x, top + D.w * 0.15, 2, bot - top - D.w * 0.15); ctx.fillStyle = '#8a6a40'; ctx.fillRect(x, top + D.w * 0.15, 1, bot - top - D.w * 0.15); }
+        for (const y of [top + D.w * 0.55, bot - 14]) { ctx.fillStyle = '#4a3a2a'; ctx.fillRect(bx + 3, y, bw - 6, 2); } }
+      ctx.restore();
+      if (D.open && D.reward) { const ic = spr.rew[D.reward], y = top + D.w * 0.7 + Math.sin(T * 3) * 2; ctx.globalCompositeOperation = 'lighter'; glowAt(D.reward === 'jefe' ? '#ff6a40' : '#ffd890', D.x, y, 22, 0.6 + 0.2 * Math.sin(T * 4)); ctx.globalCompositeOperation = 'source-over';
+        img(ic, D.x, y, 7, 7); ctx.save(); ctx.setTransform(V.s, 0, 0, V.s, sx(D.x), sy(y + 10)); Pix.text(ctx, Game.REWARDS[D.reward], 0, 0, { col: '#ffe9a8', outline: '#140c14', align: 'center' }); ctx.restore(); }
+      else if (D.open && Game.G.floor) { ctx.globalCompositeOperation = 'lighter'; glowAt('#ffd890', D.x, bot - 20, 26, 0.4); ctx.globalCompositeOperation = 'source-over'; } }
     // charcos de la Alquimista
     for (const p of G.pools) { const a = Math.min(1, (p.life - p.t) / 0.5) * Math.min(1, p.t / 0.15);
       ctx.globalAlpha = 0.55 * a; ctx.fillStyle = '#2f8a58'; ctx.beginPath(); ctx.ellipse(sx(p.x), sy(p.y), p.r * V.s, p.r * 0.45 * V.s, 0, 0, TAU); ctx.fill();
@@ -75,7 +91,7 @@ const Render = (() => {
     list.sort((a, b) => a.y - b.y);
     for (const it of list) {
       const o = it.o;
-      if (it.k === 'prop') { img(o.img, o.x, o.y, o.ox, o.oy); if (o.fire) img(R.fire[Math.floor(T * 11 + o.x) % 6], o.x, o.y - 22, 9, 25); }
+      if (it.k === 'prop') { img(o.img, o.x, o.y, o.ox, o.oy); if (o.fire === 'camp') { for (const [dx, dy, k] of [[-6, -1, 0], [6, 0, 2], [0, -3, 4]]) img(R.fire[Math.floor(T * 11 + k) % 6], o.x + dx, o.y + dy - 4, 9, 25); } else if (o.fire) img(R.fire[Math.floor(T * 11 + o.x) % 6], o.x, o.y - 22, 9, 25); }
       else if (it.k === 'hero') drawHero(o);
       else if (it.k === 'foe') drawFoe(o);
       else if (it.k === 'cauldron') { const a = Math.min(1, (o.life - o.t) / 0.4, o.t / 0.15); img(shadowSpr(12), o.x, o.y, 12, 4, 0.35 * a); img(spr.caldron, o.x, o.y - Math.max(0, 0.15 - o.t) * 80, 13, 20, a); }
@@ -105,7 +121,7 @@ const Render = (() => {
     ctx.imageSmoothingEnabled = false;
     // brillos aditivos
     ctx.globalCompositeOperation = 'lighter';
-    for (const p of R.props) if (p.fire) { const f = 0.85 + 0.15 * Math.sin(T * 13 + p.x); glowAt('#ff9a40', p.x, p.y - 30, 34 * f, 0.9); glowAt('#ffd080', p.x, p.y - 32, 12, 0.8); }
+    for (const p of R.props) if (p.fire) { const f = 0.85 + 0.15 * Math.sin(T * 13 + p.x), camp = p.fire === 'camp'; glowAt('#ff9a40', p.x, p.y - (camp ? 14 : 30), (camp ? 60 : 34) * f, 0.9); glowAt('#ffd080', p.x, p.y - (camp ? 16 : 32), camp ? 20 : 12, 0.8); }
     for (const e of G.foes) { if (e.state === 'die') continue; const fr = frameOf(Beast.sets[e.kind], 'idle', 0, true); const eyes = fr.eyes || [];
       for (const [ex, ey] of eyes) glowAt(e.kind === 'golem' ? '#58b0ff' : '#ffc040', e.x + (e.face > 0 ? ex + 1 : -ex - 1), e.y + ey, 7, 0.8 * (e.alpha == null ? 1 : e.alpha)); }
     for (const l of G.loot) glowAt(l.kind === 'part' ? '#a070ff' : '#ffc850', l.x, l.y - l.z - 6, 10, 0.7);
