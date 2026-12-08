@@ -1,0 +1,58 @@
+# BABEL — plan, bitácora y cómo retomar
+
+Quinto juego de GameHub. RPG de acción **cooperativo** para dos: suben juntos la Torre de Babel, cada piso es una cultura del mundo. Rama de trabajo: `juego-babel` (a `main` solo cuando esté probado).
+
+- **Diseño completo (fuente de verdad):** doc «BABEL — diseño y plan» → https://claude.ai/artifact/UJzhcjXWdpiQa1YMJBQ9iN
+- **Prueba de estilo vieja (descartada, estilo caricatura):** https://claude.ai/artifact/GCWVrpCxW8sdGBcCzsD7K9
+- **Código:** `juegos/babel/` (id `babel`, prefijo de guardado `bab_`).
+
+## Lo que Ignacio pidió (resumen)
+
+- Cooperativo al centro; un modo chico de duelo (Arena) solo para el torneo.
+- **Celular primero** esta vez (también PC con teclado).
+- **Gráficos al centro**: «no solo bien, perfectos, hermosos». Varias fases solo de gráficos.
+- **Estilo (8 dic 2026):** la prueba de caricatura se veía pobre. Conservar la vista y la forma (desde arriba, tres cuartos, personajes de lado) pero con **pixel art detallado + luz moderna**, «un poco» como su imagen de referencia (pixel art oscuro y detallado, armaduras con brillo de borde, capas, paisajes ricos), sin copiarla. Que parezca de un estudio de juegos.
+- Guardar cada fase en GitHub por si se corta la red o la sesión.
+
+## Dirección de arte (cómo está hecho)
+
+- El mundo se dibuja en un lienzo pequeño (`LW × LH`, alto fijo ~300 px de arte) y se agranda nítido (sin suavizado). Cámara con desplazamiento sub-pixel (se dibuja con 1 px de margen y se corre la imagen grande).
+- **Horneador de pixel art** (`src/02-pixel.js`): cada personaje/criatura/objeto se dibuja con código vectorial en un lienzo chico; luego se «pixela»: alfa en 0/1, colores llevados a la rampa de su material (paletas con cambio de tono en sombras y luces), contorno del color oscuro del material, luz de borde arriba-izquierda. Se hornea una sola vez al cargar (cuadros de animación en hojas).
+- Encima, a resolución completa: luz (mapa de luz con `multiply`), brillos aditivos, partículas, letras y la interfaz.
+- Paletas por piso en `src/01-pal.js`.
+
+## Fases (detalle en el doc)
+
+| # | Fase | Estado |
+|---|------|--------|
+| 0 | Diseño | ✔ |
+| 1 | **Gráficos I** · motor visual y estilo (sala de Babilonia, Guardián, Arquera, criaturas) | en curso |
+| 2 | Combate en el celular | — |
+| 3 | **Gráficos II** · personajes (4 oficios, animaciones, equipo por capas, retratos) | — |
+| 4 | La torre jugable (salas, dones, Ascensión, piso 1 + Lamassu, Subida) | — |
+| 5 | En línea con dos celulares | — |
+| 6 | **Gráficos III** · mundo I (Babilonia, Egipto, Angkor) | — |
+| 7 | Pisos 2 y 3 (Esfinge, Naga) | — |
+| 8 | El RPG (equipo, forja, tejedora, mochila) | — |
+| 9 | **Gráficos IV** · poderes y efectos | — |
+| 10 | **Gráficos V** · mundo II (Andes, Escandinavia, Persia, Cima) | — |
+| 11 | Pisos 4 a 6 y la Cima | — |
+| 12 | BABEL viva | — |
+| 13 | **Gráficos VI** · interfaz y menús | — |
+| 14 | Modos y GameHub | — |
+| 15 | Sonido y música | — |
+| 16 | **Gráficos VII** · pulido final | — |
+| 17 | Pruebas y lanzamiento | — |
+
+## Cómo retomar
+
+1. `git checkout juego-babel` y leer esta bitácora (abajo, la última entrada dice qué sigue).
+2. `node juegos/babel/build.js` → `juegos/babel/test/index.html`.
+3. Capturas: `node juegos/babel/test/shots.js` (celular 844×390 y PC 1280×720) en `juegos/babel/test/shots/`.
+4. Aún **no** está en `build.js` de la raíz ni en la portada (se conecta en la fase 14).
+
+## Bitácora
+
+| Fecha | Qué |
+|---|---|
+| 8 dic 2026 | Diseño escrito y aprobado. Prueba de estilo caricatura: Ignacio pide pixel art detallado con luz moderna. Fases reorganizadas (7 de gráficos). Rama `juego-babel` creada. |
