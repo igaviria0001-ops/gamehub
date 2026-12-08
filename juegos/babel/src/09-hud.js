@@ -2,10 +2,13 @@
    INTERFAZ — retratos, vida, el hilo del Lazo, la palanca y los botones,
    todo dibujado en el mismo pixel art del juego (escala de la pantalla).
    Táctil: palanca flotante a la izquierda, botones en arco a la derecha.
-   Teclado (PC): WASD mover · J ataque · K especial · L esquive · I pareja.
+   Teclado (PC), dos en un teclado:
+     J1 (Guardián): WASD mover · J ataque · K especial · L esquive · I pareja.
+     J2 (Arquera): flechas · 1 o , ataque · 2 o . especial · 3 o - esquive · 0 o M pareja
+     (los números del teclado numérico).
    ========================================================================= */
 const Hud = (() => {
-  let u = 1, dpr = 1, W = 0, H = 0, safeL = 0, safeR = 0, touchUI = matchMedia('(pointer: coarse)').matches;
+  let u = 1, dpr = 1, W = 0, H = 0, safeL = 0, safeR = 0, touchUI = matchMedia('(pointer: coarse)').matches, local = 0;
   const B = {}; let L = null;
   const stick = { id: null, ox: 0, oy: 0, x: 0, y: 0, mx: 0, my: 0 };
   const pressedT = {};
@@ -30,6 +33,8 @@ const Hud = (() => {
     return Pix.bake(S, S, g => {
       const c = S / 2; g.translate(c, c); g.lineCap = 'round';
       if (kind === 'ataque') { g.rotate(-0.8); g.fillStyle = C('wood', 3); g.fillRect(-S * 0.42, -1, S * 0.7, 2.2); g.fillStyle = C('gold', 5); g.beginPath(); g.moveTo(S * 0.22, -S * 0.12); g.lineTo(S * 0.46, 0); g.lineTo(S * 0.22, S * 0.12); g.closePath(); g.fill(); }
+      if (kind === 'disparo') { g.strokeStyle = C('wood', 3); g.lineWidth = Math.max(1.4, S * 0.08); g.beginPath(); g.arc(-S * 0.08, 0, S * 0.34, -1.2, 1.2); g.stroke(); g.strokeStyle = C('bone', 4); g.lineWidth = 1; g.beginPath(); g.moveTo(-S * 0.08 + Math.cos(-1.2) * S * 0.34, Math.sin(-1.2) * S * 0.34); g.lineTo(-S * 0.08 + Math.cos(1.2) * S * 0.34, Math.sin(1.2) * S * 0.34); g.stroke(); g.fillStyle = '#d8f0ff'; g.fillRect(-S * 0.3, -1, S * 0.66, 2); g.beginPath(); g.moveTo(S * 0.42, 0); g.lineTo(S * 0.3, -S * 0.08); g.lineTo(S * 0.3, S * 0.08); g.closePath(); g.fill(); }
+      if (kind === 'tormenta') { g.fillStyle = '#bfe8ff'; g.beginPath(); g.moveTo(S * 0.08, -S * 0.42); g.lineTo(-S * 0.2, S * 0.04); g.lineTo(-S * 0.02, S * 0.04); g.lineTo(-S * 0.1, S * 0.42); g.lineTo(S * 0.22, -S * 0.06); g.lineTo(S * 0.03, -S * 0.06); g.closePath(); g.fill(); }
       if (kind === 'especial') { g.fillStyle = C('lapis', 3); g.beginPath(); g.ellipse(0, 0, S * 0.3, S * 0.38, 0, 0, TAU); g.fill(); g.strokeStyle = C('gold', 5); g.lineWidth = 1.4; g.stroke(); g.fillStyle = C('bone', 3); g.fillRect(-1, -1, 2, 2); }
       if (kind === 'esquive') { g.strokeStyle = '#d8f0ff'; g.lineWidth = Math.max(1.4, S * 0.09); g.beginPath(); g.arc(0, 0, S * 0.28, -2.6, 1.1); g.stroke(); g.fillStyle = '#d8f0ff'; g.beginPath(); g.moveTo(S * 0.16, S * 0.36); g.lineTo(S * 0.38, S * 0.16); g.lineTo(S * 0.06, S * 0.12); g.closePath(); g.fill(); }
       if (kind === 'pareja') { g.lineWidth = Math.max(1.4, S * 0.09); g.strokeStyle = '#ffd470'; g.beginPath(); g.arc(-S * 0.11, 0, S * 0.2, 0, TAU); g.stroke(); g.strokeStyle = '#7fd0ff'; g.beginPath(); g.arc(S * 0.11, 0, S * 0.2, 0, TAU); g.stroke(); }
@@ -60,6 +65,7 @@ const Hud = (() => {
       btn: [{ id: 'ataque', label: 'ATAQUE', x: cx, y: cy, r: Rb, big: true }, { id: 'especial', label: 'ESPECIAL', x: cx - d, y: cy + Rb * 0.18, r: rs }, { id: 'esquive', label: 'ESQUIVE', x: cx - d * 0.74, y: cy - d * 0.72, r: rs }, { id: 'pareja', label: 'PAREJA', x: cx - Rb * 0.05, y: cy - d * 1.02, r: rs }] };
     B.big = disc(Math.round(Rb * k), 'big'); B.small = disc(Math.round(rs * k), 'small');
     for (const b of L.btn) B['i_' + b.id] = icon(b.id, Math.round(b.r * k));
+    B.i_ataque_arch = icon('disparo', Math.round(L.btn[0].r * k)); B.i_especial_arch = icon('tormenta', Math.round(L.btn[1].r * k));
     B.stick = stickBase(Math.round(Rs * k)); B.knob = disc(Math.round(Rs * 0.42 * k), 'small');
     B.pG = portrait('guard'); B.pA = portrait('arch');
   }
@@ -74,7 +80,7 @@ const Hud = (() => {
     const top = 6, side = 8 + safeL * k;
     for (const i of [0, 1]) {
       const h = G.heroes[i], right = i === 1, px = right ? hw - side - safeR * k - 34 + safeL * k : side;
-      P(px, top, right ? B.pA : B.pG);
+      if (h.down) ctx.globalAlpha = 0.45; P(px, top, right ? B.pA : B.pG); ctx.globalAlpha = 1;
       const bw = Math.round(Math.min(78, hw * 0.16)), bx = right ? px - 4 - bw : px + 38, by = top + 12;
       Pix.text(ctx, h.P.name, right ? bx + bw : bx, top + 2, { col: '#f6ead0', outline: '#140c14', align: right ? 'right' : 'left' });
       ctx.fillStyle = '#140c14'; ctx.fillRect(bx - 1, by - 1, bw + 2, 7); ctx.fillStyle = '#3a1c24'; ctx.fillRect(bx, by, bw, 5);
@@ -94,7 +100,8 @@ const Hud = (() => {
     Pix.text(ctx, `PISO ${G.room.n} · ${G.room.name}`, hw / 2, ly + 16, { col: '#c9b48a', outline: '#140c14', align: 'center' });
     // botín
     Pix.text(ctx, `ORO ${G.gold}   PARTES ${G.parts}`, hw / 2, hh - (touchUI ? 10 : 12), { col: '#e8d39a', outline: '#140c14', align: 'center' });
-    if (!touchUI) { Pix.text(ctx, 'WASD MOVER · J ATAQUE · K ESCUDO · L ESQUIVE · I PAREJA', hw / 2, hh - 24, { col: 'rgba(233,220,192,0.75)', outline: '#140c14', align: 'center' }); return; }
+    if (!touchUI) { Pix.text(ctx, 'J1: WASD · J K L I', hw * 0.25, hh - 12, { col: 'rgba(255,214,140,0.8)', outline: '#140c14', align: 'center' });
+      Pix.text(ctx, G.ctrl[1] === 'human' ? 'J2: FLECHAS · 1 2 3 0' : 'J2: TOCA LAS FLECHAS PARA ENTRAR', hw * 0.75, hh - 12, { col: 'rgba(160,214,255,0.8)', outline: '#140c14', align: 'center' }); return; }
     // palanca
     const sp = stick.id != null ? { x: stick.ox, y: stick.oy } : L.stick;
     ctx.globalAlpha = stick.id != null ? 1 : 0.7; P(sp.x * k - B.stick.width / 2, sp.y * k - B.stick.height / 2, B.stick);
@@ -102,11 +109,14 @@ const Hud = (() => {
     // botones
     const near = dist(G.heroes[0], G.heroes[1]) < 90;
     for (const b of L.btn) {
-      const hot = b.id === 'pareja' && (near || G.lazo >= 100), pr = (pressedT[b.id] || 0) > T, c = b.big ? B.big : B.small, ic = B['i_' + b.id];
+      const me = G.heroes[local], arch = me.kind === 'arch';
+      const hot = b.id === 'pareja' && (near || G.lazo >= 100), pr = (pressedT[b.id] || 0) > T, c = b.big ? B.big : B.small, ic = (arch && B['i_' + b.id + '_arch']) || B['i_' + b.id];
       const x = b.x * k, y = b.y * k + (pr ? 1 : 0);
       if (hot) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'lighter'; const r = b.r * dpr * 1.9; ctx.globalAlpha = 0.5 + 0.3 * Math.sin(T * 6); ctx.drawImage(FX.glow(G.lazo >= 100 ? '#ffe0a0' : '#8fd8ff'), b.x * dpr - r, b.y * dpr - r, r * 2, r * 2); ctx.restore(); }
       ctx.globalAlpha = pr ? 0.8 : 0.92; P(x - c.width / 2, y - c.height / 2, c); P(x - ic.width / 2, y - ic.height / 2, ic); ctx.globalAlpha = 1;
-      Pix.text(ctx, b.label, x, y + b.r * k + 3, { col: hot ? '#cdeeff' : '#e9dcc0', outline: '#140c14', align: 'center' });
+      if (b.id === 'especial' && me.sp > 0) { const f = clamp(me.sp / Game.SPCD[me.kind], 0, 1); ctx.fillStyle = 'rgba(8,6,14,0.62)'; ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, b.r * k - 1, -PI / 2, -PI / 2 + TAU * f); ctx.closePath(); ctx.fill(); }
+      const lab = arch && b.id === 'ataque' ? 'DISPARO' : arch && b.id === 'especial' ? 'TORMENTA' : b.id === 'especial' ? 'ESCUDO' : b.label;
+      Pix.text(ctx, lab, x, y + b.r * k + 3, { col: hot ? '#cdeeff' : '#e9dcc0', outline: '#140c14', align: 'center' });
     }
   }
 
@@ -117,7 +127,7 @@ const Hud = (() => {
     cv.addEventListener('pointerdown', e => {
       if (e.pointerType === 'touch' && !touchUI) { touchUI = true; }
       const id = hitBtn(e.clientX, e.clientY);
-      if (id && touchUI) { pressedT[id] = Game.G.time + 0.12; Game.press(id); ptrs.set(e.pointerId, 'btn'); return; }
+      if (id && touchUI) { pressedT[id] = Game.G.time + 0.12; Game.press(id, local); ptrs.set(e.pointerId, 'btn'); return; }
       if (touchUI && e.clientX < W * 0.48 && stick.id == null) { stick.id = e.pointerId; stick.ox = e.clientX; stick.oy = e.clientY; stick.mx = stick.my = 0; ptrs.set(e.pointerId, 'stick'); try { cv.setPointerCapture(e.pointerId); } catch (_) {} }
     });
     cv.addEventListener('pointermove', e => {
@@ -125,13 +135,29 @@ const Hud = (() => {
       let dx = (e.clientX - stick.ox) / (L.Rs * 0.8), dy = (e.clientY - stick.oy) / (L.Rs * 0.8); const l = Math.hypot(dx, dy);
       if (l > 1.35) { stick.ox += (dx / l) * (l - 1.35) * L.Rs * 0.8; stick.oy += (dy / l) * (l - 1.35) * L.Rs * 0.8; dx = dx / l * 1.35; dy = dy / l * 1.35; }
       const m = Math.min(1, Math.hypot(dx, dy) / 0.75), a = Math.atan2(dy, dx), on = Math.hypot(dx, dy) > 0.1;
-      stick.mx = on ? Math.cos(a) * m : 0; stick.my = on ? Math.sin(a) * m : 0; Game.Input.mx = stick.mx; Game.Input.my = stick.my; Game.G.userT = Game.G.time;
+      stick.mx = on ? Math.cos(a) * m : 0; stick.my = on ? Math.sin(a) * m : 0;
     });
-    const up = e => { if (e.pointerId === stick.id) { stick.id = null; stick.mx = stick.my = 0; Game.Input.mx = Game.Input.my = 0; } ptrs.delete(e.pointerId); };
+    const up = e => { if (e.pointerId === stick.id) { stick.id = null; stick.mx = stick.my = 0; } ptrs.delete(e.pointerId); };
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-    addEventListener('keydown', e => { const k = e.key.toLowerCase(); if (e.repeat) return; Game.Input.keys[k] = true;
-      const map = { j: 'ataque', ' ': 'ataque', k: 'especial', l: 'esquive', i: 'pareja' }; if (map[k]) { pressedT[map[k]] = Game.G.time + 0.12; Game.press(map[k]); } });
-    addEventListener('keyup', e => { Game.Input.keys[e.key.toLowerCase()] = false; });
+    const K1 = { j: 'ataque', ' ': 'ataque', k: 'especial', l: 'esquive', i: 'pareja' };
+    const K2 = { Numpad1: 'ataque', Comma: 'ataque', Numpad2: 'especial', Period: 'especial', Numpad3: 'esquive', Slash: 'esquive', Minus: 'esquive', Numpad0: 'pareja', KeyM: 'pareja' };
+    addEventListener('keydown', e => { if (e.repeat) return; const k = e.key.toLowerCase(); Game.Input.keys[k] = true; Game.Input.keys[e.code] = true;
+      const G = Game.G;
+      if (K1[k] || 'wasd'.includes(k) && k.length === 1) { if (G.ctrl[0] !== 'human') Game.setControl('human', G.ctrl[1]); }
+      if (K2[e.code] || e.code.startsWith('Arrow')) { if (G.ctrl[1] !== 'human') { Game.setControl(G.ctrl[0], 'human'); FX.text(G.heroes[1].x, G.heroes[1].y - 70, '¡J2 ENTRA!', '#9fd8ff'); } e.preventDefault(); }
+      if (K1[k]) { pressedT[K1[k]] = G.time + 0.12; Game.press(K1[k], 0); }
+      if (K2[e.code]) Game.press(K2[e.code], 1); });
+    addEventListener('keyup', e => { Game.Input.keys[e.key.toLowerCase()] = false; Game.Input.keys[e.code] = false; });
   }
-  return { draw, layout, bind, setTouch(v) { touchUI = v; }, relayout() { L = null; } };
+  /* cada cuadro: palanca y teclas → movimiento de cada jugador */
+  function update() {
+    const k = Game.Input.keys, P = Game.Input.p;
+    const k1 = [(k.d ? 1 : 0) - (k.a ? 1 : 0), (k.s ? 1 : 0) - (k.w ? 1 : 0)], k2 = [(k.ArrowRight ? 1 : 0) - (k.ArrowLeft ? 1 : 0), (k.ArrowDown ? 1 : 0) - (k.ArrowUp ? 1 : 0)];
+    const st = [stick.mx, stick.my];
+    const add = (i, v) => { P[i].mx += v[0]; P[i].my += v[1]; };
+    P[0].mx = P[0].my = P[1].mx = P[1].my = 0;
+    add(local, st); add(0, k1); add(1, k2);
+    for (const p of P) { const l = Math.hypot(p.mx, p.my); if (l > 1) { p.mx /= l; p.my /= l; } }
+  }
+  return { draw, layout, bind, update, setTouch(v) { touchUI = v; }, relayout() { L = null; }, get touch() { return touchUI; }, get local() { return local; }, set local(v) { local = v; } };
 })();

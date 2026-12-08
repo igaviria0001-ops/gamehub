@@ -40,7 +40,7 @@ const Render = (() => {
   }
   const sx = x => Math.round((x - V.cx) * V.s), sy = y => Math.round((y - V.cy) * V.s);
   function img(c, x, y, ox, oy, a) { if (a != null) ctx.globalAlpha = a; ctx.drawImage(c, sx(Math.round(x - ox)), sy(Math.round(y - oy)), Math.round(c.width * V.s), Math.round(c.height * V.s)); if (a != null) ctx.globalAlpha = 1; }
-  function frameOf(set, anim, at, loop, n) { const fr = set[anim] || set.idle; const k = loop ? Math.floor(at * fr.length) % fr.length : Math.min(fr.length - 1, Math.floor(at * fr.length)); return fr[(k + fr.length) % fr.length]; }
+  function frameOf(set, anim, at, loop) { const fr = set[anim] || set.idle, n = fr.length, k = Math.floor((at || 0) * n); return fr[loop ? ((k % n) + n) % n : clamp(k, 0, n - 1)]; }
 
   function draw(real) {
     const G = Game.G, R = G.room, T = G.time;
@@ -101,16 +101,28 @@ const Render = (() => {
     ctx.globalCompositeOperation = 'source-over';
     FX.drawTexts(ctx, V);
     grade(R);
+    for (const i of [0, 1]) if (G.hurtFlash[i] > 0 && G.ctrl[i] === 'human') { const vg = ctx.createRadialGradient(V.Wd / 2, V.Hd / 2, Math.min(V.Wd, V.Hd) * 0.35, V.Wd / 2, V.Hd / 2, Math.max(V.Wd, V.Hd) * 0.7); vg.addColorStop(0, 'rgba(160,0,0,0)'); vg.addColorStop(1, `rgba(170,10,20,${G.hurtFlash[i] * 1.2})`); ctx.fillStyle = vg; ctx.fillRect(0, 0, V.Wd, V.Hd); }
+    if (G.banner) banner(G.banner);
     if (G.flash > 0) { ctx.fillStyle = `rgba(200,230,255,${G.flash * 1.2})`; ctx.fillRect(0, 0, V.Wd, V.Hd); }
     if (G.asc) ascScreen();
   }
   function glowAt(col, x, y, r, a) { ctx.globalAlpha = a; ctx.drawImage(FX.glow(col), sx(x - r), sy(y - r), r * 2 * V.s, r * 2 * V.s); ctx.globalAlpha = 1; }
   function drawHero(h) {
-    const G = Game.G, set = Hero.sets[h.kind], busy = h.anim in Game.ADUR, fr = frameOf(set, h.anim, h.at, !busy);
+    const G = Game.G, set = Hero.sets[h.kind];
+    if (h.down) { // caído: el cuadro de daño acostado (giro exacto de 90°, los pixeles quedan nítidos)
+      const fr = set.hurt[1]; ctx.save(); ctx.translate(sx(h.x), sy(h.y - 3)); ctx.rotate(h.face > 0 ? -PI / 2 : PI / 2); const c = h.face > 0 ? fr.r : fr.l;
+      ctx.drawImage(c, (h.face > 0 ? -Hero.OX + 4 : -(Hero.FW - Hero.OX) - 4) * V.s, (-Hero.OY + 30) * V.s, c.width * V.s, c.height * V.s); ctx.restore();
+      const o = G.heroes[1 - h.id], col = Col.str(o.P.ring);
+      ctx.lineWidth = Math.max(2, V.s); ctx.strokeStyle = 'rgba(20,12,20,0.7)'; ctx.beginPath(); ctx.arc(sx(h.x), sy(h.y - 24), 9 * V.s, 0, TAU); ctx.stroke();
+      ctx.strokeStyle = col; ctx.beginPath(); ctx.arc(sx(h.x), sy(h.y - 24), 9 * V.s, -PI / 2, -PI / 2 + TAU * h.revive); ctx.stroke();
+      ctx.save(); ctx.setTransform(V.s, 0, 0, V.s, sx(h.x), sy(h.y - 28)); Pix.text(ctx, '+', 0, 0, { col, outline: '#140c14', align: 'center' }); ctx.restore();
+      return;
+    }
+    const b = Game.busy(h), fr = frameOf(set, h.anim, h.at, !b);
     let rise = h.z; if (G.asc) rise += Math.min(1, G.asc.t / 0.35) * 18 * (G.asc.t < 2.3 ? 1 : Math.max(0, (2.7 - G.asc.t) / 0.4));
     for (const o of G.ghosts) if (o.kind === h.kind) { const gf = frameOf(set, o.anim, o.at, !(o.anim in Game.ADUR)); ctx.globalCompositeOperation = 'lighter'; drawFlip(gf.w, o.x, o.y - o.z, o.face, 0.35 * (1 - o.t / 0.25)); ctx.globalCompositeOperation = 'source-over'; }
     const blink = h.hurt > 0 && Math.floor(G.time * 30) % 2 === 0;
-    img(h.face > 0 ? fr.r : fr.l, h.x, h.y - rise, h.face > 0 ? Hero.OX : Hero.FW - Hero.OX, Hero.OY);
+    img(h.face > 0 ? fr.r : fr.l, h.x, h.y - rise, h.face > 0 ? Hero.OX : Hero.FW - Hero.OX, Hero.OY, h.inv > 0 && !blink && h.hurt <= 0 && h.dash <= 0 ? 0.75 : null);
     if (blink) drawFlip(fr.w, h.x, h.y - rise, h.face, 0.7);
     if (h.block > 0) { ctx.globalCompositeOperation = 'lighter'; glowAt('#ffd070', h.x + h.face * 12, h.y - 30, 26, 0.35 + 0.15 * Math.sin(G.time * 20)); ctx.globalCompositeOperation = 'source-over'; }
   }
@@ -150,6 +162,15 @@ const Render = (() => {
     ctx.globalCompositeOperation = 'source-over';
     const vg = ctx.createRadialGradient(V.Wd / 2, V.Hd / 2, Math.min(V.Wd, V.Hd) * 0.42, V.Wd / 2, V.Hd / 2, Math.max(V.Wd, V.Hd) * 0.72);
     vg.addColorStop(0, 'rgba(8,4,14,0)'); vg.addColorStop(1, `rgba(8,4,14,${R.grade.vig})`); ctx.fillStyle = vg; ctx.fillRect(0, 0, V.Wd, V.Hd);
+  }
+  function banner(b) {
+    const p = b.t / b.life, a = p < 0.15 ? p / 0.15 : p > 0.75 ? (1 - p) / 0.25 : 1, W = V.Wd, H = V.Hd, fs = Math.min(H * 0.075, W * 0.045);
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = a;
+    const y = H * 0.3, gw = W * 0.5; const gr = ctx.createLinearGradient(W / 2 - gw, 0, W / 2 + gw, 0); gr.addColorStop(0, 'rgba(10,6,14,0)'); gr.addColorStop(0.5, 'rgba(10,6,14,0.6)'); gr.addColorStop(1, 'rgba(10,6,14,0)');
+    ctx.fillStyle = gr; ctx.fillRect(W / 2 - gw, y - fs * 1.1, gw * 2, fs * 1.6);
+    ctx.fillStyle = 'rgba(255,214,120,0.7)'; ctx.fillRect(W / 2 - gw * 0.6, y - fs * 1.1, gw * 1.2, Math.max(1, V.dpr)); ctx.fillRect(W / 2 - gw * 0.6, y + fs * 0.5, gw * 1.2, Math.max(1, V.dpr));
+    ctx.textAlign = 'center'; ctx.font = `800 ${fs}px Cinzel, serif`; const tg = ctx.createLinearGradient(0, y - fs, 0, y); tg.addColorStop(0, '#fff6d6'); tg.addColorStop(1, '#e0a040');
+    ctx.lineWidth = fs * 0.1; ctx.strokeStyle = 'rgba(20,10,6,0.8)'; ctx.strokeText(b.s, W / 2 + (1 - a) * 20, y); ctx.fillStyle = tg; ctx.fillText(b.s, W / 2 + (1 - a) * 20, y); ctx.restore();
   }
   /* ---------- Ascensión doble ---------- */
   function ascWorld(g) {

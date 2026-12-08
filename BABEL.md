@@ -27,7 +27,7 @@ Quinto juego de GameHub. RPG de acción **cooperativo** para dos: suben juntos l
 |---|------|--------|
 | 0 | Diseño | ✔ |
 | 1 | **Gráficos I** · motor visual y estilo (sala de Babilonia, Guardián, Arquera, criaturas) | hecho, falta que Ignacio apruebe el estilo |
-| 2 | Combate en el celular | — |
+| 2 | Combate en el celular | hecho (se afina con lo que diga Ignacio) |
 | 3 | **Gráficos II** · personajes (4 oficios, animaciones, equipo por capas, retratos) | — |
 | 4 | La torre jugable (salas, dones, Ascensión, piso 1 + Lamassu, Subida) | — |
 | 5 | En línea con dos celulares | — |
@@ -48,7 +48,9 @@ Quinto juego de GameHub. RPG de acción **cooperativo** para dos: suben juntos l
 
 1. `git checkout juego-babel` y leer esta bitácora (abajo, la última entrada dice qué sigue).
 2. `node juegos/babel/build.js` → `juegos/babel/test/index.html`.
-3. Capturas: `node juegos/babel/test/shots.js` (celular 844×390 y PC 1280×720) en `juegos/babel/test/shots/`.
+3. Capturas: `node juegos/babel/test/shots.js` (celular 844×390 y PC 1280×720) en `juegos/babel/test/shots/`. Prueba de combate: `node juegos/babel/test/combate.js`.
+   (En la nube de Claude: `NODE_PATH=/opt/npm-tools/node_modules PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers`.)
+   Vista en claude.ai: artefacto «BABEL — fase 1 (estilo pixel art)» → https://claude.ai/artifact/9UxziCk6mYf4nkhBZDvo5C (se republica con `dist/babel.html`).
 4. Aún **no** está en `build.js` de la raíz ni en la portada (se conecta en la fase 14).
 
 ## Bitácora
@@ -57,3 +59,4 @@ Quinto juego de GameHub. RPG de acción **cooperativo** para dos: suben juntos l
 |---|---|
 | 8 dic 2026 | Diseño escrito y aprobado. Prueba de estilo caricatura: Ignacio pide pixel art detallado con luz moderna. Fases reorganizadas (7 de gráficos). Rama `juego-babel` creada. |
 | 8 dic 2026 | **Fase 1 (Gráficos I).** Motor de pixel art (`02-pixel.js`: paleta por material con trama, contorno selectivo, luz de borde), escala ~340 px de arte de alto (fraccional en celulares de alta densidad), luz suave que multiplica, brillos, rayos de sol, color de cine. Sala de Babilonia (muro de ladrillo vidriado con leones y rosetas, puerta en arco, jardines colgantes, losas, vía procesional, estanques, palmeras, lamassus, braseros con fuego animado). Guardián y Arquera con idle, caminar, 3 golpes, escudo, daño, disparo, hechizo. Gólem de barro y cría de mušḫuššu. Interfaz en pixel art (retratos, vida, Lazo, palanca, 4 botones). Demostración automática + Ascensión doble + Tormenta con estanques. Siguiente: fase 2 (combate en el celular). |
+| 8 dic 2026 | **Fase 2 (combate).** Cada héroe lo maneja una persona o la máquina (`G.ctrl`). Celular: se elige el héroe en la portada tocando su lado; el otro es la máquina. PC: J1 WASD + J K L I, J2 flechas + 1 2 3 0 (o , . - M), entra cuando toca sus teclas. Guardián: combo de 3 golpes con búfer, Muro de escudo (bloquea de frente), esquive con invulnerabilidad y estela. Arquera: disparo con mira automática, Tormenta en cadena que electrifica los estanques. Gólem con aguante (solo el golpe fuerte lo interrumpe), mušḫuššu se lanza. Caer y levantar al compañero (aro de progreso); si caen los dos, se reinicia la sala. Oleadas (3) con anuncio y «¡Sala despejada!». Recarga visible en el botón especial. Pruebas: `test/combate.js`. Siguiente: que Ignacio apruebe el estilo; luego fase 3 (gráficos de personajes: 4 oficios con todas sus animaciones y equipo por capas). |
