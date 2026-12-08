@@ -160,13 +160,6 @@ const Room = (() => {
     const band = (x, y, w, h) => { g.fillStyle = C('glaze', 1); g.fillRect(x, y, w, h); g.fillStyle = C('glaze', 3); g.fillRect(x, y, w, 1);
       for (let i = 0; i < (w > h ? w : h); i += 10) { const px = w > h ? x + i + 4 : x + Math.floor(w / 2) - 1, py = w > h ? y + Math.floor(h / 2) - 1 : y + i + 4; g.fillStyle = C('gold', 4); g.fillRect(px, py, 2, 2); g.fillStyle = C('gold', 6); g.fillRect(px, py, 1, 1); } };
     band(SIDE, WALL, RW - SIDE * 2, 7); band(SIDE, WALL, 6, FRONT - WALL); band(RW - SIDE - 6, WALL, 6, FRONT - WALL); band(SIDE, FRONT - 6, RW - SIDE * 2, 6);
-    // medallones de mosaico (estrella de ocho puntas en lapislázuli y oro)
-    for (const [mx, my, big] of spec.medals) { if (big) { g.save(); g.translate(mx, my); g.scale(2.6, 2.6); g.translate(-mx, -my); }
-      g.fillStyle = C('lime', 1); g.beginPath(); g.ellipse(mx, my + 1, 17, 10, 0, 0, TAU); g.fill();
-      g.fillStyle = C('glaze', 2); g.beginPath(); g.ellipse(mx, my, 16, 9.5, 0, 0, TAU); g.fill();
-      g.fillStyle = C('gold', 4); g.beginPath(); for (let k = 0; k < 16; k++) { const a = k / 16 * TAU, r = k % 2 ? 6 : 13; g.lineTo(mx + Math.cos(a) * r, my + Math.sin(a) * r * 0.58); } g.closePath(); g.fill();
-      g.fillStyle = C('glaze', 1); g.beginPath(); g.ellipse(mx, my, 4.5, 2.7, 0, 0, TAU); g.fill(); g.fillStyle = C('gold', 6); g.fillRect(mx - 1, my - 1, 2, 1);
-      g.strokeStyle = C('gold', 3); g.lineWidth = 1; g.beginPath(); g.ellipse(mx, my, 16, 9.5, 0, 0, TAU); g.stroke(); if (big) g.restore(); }
     // losas rotas con tierra y cascajo
     for (let i = 0; i < 9; i++) { const x = rr(SIDE + 30, RW - SIDE - 30), y = rr(WALL + 30, FRONT - 20); if (Math.abs(x - RW / 2) < 70) continue;
       g.fillStyle = C('terra', 0); g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 6; k++) g.lineTo(x + Math.cos(k) * rr(4, 9), y + Math.sin(k) * rr(2, 5)); g.closePath(); g.fill();
@@ -183,6 +176,13 @@ const Room = (() => {
     for (let y = WALL; y < FRONT; y += 12) for (let x = gx - pw; x < gx + pw; x += 26) { g.fillStyle = C('lime', rnd() < 0.7 ? 4 : 3); g.fillRect(x + 1, y + 1, 25, 11); g.fillStyle = C('lime', 2); g.fillRect(x, y + 11, 26, 1); g.fillRect(x, y, 1, 12); }
     for (const sx of [gx - pw - 7, gx + pw]) { g.fillStyle = C('glaze', 2); g.fillRect(sx, WALL, 7, FRONT - WALL); g.fillStyle = C('glaze', 4); g.fillRect(sx, WALL, 1, FRONT - WALL);
       for (let y = WALL + 5; y < FRONT; y += 10) { g.fillStyle = C('gold', 4); g.fillRect(sx + 2, y, 3, 3); g.fillStyle = C('gold', 6); g.fillRect(sx + 2, y, 1, 1); } }
+    // medallones de mosaico (estrella de ocho puntas en lapislázuli y oro)
+    for (const [mx, my, big] of spec.medals) { if (!big && Math.abs(mx - gx) < 80) continue; if (big) { g.save(); g.translate(mx, my); g.scale(2.6, 2.6); g.translate(-mx, -my); }
+      g.fillStyle = C('lime', 1); g.beginPath(); g.ellipse(mx, my + 1, 17, 10, 0, 0, TAU); g.fill();
+      g.fillStyle = C('glaze', 2); g.beginPath(); g.ellipse(mx, my, 16, 9.5, 0, 0, TAU); g.fill();
+      g.fillStyle = C('gold', 4); g.beginPath(); for (let k = 0; k < 16; k++) { const a = k / 16 * TAU, r = k % 2 ? 6 : 13; g.lineTo(mx + Math.cos(a) * r, my + Math.sin(a) * r * 0.58); } g.closePath(); g.fill();
+      g.fillStyle = C('glaze', 1); g.beginPath(); g.ellipse(mx, my, 4.5, 2.7, 0, 0, TAU); g.fill(); g.fillStyle = C('gold', 6); g.fillRect(mx - 1, my - 1, 2, 1);
+      g.strokeStyle = C('gold', 3); g.lineWidth = 1; g.beginPath(); g.ellipse(mx, my, 16, 9.5, 0, 0, TAU); g.stroke(); if (big) g.restore(); }
     // estanques (en la regla del piso, el agua conduce el rayo)
     for (const p of spec.pools) {
       g.fillStyle = C('lime', 1); g.beginPath(); g.ellipse(p.x, p.y + 2, p.rx + 5, p.ry + 4, 0, 0, TAU); g.fill();

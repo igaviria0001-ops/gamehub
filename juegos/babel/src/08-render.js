@@ -22,6 +22,7 @@ const Render = (() => {
       oro: Pix.bake(14, 14, g => { for (const [x, y] of [[4, 9], [10, 9], [7, 5]]) { g.fillStyle = '#c88a20'; g.beginPath(); g.ellipse(x, y + 1, 3.6, 2.4, 0, 0, TAU); g.fill(); g.fillStyle = '#ffd24a'; g.beginPath(); g.ellipse(x, y, 3.6, 2.4, 0, 0, TAU); g.fill(); g.fillStyle = '#fff2b0'; g.fillRect(x - 1, y - 1, 2, 1); } }, { dither: 0, outline: 'dark' }),
       salud: Pix.bake(14, 14, g => { g.fillStyle = '#e83a4a'; g.beginPath(); g.moveTo(7, 12); g.bezierCurveTo(0, 7, 1, 1, 7, 4); g.bezierCurveTo(13, 1, 14, 7, 7, 12); g.fill(); g.fillStyle = '#ffb0b8'; g.fillRect(4, 4, 2, 2); }, { dither: 0, outline: 'dark' }),
       equipo: Pix.bake(14, 14, g => { g.fillStyle = '#b98cff'; g.beginPath(); g.moveTo(2, 9); g.quadraticCurveTo(2, 2, 7, 2); g.quadraticCurveTo(12, 2, 12, 9); g.lineTo(10, 9); g.lineTo(10, 12); g.lineTo(4, 12); g.lineTo(4, 9); g.closePath(); g.fill(); g.fillStyle = '#2a1a40'; g.fillRect(5, 7, 4, 2); g.fillStyle = '#efe0ff'; g.fillRect(4, 3, 3, 1); }, { dither: 0, outline: 'dark' }),
+      subida: Pix.bake(14, 14, g => { g.fillStyle = '#9fe0ff'; g.beginPath(); g.moveTo(7, 0); g.lineTo(13, 7); g.lineTo(9, 7); g.lineTo(9, 13); g.lineTo(5, 13); g.lineTo(5, 7); g.lineTo(1, 7); g.closePath(); g.fill(); g.fillStyle = '#ffffff'; g.fillRect(6, 3, 2, 2); }, { dither: 0, outline: 'dark' }),
       jefe: Pix.bake(14, 14, g => { g.fillStyle = '#e8dcc0'; g.beginPath(); g.ellipse(7, 7, 4.5, 4.5, 0, 0, TAU); g.fill(); g.fillRect(4, 9, 6, 3); g.fillStyle = '#ffd24a'; g.beginPath(); g.moveTo(3, 5); g.lineTo(0, 0); g.lineTo(5, 3); g.fill(); g.beginPath(); g.moveTo(11, 5); g.lineTo(14, 0); g.lineTo(9, 3); g.fill(); g.fillStyle = '#2a1010'; g.fillRect(4, 6, 2, 2); g.fillRect(8, 6, 2, 2); }, { dither: 0, outline: 'dark' }) };
     spr.glyph = Pix.bake(9, 9, g => { g.fillStyle = '#ffe9a8'; for (const [x, y, r] of [[2, 2, 0], [6, 2, 0], [4, 6, 1.57]]) { g.save(); g.translate(x, y); g.rotate(r); g.beginPath(); g.moveTo(-2, -2); g.lineTo(2, 0); g.lineTo(-2, 2); g.closePath(); g.fill(); g.restore(); } }, { dither: 0, outline: false, alpha: 60 });
   }
@@ -58,12 +59,13 @@ const Render = (() => {
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; ctx.globalCompositeOperation = 'source-over';
     ctx.fillStyle = '#0a0810'; ctx.fillRect(0, 0, V.Wd, V.Hd);
     ctx.drawImage(R.bg, sx(0), sy(0), R.RW * V.s, R.RH * V.s);
+    if (G.sub) Subida.drawBack(ctx, V, sx, sy);
     // agua viva de los estanques
     for (const p of R.pools) for (let k = 0; k < 7; k++) { const a = T * 0.6 + k * 2.1, x = p.x + Math.cos(a * (0.7 + k * 0.05) + k) * p.rx * 0.6, y = p.y + 2 + Math.sin(a * 0.9 + k * 1.3) * p.ry * 0.45;
       ctx.fillStyle = k % 3 ? 'rgba(200,245,255,0.75)' : 'rgba(255,255,255,0.9)'; ctx.fillRect(sx(Math.round(x)), sy(Math.round(y)), V.s * (k % 2 ? 3 : 2), V.s); }
     if (G.poolFlash) { const p = G.poolFlash.p; ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = G.poolFlash.t * 1.4; ctx.drawImage(FX.glow('#7fd0ff'), sx(p.x - p.rx * 1.3), sy(p.y - p.ry * 1.6), p.rx * 2.6 * V.s, p.ry * 3.2 * V.s); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
     // puertas: rejas cerradas o abiertas con su premio encima
-    for (const D of R.doors || []) { const top = 34 + (54 - D.w) * 0.9, bx = D.x - D.w, bw = D.w * 2, bot = Room.WALL;
+    if (!G.sub) for (const D of R.doors || []) { const top = 34 + (54 - D.w) * 0.9, bx = D.x - D.w, bw = D.w * 2, bot = Room.WALL;
       ctx.save(); ctx.setTransform(V.s, 0, 0, V.s, Math.round(-V.cx * V.s), Math.round(-V.cy * V.s));
       if (!D.open) { ctx.fillStyle = 'rgba(10,6,14,0.55)'; ctx.fillRect(bx + 2, top + D.w * 0.5, bw - 4, bot - top - D.w * 0.5);
         for (let x = bx + 4; x < bx + bw - 3; x += 6) { ctx.fillStyle = '#4a3a2a'; ctx.fillRect(x, top + D.w * 0.15, 2, bot - top - D.w * 0.15); ctx.fillStyle = '#8a6a40'; ctx.fillRect(x, top + D.w * 0.15, 1, bot - top - D.w * 0.15); }
@@ -79,7 +81,7 @@ const Render = (() => {
     // sombras y aros de los jugadores (en el suelo)
     for (const p of R.props) img(shadowSpr(p.shadow || 12), p.x, p.y, p.shadow || 12, 4, 0.3);
     for (const h of G.heroes) { img(shadowSpr(11 - h.z * 0.08), h.x, h.y, 11, 4, 0.42); }
-    for (const e of G.foes) if (e.state !== 'enter' || e.alpha > 0.3) img(shadowSpr(e.kind === 'golem' ? 15 : 19), e.x, e.y, e.kind === 'golem' ? 15 : 19, 6, 0.3 * (e.alpha == null ? 1 : e.alpha));
+    for (const e of G.foes) if (!e.boss && (e.state !== 'enter' || e.alpha > 0.3)) img(shadowSpr(e.kind === 'golem' ? 15 : 19), e.x, e.y, e.kind === 'golem' ? 15 : 19, 6, 0.3 * (e.alpha == null ? 1 : e.alpha));
     ctx.globalCompositeOperation = 'lighter'; for (const h of G.heroes) img(spr.ring[h.id], h.x, h.y + 1, 20, 8, 0.85); ctx.globalCompositeOperation = 'source-over';
     // todo lo que tiene altura, ordenado por profundidad
     const list = [];
@@ -91,7 +93,7 @@ const Render = (() => {
     list.sort((a, b) => a.y - b.y);
     for (const it of list) {
       const o = it.o;
-      if (it.k === 'prop') { img(o.img, o.x, o.y, o.ox, o.oy); if (o.fire === 'camp') { for (const [dx, dy, k] of [[-6, -1, 0], [6, 0, 2], [0, -3, 4]]) img(R.fire[Math.floor(T * 11 + k) % 6], o.x + dx, o.y + dy - 4, 9, 25); } else if (o.fire) img(R.fire[Math.floor(T * 11 + o.x) % 6], o.x, o.y - 22, 9, 25); }
+      if (it.k === 'prop') { if (o.draw) { o.draw(img); continue; } img(o.img, o.x, o.y, o.ox, o.oy); if (o.fire === 'camp') { for (const [dx, dy, k] of [[-6, -1, 0], [6, 0, 2], [0, -3, 4]]) img(R.fire[Math.floor(T * 11 + k) % 6], o.x + dx, o.y + dy - 4, 9, 25); } else if (o.fire) img(R.fire[Math.floor(T * 11 + o.x) % 6], o.x, o.y - 22, 9, 25); }
       else if (it.k === 'hero') drawHero(o);
       else if (it.k === 'foe') drawFoe(o);
       else if (it.k === 'cauldron') { const a = Math.min(1, (o.life - o.t) / 0.4, o.t / 0.15); img(shadowSpr(12), o.x, o.y, 12, 4, 0.35 * a); img(spr.caldron, o.x, o.y - Math.max(0, 0.15 - o.t) * 80, 13, 20, a); }
@@ -110,7 +112,7 @@ const Render = (() => {
     // capa de efectos en pixel art
     fxg.setTransform(1, 0, 0, 1, 0, 0); fxg.clearRect(0, 0, fxc.width, fxc.height);
     const fx0 = Math.floor(V.cx), fy0 = Math.floor(V.cy); fxg.setTransform(1, 0, 0, 1, -fx0, -fy0);
-    FX.drawLow(fxg); if (G.asc) ascWorld(fxg);
+    FX.drawLow(fxg); Boss.drawLow(fxg); if (G.asc) ascWorld(fxg);
     ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(fxc, Math.round((fx0 - V.cx) * V.s), Math.round((fy0 - V.cy) * V.s), fxc.width * V.s, fxc.height * V.s);
     ctx.globalCompositeOperation = 'source-over';
     FX.drawParts(ctx, V, false);
@@ -121,8 +123,9 @@ const Render = (() => {
     ctx.imageSmoothingEnabled = false;
     // brillos aditivos
     ctx.globalCompositeOperation = 'lighter';
+    if (G.sub) Subida.glow(glowAt);
     for (const p of R.props) if (p.fire) { const f = 0.85 + 0.15 * Math.sin(T * 13 + p.x), camp = p.fire === 'camp'; glowAt('#ff9a40', p.x, p.y - (camp ? 14 : 30), (camp ? 60 : 34) * f, 0.9); glowAt('#ffd080', p.x, p.y - (camp ? 16 : 32), camp ? 20 : 12, 0.8); }
-    for (const e of G.foes) { if (e.state === 'die') continue; const fr = frameOf(Beast.sets[e.kind], 'idle', 0, true); const eyes = fr.eyes || [];
+    for (const e of G.foes) { if (e.state === 'die' || e.boss) continue; const fr = frameOf(Beast.sets[e.kind], 'idle', 0, true); const eyes = fr.eyes || [];
       for (const [ex, ey] of eyes) glowAt(e.kind === 'golem' ? '#58b0ff' : '#ffc040', e.x + (e.face > 0 ? ex + 1 : -ex - 1), e.y + ey, 7, 0.8 * (e.alpha == null ? 1 : e.alpha)); }
     for (const l of G.loot) glowAt(l.kind === 'part' ? '#a070ff' : '#ffc850', l.x, l.y - l.z - 6, 10, 0.7);
     for (const r of G.shots) { if (r.k === 'arrow') glowAt(r.pierce ? '#e0f6ff' : '#9fd8ff', r.x, r.y, r.pierce ? 10 : 6, 0.6); else if (r.k === 'flask') glowAt('#7fffb0', r.x, r.y - r.z, 8, 0.7); else if (r.k === 'crystal') glowAt('#9fe8ff', r.x, r.y - r.z, 9, 0.8); }
@@ -131,10 +134,12 @@ const Render = (() => {
     // rayos de sol que entran en diagonal
     if (R.sun) sunShafts(T);
     ctx.globalCompositeOperation = 'source-over';
+    if (G.sub) Subida.drawTop(ctx, V);
     FX.drawTexts(ctx, V);
     grade(R);
     for (const i of [0, 1]) if (G.hurtFlash[i] > 0 && G.ctrl[i] === 'human') { const vg = ctx.createRadialGradient(V.Wd / 2, V.Hd / 2, Math.min(V.Wd, V.Hd) * 0.35, V.Wd / 2, V.Hd / 2, Math.max(V.Wd, V.Hd) * 0.7); vg.addColorStop(0, 'rgba(160,0,0,0)'); vg.addColorStop(1, `rgba(170,10,20,${G.hurtFlash[i] * 1.2})`); ctx.fillStyle = vg; ctx.fillRect(0, 0, V.Wd, V.Hd); }
-    if (G.banner) banner(G.banner);
+    if (G.sub) Subida.drawHud(ctx, V);
+    if (G.banner && !Render.quiet) banner(G.banner);
     if (G.flash > 0) { ctx.fillStyle = `rgba(200,230,255,${G.flash * 1.2})`; ctx.fillRect(0, 0, V.Wd, V.Hd); }
     if (G.asc) ascScreen();
   }
@@ -163,7 +168,15 @@ const Render = (() => {
     if (h.anim === 'charge') { ctx.globalCompositeOperation = 'lighter'; glowAt('#cfeeff', h.x + h.face * 22, h.y - 34, 10 + 4 * Math.sin(G.time * 30), 0.9); ctx.globalCompositeOperation = 'source-over'; }
   }
   function drawFlip(c, x, y, face, a) { ctx.save(); ctx.globalAlpha = a; ctx.translate(sx(x), sy(y)); ctx.scale(face, 1); ctx.drawImage(c, -Hero.OX * V.s, -Hero.OY * V.s, c.width * V.s, c.height * V.s); ctx.restore(); }
+  function drawBoss(e) {
+    const S = Lamassu.init()[e.phase === 2 ? 'g' : 'n'], loopy = e.anim === 'walk' || e.anim === 'idle' || e.anim === 'charge' || e.anim === 'stun' || e.anim === 'wind';
+    const fr = frameOf(S, e.anim, loopy ? e.at * (e.anim === 'charge' ? 3 : 1.2) : e.t / (e.anim === 'die' ? 2 : e.anim === 'rear' ? 0.75 : 0.6), loopy);
+    const a = e.alpha == null ? 1 : clamp(e.alpha, 0, 1), ox = e.face > 0 ? Lamassu.OX : Lamassu.FW - Lamassu.OX;
+    img(shadowSpr(40), e.x, e.y, 40, 8, 0.4 * a); img(e.face > 0 ? fr.r : fr.l, e.x, e.y, ox, Lamassu.OY, a);
+    if (e.hurt > 0) img(e.face > 0 ? fr.wr : fr.wl, e.x, e.y, ox, Lamassu.OY, Math.min(1, e.hurt / 0.12) * 0.7);
+  }
   function drawFoe(e) {
+    if (e.boss) return drawBoss(e);
     const set = Beast.sets[e.kind], loopy = e.anim === 'walk' || e.anim === 'idle';
     const dur = e.anim === 'wind' ? (e.kind === 'golem' ? 0.62 : 0.5) : e.anim === 'atk' ? 0.3 : 1;
     const fr = loopy ? frameOf(set, e.anim, e.at * (e.anim === 'walk' ? 1.4 : 0.8), true) : frameOf(set, e.anim, e.t / dur, false);
@@ -176,7 +189,7 @@ const Render = (() => {
   }
   function lightMap(T) {
     const G = Game.G, R = G.room, w = lc.width, h = lc.height, ox = Math.floor(V.cx / 2) * 2, oy = Math.floor(V.cy / 2) * 2;
-    lg.globalCompositeOperation = 'source-over'; lg.fillStyle = Col.str(R.ambient); lg.fillRect(0, 0, w, h);
+    lg.globalCompositeOperation = 'source-over'; lg.fillStyle = Col.str(G.sub ? R.ambient.map(v => Math.round(v * 0.78)) : R.ambient); lg.fillRect(0, 0, w, h);
     lg.globalCompositeOperation = 'lighter';
     const L = (x, y, r, c, a) => { const X = (x - ox) / 2, Y = (y - oy) / 2, rr2 = r / 2; if (X < -rr2 || Y < -rr2 || X > w + rr2 || Y > h + rr2) return;
       const gr = lg.createRadialGradient(X, Y, 0, X, Y, rr2); gr.addColorStop(0, Col.str(c, a)); gr.addColorStop(1, Col.str(c, 0)); lg.fillStyle = gr; lg.fillRect(X - rr2, Y - rr2, rr2 * 2, rr2 * 2); };
@@ -184,6 +197,7 @@ const Render = (() => {
     for (const hh of G.heroes) L(hh.x, hh.y - 24, 70, hh.P.ring, 0.22);
     for (const o of FX.fx) { if (o.k === 'bolt') for (const p of o.pts) L(p.x, p.y, 130, [120, 190, 255], 0.8 * (1 - o.t / o.life)); }
     if (G.poolFlash) { const p = G.poolFlash.p; L(p.x, p.y, 140, [120, 200, 255], G.poolFlash.t * 1.6); }
+    if (G.sub) { Subida.lights(L); Subida.bands(lg, ox, oy, w, h); }
     for (const c of G.cauldrons) L(c.x, c.y - 8, 90, [120, 255, 160], 0.45); for (const p of G.pools) L(p.x, p.y, p.r * 2.4, [80, 220, 130], 0.25);
     if (G.asc) { const c = Game.mid(), A = G.asc; L(c.x, c.y - 30, 420, [255, 200, 110], 0.6 * Math.min(1, A.t / 0.3)); if (A.hit) L(c.x, c.y, 700, [255, 255, 255], Math.max(0, 1 - (A.t - 1.15) / 0.6)); }
   }
@@ -229,5 +243,5 @@ const Render = (() => {
       ctx.font = `800 ${fs * 0.36}px Nunito, sans-serif`; ctx.lineWidth = fs * 0.08; ctx.strokeText('Sol + Tormenta', 0, fs * 0.62); ctx.fillStyle = '#f6eedc'; ctx.fillText('Sol + Tormenta', 0, fs * 0.62);
       ctx.restore(); }
   }
-  return { init, resize, draw, V };
+  return { init, resize, draw, V, get ctx() { return ctx; } };
 })();

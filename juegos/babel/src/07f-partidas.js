@@ -1,0 +1,44 @@
+/* =========================================================================
+   PARTIDAS GUARDADAS — cada partida es una pareja de héroes subiendo la
+   torre. Se pueden tener varias: unas para jugar solo con la máquina, otras
+   «dos en este celular» y (fase 5) las de en línea, que se copian en los
+   dos celulares. Se guarda sola al entrar a cada sala y al despejarla.
+
+   Llave: bab_partidas = { v: 1, list: [ partida, … ] } (la más reciente
+   primero). Una partida:
+     { id, mode: 'solo' | 'dos' | 'linea', kinds: [k0, k1], creada, t,
+       piso, idx, cleared, reward, oro, partes, gear, dones, lazo, hp }
+   Nunca se borra nada solo: borrar lo decide el jugador (dos toques).
+   ========================================================================= */
+const Partidas = (() => {
+  const G = Game.G, KEY = 'partidas';
+  let cur = null, dirty = false;
+  function all() { const d = Object.assign({ v: 1, list: [] }, Store.get(KEY, {})); return Array.isArray(d.list) ? d.list.filter(p => p && p.id && Array.isArray(p.kinds)) : []; }
+  function put(list) { Store.set(KEY, { v: 1, list }); }
+  function nueva(kinds, mode) { cur = { id: 'p' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36), mode, kinds: kinds.slice(), creada: Date.now() }; dirty = true; return cur; }
+  function abrir(p) { cur = { id: p.id, mode: p.mode, kinds: p.kinds.slice(), creada: p.creada || Date.now() }; return p; }
+  function snapshot() {
+    return Object.assign({}, cur, { t: Date.now(), piso: G.floor.n, idx: G.floor.idx, cleared: !!G.cleared, reward: G.reward || null, oro: G.gold, partes: G.parts,
+      gear: G.gear, dones: G.dones, lazo: Math.round(G.lazo), hp: G.heroes.map(h => (h.down ? 0.3 : Math.max(0.3, +h.hp.toFixed(3)))) });
+  }
+  function write() {
+    if (!cur || !G.floor || G.demo) return; dirty = false;
+    const list = all().filter(p => p.id !== cur.id); list.unshift(snapshot()); put(list);
+  }
+  function borrar(id) { put(all().filter(p => p.id !== id)); if (cur && cur.id === id) cur = null; }
+  // se guarda cuando la sala está tranquila (sin tarjetas abiertas ni cambio de sala)
+  function tick() { if (dirty && cur && G.floor && !G.boonOffer && !G.trans && !G.asc && !G.wipe) write(); }
+  const prevRoom = Game.onRoom, prevClear = Game.onCleared;
+  Game.onRoom = i => { if (prevRoom) prevRoom(i); dirty = true; };
+  Game.onCleared = () => { if (prevClear) prevClear(); dirty = true; };
+  function lugar(p) {
+    const plan = Game.floorPlan(p.piso || 1), sp = plan.seq[p.idx || 0] || plan.seq[0];
+    const s = sp.kind === 'camp' ? 'Campamento' : sp.kind === 'boss' ? 'Sala del jefe' : sp.kind === 'subida' ? 'La Subida' : 'Sala ' + p.idx;
+    return 'Piso ' + (p.piso || 1) + ' · ' + s;
+  }
+  function hace(t) {
+    const m = Math.round((Date.now() - (t || 0)) / 60000);
+    return m < 1 ? 'ahora' : m < 60 ? 'hace ' + m + ' min' : m < 60 * 24 ? 'hace ' + Math.round(m / 60) + ' h' : 'hace ' + Math.round(m / 1440) + ' d';
+  }
+  return { all, nueva, abrir, write, borrar, tick, lugar, hace, get cur() { return cur; } };
+})();

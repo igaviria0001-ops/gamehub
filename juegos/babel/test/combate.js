@@ -5,7 +5,7 @@ const { chromium } = require('playwright'), path = require('path');
   const p = await b.newPage({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
   p.on('pageerror', e => errs.push(e.message + ' ' + (e.stack || '').split('\n').slice(1, 3).join(' ')));
   await p.goto('file://' + path.join(__dirname, 'index.html')); await p.waitForTimeout(1200);
-  await p.evaluate(() => { __babel.touch(true); __babel.Main.skip('guard'); });
+  await p.evaluate(() => { __babel.touch(true); __babel.Main.skip('guard'); __babel.Game.enterRoom(1); });
   // mover y atacar como jugador durante 12 s
   for (let i = 0; i < 60; i++) {
     await p.evaluate(i => { const G = __babel.Game.G, h = G.heroes[0], e = G.foes.find(f => f.state !== 'die'); const P = __babel.Game.Input.p[0];
@@ -25,7 +25,7 @@ const { chromium } = require('playwright'), path = require('path');
   const res = {};
   for (const k of ['arch', 'alch', 'dancer']) {
     await p.reload(); await p.waitForTimeout(1200);
-    await p.evaluate(k => { __babel.touch(true); __babel.Main.skip(k, 'guard', true); }, k);
+    await p.evaluate(k => { __babel.touch(true); __babel.Main.skip(k, 'guard', true); __babel.Game.enterRoom(1); }, k);
     await p.waitForTimeout(2500);
     for (let i = 0; i < 30; i++) { await p.evaluate(i => { const G = __babel.Game.G, h = G.heroes[0], e = G.foes.find(f => f.state !== 'die'); const P = __babel.Game.Input.p[0];
         if (e) { const want = h.kind === 'dancer' ? 24 : 90, dx = e.x - h.x - Math.sign(e.x - h.x) * want, dy = e.y - h.y, l = Math.hypot(dx, dy) || 1; P.mx = dx / l; P.my = dy / l; }

@@ -115,6 +115,10 @@ const Hud = (() => {
     Pix.text(ctx, full ? 'LAZO LISTO · PAREJA' : 'LAZO', hw / 2, ly + 6, { col: full ? '#ffe9a8' : '#e9dcc0', outline: '#140c14', align: 'center' });
     Pix.text(ctx, `PISO ${G.room.n} · ${G.room.name}`, hw / 2, ly + 16, { col: '#c9b48a', outline: '#140c14', align: 'center' });
     Pix.text(ctx, `ORO ${G.gold} · PARTES ${G.parts}`, hw / 2, ly + 26, { col: '#e8d39a', outline: '#140c14', align: 'center' });
+    if (G.boss && G.boss.state !== 'enter') { const e = G.boss, bw = Math.round(Math.min(220, hw * 0.42)), bx = Math.round(hw / 2 - bw / 2), by = Math.round(hh - (touchUI ? 22 : 34)), f = Math.max(0, e.hp / e.max);
+      ctx.fillStyle = '#140c14'; ctx.fillRect(bx - 2, by - 2, bw + 4, 8); ctx.fillStyle = '#2a1420'; ctx.fillRect(bx, by, bw, 4); ctx.fillStyle = e.phase === 2 ? '#ff9a3a' : '#e8b54d'; ctx.fillRect(bx, by, Math.round(bw * f), 4); ctx.fillStyle = '#fff2c0'; ctx.fillRect(bx, by, Math.round(bw * f), 1);
+      ctx.fillStyle = Pal.c('gold', 4); ctx.fillRect(bx + bw / 2, by - 2, 1, 8); ctx.fillRect(bx - 3, by - 3, 2, 10); ctx.fillRect(bx + bw + 1, by - 3, 2, 10);
+      Pix.text(ctx, 'EL LAMASSU · GUARDIÁN DE LA PUERTA', hw / 2, by - 10, { col: '#ffe2a0', outline: '#140c14', align: 'center' }); }
     if (!touchUI) { Pix.text(ctx, 'J1: WASD · J K L I', hw * 0.25, hh - 12, { col: 'rgba(255,214,140,0.8)', outline: '#140c14', align: 'center' });
       Pix.text(ctx, G.ctrl[1] === 'human' ? 'J2: FLECHAS · 1 2 3 0' : 'J2: TOCA LAS FLECHAS PARA ENTRAR', hw * 0.75, hh - 12, { col: 'rgba(160,214,255,0.8)', outline: '#140c14', align: 'center' }); return; }
     if (split) { ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(Math.round(hw / 2), Math.round(hh * 0.55), 1, Math.round(hh * 0.4)); }
@@ -181,7 +185,7 @@ const Hud = (() => {
     add(1, (k.ArrowRight ? 1 : 0) - (k.ArrowLeft ? 1 : 0), (k.ArrowDown ? 1 : 0) - (k.ArrowUp ? 1 : 0));
     for (const p of P) { const l = Math.hypot(p.mx, p.my); if (l > 1) { p.mx /= l; p.my /= l; } }
   }
-  return { draw, layout, bind, update, setTouch(v) { touchUI = v; L = null; }, relayout() { L = null; },
+  return { draw, layout, bind, update, portraitOf, setTouch(v) { touchUI = v; L = null; }, relayout() { L = null; },
     get touch() { return touchUI; }, get local() { return local; }, set local(v) { if (local !== v) { local = v; sticks[1 - v].id = null; } L = null; },
     get split() { return split; }, set split(v) { split = v; L = null; } };
 })();

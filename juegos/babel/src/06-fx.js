@@ -53,7 +53,7 @@ const FX = (() => {
     for (const p of parts) { if (!!p.add !== add) continue; const a = clamp(p.life / p.max * 1.6, 0, 1);
       ctx.globalAlpha = a; ctx.fillStyle = p.col;
       const sx = Math.round((p.x - V.cx) * V.s), sy = Math.round((p.y - p.z - V.cy) * V.s), sz = p.size * V.s;
-      if (p.streak) ctx.fillRect(sx, sy, sz * 6, sz); else ctx.fillRect(sx, sy, sz, sz); }
+      if (p.streak) ctx.fillRect(sx, sy, sz * 6, sz); else if (p.vstreak) ctx.fillRect(sx, sy, sz, sz * p.vstreak); else ctx.fillRect(sx, sy, sz, sz); }
     ctx.globalAlpha = 1;
   }
   function drawTexts(ctx, V) {
