@@ -1,0 +1,20 @@
+// Capturas de BABEL en celular (844×390 a 3x) y PC (1280×720)
+const { chromium } = require('playwright'), path = require('path'), fs = require('fs');
+const OUT = path.join(__dirname, 'shots'); fs.mkdirSync(OUT, { recursive: true });
+(async () => {
+  const b = await chromium.launch(); const errs = [];
+  for (const [w, h, d, tag, touch] of [[844, 390, 3, 'cel', true], [1280, 720, 1, 'pc', false]]) {
+    const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: d, hasTouch: touch, isMobile: touch });
+    p.on('pageerror', e => errs.push(tag + ' ' + e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(tag + ' consola ' + m.text()); });
+    await p.goto('file://' + path.join(__dirname, 'index.html')); await p.waitForTimeout(1500);
+    await p.screenshot({ path: path.join(OUT, tag + '-portada.png') });
+    await p.evaluate(t => { __babel.Main.skip(); __babel.touch(t); }, touch);
+    await p.waitForTimeout(5000); await p.screenshot({ path: path.join(OUT, tag + '-juego.png') });
+    await p.waitForTimeout(2600); await p.screenshot({ path: path.join(OUT, tag + '-juego2.png') });
+    if (tag === 'cel') { await p.evaluate(() => __babel.Game.ascension()); await p.waitForTimeout(700); await p.screenshot({ path: path.join(OUT, tag + '-ascension.png') });
+      await p.waitForTimeout(3000); await p.evaluate(() => __babel.Game.tormenta()); await p.waitForTimeout(120); await p.screenshot({ path: path.join(OUT, tag + '-tormenta.png') }); }
+    const fps = await p.evaluate(() => new Promise(r => { let n = 0; const t0 = performance.now(); (function f() { n++; if (performance.now() - t0 < 1000) requestAnimationFrame(f); else r(n); })(); }));
+    console.log(tag, 'cuadros por segundo (sin tarjeta gráfica):', fps);
+  }
+  console.log(errs.join('\n') || 'sin errores'); await b.close();
+})();

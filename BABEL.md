@@ -26,7 +26,7 @@ Quinto juego de GameHub. RPG de acción **cooperativo** para dos: suben juntos l
 | # | Fase | Estado |
 |---|------|--------|
 | 0 | Diseño | ✔ |
-| 1 | **Gráficos I** · motor visual y estilo (sala de Babilonia, Guardián, Arquera, criaturas) | en curso |
+| 1 | **Gráficos I** · motor visual y estilo (sala de Babilonia, Guardián, Arquera, criaturas) | hecho, falta que Ignacio apruebe el estilo |
 | 2 | Combate en el celular | — |
 | 3 | **Gráficos II** · personajes (4 oficios, animaciones, equipo por capas, retratos) | — |
 | 4 | La torre jugable (salas, dones, Ascensión, piso 1 + Lamassu, Subida) | — |
@@ -56,3 +56,4 @@ Quinto juego de GameHub. RPG de acción **cooperativo** para dos: suben juntos l
 | Fecha | Qué |
 |---|---|
 | 8 dic 2026 | Diseño escrito y aprobado. Prueba de estilo caricatura: Ignacio pide pixel art detallado con luz moderna. Fases reorganizadas (7 de gráficos). Rama `juego-babel` creada. |
+| 8 dic 2026 | **Fase 1 (Gráficos I).** Motor de pixel art (`02-pixel.js`: paleta por material con trama, contorno selectivo, luz de borde), escala ~340 px de arte de alto (fraccional en celulares de alta densidad), luz suave que multiplica, brillos, rayos de sol, color de cine. Sala de Babilonia (muro de ladrillo vidriado con leones y rosetas, puerta en arco, jardines colgantes, losas, vía procesional, estanques, palmeras, lamassus, braseros con fuego animado). Guardián y Arquera con idle, caminar, 3 golpes, escudo, daño, disparo, hechizo. Gólem de barro y cría de mušḫuššu. Interfaz en pixel art (retratos, vida, Lazo, palanca, 4 botones). Demostración automática + Ascensión doble + Tormenta con estanques. Siguiente: fase 2 (combate en el celular). |

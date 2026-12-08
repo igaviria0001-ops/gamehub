@@ -7,3 +7,5 @@ juegos/*/test/shots/
 .DS_Store
 servidor/.wrangler/
 servidor/node_modules/
+juegos/babel/test/shots/
+juegos/babel/test/index.html
