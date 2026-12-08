@@ -27,7 +27,17 @@ const Game = (() => {
   const ADMG = { guard: { a1: 14, a2: 16, a3: 30 }, dancer: { a1: 9, a2: 10, a3: 20 } };
   const SPCD = { guard: 3.2, arch: 7, alch: 11, dancer: 6 };
   const SPEED = { guard: 120, arch: 118, alch: 114, dancer: 132 };
-  const FOE = { golem: { hp: 64, r: 13, spd: 44, reach: 34, wind: 0.55, dmg: 0.16, atk: 0.32 }, mush: { hp: 42, r: 15, spd: 66, reach: 48, wind: 0.42, dmg: 0.11, atk: 0.28 } };
+  /* criaturas: «brute» (golpe pesado que solo se interrumpe con golpe fuerte) o «lunger» (se lanza); shadow/eye/markY/cols: cómo se ven */
+  const FOE = {
+    golem: { hp: 64, r: 13, spd: 44, reach: 34, wind: 0.55, dmg: 0.16, atk: 0.32, type: 'brute', shadow: 15, eye: '#58b0ff', markY: 72, wa: 0.62, cols: ['#e0925e', '#a85a32', '#ffd0a0', '#6a3420'] },
+    mush: { hp: 42, r: 15, spd: 66, reach: 48, wind: 0.42, dmg: 0.11, atk: 0.28, type: 'lunger', shadow: 19, eye: '#ffc040', markY: 58, wa: 0.5, cols: ['#3c8a7a', '#1f4f48', '#e8b84a', '#9fe0cc'] },
+    scarab: { hp: 26, r: 10, spd: 86, reach: 40, wind: 0.34, dmg: 0.07, atk: 0.24, type: 'lunger', shadow: 12, eye: '#8cffd6', markY: 40, wa: 0.42, cols: ['#1d8a7a', '#7fe0cc', '#ffd24a', '#0c3a34'] },
+    jackal: { hp: 76, r: 12, spd: 50, reach: 36, wind: 0.5, dmg: 0.17, atk: 0.3, type: 'brute', shadow: 14, eye: '#ffcf40', markY: 76, wa: 0.55, cols: ['#22263a', '#ffd24a', '#e8dcc0', '#2aa8b8'] },
+  };
+  const brute = e => (FOE[e.kind] || {}).type === 'brute';
+  // qué criaturas hay en cada mundo: [la pesada, la que se lanza]
+  const WORLD_FOES = { babilonia: ['golem', 'mush'], egipto: ['jackal', 'scarab'], angkor: ['golem', 'mush'] };
+  const foesOf = () => WORLD_FOES[(G.floor && G.floor.world) || 'babilonia'] || WORLD_FOES.babilonia;
   const WAVES = [[['golem', 2], ['mush', 2]], [['mush', 4], ['golem', 1]], [['golem', 3], ['mush', 4]]];
 
   function hero(kind, x, y, id) {
@@ -71,13 +81,13 @@ const Game = (() => {
     if (from.id === 0 || from.id === 1) G.dmg[from.id] = (G.dmg[from.id] || 0) + amt;
     e.hp -= amt; e.hurt = 0.12; G.hitStop = Math.max(G.hitStop, opts.tiny ? 0.02 : crit ? 0.1 : opts.big ? 0.08 : 0.045); G.shake = Math.max(G.shake, opts.tiny ? 0.8 : crit ? 5 : opts.big ? 4.5 : 2.2);
     if (crit) { FX.text(e.x, e.y - 70, '¡CRÍTICO!', '#ffd23a'); FX.add({ k: 'ring', x: e.x, y: e.y - 24, r0: 2, r1: 22, w: 2, col: 'rgba(255,230,120,A)', life: 0.2 }); }
-    const a = Math.atan2(e.y - from.y, e.x - from.x), km = e.boss ? 0 : e.kind === 'golem' ? (opts.big ? 0.6 : 0.3) : 0.8; e.vx += Math.cos(a) * kb * km; e.vy += Math.sin(a) * kb * km * 0.6;
-    if (e.state === 'wind' && opts.stagger && (opts.big || e.kind !== 'golem')) { e.state = 'rec'; e.t = 0; removeTele(e); FX.text(e.x, e.y - 62, '¡INTERRUMPIDO!', '#ffd27a'); }
+    const a = Math.atan2(e.y - from.y, e.x - from.x), km = e.boss ? 0 : brute(e) ? (opts.big ? 0.6 : 0.3) : 0.8; e.vx += Math.cos(a) * kb * km; e.vy += Math.sin(a) * kb * km * 0.6;
+    if (e.state === 'wind' && opts.stagger && (opts.big || !brute(e))) { e.state = 'rec'; e.t = 0; removeTele(e); FX.text(e.x, e.y - 62, '¡INTERRUMPIDO!', '#ffd27a'); }
     if (from.id === 0 || from.id === 1) { e.last[from.id] = G.time;
       if (Math.abs(e.last[0] - e.last[1]) < 1.2) { e.last = [-9, -9]; addLazo(8); FX.text(e.x, e.y - 58, '¡JUNTOS!', '#ffe39a'); } }
     if (!opts.tiny || crit) FX.text(e.x + rr(-6, 6), e.y - 44, Math.round(amt), crit ? '#ffd23a' : opts.col || '#fff6e0', opts.big || crit);
     if (Game.onHit && !opts.noHook && (from.id === 0 || from.id === 1)) Game.onHit(e, from, opts, amt);
-    const cols = e.kind === 'golem' ? ['#e0925e', '#a85a32', '#ffd0a0', '#6a3420'] : ['#3c8a7a', '#1f4f48', '#e8b84a', '#9fe0cc'];
+    const cols = (FOE[e.kind] || FOE.golem).cols;
     FX.burst(e.x, e.y, 22, opts.tiny ? 2 : 7, cols, 70);
     if (!opts.tiny) FX.add({ k: 'spark', x: e.x - (e.x - from.x) * 0.3, y: e.y - 24, life: 0.18, rot: rnd() });
     if (e.boss) { if (e.hp <= 0 && Game.onBossHit) Game.onBossHit(e); return; }
@@ -387,17 +397,17 @@ const Game = (() => {
     if (e.state === 'walk' || e.state === 'idle') {
       e.face = Math.sign(tgt.x - e.x) || e.face;
       if (d > F.reach) { const kx = (tgt.x - Math.sign(tgt.x - e.x) * F.reach * 0.8 - e.x), ky = (tgt.y - e.y); const l = Math.hypot(kx, ky) || 1; e.x += kx / l * spd * sim; e.y += ky / l * spd * 0.8 * sim; e.anim = 'walk'; }
-      else { e.anim = 'idle'; if (e.t > (e.kind === 'golem' ? 0.9 : 0.6)) { e.state = 'wind'; e.t = 0; e.at = 0; e.face = Math.sign(tgt.x - e.x) || e.face;
-        e.tele = { k: 'tele', x: () => e.x + e.face * (e.kind === 'golem' ? 20 : 28), y: () => e.y, r: e.kind === 'golem' ? 18 : 22, life: 9 }; FX.add(e.tele); } } }
-    else if (e.state === 'wind') { e.anim = 'wind'; if (e.t > F.wind) { e.state = 'atk'; e.t = 0; e.at = 0; removeTele(e); if (e.kind === 'mush') { e.vx = e.face * 230; e.vy = (tgt.y - e.y) * 1.2; } } }
+      else { e.anim = 'idle'; if (e.t > (brute(e) ? 0.9 : 0.6)) { e.state = 'wind'; e.t = 0; e.at = 0; e.face = Math.sign(tgt.x - e.x) || e.face;
+        e.tele = { k: 'tele', x: () => e.x + e.face * (brute(e) ? 20 : e.kind === 'scarab' ? 22 : 28), y: () => e.y, r: brute(e) ? 18 : e.kind === 'scarab' ? 16 : 22, life: 9 }; FX.add(e.tele); } } }
+    else if (e.state === 'wind') { e.anim = 'wind'; if (e.t > F.wind) { e.state = 'atk'; e.t = 0; e.at = 0; removeTele(e); if (!brute(e)) { e.vx = e.face * (e.kind === 'scarab' ? 260 : 230); e.vy = (tgt.y - e.y) * 1.2; } } }
     else if (e.state === 'atk') { e.anim = 'atk';
-      const hx = e.x + e.face * (e.kind === 'golem' ? 20 : 22), hy = e.y;
-      if (!e.struck && e.t > (e.kind === 'golem' ? 0.1 : 0.02)) { for (const h of G.heroes) {
-          if (Math.hypot(h.x - hx, (h.y - hy) * 1.6) < (e.kind === 'golem' ? 22 : 18)) {
+      const hx = e.x + e.face * (brute(e) ? 20 : 22), hy = e.y;
+      if (!e.struck && e.t > (brute(e) ? 0.1 : 0.02)) { for (const h of G.heroes) {
+          if (Math.hypot(h.x - hx, (h.y - hy) * 1.6) < (brute(e) ? 22 : e.kind === 'scarab' ? 15 : 18)) {
             const wall = G.heroes.find(q => q.kind === 'guard' && q.block > 0 && !q.down && Math.sign(e.x - q.x) === q.face && (q === h || Math.abs(h.y - q.y) < 22 && (h.x - q.x) * q.face < 0 && Math.abs(h.x - q.x) < 50));
             if (wall && !h.down) { e.struck = true; FX.burst(wall.x + wall.face * 12, wall.y, 30, 10, ['#ffe39a', '#ffffff'], 90, { add: true, g: 0, floor: false }); FX.text(wall.x, wall.y - 70, '¡BLOQUEO!', '#ffe39a'); e.vx = -e.face * 160; e.state = 'rec'; e.t = -0.4; G.hitStop = 0.06; addLazo(5); break; }
             else if (hurtHero(h, F.dmg, e)) e.struck = true; } }
-        if (e.kind === 'golem' && !e.dust) { e.dust = true; G.shake = Math.max(G.shake, 3); FX.burst(hx, hy, 0, 10, ['#e8d8b0', '#c8a878'], 50, { g: 200 }); FX.add({ k: 'ring', x: hx, y: hy, r0: 3, r1: 22, w: 2, col: 'rgba(255,230,180,A)', life: 0.25 }); } }
+        if (brute(e) && !e.dust) { e.dust = true; G.shake = Math.max(G.shake, 3); FX.burst(hx, hy, 0, 10, ['#e8d8b0', '#c8a878'], 50, { g: 200 }); FX.add({ k: 'ring', x: hx, y: hy, r0: 3, r1: 22, w: 2, col: 'rgba(255,230,180,A)', life: 0.25 }); } }
       if (e.t > F.atk) { e.state = 'rec'; e.t = 0; e.struck = false; e.dust = false; } }
     else if (e.state === 'rec') { e.anim = 'idle'; if (e.t > 0.6) { e.state = 'walk'; e.t = 0; e.struck = false; } }
     const [x0, x1, y0, y1] = G.room.bounds; e.x = clamp(e.x, x0 - 4, x1 + 4); e.y = clamp(e.y, y0 - 8, y1);
@@ -405,10 +415,13 @@ const Game = (() => {
   /* ---------- la torre: salas, puertas y recompensas ---------- */
   const REWARDS = { don: 'DON', oro: 'ORO', salud: 'SALUD', equipo: 'EQUIPO', jefe: 'JEFE', subida: 'LA SUBIDA' };
   function floorPlan(n) {
-    return { n, idx: 0, seq: [{ kind: 'camp' }, { kind: 'fight', lvl: 1 }, { kind: 'fight', lvl: 2 }, { kind: 'fight', lvl: 3, doors: 1 }, { kind: 'boss' }, { kind: 'subida' }] };
+    const world = ['babilonia', 'egipto', 'angkor'][(n - 1) % 3];
+    return { n, world, idx: 0, seq: [{ kind: 'camp' }, { kind: 'fight', lvl: 1 }, { kind: 'fight', lvl: 2 }, { kind: 'fight', lvl: 3, doors: 1 }, { kind: 'boss' }, { kind: 'subida' }] };
   }
+  // oleadas por nivel de sala con las criaturas del mundo (A = la pesada, B = la que se lanza; en Egipto los escarabajos vienen en enjambre)
   function wavesFor(lvl) {
-    const t = [[[['golem', 2], ['mush', 1]], [['golem', 2], ['mush', 2]]], [[['mush', 3], ['golem', 1]], [['golem', 3], ['mush', 2]]], [[['golem', 2], ['mush', 2]], [['mush', 4], ['golem', 1]], [['golem', 3], ['mush', 3]]]];
+    const [A, B] = foesOf(), sw = B === 'scarab' ? 2 : 1;
+    const t = [[[[A, 2], [B, 1 * sw]], [[A, 2], [B, 2 * sw]]], [[[B, 3 * sw], [A, 1]], [[A, 3], [B, 2 * sw]]], [[[A, 2], [B, 2 * sw]], [[B, 4 * sw], [A, 1]], [[A, 3], [B, 3 * sw]]]];
     return t[clamp(lvl - 1, 0, 2)];
   }
   function startRun(kinds, save, puppet) {
@@ -422,7 +435,7 @@ const Game = (() => {
   function enterRoom(idx, reward, done, puppet) {
     G.dmg = [0, 0]; G.roomN = (G.roomN || 0) + 1;
     const F = G.floor, sp = F.seq[idx]; F.idx = idx;
-    const room = Room.build(sp.kind === 'subida' ? 'boss' : sp.kind, 100 + F.n * 37 + idx * 11, sp.doors || 2); G.room = room; G.hazards = [];
+    const room = Room.build(sp.kind === 'subida' ? 'boss' : sp.kind, 100 + F.n * 37 + idx * 11, sp.doors || 2, F.world); room.n = F.n; G.room = room; G.hazards = [];
     G.foes = []; G.shots = []; G.loot = []; G.ghosts = []; G.pools = []; G.cauldrons = []; G.asc = null; timers = [];
     G.reward = reward || null; G.cleared = false; G.clearT = 0; G.wave = 0; G.queue = []; G.boss = null; G.sub = null;
     const cx = room.RW / 2, cy = room.bounds[3] - 24;
@@ -466,5 +479,5 @@ const Game = (() => {
     else if (r === 'don') { if (Game.offerBoon) Game.offerBoon(); }
   }
   function mid() { const [g, a] = G.heroes; return { x: (g.x + a.x) / 2, y: (g.y + a.y) / 2, id: 2 }; }
-  return { G, Input, start, startRun, nextFloor, floorPlan, cosmetic, grant, special, dodge, pareja, attack, enterRoom, roomCleared, update, press, release, setControl, setKinds, hurtHero, damage, ascension, mid, later, addLazo, crowd, live, nearestFoe, hpMul, ADUR, PCOL, SPCD, NAMES, PARTNER, REWARDS, FOE, busy };
+  return { G, Input, start, startRun, nextFloor, floorPlan, cosmetic, foesOf, brute, grant, special, dodge, pareja, attack, enterRoom, roomCleared, update, press, release, setControl, setKinds, hurtHero, damage, ascension, mid, later, addLazo, crowd, live, nearestFoe, hpMul, ADUR, PCOL, SPCD, NAMES, PARTNER, REWARDS, FOE, busy };
 })();

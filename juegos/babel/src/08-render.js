@@ -81,7 +81,7 @@ const Render = (() => {
     // sombras y aros de los jugadores (en el suelo)
     for (const p of R.props) img(shadowSpr(p.shadow || 12), p.x, p.y, p.shadow || 12, 4, 0.3);
     for (const h of G.heroes) { img(shadowSpr(11 - h.z * 0.08), h.x, h.y, 11, 4, 0.42); }
-    for (const e of G.foes) if (!e.boss && (e.state !== 'enter' || e.alpha > 0.3)) img(shadowSpr(e.kind === 'golem' ? 15 : 19), e.x, e.y, e.kind === 'golem' ? 15 : 19, 6, 0.3 * (e.alpha == null ? 1 : e.alpha));
+    for (const e of G.foes) if (!e.boss && (e.state !== 'enter' || e.alpha > 0.3)) img(shadowSpr((Game.FOE[e.kind] || Game.FOE.golem).shadow), e.x, e.y, (Game.FOE[e.kind] || Game.FOE.golem).shadow, 6, 0.3 * (e.alpha == null ? 1 : e.alpha));
     ctx.globalCompositeOperation = 'lighter'; for (const h of G.heroes) img(spr.ring[h.id], h.x, h.y + 1, 20, 8, 0.85); ctx.globalCompositeOperation = 'source-over';
     // todo lo que tiene altura, ordenado por profundidad
     const list = [];
@@ -93,7 +93,7 @@ const Render = (() => {
     list.sort((a, b) => a.y - b.y);
     for (const it of list) {
       const o = it.o;
-      if (it.k === 'prop') { if (o.draw) { o.draw(img); continue; } img(o.img, o.x, o.y, o.ox, o.oy); if (o.fire === 'camp') { for (const [dx, dy, k] of [[-6, -1, 0], [6, 0, 2], [0, -3, 4]]) img(R.fire[Math.floor(T * 11 + k) % 6], o.x + dx, o.y + dy - 4, 9, 25); } else if (o.fire) img(R.fire[Math.floor(T * 11 + o.x) % 6], o.x, o.y - 22, 9, 25); }
+      if (it.k === 'prop') { if (o.draw) { o.draw(img); continue; } img(o.img, o.x, o.y, o.ox, o.oy); if (o.fire === 'camp') { for (const [dx, dy, k] of [[-6, -1, 0], [6, 0, 2], [0, -3, 4]]) img(R.fire[Math.floor(T * 11 + k) % 6], o.x + dx, o.y + dy - 4, 9, 25); } else if (o.fire) img(R.fire[Math.floor(T * 11 + o.x) % 6], o.x, o.y - (o.fireY || 22), 9, 25); }
       else if (it.k === 'hero') drawHero(o);
       else if (it.k === 'foe') drawFoe(o);
       else if (it.k === 'cauldron') { const a = Math.min(1, (o.life - o.t) / 0.4, o.t / 0.15); img(shadowSpr(12), o.x, o.y, 12, 4, 0.35 * a); img(spr.caldron, o.x, o.y - Math.max(0, 0.15 - o.t) * 80, 13, 20, a); }
@@ -124,9 +124,9 @@ const Render = (() => {
     // brillos aditivos
     ctx.globalCompositeOperation = 'lighter';
     if (G.sub) Subida.glow(glowAt);
-    for (const p of R.props) if (p.fire) { const f = 0.85 + 0.15 * Math.sin(T * 13 + p.x), camp = p.fire === 'camp'; glowAt('#ff9a40', p.x, p.y - (camp ? 14 : 30), (camp ? 60 : 34) * f, 0.9); glowAt('#ffd080', p.x, p.y - (camp ? 16 : 32), camp ? 20 : 12, 0.8); }
+    for (const p of R.props) if (p.fire) { const f = 0.85 + 0.15 * Math.sin(T * 13 + p.x), camp = p.fire === 'camp'; glowAt('#ff9a40', p.x, p.y - (camp ? 14 : (p.fireY || 22) + 8), (camp ? 60 : 34) * f, 0.9); glowAt('#ffd080', p.x, p.y - (camp ? 16 : (p.fireY || 22) + 10), camp ? 20 : 12, 0.8); }
     for (const e of G.foes) { if (e.state === 'die' || e.boss) continue; const fr = frameOf(Beast.sets[e.kind], 'idle', 0, true); const eyes = fr.eyes || [];
-      for (const [ex, ey] of eyes) glowAt(e.kind === 'golem' ? '#58b0ff' : '#ffc040', e.x + (e.face > 0 ? ex + 1 : -ex - 1), e.y + ey, 7, 0.8 * (e.alpha == null ? 1 : e.alpha)); }
+      for (const [ex, ey] of eyes) glowAt((Game.FOE[e.kind] || Game.FOE.golem).eye, e.x + (e.face > 0 ? ex + 1 : -ex - 1), e.y + ey, 7, 0.8 * (e.alpha == null ? 1 : e.alpha)); }
     for (const l of G.loot) glowAt(l.kind === 'part' ? '#a070ff' : '#ffc850', l.x, l.y - l.z - 6, 10, 0.7);
     for (const r of G.shots) { if (r.k === 'arrow') glowAt(r.pierce ? '#e0f6ff' : '#9fd8ff', r.x, r.y, r.pierce ? 10 : 6, 0.6); else if (r.k === 'flask') glowAt('#7fffb0', r.x, r.y - r.z, 8, 0.7); else if (r.k === 'crystal') glowAt('#9fe8ff', r.x, r.y - r.z, 9, 0.8); }
     for (const o of FX.fx) { if (o.k === 'bolt') for (const p of o.pts) glowAt('#6fb8ff', p.x, p.y, 40, 0.9 * (1 - o.t / o.life)); if (o.k === 'spark') glowAt('#fff0c0', o.x, o.y, 14, 1 - o.t / o.life); }
@@ -178,13 +178,13 @@ const Render = (() => {
   function drawFoe(e) {
     if (e.boss) return drawBoss(e);
     const set = Beast.sets[e.kind], loopy = e.anim === 'walk' || e.anim === 'idle';
-    const dur = e.anim === 'wind' ? (e.kind === 'golem' ? 0.62 : 0.5) : e.anim === 'atk' ? 0.3 : 1;
+    const dur = e.anim === 'wind' ? (Game.FOE[e.kind] || Game.FOE.golem).wa : e.anim === 'atk' ? 0.3 : 1;
     const fr = loopy ? frameOf(set, e.anim, e.at * (e.anim === 'walk' ? 1.4 : 0.8), true) : frameOf(set, e.anim, e.t / dur, false);
     const a = e.alpha == null ? 1 : clamp(e.alpha, 0, 1), ox = e.face > 0 ? Beast.OX : Beast.FW - Beast.OX;
     const dy = e.state === 'enter' ? (1 - a) * 8 : 0;
     img(e.face > 0 ? fr.r : fr.l, e.x, e.y + dy, ox, Beast.OY, a);
     if (e.hurt > 0) img(e.face > 0 ? fr.wr : fr.wl, e.x, e.y, ox, Beast.OY, Math.min(1, e.hurt / 0.12) * 0.9);
-    if (e.mark > 0 && e.state !== 'die') { const y = e.y - (e.kind === 'golem' ? 72 : 58) + Math.sin(Game.G.time * 6) * 1.5; ctx.save(); ctx.setTransform(V.s, 0, 0, V.s, sx(e.x), sy(y)); ctx.fillStyle = '#ff6a4a'; ctx.fillRect(-1, -3, 2, 1); ctx.fillRect(-3, -1, 1, 2); ctx.fillRect(2, -1, 1, 2); ctx.fillRect(-1, 2, 2, 1); ctx.fillStyle = '#ffe0d0'; ctx.fillRect(0, 0, 1, 1); ctx.restore(); }
+    if (e.mark > 0 && e.state !== 'die') { const y = e.y - (Game.FOE[e.kind] || Game.FOE.golem).markY + Math.sin(Game.G.time * 6) * 1.5; ctx.save(); ctx.setTransform(V.s, 0, 0, V.s, sx(e.x), sy(y)); ctx.fillStyle = '#ff6a4a'; ctx.fillRect(-1, -3, 2, 1); ctx.fillRect(-3, -1, 1, 2); ctx.fillRect(2, -1, 1, 2); ctx.fillRect(-1, 2, 2, 1); ctx.fillStyle = '#ffe0d0'; ctx.fillRect(0, 0, 1, 1); ctx.restore(); }
     if (e.state !== 'die' && e.hp < e.max) { const w = 22, x = Math.round(e.x - w / 2), y = Math.round(e.y + 4); ctx.fillStyle = 'rgba(20,10,16,0.8)'; ctx.fillRect(sx(x - 1), sy(y - 1), (w + 2) * V.s, 3 * V.s); ctx.fillStyle = '#e04a3a'; ctx.fillRect(sx(x), sy(y), Math.max(0, Math.round(w * e.hp / e.max)) * V.s, V.s); ctx.fillStyle = '#ff9a7a'; ctx.fillRect(sx(x), sy(y), Math.max(0, Math.round(w * e.hp / e.max)) * V.s, Math.max(1, V.s >> 1)); }
   }
   function lightMap(T) {

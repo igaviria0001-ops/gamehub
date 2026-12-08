@@ -215,7 +215,9 @@ const Room = (() => {
     return { kind, seed, doors, pools, medals };
   }
   let fire = null, statics = null;
-  function build(kind = 'fight', seed = 77, nDoors = 2) {
+  function build(kind = 'fight', seed = 77, nDoors = 2, world) {
+    if (world === 'egipto' && typeof Egipto !== 'undefined') return Egipto.build(kind, seed, nDoors);
+    if (world === 'angkor' && typeof Angkor !== 'undefined') return Angkor.build(kind, seed, nDoors);
     const spec = makeSpec(kind, seed, nDoors);
     const bg = Pix.canvas(RW, RH), g = bg.getContext('2d');
     paint(g, spec);
@@ -246,5 +248,5 @@ const Room = (() => {
       for (const [x, y, w] of [[-26, 4, 14], [14, 6, 14]]) { g.fillStyle = C('terra', 2); g.fillRect(x, y, w, 5); g.fillStyle = C('linen', 3); g.fillRect(x, y, w, 2); } },
       { pal: Pal.set('stone', 'wood', 'terra', 'linen'), dither: 0.2, outline: true, rim: 0.25 });
   }
-  return { build, RW, RH, WALL, FRONT };
+  return { build, RW, RH, WALL, FRONT, fireFrames: () => (statics ? statics.fire : fireFrames()), campSprite };
 })();

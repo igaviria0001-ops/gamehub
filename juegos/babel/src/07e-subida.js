@@ -88,7 +88,7 @@ const Subida = (() => {
     void real;
   }
   function drop() {
-    const R = G.room, kind = rnd() < 0.55 ? 'golem' : 'mush', F = Game.FOE[kind], x = rr(R.bounds[0] + 30, R.bounds[1] - 30), y = rr(R.bounds[2] + 40, R.bounds[3] - 30);
+    const R = G.room, [A, B] = Game.foesOf(), kind = rnd() < 0.55 ? A : B, F = Game.FOE[kind], x = rr(R.bounds[0] + 30, R.bounds[1] - 30), y = rr(R.bounds[2] + 40, R.bounds[3] - 30);
     FX.add({ k: 'tele', x: () => x, y: () => y, r: 18, life: 0.55 });
     Game.later(0.55, () => { if (!G.sub || G.sub.done) return; const hp = F.hp * Game.hpMul();
       G.foes.push({ kind, x, y, vx: 0, vy: 0, face: x < R.RW / 2 ? 1 : -1, anim: 'walk', at: 0, hp, max: hp, state: 'enter', t: 0.3, hurt: 0, last: [-9, -9], alpha: 0.6, r: F.r, tele: null, mark: 0, slow: 0 });
