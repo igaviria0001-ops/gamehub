@@ -1,0 +1,134 @@
+/* =========================================================================
+   HÉROES · esqueleto común, materiales, equipo por capas y horneado.
+   Cada oficio (03b…03e) registra su dibujo y sus animaciones en Hero.OF.
+   Un héroe se hornea según su oficio, su jugador (color de la capa: J1 oro,
+   J2 celeste) y su equipo (cada pieza en un nivel: 0 inicial, 1 del
+   Lamassu, 2 mítico). Las animaciones son rápidas, con anticipación,
+   golpe con estela (smear) y seguimiento.
+   ========================================================================= */
+const Hero = (() => {
+  const FW = 128, FH = 104, OX = 56, OY = 94;
+  const OF = {};
+  Object.assign(Pal.R, {
+    mythic: Col.ramp('#9ea4ea', 7, { lo: 0.1, hi: 0.96, shift: 12 }),
+    star: Col.ramp('#2c2468', 5, { lo: 0.05, hi: 0.5 }),
+    violet: Col.ramp('#a46cff', 5, { lo: 0.3, hi: 0.92 }),
+    jade: Col.ramp('#3fae7a', 6, { lo: 0.1, hi: 0.85 }),
+    cloth: Col.ramp('#5a4a6e', 5, { lo: 0.08, hi: 0.6 })
+  });
+  const rot = (x, y, a) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
+  const add = (a, b) => [a[0] + b[0], a[1] + b[1]];
+  const mixp = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t)];
+  function ik(a, b, l1, l2, bend) {
+    let dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy);
+    const mx = l1 + l2 - 0.05; if (d > mx) { dx *= mx / d; dy *= mx / d; d = mx; b = [a[0] + dx, a[1] + dy]; }
+    const ang = Math.atan2(dy, dx), A = Math.acos(clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d || 1), -1, 1));
+    const j = ang - bend * A; return { j: [a[0] + Math.cos(j) * l1, a[1] + Math.sin(j) * l1], e: b };
+  }
+  function line(g, pts, w, col, off) { g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = col; g.lineWidth = w; g.beginPath(); pts.forEach((p, i) => { const x = p[0] + (off ? off[0] : 0), y = p[1] + (off ? off[1] : 0); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); }
+  /* miembro con volumen: borde oscuro, color, brillo arriba-izquierda */
+  function limb(g, pts, w, base, hi, dark) { line(g, pts, w + 1.3, dark); line(g, pts, w, base); line(g, pts, Math.max(1, w * 0.34), hi, [-0.6, -0.7]); }
+  function ell(g, x, y, rx, ry, fill, a = 0) { g.fillStyle = fill; g.beginPath(); g.ellipse(x, y, Math.max(0.1, rx), Math.max(0.1, ry), a, 0, TAU); g.fill(); }
+  function lin(g, x0, y0, x1, y1, st) { const gr = g.createLinearGradient(x0, y0, x1, y1); st.forEach((s, i) => gr.addColorStop(i / (st.length - 1), s)); return gr; }
+  function poly(g, pts, fill, stroke, lw) { g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw || 1; g.stroke(); } }
+  const key = (ks, t) => {
+    let a = ks[0], b = ks[ks.length - 1];
+    for (let i = 0; i < ks.length - 1; i++) if (t >= ks[i].t && t <= ks[i + 1].t) { a = ks[i]; b = ks[i + 1]; break; }
+    const u = b.t === a.t ? 0 : ease.io((t - a.t) / (b.t - a.t)), o = {};
+    for (const k in a) { if (k === 't') continue; const va = a[k], vb = b[k] != null ? b[k] : va;
+      o[k] = Array.isArray(va) ? [lerp(va[0], vb[0], u), lerp(va[1], vb[1], u)] : typeof va === 'number' ? lerp(va, vb, u) : (u < 0.5 ? va : vb); }
+    return o;
+  };
+  /* correr: zancada larga, el cuerpo inclinado, rebote marcado */
+  function runPose(t, o = {}) {
+    const p = t * TAU, st = o.stride || 8, lf = o.lift || 4.5;
+    return { fF: [Math.cos(p) * st + 2, -Math.max(0, Math.sin(p)) * lf], fB: [Math.cos(p + PI) * st, -Math.max(0, Math.sin(p + PI)) * lf],
+      bob: -Math.abs(Math.sin(p)) * 2 + 1, lean: o.lean != null ? o.lean : 0.24, swing: Math.cos(p), wave: p * 2, cape: 5 };
+  }
+  /* rodar: el cuerpo encogido da una vuelta completa */
+  function rollPose(t) { return { roll: t * TAU, hipY: -17, bob: 0, lean: 0.5, fF: [5, -6], fB: [-1, -4], tuck: 1, cape: 3, wave: t * 6 }; }
+  function skeleton(P, D) {
+    const hip = [P.hipX || 0, (P.hipY != null ? P.hipY : D.hipY) + (P.bob || 0)], lean = P.lean || 0;
+    const T = (x, y) => add(hip, rot(x, y, lean));
+    const neck = T(0.5, -D.torso), shF = T(1.5, -D.torso + 2), shB = T(-1.5, -D.torso + 2.5), hipF = T(1.2, 0), hipB = T(-1.2, 0.5);
+    const head = add(neck, rot(1, -7, lean * 0.6 + (P.tilt || 0)));
+    const fF = P.tuck ? add(hip, [5, 10]) : P.fF, fB = P.tuck ? add(hip, [-1, 11]) : P.fB;
+    const legF = ik(hipF, fF, D.thigh, D.shin, 1), legB = ik(hipB, fB, D.thigh, D.shin, 1);
+    const hF = P.tuck ? add(hip, [8, -8]) : P.hF, hB = P.tuck ? add(hip, [4, -6]) : P.hB;
+    const armF = ik(shF, hF, D.upper, D.fore, -1), armB = ik(shB, hB, D.upper, D.fore, P.bendB || -1);
+    return { hip, lean, T, neck, shF, shB, head, legF, legB, armF, armB, hipF, hipB };
+  }
+  /* estela del golpe (smear), dentro del cuadro: se vuelve pixel art con el resto */
+  function smear(g, c, m) {
+    if (!m) return;
+    if (m.k === 'thrust') { const a = m.a, h = c; g.fillStyle = 'rgba(255,240,200,0.95)'; g.beginPath();
+      g.moveTo(h[0] + Math.cos(a) * 8 - Math.sin(a) * 2.4, h[1] + Math.sin(a) * 8 + Math.cos(a) * 2.4); g.lineTo(h[0] + Math.cos(a) * (m.len || 48), h[1] + Math.sin(a) * (m.len || 48)); g.lineTo(h[0] + Math.cos(a) * 8 + Math.sin(a) * 2.4, h[1] + Math.sin(a) * 8 - Math.cos(a) * 2.4); g.closePath(); g.fill(); return; }
+    const r0 = m.r0 || 16, r1 = m.r1 || 40, col = m.col || [255, 236, 190];
+    g.fillStyle = Col.str(col, 0.9); g.beginPath(); g.arc(c[0], c[1], r1, m.a0, m.a1, m.ccw); g.arc(c[0], c[1], r0, m.a1, m.a0, !m.ccw); g.closePath(); g.fill();
+    const am = m.a0 + (m.a1 - m.a0) * 0.55; g.fillStyle = 'rgba(255,255,245,1)'; g.beginPath(); g.arc(c[0], c[1], r1, am, m.a1, m.ccw); g.arc(c[0], c[1], r1 - 3.5, m.a1, am, !m.ccw); g.closePath(); g.fill();
+  }
+  /* ---------- piezas comunes ---------- */
+  function boot(g, L, far, M, tier) {
+    const a = L.j, b = L.e, mat = tier === 2 ? 'mythic' : tier === 1 ? 'gold' : 'leather', base = tier === 0 ? 2 : 3;
+    line(g, [mixp(a, b, 0.4), [b[0], b[1] - 1]], 5, M.c(mat, far ? base - 2 : base));
+    line(g, [mixp(a, b, 0.4), [b[0], b[1] - 1]], 1.2, M.c(mat, far ? base - 1 : base + 2), [-1.4, 0]);
+    poly(g, [[b[0] - 2.8, b[1] - 3], [b[0] + 3.2, b[1] - 2.4], [b[0] + 5.6, b[1] - 0.8], [b[0] + 4.8, b[1] + 0.5], [b[0] - 3, b[1] + 0.5]], M.c(mat, far ? base - 2 : base - 1));
+    const cuff = mixp(a, b, 0.4); g.fillStyle = M.c(tier ? (tier === 2 ? 'violet' : 'lapis') : 'leather', far ? 2 : 4); g.fillRect(cuff[0] - 2.6, cuff[1] - 0.6, 5.2, 1.6);
+    if (tier === 2 && !far) { g.fillStyle = M.c('violet', 4); g.fillRect(b[0] + 2, b[1] - 2, 1, 1); }
+  }
+  function bracer(g, A, far, M, tier) {
+    const e = A.e, j = A.j, m = mixp(j, e, 0.62), mat = tier === 2 ? 'mythic' : tier === 1 ? 'gold' : 'leather';
+    line(g, [mixp(j, e, 0.35), mixp(j, e, 0.9)], 4.2, M.c(mat, far ? 1 : 3)); g.fillStyle = M.c(mat, far ? 2 : 5); g.fillRect(m[0] - 1, m[1] - 1, 2, 1);
+    ell(g, e[0], e[1], 2, 2, M.c('skin', far ? 2 : 3));
+  }
+  /* capa larga, con pliegues; el ribete cambia con el nivel de la capa */
+  function cape(g, S, P, M, o = {}) {
+    const c = P.cape || 0, w = P.wave || 0, top = o.top || 0, len = o.len || 0;
+    const ca = S.T(-3.5, -o.torso + 1 + top), cb = S.T(3, -o.torso + top);
+    const bx = -12 - c * 1.3 - len * 0.3, by = -7 + len + Math.sin(w) * 1.2;
+    const tip = [S.hip[0] - 2 - c * 0.35, S.hip[1] + 15 + len];
+    g.beginPath(); g.moveTo(cb[0], cb[1]); g.lineTo(ca[0], ca[1]);
+    g.bezierCurveTo(ca[0] - 5 - c * 0.4, ca[1] + 10, bx + 2, by - 8 + Math.sin(w + 1) * 1.5, bx, by);
+    g.quadraticCurveTo(bx + 6, by + 3 + Math.sin(w + 2), tip[0], tip[1]);
+    g.quadraticCurveTo(S.hip[0] + 1, S.hip[1] - 4, cb[0], cb[1]); g.closePath();
+    const tier = M.tier('cape');
+    g.fillStyle = tier === 2 ? lin(g, 0, ca[1], 0, by, [M.c('star', 3), M.c('star', 1), M.c('star', 0)]) : lin(g, 0, ca[1], 0, by + 4, [M.c('cape', 4), M.c('cape', 2), M.c('cape', 1)]); g.fill();
+    if (tier === 2) { g.save(); g.clip(); const q = mulberry(7); for (let i = 0; i < 14; i++) { g.fillStyle = i % 3 ? M.c('violet', 4) : '#ffffff'; g.fillRect(Math.round(lerp(bx, cb[0], q())), Math.round(lerp(ca[1], by + 6, q())), 1, 1); } g.restore(); }
+    g.strokeStyle = tier === 2 ? M.c('star', 4) : M.c('cape', 5); g.lineWidth = 1;
+    for (const k of [0.3, 0.6]) { g.beginPath(); g.moveTo(lerp(ca[0], cb[0], k) - 2, ca[1] + 5); g.quadraticCurveTo(lerp(bx, tip[0], k) - 1, lerp(ca[1], by, 0.6), lerp(bx, tip[0], k), lerp(by, tip[1], k) - 2); g.stroke(); }
+    g.strokeStyle = tier === 2 ? M.c('violet', 3) : tier === 1 ? M.c('gold', 5) : M.c('cape', 6); g.lineWidth = tier ? 1.4 : 1;
+    g.beginPath(); g.moveTo(bx, by); g.quadraticCurveTo(bx + 6, by + 3 + Math.sin(w + 2), tip[0], tip[1]); g.stroke();
+    if (tier === 1) for (let k = 0.2; k < 1; k += 0.3) { const x = lerp(bx, tip[0], k), y = lerp(by, tip[1], k) - 1; g.fillStyle = M.c('lapis', 3); g.fillRect(Math.round(x), Math.round(y), 2, 1); }
+  }
+  /* ojo: pixel exacto después del horneado */
+  function eyeAt(mark, x, y) { mark.eye = [Math.round(x), Math.round(y)]; }
+
+  /* ---------- materiales del héroe ---------- */
+  function materials(player, gear) {
+    const map = { cape: player ? 'capeJ2' : 'capeJ1' };
+    return { c: (n, i) => Pal.c(map[n] || n, i), tier: s => (gear && gear[s]) || 0, player, gear };
+  }
+  const cache = new Map();
+  function get(kind, player, gear) {
+    gear = Object.assign({ head: 0, chest: 0, cape: 0, hands: 0, feet: 0, weapon: 0 }, gear || {});
+    const k = kind + player + JSON.stringify(gear); if (cache.has(k)) return cache.get(k);
+    const O = OF[kind], M = materials(player, gear), out = {};
+    const pal = Pal.set(...O.pal, player ? 'capeJ2' : 'capeJ1', 'gold', 'lapis', 'leather', 'mythic', 'star', 'violet', 'skin', 'bone').concat([[255, 236, 190], [255, 255, 240], [200, 240, 255]], O.extra || []);
+    for (const name in O.anims) {
+      const A = O.anims[name]; out[name] = [];
+      for (let i = 0; i < A.n; i++) {
+        const P = A.f(i / A.n), mark = {};
+        const c = Pix.bake(FW, FH, g => { g.translate(OX, OY);
+          if (P.roll) { g.translate(0, -15); g.rotate(P.roll); g.translate(0, 15); }
+          O.draw(g, P, mark, M); }, {
+          pal, dither: 0.28, outline: true, rim: 0.42,
+          post: g => { if (mark.eye && !P.roll) { const [x, y] = mark.eye; Pix.px(g, OX + x, OY + y - 1, [24, 14, 26], 1, 2); Pix.px(g, OX + x - 1, OY + y - 2, [40, 24, 30], 2, 1); Pix.px(g, OX + x + 1, OY + y - 1, [255, 246, 230], 1, 1); }
+            if (mark.glow) for (const [x, y, col] of mark.glow) Pix.px(g, OX + x, OY + y, col, 1, 1); } });
+        out[name].push({ r: c, l: Pix.flip(c), w: Pix.tint(c, '#fff') });
+      }
+    }
+    cache.set(k, out); return out;
+  }
+  const H = { FW, FH, OX, OY, OF, get, rot, add, mixp, ik, line, limb, ell, lin, poly, key, runPose, rollPose, skeleton, smear, boot, bracer, cape, eyeAt };
+  return H;
+})();

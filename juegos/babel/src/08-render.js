@@ -14,6 +14,9 @@ const Render = (() => {
     spr.part = Pix.bake(9, 11, g => { g.fillStyle = '#b98cff'; g.beginPath(); g.moveTo(4.5, 0.5); g.lineTo(8.5, 5.5); g.lineTo(4.5, 10.5); g.lineTo(0.5, 5.5); g.closePath(); g.fill(); g.fillStyle = '#e8d8ff'; g.fillRect(3, 3, 2, 3); }, { pal: [[90, 50, 170], [150, 100, 240], [185, 140, 255], [232, 216, 255]], dither: 0, outline: true });
     spr.shadow = {};
     spr.ring = [0, 1].map(i => Pix.bake(40, 16, g => { g.strokeStyle = Col.str(Game.PCOL[i].ring); g.lineWidth = 1.2; g.beginPath(); g.ellipse(20, 8, 16, 6, 0, 0, TAU); g.stroke(); g.fillStyle = Col.str(Game.PCOL[i].ring); g.fillRect(i ? 3 : 35, 7, 2, 2); }, { dither: 0, outline: false, alpha: 90 }));
+    spr.flask = ['jade', 'violet', 'cyan'].map(k => Pix.bake(7, 9, g => { const c = k === 'cyan' ? '#8fe8ff' : Pal.c(k, 3); g.fillStyle = '#e8dcc0'; g.fillRect(2, 0, 3, 3); g.fillStyle = c; g.beginPath(); g.ellipse(3.5, 5.5, 3, 3, 0, 0, TAU); g.fill(); g.fillStyle = '#ffffff'; g.fillRect(2, 4, 1, 2); }, { dither: 0, outline: true }));
+    spr.caldron = Pix.bake(26, 22, g => { g.fillStyle = Pal.c('bronze', 1); g.beginPath(); g.ellipse(13, 13, 11, 8, 0, 0, TAU); g.fill(); g.fillStyle = Pal.c('bronze', 3); g.beginPath(); g.ellipse(13, 12, 10, 7, 0, PI, TAU); g.fill();
+      g.fillStyle = Pal.c('jade', 3); g.beginPath(); g.ellipse(13, 7, 9, 3, 0, 0, TAU); g.fill(); g.fillStyle = Pal.c('jade', 5); g.fillRect(9, 6, 3, 1); g.fillStyle = Pal.c('bronze', 0); for (const x of [5, 13, 21]) g.fillRect(x - 1, 18, 2, 4); g.fillStyle = Pal.c('gold', 4); g.fillRect(3, 9, 20, 1); }, { pal: Pal.set('bronze', 'jade', 'gold'), dither: 0, outline: true, rim: 0.3 });
     spr.glyph = Pix.bake(9, 9, g => { g.fillStyle = '#ffe9a8'; for (const [x, y, r] of [[2, 2, 0], [6, 2, 0], [4, 6, 1.57]]) { g.save(); g.translate(x, y); g.rotate(r); g.beginPath(); g.moveTo(-2, -2); g.lineTo(2, 0); g.lineTo(-2, 2); g.closePath(); g.fill(); g.restore(); } }, { dither: 0, outline: false, alpha: 60 });
   }
   function shadowSpr(rx) { rx = Math.round(rx); if (spr.shadow[rx]) return spr.shadow[rx]; const ry = Math.max(2, Math.round(rx * 0.36));
@@ -53,6 +56,10 @@ const Render = (() => {
     for (const p of R.pools) for (let k = 0; k < 7; k++) { const a = T * 0.6 + k * 2.1, x = p.x + Math.cos(a * (0.7 + k * 0.05) + k) * p.rx * 0.6, y = p.y + 2 + Math.sin(a * 0.9 + k * 1.3) * p.ry * 0.45;
       ctx.fillStyle = k % 3 ? 'rgba(200,245,255,0.75)' : 'rgba(255,255,255,0.9)'; ctx.fillRect(sx(Math.round(x)), sy(Math.round(y)), V.s * (k % 2 ? 3 : 2), V.s); }
     if (G.poolFlash) { const p = G.poolFlash.p; ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = G.poolFlash.t * 1.4; ctx.drawImage(FX.glow('#7fd0ff'), sx(p.x - p.rx * 1.3), sy(p.y - p.ry * 1.6), p.rx * 2.6 * V.s, p.ry * 3.2 * V.s); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
+    // charcos de la Alquimista
+    for (const p of G.pools) { const a = Math.min(1, (p.life - p.t) / 0.5) * Math.min(1, p.t / 0.15);
+      ctx.globalAlpha = 0.55 * a; ctx.fillStyle = '#2f8a58'; ctx.beginPath(); ctx.ellipse(sx(p.x), sy(p.y), p.r * V.s, p.r * 0.45 * V.s, 0, 0, TAU); ctx.fill();
+      ctx.globalAlpha = 0.8 * a; ctx.fillStyle = '#8fffb8'; for (let k = 0; k < 5; k++) { const ang = G.time * 0.7 + k * 1.3, rr2 = p.r * (0.3 + 0.12 * k); ctx.fillRect(sx(Math.round(p.x + Math.cos(ang) * rr2)), sy(Math.round(p.y + Math.sin(ang) * rr2 * 0.45)), V.s, V.s); } ctx.globalAlpha = 1; }
     // sombras y aros de los jugadores (en el suelo)
     for (const p of R.props) img(shadowSpr(p.shadow || 12), p.x, p.y, p.shadow || 12, 4, 0.3);
     for (const h of G.heroes) { img(shadowSpr(11 - h.z * 0.08), h.x, h.y, 11, 4, 0.42); }
@@ -64,19 +71,26 @@ const Render = (() => {
     for (const h of G.heroes) list.push({ y: h.y, k: 'hero', o: h });
     for (const e of G.foes) list.push({ y: e.y, k: 'foe', o: e });
     for (const l of G.loot) list.push({ y: l.y, k: 'loot', o: l });
+    for (const c of G.cauldrons) list.push({ y: c.y, k: 'cauldron', o: c });
     list.sort((a, b) => a.y - b.y);
     for (const it of list) {
       const o = it.o;
       if (it.k === 'prop') { img(o.img, o.x, o.y, o.ox, o.oy); if (o.fire) img(R.fire[Math.floor(T * 11 + o.x) % 6], o.x, o.y - 22, 9, 25); }
       else if (it.k === 'hero') drawHero(o);
       else if (it.k === 'foe') drawFoe(o);
+      else if (it.k === 'cauldron') { const a = Math.min(1, (o.life - o.t) / 0.4, o.t / 0.15); img(shadowSpr(12), o.x, o.y, 12, 4, 0.35 * a); img(spr.caldron, o.x, o.y - Math.max(0, 0.15 - o.t) * 80, 13, 20, a); }
       else { const b = Math.sin(T * 6 + o.x) * 1.5; if (o.kind === 'part') img(spr.part, o.x, o.y - o.z - 4 + b, 4, 10); else img(spr.coin[Math.floor(T * 10 + o.x) % 4], o.x, o.y - o.z - 2 + b, 4, 7); }
     }
-    // flechas (línea de pixeles)
+    // proyectiles
     ctx.save(); ctx.setTransform(V.s, 0, 0, V.s, Math.round(-V.cx * V.s), Math.round(-V.cy * V.s));
-    for (const r of G.arrows) { const l = Math.hypot(r.vx, r.vy), dx = r.vx / l, dy = r.vy / l;
-      for (let i = 0; i < 11; i++) { ctx.fillStyle = i < 2 ? '#e6f4ff' : i > 8 ? '#e8e0cc' : '#a07a4a'; ctx.fillRect(Math.round(r.x - dx * i), Math.round(r.y - dy * i), 1, 1); } }
+    for (const r of G.shots) {
+      if (r.k === 'arrow') { const l = Math.hypot(r.vx, r.vy), dx = r.vx / l, dy = r.vy / l, n = r.pierce ? 15 : 11;
+        for (let i = 0; i < n; i++) { ctx.fillStyle = i < 2 ? (r.pierce ? '#ffffff' : '#e6f4ff') : i > n - 3 ? '#e8e0cc' : r.pierce ? '#9fd8ff' : '#a07a4a'; ctx.fillRect(Math.round(r.x - dx * i), Math.round(r.y - dy * i), 1, 1); } }
+      else if (r.k === 'rain') { ctx.fillStyle = '#e8e0cc'; for (let i = 0; i < 7; i++) ctx.fillRect(Math.round(r.x), Math.round(r.y - r.z - i), 1, 1); ctx.fillStyle = '#ffffff'; ctx.fillRect(Math.round(r.x), Math.round(r.y - r.z), 1, 1); }
+    }
     ctx.restore();
+    for (const r of G.shots) if (r.k === 'flask' || r.k === 'crystal') { img(shadowSpr(3), r.x, r.y, 3, 2, 0.3); const f = spr.flask[r.k === 'crystal' ? 2 : 0];
+      ctx.save(); ctx.translate(sx(r.x), sy(r.y - r.z)); ctx.rotate(Math.round((r.rot || 0) / (PI / 2)) * PI / 2); ctx.drawImage(f, -3.5 * V.s, -4.5 * V.s, f.width * V.s, f.height * V.s); ctx.restore(); }
     // capa de efectos en pixel art
     fxg.setTransform(1, 0, 0, 1, 0, 0); fxg.clearRect(0, 0, fxc.width, fxc.height);
     const fx0 = Math.floor(V.cx), fy0 = Math.floor(V.cy); fxg.setTransform(1, 0, 0, 1, -fx0, -fy0);
@@ -95,7 +109,7 @@ const Render = (() => {
     for (const e of G.foes) { if (e.state === 'die') continue; const fr = frameOf(Beast.sets[e.kind], 'idle', 0, true); const eyes = fr.eyes || [];
       for (const [ex, ey] of eyes) glowAt(e.kind === 'golem' ? '#58b0ff' : '#ffc040', e.x + (e.face > 0 ? ex + 1 : -ex - 1), e.y + ey, 7, 0.8 * (e.alpha == null ? 1 : e.alpha)); }
     for (const l of G.loot) glowAt(l.kind === 'part' ? '#a070ff' : '#ffc850', l.x, l.y - l.z - 6, 10, 0.7);
-    for (const r of G.arrows) glowAt('#9fd8ff', r.x, r.y, 6, 0.6);
+    for (const r of G.shots) { if (r.k === 'arrow') glowAt(r.pierce ? '#e0f6ff' : '#9fd8ff', r.x, r.y, r.pierce ? 10 : 6, 0.6); else if (r.k === 'flask') glowAt('#7fffb0', r.x, r.y - r.z, 8, 0.7); else if (r.k === 'crystal') glowAt('#9fe8ff', r.x, r.y - r.z, 9, 0.8); }
     for (const o of FX.fx) { if (o.k === 'bolt') for (const p of o.pts) glowAt('#6fb8ff', p.x, p.y, 40, 0.9 * (1 - o.t / o.life)); if (o.k === 'spark') glowAt('#fff0c0', o.x, o.y, 14, 1 - o.t / o.life); }
     FX.drawParts(ctx, V, true);
     // rayos de sol que entran en diagonal
@@ -109,9 +123,11 @@ const Render = (() => {
     if (G.asc) ascScreen();
   }
   function glowAt(col, x, y, r, a) { ctx.globalAlpha = a; ctx.drawImage(FX.glow(col), sx(x - r), sy(y - r), r * 2 * V.s, r * 2 * V.s); ctx.globalAlpha = 1; }
+  const LOOP = { idle: 1, run: 1, charge: 1, whirl: 5, brew: 2 };
+  function heroFrame(h, anim, at) { const set = h.spr, lp = LOOP[anim]; return frameOf(set, anim, lp && lp > 1 ? at * lp : at, !!lp || !(anim in Game.ADUR)); }
   function drawHero(h) {
-    const G = Game.G, set = Hero.sets[h.kind];
-    if (h.down) { // caído: el cuadro de daño acostado (giro exacto de 90°, los pixeles quedan nítidos)
+    const G = Game.G, set = h.spr;
+    if (h.down) {
       const fr = set.hurt[1]; ctx.save(); ctx.translate(sx(h.x), sy(h.y - 3)); ctx.rotate(h.face > 0 ? -PI / 2 : PI / 2); const c = h.face > 0 ? fr.r : fr.l;
       ctx.drawImage(c, (h.face > 0 ? -Hero.OX + 4 : -(Hero.FW - Hero.OX) - 4) * V.s, (-Hero.OY + 30) * V.s, c.width * V.s, c.height * V.s); ctx.restore();
       const o = G.heroes[1 - h.id], col = Col.str(o.P.ring);
@@ -120,13 +136,15 @@ const Render = (() => {
       ctx.save(); ctx.setTransform(V.s, 0, 0, V.s, sx(h.x), sy(h.y - 28)); Pix.text(ctx, '+', 0, 0, { col, outline: '#140c14', align: 'center' }); ctx.restore();
       return;
     }
-    const b = Game.busy(h), fr = frameOf(set, h.anim, h.at, !b);
+    const fr = heroFrame(h, h.anim, h.at);
     let rise = h.z; if (G.asc) rise += Math.min(1, G.asc.t / 0.35) * 18 * (G.asc.t < 2.3 ? 1 : Math.max(0, (2.7 - G.asc.t) / 0.4));
-    for (const o of G.ghosts) if (o.kind === h.kind) { const gf = frameOf(set, o.anim, o.at, !(o.anim in Game.ADUR)); ctx.globalCompositeOperation = 'lighter'; drawFlip(gf.w, o.x, o.y - o.z, o.face, 0.35 * (1 - o.t / 0.25)); ctx.globalCompositeOperation = 'source-over'; }
+    for (const o of G.ghosts) if (o.h === h) { const gf = heroFrame(h, o.anim, o.at); ctx.globalCompositeOperation = 'lighter'; drawFlip(gf.w, o.x, o.y - o.z, o.face, 0.35 * (1 - o.t / 0.25)); ctx.globalCompositeOperation = 'source-over'; }
     const blink = h.hurt > 0 && Math.floor(G.time * 30) % 2 === 0;
-    img(h.face > 0 ? fr.r : fr.l, h.x, h.y - rise, h.face > 0 ? Hero.OX : Hero.FW - Hero.OX, Hero.OY, h.inv > 0 && !blink && h.hurt <= 0 && h.dash <= 0 ? 0.75 : null);
+    img(h.face > 0 ? fr.r : fr.l, h.x, h.y - rise, h.face > 0 ? Hero.OX : Hero.FW - Hero.OX, Hero.OY, h.inv > 0 && !blink && h.hurt <= 0 && h.dash <= 0 && !h.fly ? 0.75 : null);
     if (blink) drawFlip(fr.w, h.x, h.y - rise, h.face, 0.7);
     if (h.block > 0) { ctx.globalCompositeOperation = 'lighter'; glowAt('#ffd070', h.x + h.face * 12, h.y - 30, 26, 0.35 + 0.15 * Math.sin(G.time * 20)); ctx.globalCompositeOperation = 'source-over'; }
+    if (h.crystal > 0) { ctx.globalCompositeOperation = 'lighter'; drawFlip(fr.w, h.x, h.y - rise, h.face, 0.18 + 0.1 * Math.sin(G.time * 8)); glowAt('#9fe8ff', h.x, h.y - 28 - rise, 30, 0.35); ctx.globalCompositeOperation = 'source-over'; }
+    if (h.anim === 'charge') { ctx.globalCompositeOperation = 'lighter'; glowAt('#cfeeff', h.x + h.face * 22, h.y - 34, 10 + 4 * Math.sin(G.time * 30), 0.9); ctx.globalCompositeOperation = 'source-over'; }
   }
   function drawFlip(c, x, y, face, a) { ctx.save(); ctx.globalAlpha = a; ctx.translate(sx(x), sy(y)); ctx.scale(face, 1); ctx.drawImage(c, -Hero.OX * V.s, -Hero.OY * V.s, c.width * V.s, c.height * V.s); ctx.restore(); }
   function drawFoe(e) {
@@ -137,6 +155,7 @@ const Render = (() => {
     const dy = e.state === 'enter' ? (1 - a) * 8 : 0;
     img(e.face > 0 ? fr.r : fr.l, e.x, e.y + dy, ox, Beast.OY, a);
     if (e.hurt > 0) img(e.face > 0 ? fr.wr : fr.wl, e.x, e.y, ox, Beast.OY, Math.min(1, e.hurt / 0.12) * 0.9);
+    if (e.mark > 0 && e.state !== 'die') { const y = e.y - (e.kind === 'golem' ? 72 : 58) + Math.sin(Game.G.time * 6) * 1.5; ctx.save(); ctx.setTransform(V.s, 0, 0, V.s, sx(e.x), sy(y)); ctx.fillStyle = '#ff6a4a'; ctx.fillRect(-1, -3, 2, 1); ctx.fillRect(-3, -1, 1, 2); ctx.fillRect(2, -1, 1, 2); ctx.fillRect(-1, 2, 2, 1); ctx.fillStyle = '#ffe0d0'; ctx.fillRect(0, 0, 1, 1); ctx.restore(); }
     if (e.state !== 'die' && e.hp < e.max) { const w = 22, x = Math.round(e.x - w / 2), y = Math.round(e.y + 4); ctx.fillStyle = 'rgba(20,10,16,0.8)'; ctx.fillRect(sx(x - 1), sy(y - 1), (w + 2) * V.s, 3 * V.s); ctx.fillStyle = '#e04a3a'; ctx.fillRect(sx(x), sy(y), Math.max(0, Math.round(w * e.hp / e.max)) * V.s, V.s); ctx.fillStyle = '#ff9a7a'; ctx.fillRect(sx(x), sy(y), Math.max(0, Math.round(w * e.hp / e.max)) * V.s, Math.max(1, V.s >> 1)); }
   }
   function lightMap(T) {
@@ -149,6 +168,7 @@ const Render = (() => {
     for (const hh of G.heroes) L(hh.x, hh.y - 24, 70, hh.P.ring, 0.22);
     for (const o of FX.fx) { if (o.k === 'bolt') for (const p of o.pts) L(p.x, p.y, 130, [120, 190, 255], 0.8 * (1 - o.t / o.life)); }
     if (G.poolFlash) { const p = G.poolFlash.p; L(p.x, p.y, 140, [120, 200, 255], G.poolFlash.t * 1.6); }
+    for (const c of G.cauldrons) L(c.x, c.y - 8, 90, [120, 255, 160], 0.45); for (const p of G.pools) L(p.x, p.y, p.r * 2.4, [80, 220, 130], 0.25);
     if (G.asc) { const c = Game.mid(), A = G.asc; L(c.x, c.y - 30, 420, [255, 200, 110], 0.6 * Math.min(1, A.t / 0.3)); if (A.hit) L(c.x, c.y, 700, [255, 255, 255], Math.max(0, 1 - (A.t - 1.15) / 0.6)); }
   }
   function sunShafts(T) {

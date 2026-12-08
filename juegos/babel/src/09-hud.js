@@ -40,8 +40,13 @@ const Hud = (() => {
       if (kind === 'tormenta') { g.fillStyle = '#bfe8ff'; g.beginPath(); g.moveTo(S * 0.08, -S * 0.42); g.lineTo(-S * 0.2, S * 0.04); g.lineTo(-S * 0.02, S * 0.04); g.lineTo(-S * 0.1, S * 0.42); g.lineTo(S * 0.22, -S * 0.06); g.lineTo(S * 0.03, -S * 0.06); g.closePath(); g.fill(); }
       if (kind === 'especial') { g.fillStyle = C('lapis', 3); g.beginPath(); g.ellipse(0, 0, S * 0.3, S * 0.38, 0, 0, TAU); g.fill(); g.strokeStyle = C('gold', 5); g.lineWidth = 1.4; g.stroke(); g.fillStyle = C('bone', 3); g.fillRect(-1, -1, 2, 2); }
       if (kind === 'esquive') { g.strokeStyle = '#d8f0ff'; g.lineWidth = Math.max(1.4, S * 0.09); g.beginPath(); g.arc(0, 0, S * 0.28, -2.6, 1.1); g.stroke(); g.fillStyle = '#d8f0ff'; g.beginPath(); g.moveTo(S * 0.16, S * 0.36); g.lineTo(S * 0.38, S * 0.16); g.lineTo(S * 0.06, S * 0.12); g.closePath(); g.fill(); }
+      if (kind === 'frasco') { g.fillStyle = '#e8dcc0'; g.fillRect(-S * 0.08, -S * 0.42, S * 0.16, S * 0.2); g.fillStyle = C('jade', 3); g.beginPath(); g.ellipse(0, S * 0.08, S * 0.26, S * 0.28, 0, 0, TAU); g.fill(); g.fillStyle = '#ffffff'; g.fillRect(-S * 0.14, -S * 0.02, 1.5, S * 0.16); }
+      if (kind === 'espadas') { for (const s2 of [-1, 1]) { g.save(); g.rotate(s2 * 0.6); g.fillStyle = C('steel', 4); g.beginPath(); g.moveTo(0, -S * 0.42); g.quadraticCurveTo(S * 0.12 * s2, -S * 0.1, 0, S * 0.18); g.lineTo(-S * 0.06 * s2, S * 0.18); g.closePath(); g.fill(); g.fillStyle = C('gold', 5); g.fillRect(-S * 0.1, S * 0.18, S * 0.2, 1.6); g.restore(); } }
+      if (kind === 'lluvia') { g.fillStyle = '#e6f4ff'; for (const [x, y] of [[-0.24, -0.3], [0, -0.1], [0.24, -0.34], [-0.12, 0.12], [0.16, 0.1]]) { g.fillRect(S * x, S * y - S * 0.14, 1.4, S * 0.24); g.fillRect(S * x - 1, S * y + S * 0.08, 3.4, 1.4); } }
+      if (kind === 'caldero') { g.fillStyle = C('bronze', 3); g.beginPath(); g.ellipse(0, S * 0.08, S * 0.34, S * 0.24, 0, 0, TAU); g.fill(); g.fillStyle = C('jade', 4); g.beginPath(); g.ellipse(0, -S * 0.08, S * 0.28, S * 0.08, 0, 0, TAU); g.fill(); g.fillStyle = '#c8ffd8'; for (const x of [-0.12, 0.06, 0.18]) g.fillRect(S * x, -S * 0.36 + x * 6, 1.6, 1.6); }
+      if (kind === 'torbellino') { g.strokeStyle = '#ffe6c0'; g.lineWidth = Math.max(1.4, S * 0.08); g.beginPath(); g.arc(0, 0, S * 0.32, 0.3, PI * 1.6); g.stroke(); g.beginPath(); g.arc(0, 0, S * 0.16, PI, PI * 2.6); g.stroke(); }
       if (kind === 'pareja') { g.lineWidth = Math.max(1.4, S * 0.09); g.strokeStyle = '#ffd470'; g.beginPath(); g.arc(-S * 0.11, 0, S * 0.2, 0, TAU); g.stroke(); g.strokeStyle = '#7fd0ff'; g.beginPath(); g.arc(S * 0.11, 0, S * 0.2, 0, TAU); g.stroke(); }
-    }, { pal: Pal.set('wood', 'gold', 'lapis', 'bone').concat([[216, 240, 255], [255, 212, 112], [127, 208, 255], [191, 232, 255]]), dither: 0, outline: 'dark', alpha: 100 });
+    }, { pal: Pal.set('wood', 'gold', 'lapis', 'bone', 'jade', 'steel', 'bronze').concat([[216, 240, 255], [255, 212, 112], [127, 208, 255], [191, 232, 255], [232, 220, 192], [230, 244, 255], [255, 230, 192], [200, 255, 216], [255, 255, 255]]), dither: 0, outline: 'dark', alpha: 100 });
   }
   function stickBase(r) {
     const S = r * 2 + 4;
@@ -49,12 +54,12 @@ const Hud = (() => {
       for (let k = 0; k < 4; k++) { const a = k * PI / 2; g.fillStyle = C('gold', 5); g.beginPath(); g.moveTo(c + Math.cos(a) * (r - 4), c + Math.sin(a) * (r - 4)); g.lineTo(c + Math.cos(a + 0.12) * (r - 9), c + Math.sin(a + 0.12) * (r - 9)); g.lineTo(c + Math.cos(a - 0.12) * (r - 9), c + Math.sin(a - 0.12) * (r - 9)); g.closePath(); g.fill(); } },
       { pal: Pal.set('gold').concat([[12, 10, 20]]), dither: 0, outline: false, alpha: 60 });
   }
-  function portrait(kind) {
-    const S = 30;
+  function portrait(h) {
+    const S = 30, kind = h.kind;
     return Pix.bake(S + 4, S + 4, g => {
       g.fillStyle = C('gold', 2); g.fillRect(0, 0, S + 4, S + 4); g.fillStyle = C('gold', 5); g.fillRect(1, 1, S + 2, 1); g.fillRect(1, 1, 1, S + 2);
-      g.fillStyle = kind === 'guard' ? 'rgb(56,22,34)' : 'rgb(16,34,64)'; g.fillRect(2, 2, S, S);
-      const fr = Hero.sets[kind].idle[0].r; g.drawImage(fr, Hero.OX - 15 + (kind === 'guard' ? 1 : 2), Hero.OY - 70, S, S, 2, 2, S, S);
+      g.fillStyle = h.id ? 'rgb(16,34,64)' : 'rgb(56,22,34)'; g.fillRect(2, 2, S, S);
+      const fr = h.spr.idle[0].r; g.drawImage(fr, Hero.OX - 15 + 2, Hero.OY - 70, S, S, 2, 2, S, S);
       for (const [x, y] of [[0, 0], [S + 2, 0], [0, S + 2], [S + 2, S + 2]]) { g.fillStyle = C('gold', 6); g.fillRect(x, y, 2, 2); }
     }, { outline: false, alpha: 10 });
   }
@@ -72,10 +77,12 @@ const Hud = (() => {
     if (split) { const Rb = clamp(H * 0.085, 28, 40), Rs = clamp(H * 0.115, 38, 54), gap = clamp(W * 0.085, 50, 90);
       L.sets.push(controls(0, Rs + 14 + safeL, W / 2 - Rb - gap, Rb, Rs), controls(1, W - Rs - 14 - safeR, W / 2 + Rb + gap, Rb, Rs)); }
     else { const Rb = clamp(H * 0.115, 34, 52), Rs = clamp(H * 0.14, 44, 66); L.sets.push(controls(local, Rs + 22 + safeL, W - Rb - 22 - safeR, Rb, Rs)); }
-    for (const S of L.sets) for (const b of S.btn) { const key = (b.big ? 'big' : 'small') + Math.round(b.r * k); if (!B[key]) B[key] = disc(Math.round(b.r * k), b.big ? 'big' : 'small'); b.disc = key;
-      for (const ic of [b.id, b.id === 'ataque' ? 'disparo' : b.id === 'especial' ? 'tormenta' : b.id]) { const ik = ic + Math.round(b.r * k); if (!B[ik]) B[ik] = icon(ic, Math.round(b.r * k)); } }
+    for (const S of L.sets) for (const b of S.btn) { const key = (b.big ? 'big' : 'small') + Math.round(b.r * k); if (!B[key]) B[key] = disc(Math.round(b.r * k), b.big ? 'big' : 'small'); b.disc = key; }
     for (const S of L.sets) { const kk = 'st' + Math.round(S.Rs * k); if (!B[kk]) B[kk] = stickBase(Math.round(S.Rs * k)); S.base = kk; const nk = 'small' + Math.round(S.Rs * 0.42 * k); if (!B[nk]) B[nk] = disc(Math.round(S.Rs * 0.42 * k), 'small'); S.knob = nk; }
-    B.pG = B.pG || portrait('guard'); B.pA = B.pA || portrait('arch');
+  }
+  const ICON = { guard: ['ataque', 'especial', 'ATAQUE', 'ESCUDO'], arch: ['disparo', 'lluvia', 'DISPARO', 'LLUVIA'], alch: ['frasco', 'caldero', 'FRASCO', 'CALDERO'], dancer: ['espadas', 'torbellino', 'ESPADAS', 'TORBELLINO'] };
+  function getIcon(name, r) { const k = 'i_' + name + r; return B[k] || (B[k] = icon(name, r)); }
+  function portraitOf(h) { const k = 'p_' + h.kind + h.id; return B[k] || (B[k] = portrait(h));
   }
 
   /* ---------- dibujo ---------- */
@@ -88,9 +95,9 @@ const Hud = (() => {
     const top = 6, side = 8 + safeL * k;
     for (const i of [0, 1]) {
       const h = G.heroes[i], right = i === 1, px = right ? hw - 8 - safeR * k - 34 : side;
-      if (h.down) ctx.globalAlpha = 0.45; P(px, top, right ? B.pA : B.pG); ctx.globalAlpha = 1;
+      if (h.down) ctx.globalAlpha = 0.45; P(px, top, portraitOf(h)); ctx.globalAlpha = 1;
       const bw = Math.round(Math.min(78, hw * 0.16)), bx = right ? px - 4 - bw : px + 38, by = top + 12;
-      Pix.text(ctx, h.P.name + (G.ctrl[i] === 'ai' && !G.demo ? ' · IA' : ''), right ? bx + bw : bx, top + 2, { col: '#f6ead0', outline: '#140c14', align: right ? 'right' : 'left' });
+      Pix.text(ctx, h.P.name + ' ' + h.name + (G.ctrl[i] === 'ai' && !G.demo ? ' · IA' : ''), right ? bx + bw : bx, top + 2, { col: '#f6ead0', outline: '#140c14', align: right ? 'right' : 'left' });
       ctx.fillStyle = '#140c14'; ctx.fillRect(bx - 1, by - 1, bw + 2, 7); ctx.fillStyle = '#3a1c24'; ctx.fillRect(bx, by, bw, 5);
       const fw = Math.round(bw * h.hp), fx = right ? bx + bw - fw : bx; ctx.fillStyle = '#c83a34'; ctx.fillRect(fx, by, fw, 5); ctx.fillStyle = '#ff8a6a'; ctx.fillRect(fx, by, fw, 1); ctx.fillStyle = '#8a2028'; ctx.fillRect(fx, by + 4, fw, 1);
       ctx.fillStyle = 'rgba(20,12,20,0.5)'; for (let x = 8; x < bw; x += 8) ctx.fillRect(bx + x, by, 1, 5);
@@ -113,19 +120,19 @@ const Hud = (() => {
     if (split) { ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(Math.round(hw / 2), Math.round(hh * 0.55), 1, Math.round(hh * 0.4)); }
     const near = dist(G.heroes[0], G.heroes[1]) < 90;
     for (const S of L.sets) {
-      const st = sticks[S.who], me = G.heroes[S.who], arch = me.kind === 'arch', B0 = B[S.base], Kn = B[S.knob];
+      const st = sticks[S.who], me = G.heroes[S.who], IC = ICON[me.kind], B0 = B[S.base], Kn = B[S.knob];
       const sp = st.id != null ? { x: st.ox, y: st.oy } : S.stick;
       ctx.globalAlpha = st.id != null ? 1 : 0.7; P(sp.x * k - B0.width / 2, sp.y * k - B0.height / 2, B0);
       P((sp.x + st.mx * S.Rs * 0.55) * k - Kn.width / 2, (sp.y + st.my * S.Rs * 0.55) * k - Kn.height / 2, Kn); ctx.globalAlpha = 1;
       if (split) Pix.text(ctx, S.who ? 'J2' : 'J1', sp.x * k, sp.y * k - S.Rs * k - 9, { col: Col.str(me.P.ring), outline: '#140c14', align: 'center' });
       for (const b of S.btn) {
         const hot = b.id === 'pareja' && (near || G.lazo >= 100), pr = (pressedT[S.who + b.id] || 0) > T || (b.id === 'ataque' && G.hold[S.who]);
-        const c = B[b.disc], ic = B[(arch && b.id === 'ataque' ? 'disparo' : arch && b.id === 'especial' ? 'tormenta' : b.id) + Math.round(b.r * k)];
+        const c = B[b.disc], ic = getIcon(b.id === 'ataque' ? IC[0] : b.id === 'especial' ? IC[1] : b.id, Math.round(b.r * k));
         const x = b.x * k, y = b.y * k + (pr ? 1 : 0);
         if (hot) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'lighter'; const r = b.r * dpr * 1.9; ctx.globalAlpha = 0.5 + 0.3 * Math.sin(T * 6); ctx.drawImage(FX.glow(G.lazo >= 100 ? '#ffe0a0' : '#8fd8ff'), b.x * dpr - r, b.y * dpr - r, r * 2, r * 2); ctx.restore(); }
         ctx.globalAlpha = pr ? 0.8 : 0.92; P(x - c.width / 2, y - c.height / 2, c); P(x - ic.width / 2, y - ic.height / 2, ic); ctx.globalAlpha = 1;
         if (b.id === 'especial' && me.sp > 0) { const f = clamp(me.sp / Game.SPCD[me.kind], 0, 1); ctx.fillStyle = 'rgba(8,6,14,0.62)'; ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, b.r * k - 1, -PI / 2, -PI / 2 + TAU * f); ctx.closePath(); ctx.fill(); }
-        if (!split || b.big) { const lab = arch && b.id === 'ataque' ? 'DISPARO' : arch && b.id === 'especial' ? 'TORMENTA' : b.id === 'especial' ? 'ESCUDO' : b.id.toUpperCase();
+        if (!split || b.big) { const lab = b.id === 'ataque' ? IC[2] : b.id === 'especial' ? IC[3] : b.id.toUpperCase();
           Pix.text(ctx, lab, x, y + b.r * k + 3, { col: hot ? '#cdeeff' : '#e9dcc0', outline: '#140c14', align: 'center' }); }
       }
     }
@@ -150,7 +157,7 @@ const Hud = (() => {
         const m = Math.min(1, Math.hypot(dx, dy) / 0.6), a = Math.atan2(dy, dx), on = Math.hypot(dx, dy) > 0.08;
         st.mx = on ? Math.cos(a) * m : 0; st.my = on ? Math.sin(a) * m : 0; });
     });
-    const up = e => { for (const st of sticks) if (e.pointerId === st.id) { st.id = null; st.mx = st.my = 0; } if (holdPtr.has(e.pointerId)) { Game.G.hold[holdPtr.get(e.pointerId)] = false; holdPtr.delete(e.pointerId); } };
+    const up = e => { for (const st of sticks) if (e.pointerId === st.id) { st.id = null; st.mx = st.my = 0; } if (holdPtr.has(e.pointerId)) { const w = holdPtr.get(e.pointerId); Game.G.hold[w] = false; holdPtr.delete(e.pointerId); Game.release('ataque', w); } };
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
     const K1 = { j: 'ataque', ' ': 'ataque', k: 'especial', l: 'esquive', i: 'pareja' };
     const K2 = { Numpad1: 'ataque', Comma: 'ataque', Numpad2: 'especial', Period: 'especial', Numpad3: 'esquive', Slash: 'esquive', Minus: 'esquive', Numpad0: 'pareja', KeyM: 'pareja' };
@@ -162,7 +169,7 @@ const Hud = (() => {
       if (K1[k]) { pressedT[0 + K1[k]] = G.time + 0.12; Game.press(K1[k], 0); if (K1[k] === 'ataque') G.hold[0] = true; }
       if (K2[e.code]) { pressedT[1 + K2[e.code]] = G.time + 0.12; Game.press(K2[e.code], 1); if (K2[e.code] === 'ataque') G.hold[1] = true; } });
     addEventListener('keyup', e => { const k = e.key.toLowerCase(); Game.Input.keys[k] = false; Game.Input.keys[e.code] = false;
-      if (K1[k] === 'ataque') Game.G.hold[0] = false; if (K2[e.code] === 'ataque') Game.G.hold[1] = false; });
+      if (K1[k] === 'ataque') { Game.G.hold[0] = false; Game.release('ataque', 0); } if (K2[e.code] === 'ataque') { Game.G.hold[1] = false; Game.release('ataque', 1); } });
   }
   /* cada cuadro: palancas y teclas → movimiento de cada jugador */
   function update() {

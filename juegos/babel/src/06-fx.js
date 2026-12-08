@@ -44,7 +44,7 @@ const FX = (() => {
       else if (o.k === 'spark') { g.fillStyle = `rgba(255,240,200,${1 - p})`; const r = 2 + p * 10; for (let k = 0; k < 4; k++) { const a = k * PI / 2 + o.rot; g.fillRect(Math.round(o.x + Math.cos(a) * r), Math.round(o.y + Math.sin(a) * r), 1, 1); } g.fillRect(Math.round(o.x) - 1, Math.round(o.y), 3, 1); g.fillRect(Math.round(o.x), Math.round(o.y) - 1, 1, 3); }
       else if (o.k === 'pool') { const q = mulberry(o.seed + Math.floor(o.t * 20)); g.strokeStyle = `rgba(170,230,255,${1 - p})`; g.lineWidth = 1;
         for (let k = 0; k < 6; k++) { const a = q() * TAU, b = q() * TAU, pts = jag(q, o.x + Math.cos(a) * o.rx * 0.8, o.y + Math.sin(a) * o.ry * 0.7, o.x + Math.cos(b) * o.rx * 0.8, o.y + Math.sin(b) * o.ry * 0.7, 5, 8); g.beginPath(); pts.forEach(([x, y], k2) => (k2 ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); } }
-      else if (o.k === 'tele') { const a = 0.35 + 0.35 * Math.sin(o.t * 30); g.strokeStyle = `rgba(255,70,50,${a})`; g.lineWidth = 1; g.beginPath(); g.ellipse(o.x(), o.y(), o.r, o.r * 0.42, 0, 0, TAU); g.stroke(); }
+      else if (o.k === 'tele') { const a = 0.35 + 0.35 * Math.sin(o.t * 30); g.strokeStyle = o.col === 'blue' ? `rgba(140,210,255,${a})` : `rgba(255,70,50,${a})`; g.lineWidth = 1; g.beginPath(); g.ellipse(o.x(), o.y(), o.r, o.r * 0.42, 0, 0, TAU); g.stroke(); }
       else if (o.k === 'trail') { g.strokeStyle = `rgba(160,220,255,${0.5 * (1 - p)})`; g.lineWidth = 1; g.beginPath(); g.moveTo(o.x0, o.y0); g.lineTo(o.x1, o.y1); g.stroke(); }
     }
   }
