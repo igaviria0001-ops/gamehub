@@ -183,10 +183,11 @@ const Egipto = (() => {
     g.fillStyle = lin(g, 0, FRONT, 0, RH, [C('sand', 4), C('sand', 3), C('sand', 1)]); g.fillRect(0, FRONT, RW, RH - FRONT);
     g.fillStyle = C('gold', 3); g.fillRect(0, FRONT, RW, 1); g.fillStyle = C('faience', 2); g.fillRect(0, FRONT + 2, RW, 2);
     for (let x = 8; x < RW; x += 10) glyph(g, Math.floor(q() * 9), x, FRONT + 6, C('ochre', 1));
+    Room.stairs(g, 'bone', 'faience');
   }
   function makeSpec(kind, seed, nDoors) {
     const q = mulberry(seed + 900); const r = (a, b) => a + (b - a) * q();
-    const doors = kind === 'boss' || nDoors === 1 || kind === 'camp' ? [{ x: RW / 2, w: 54 }] : [{ x: RW / 2 - 150, w: 40 }, { x: RW / 2 + 150, w: 40 }];
+    const doors = Room.doorsFor(kind, nDoors);
     const pools = []; if (kind === 'fight') { const n = q() < 0.5 ? 1 : 2; for (let i = 0; i < n; i++) pools.push({ x: Math.round(r(130, RW - 130)), y: Math.round(r(WALL + 80, FRONT - 56)), rx: Math.round(r(34, 46)), ry: Math.round(r(14, 18)) });
       pools.forEach(p => { if (Math.abs(p.x - RW / 2) < 110) p.x += p.x < RW / 2 ? -120 : 120; }); if (pools.length === 2 && Math.abs(pools[0].x - pools[1].x) < 110) pools[1].x = RW - pools[0].x; }
     const medals = kind === 'boss' ? [[RW / 2, 270, true]] : [0, 1, 2].map(() => [Math.round(r(110, RW - 110)), Math.round(r(WALL + 50, FRONT - 40))]).filter(m => !pools.some(p => Math.abs(m[0] - p.x) < p.rx + 30 && Math.abs(m[1] - p.y) < p.ry + 20));
@@ -206,6 +207,7 @@ const Egipto = (() => {
     column(46, WALL + 28, 0); column(RW - 46, WALL + 28, 1); column(44, FRONT - 4, 1); column(RW - 44, FRONT - 4, 0);
     if (kind === 'boss') { brazier(124, WALL + 34); brazier(RW - 124, WALL + 34); brazier(112, FRONT - 30); brazier(RW - 112, FRONT - 30); }
     else if (spec.doors.length === 2) { brazier(RW / 2 - 62, WALL + 28); brazier(RW / 2 + 62, WALL + 28); brazier(150, 362); brazier(RW - 150, 362); }
+    else if (spec.doors.length === 3) { brazier(RW / 2 - 102, WALL + 28); brazier(RW / 2 + 102, WALL + 28); brazier(150, 362); brazier(RW - 150, 362); }
     else { brazier(RW / 2 - 140, WALL + 28); brazier(RW / 2 + 140, WALL + 28); brazier(150, 362); brazier(RW - 150, 362); }
     for (const [x, y, k] of [[86, WALL + 16, 0], [98, WALL + 20, 1], [RW - 92, WALL + 18, 1], [RW - 80, FRONT - 14, 0]]) props.push({ x, y, img: S.jars[k], ox: 7, oy: 21, shadow: 5 });
     for (const p of spec.pools) props.push({ x: p.x + p.rx + 4, y: p.y + 2, img: S.pap[0], ox: 22, oy: 52, shadow: 8 }, { x: p.x - p.rx - 4, y: p.y - p.ry + 4, img: S.pap[1], ox: 22, oy: 52, shadow: 8 });

@@ -135,6 +135,13 @@ const Dones = (() => {
     G.boonOffer = { cards, order: [first, 1 - first, first], step: 0, t: 0, sel: 0 }; void a; void b;
   }
   Game.offerBoon = offer;
+  /* tres dones para UN héroe (santuario, bendición comprada, altar escondido): de un Patrono si se dice cuál */
+  function offerFor(i, p) {
+    const h = G.heroes[i], pats = Object.keys(PAT).sort(() => rnd() - 0.5);
+    const slots = SLOTS.slice().sort(() => rnd() - 0.5).sort((a, b) => (has(h, a) ? 1 : 0) - (has(h, b) ? 1 : 0));
+    const cards = [0, 1, 2].map(k => ({ p: p || pats[k], slot: slots[k] }));
+    G.boonOffer = { cards, order: [i], step: 0, t: 0, sel: 0 };
+  }
   function take(c, net) {
     const O = G.boonOffer; if (!O) return; if (!net && Game.netTake && Game.netTake(c)) return; const i = O.order[O.step], h = G.heroes[i];
     G.dones[i] = (G.dones[i] || []).filter(d => c.duo || d.slot !== c.slot || d.duo); G.dones[i].push(c);
@@ -185,5 +192,5 @@ const Dones = (() => {
   function key(e) { const O = G.boonOffer; if (!O) return false; const p = O.order[O.step]; if (G.ctrl[p] !== 'human') return true; const k = e.key.toLowerCase(), n = O.cards.length;
     const left = p === 0 ? k === 'a' : e.code === 'ArrowLeft', right = p === 0 ? k === 'd' : e.code === 'ArrowRight', ok = p === 0 ? (k === 'j' || k === ' ' || k === 'enter') : (e.code === 'Numpad1' || e.code === 'Comma' || k === 'enter');
     if (left) O.sel = (O.sel + n - 1) % n; if (right) O.sel = (O.sel + 1) % n; if (ok) take(O.cards[O.sel]); return true; }
-  return { PAT, SLOTS, DUO, draw, tap, key, tick, apply, sigil, nameOf, has, take, fxFoe };
+  return { PAT, SLOTS, DUO, draw, tap, key, tick, apply, sigil, nameOf, has, take, fxFoe, offerFor };
 })();

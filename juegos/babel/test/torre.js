@@ -11,7 +11,7 @@ const ok = (c, m) => { if (!c) { console.log('FALLA: ' + m); process.exitCode = 
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto(url); await p.waitForFunction(() => window.__babel && __babel.Main.ready);
   // 1 · el jefe
-  await p.evaluate(() => { __babel.touch(true); __babel.Main.skip('guard', 'arch'); __babel.Game.setControl('ai', 'ai'); __babel.Game.enterRoom(4); });
+  await p.evaluate(() => { __babel.touch(true); __babel.Main.skip('guard', 'arch'); __babel.Game.setControl('ai', 'ai'); __babel.Game.enterRoom(__babel.Game.G.floor.bossId); });
   const seen = new Set();
   for (let i = 0; i < 12; i++) { await p.waitForTimeout(700); const s = await p.evaluate(() => { const e = __babel.Game.G.boss; return e ? e.state : 'none'; }); seen.add(s); if (i === 8) await p.evaluate(() => { __babel.Game.G.boss.hp = 3; }); }
   for (let i = 0; i < 10 && !(await p.evaluate(() => __babel.Game.G.cleared)); i++) await p.waitForTimeout(600);
@@ -20,7 +20,7 @@ const ok = (c, m) => { if (!c) { console.log('FALLA: ' + m); process.exitCode = 
   ok(after.cleared && /subida/.test(after.door), 'jefe vencido: puertas a La Subida (' + after.door + ')');
   ok(after.weapon >= 1, 'arma del Lamassu para los dos');
   // 2 · la Subida (acortada)
-  await p.evaluate(() => { __babel.Game.setControl('human', 'ai'); __babel.Game.enterRoom(5); const S = __babel.Game.G.sub; S.T = 6; S.jamAt = [0.3, 0.6, 0.85]; });
+  await p.evaluate(() => { __babel.Game.setControl('human', 'ai'); __babel.Game.enterRoom(__babel.Game.G.floor.subidaId); const S = __babel.Game.G.sub; S.T = 6; S.jamAt = [0.3, 0.6, 0.85]; });
   let jams = 0;
   for (let i = 0; i < 26; i++) { await p.waitForTimeout(500);
     jams += await p.evaluate(() => { const G = __babel.Game.G, S = G.sub; if (!S || S.jam == null) return 0; const d = S.dev[S.jam];

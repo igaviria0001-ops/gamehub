@@ -165,10 +165,11 @@ const Angkor = (() => {
     }
     g.fillStyle = lin(g, 0, FRONT, 0, RH, [C('khmer', 4), C('khmer', 3), C('khmer', 1)]); g.fillRect(0, FRONT, RW, RH - FRONT);
     g.fillStyle = C('khmer', 6); g.fillRect(0, FRONT, RW, 1); for (let x = 6; x < RW; x += 16) { g.fillStyle = C('khmer', 2); g.fillRect(x, FRONT + 4, 10, 6); g.fillStyle = C('moss', 2); if (q() < 0.4) g.fillRect(x, FRONT + 9, 6, 2); }
+    Room.stairs(g, 'khmer', 'gold');
   }
   function makeSpec(kind, seed, nDoors) {
     const q = mulberry(seed + 1700); const r = (a, b) => a + (b - a) * q();
-    const doors = kind === 'boss' || nDoors === 1 || kind === 'camp' ? [{ x: RW / 2, w: 54 }] : [{ x: RW / 2 - 150, w: 40 }, { x: RW / 2 + 150, w: 40 }];
+    const doors = Room.doorsFor(kind, nDoors);
     const pools = []; if (kind === 'fight') { const n = q() < 0.5 ? 2 : 3; for (let i = 0; i < n; i++) pools.push({ x: Math.round(r(110, RW - 110)), y: Math.round(r(WALL + 70, FRONT - 50)), rx: Math.round(r(28, 44)), ry: Math.round(r(13, 19)) });
       pools.forEach(p => { if (Math.abs(p.x - RW / 2) < 110) p.x += p.x < RW / 2 ? -115 : 115; }); }
     const medals = kind === 'boss' ? [[RW / 2, 270, true]] : [];
@@ -189,6 +190,7 @@ const Angkor = (() => {
     props.push({ x: RW / 2 - 55, y: FRONT - 4, img: S.naga, ox: 26, oy: 56, shadow: 12 }, { x: RW / 2 + 55, y: FRONT - 4, img: Pix.flip(S.naga), ox: 26, oy: 56, shadow: 12 });
     if (kind === 'boss') { lamp(124, WALL + 34); lamp(RW - 124, WALL + 34); lamp(112, FRONT - 34); lamp(RW - 112, FRONT - 34); }
     else if (spec.doors.length === 2) { lamp(RW / 2 - 64, WALL + 28); lamp(RW / 2 + 64, WALL + 28); lamp(150, 358); lamp(RW - 150, 358); }
+    else if (spec.doors.length === 3) { lamp(RW / 2 - 102, WALL + 28); lamp(RW / 2 + 102, WALL + 28); lamp(150, 358); lamp(RW - 150, 358); }
     else { lamp(RW / 2 - 140, WALL + 28); lamp(RW / 2 + 140, WALL + 28); lamp(150, 358); lamp(RW - 150, 358); }
     if (kind === 'camp') { props.push({ x: RW / 2, y: 290, img: S.camp, ox: 30, oy: 20, fire: 'camp', shadow: 22 }); lights.push({ x: RW / 2, y: 280, r: 210, c: [255, 150, 70], a: 1, flick: true }); }
     // claros de luz que atraviesan la selva

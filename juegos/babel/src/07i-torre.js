@@ -1,0 +1,644 @@
+/* =========================================================================
+   LA TORRE DE VERDAD — cada piso es un mapa con caminos que se abren y se
+   cruzan: del campamento salen dos o tres puertas, y así sala tras sala
+   hasta el jefe. Cada puerta dice qué hay detrás (combate y su premio,
+   mercader, santuario, tesoro, trampas, un encuentro, descanso) y hay que
+   escoger. Algunos muros tienen grietas: tres golpes y se abre una sala
+   secreta.
+   Cruzar una puerta se siente como cruzarla: los dos caminan hacia la
+   oscuridad del vano, el círculo se cierra sobre la puerta, una tarjeta dice
+   adónde llegan y entran subiendo la escalera del frente de la sala nueva.
+   Todo lo que se usa en una sala (comprar, abrir un cofre, liberar a un
+   prisionero, golpear una grieta) va con el botón de ATAQUE cuando no hay
+   criaturas: el letrero de encima dice qué hace.
+   En línea: el mapa sale de la misma semilla en los dos aparatos; lo que
+   cambia en la sala viaja en «ro» (lo que casi no cambia).
+   ========================================================================= */
+const Torre = (() => {
+  const G = Game.G, RW = 672, RH = 416, WALL = 118, FRONT = 398;
+  const KN = { camp: 'CAMPAMENTO', fight: 'COMBATE', shop: 'MERCADER', shrine: 'SANTUARIO', treasure: 'TESORO', traps: 'TRAMPAS', meet: 'ENCUENTRO', rest: 'DESCANSO', secret: 'SALA SECRETA', boss: 'JEFE', subida: 'LA SUBIDA' };
+  const LUGAR = { camp: 'Campamento', fight: 'Combate', shop: 'Mercader', shrine: 'Santuario', treasure: 'Tesoro', traps: 'Trampas', meet: 'Encuentro', rest: 'Descanso', secret: 'Sala secreta', boss: 'Sala del jefe', subida: 'La Subida' };
+  const WORLD_NAME = { babilonia: 'Babilonia', egipto: 'Egipto', angkor: 'Angkor' };
+  const OUT = 0.75, DARK = 1.0, IN = 1.05;
+
+  /* =====================================================================
+     EL MAPA DEL PISO
+     fila 0 campamento · filas 1–5 de dos o tres salas · jefe · la Subida.
+     fila 1: combates (premios distintos) · fila 2: un combate y dos de
+     [mercader, trampas, encuentro, tesoro] · fila 3: combates (o el
+     prisionero, que también es pelea) · fila 4: [santuario, tesoro,
+     trampas, encuentro, combate] · fila 5: descanso o un combate duro
+     (o el mercader, si no hubo). Siempre hay al menos un mercader.
+     ===================================================================== */
+  const ROLES = ['prisionero', 'apostador', 'sacerdote', 'escriba'];
+  function plan(n, world, seed) {
+    seed = (seed >>> 0) || ((Math.random() * 4e9) >>> 0);
+    const q = mulberry((seed ^ Math.imul(n, 2654435761)) | 0), pk = a => a[Math.floor(q() * a.length)];
+    const sh = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(q() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
+    const pats = Object.keys(Dones.PAT), nodes = [], rows = [];
+    const add = o => { o.id = nodes.length; o.next = []; nodes.push(o); return o; };
+    rows.push([add({ kind: 'camp', row: 0, col: 0 })]);
+    const roles = sh(ROLES.slice(1)); let shops = 0, prisoner = false;
+    const fight = (lvl, reward) => ({ kind: 'fight', lvl, reward });
+    const special = (k, row) => {
+      if (k === 'shop') shops++;
+      if (k === 'meet') return { kind: 'meet', role: roles.length ? roles.pop() : pk(ROLES.slice(1)), lvl: 1 };
+      if (k === 'shrine') return { kind: 'shrine', pat: pk(pats) };
+      return { kind: k, lvl: row >= 4 ? 2 : 1 };
+    };
+    const W = [q() < 0.5 ? 2 : 3, 3, q() < 0.5 ? 2 : 3, 3, 2];
+    const content = [];
+    { const rw = sh(['don', 'oro', 'equipo']); content.push(rw.slice(0, W[0]).map(r => fight(1, r))); }
+    { const sp = sh(['shop', 'traps', 'meet', 'treasure']).slice(0, 2); content.push(sh([fight(1, pk(['don', 'oro', 'salud']))].concat(sp.map(k => special(k, 2))))); }
+    { const rw = sh(['don', 'equipo', 'salud', 'oro']), r3 = rw.slice(0, W[2]).map(r => fight(2, r));
+      if (q() < 0.5) { r3[Math.floor(q() * r3.length)] = { kind: 'meet', role: 'prisionero', lvl: 2 }; prisoner = true; } content.push(r3); }
+    { let ks = sh(['shrine', 'treasure', 'traps', 'meet', 'fight']).slice(0, 3);
+      if (!shops) { const i = ks.findIndex(k => k !== 'fight'); ks[i] = 'shop'; }
+      content.push(ks.map(k => (k === 'fight' ? fight(2, pk(['don', 'equipo'])) : special(k, 4)))); }
+    content.push(sh([{ kind: 'rest' }, shops ? fight(3, pk(['equipo', 'don'])) : special('shop', 5)]));
+    void prisoner;
+    content.forEach((list, r) => rows.push(list.map((o, c) => add(Object.assign(o, { row: r + 1, col: c })))));
+    const boss = add({ kind: 'boss', row: 6, col: 0 }), sub = add({ kind: 'subida', row: 7, col: 0 });
+    rows.push([boss], [sub]);
+    // caminos: un recorrido en escalera entre dos filas (nunca se cruzan, toda sala tiene entrada y salida,
+    // y casi todas tienen dos puertas para escoger)
+    for (let r = 0; r < rows.length - 1; r++) {
+      const A = rows[r], B = rows[r + 1];
+      if (A.length === 1) { A[0].next = B.map(b => b.id); continue; }
+      if (B.length === 1) { A.forEach(a => (a.next = [B[0].id])); continue; }
+      let i = 0, j = 0; A[0].next.push(B[0].id);
+      while (i < A.length - 1 || j < B.length - 1) {
+        let adv = i >= A.length - 1 ? 'j' : j >= B.length - 1 ? 'i' : (j + 1) / B.length < (i + 1) / A.length ? 'j' : 'i';
+        if (i < A.length - 1 && j < B.length - 1 && q() < 0.3) adv = adv === 'i' ? 'j' : 'i';
+        if (adv === 'i') i++; else j++; A[i].next.push(B[j].id);
+      }
+      // las que quedaron con una sola puerta casi siempre ganan otra (a la sala vecina)
+      for (const a of A) if (a.next.length === 1 && q() < 0.8) { const c = nodes[a.next[0]].col, alt = [c - 1, c + 1].filter(x => x >= 0 && x < B.length); if (alt.length) a.next.push(B[alt[Math.floor(q() * alt.length)]].id); }
+      A.forEach(a => a.next.sort((x, y) => nodes[x].col - nodes[y].col));
+    }
+    // salas secretas detrás de una grieta: una siempre, a veces dos
+    const hosts = sh(nodes.filter(o => o.row >= 1 && o.row <= 4 && ['fight', 'treasure', 'traps'].includes(o.kind)));
+    const nSec = 1 + (q() < 0.4 ? 1 : 0);
+    for (const h of hosts.slice(0, nSec)) { const s = add({ kind: 'secret', sub: pk(['oro', 'altar', 'reliquia']), pat: pk(pats), row: h.row, col: h.col, host: h.id }); s.next = h.next.slice(); h.secret = s.id; h.crack = q(); }
+    return { n, world, seed, idx: 0, seq: nodes, path: [0], bossId: boss.id, subidaId: sub.id, rows: rows.map(r => r.map(o => o.id)) };
+  }
+  // partidas guardadas antes del mapa (salas 0…5 en fila): a cuál sala del mapa corresponde
+  function legacy(F, idx) { if (!(idx > 0)) return 0; if (idx >= 5) return F.subidaId; if (idx === 4) return F.bossId; return F.rows[idx][0]; }
+  function lugar(p) {
+    const F = Game.floorPlan(p.piso || 1, p.semilla || 1), idx = p.semilla ? p.idx || 0 : legacy(F, p.idx || 0), sp = F.seq[idx] || F.seq[0];
+    return 'Piso ' + (p.piso || 1) + ' · ' + (LUGAR[sp.kind] || 'Sala');
+  }
+
+  /* =====================================================================
+     LOS HABITANTES
+     ===================================================================== */
+  const HINT = {
+    babilonia: ['El Lamassu embiste en línea recta. Apártense de su camino, no se queden quietos.', 'Cuando abre las alas llueven plumas de bronce: rueden por debajo.', 'El sello del Lamassu marca el suelo un instante antes de caer.'],
+    egipto: ['La Esfinge pide símbolos. Búsquenlos en las losas del suelo y písenlos juntos.', 'Si uno pisa mal, la Esfinge juzga a los dos. Mírense antes de pisar.', 'Los escarabajos vienen en enjambre: un golpe fuerte los dispersa.'],
+    angkor: ['Los yaksha pegan muy fuerte pero son lentos: atáquenlos por la espalda.', 'Los macacos saltan desde lejos. Esperen el salto y rueden.', 'En la selva todo crece. No se demoren entre las raíces.'],
+  };
+  const LINES = {
+    shopBuy: ['¡Buena compra!', 'Que les sirva allá arriba.', 'Vuelvan cuando quieran. Si siguen vivos.', 'Trato hecho.'],
+    shopPoor: ['Sin oro no hay trato.', 'Eso cuesta más de lo que traen.', 'Mmm… vuelvan con más oro.'],
+    shopEmpty: ['Me dejaron sin nada. ¡Gracias!'],
+    pre: ['¡Ayúdenme! ¡Los guardias tienen la llave!', '¡Cuidado, ahí vienen!'],
+    free: ['¡Libre al fin! Tomen esto. Nos vemos en el campamento.'],
+    gGreet: ['¿Una partida? Dos dados: si suman ocho o más, les doblo la apuesta.', 'La suerte también sube la torre. ¿Apostamos?'],
+    gWin: ['¡Bah! Ganaron. Otra vez será.', '¡Los dioses los quieren hoy!'],
+    gLose: ['La casa gana. Siempre gana.', 'Ja. ¿Otra?'], gDone: ['Ya no juego más con ustedes.'],
+    pGreet: ['Acérquense. Los Patronos miran a los que suben juntos.', 'Les puedo dar una bendición, una sola.'], pDone: ['Ya están bendecidos. Sigan subiendo.'],
+    sGreet: ['Si me traen cuatro partes de jefe, les forjo una pieza.'], sTrade: ['Listo. Úsenla bien.'], sPoor: ['Me faltan partes de jefe: cuatro.'],
+    rescued: ['¡Ustedes me salvaron! Tomen, para el camino.', 'Me quedé a cuidar el fuego. Llévense esto.'],
+  };
+  const pick2 = a => a[Math.floor(Math.random() * a.length)];
+  function look(world, role) { const P = Util.PEOPLE[world] || Util.PEOPLE.babilonia; return P[role] || P.escriba; }
+
+  /* =====================================================================
+     AMUEBLAR UNA SALA (lo hacen los dos aparatos igual: sale de la semilla)
+     ===================================================================== */
+  let RS = { u: [], say: null }, pending = null;
+  const flipCache = new Map(), flip = c => { let f = flipCache.get(c); if (!f) { f = Pix.flip(c); flipCache.set(c, f); } return f; };
+  const slot = o => { o.slot = RS.u.length; RS.u.push(0); return o; };
+  const price = (base, F) => Math.round(base * (1 + 0.3 * (F.n - 1)) / 5) * 5;
+  function furnish(R, sp, F) {
+    RS = { u: [], say: null }; R.inter = []; R.npcs = []; R.solids = []; R.traps = null; R.crack = null; R.node = sp;
+    const q = mulberry((F.seed + sp.id * 7919) | 0);
+    if (sp.kind === 'shop') shop(R, sp, F, q);
+    else if (sp.kind === 'shrine') shrine(R, sp, F, q);
+    else if (sp.kind === 'rest') rest(R, sp, F, q);
+    else if (sp.kind === 'treasure') treasure(R, sp, F, q);
+    else if (sp.kind === 'traps') traps(R, sp, F, q);
+    else if (sp.kind === 'meet') meet(R, sp, F, q);
+    else if (sp.kind === 'secret') secret(R, sp, F, q);
+    else if (sp.kind === 'camp') camp(R, sp, F, q);
+    if (sp.secret != null) crack(R, sp, F, q);
+    if (pending && pending.idx === sp.id && Array.isArray(pending.u)) { applyState({ u: pending.u }); } pending = null;
+  }
+  const lin = (g, x0, y0, x1, y1, st) => { const gr = g.createLinearGradient(x0, y0, x1, y1); st.forEach((s, i) => gr.addColorStop(i / (st.length - 1), s)); return gr; };
+  // alfombra pintada en el suelo (bordes, flecos, motivos de cada mundo)
+  function rug(R, cx, cy, w, h, world) {
+    const g = R.bg.getContext('2d'), c = world === 'egipto' ? ['#2aa8b8', '#e8dcc0', '#b8482e'] : world === 'angkor' ? ['#d2473a', '#e8b84a', '#4f7a2e'] : ['#b8343a', '#2c55b0', '#e8b84a'];
+    g.save(); g.fillStyle = 'rgba(20,10,10,0.35)'; g.fillRect(cx - w / 2 + 2, cy - h / 2 + 3, w, h);
+    g.fillStyle = c[0]; g.fillRect(cx - w / 2, cy - h / 2, w, h); g.fillStyle = c[1]; g.fillRect(cx - w / 2 + 3, cy - h / 2 + 2, w - 6, 1); g.fillRect(cx - w / 2 + 3, cy + h / 2 - 3, w - 6, 1);
+    g.fillStyle = c[2]; g.fillRect(cx - w / 2 + 6, cy - h / 2 + 5, w - 12, h - 10); g.fillStyle = c[0]; g.fillRect(cx - w / 2 + 8, cy - h / 2 + 7, w - 16, h - 14);
+    for (let x = cx - w / 2 + 14; x < cx + w / 2 - 12; x += 14) { g.fillStyle = c[1]; g.fillRect(x, cy - 2, 4, 4); g.fillStyle = c[2]; g.fillRect(x + 1, cy - 1, 2, 2); }
+    for (let x = cx - w / 2; x < cx + w / 2; x += 3) { g.fillStyle = c[1]; g.fillRect(x, cy - h / 2 - 2, 1, 2); g.fillRect(x, cy + h / 2, 1, 2); }
+    g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(cx - w / 2, cy - h / 2, w, 2); g.restore();
+  }
+  // un habitante: sprite de dos cuadros que respira y mira al héroe más cercano
+  function npc(R, world, role, x, y, extra) {
+    const L = look(world, role), o = Object.assign({ role, name: L.name, look: L.look, lines: L.lines || null, x, y, face: 1, last: -99 }, extra || {});
+    o.i = R.npcs.length; R.npcs.push(o);
+    R.props.push({ x, y, shadow: 9, draw: img => { const fr = Util.person(o.look, Math.floor((G.rt || 0) / 0.6 + o.i) % 2), hs = G.heroes.filter(h => !h.down);
+      if (hs.length) { const h = hs.reduce((a, b) => (dist(a, o) < dist(b, o) ? a : b)); if (Math.abs(h.x - o.x) > 6) o.face = Math.sign(h.x - o.x); }
+      img(o.face > 0 ? fr : flip(fr), o.x, o.y, 24, 64, o.alpha); } });
+    return o;
+  }
+  function say(o, s) { if (!o) return; RS.say = [o.i, s, +(G.rt || 0).toFixed(2)]; o.last = G.rt || 0; }
+  function inter(R, o) { R.inter.push(o); return o; }
+  const solid = (R, x0, y0, x1, y1) => R.solids.push({ x0, y0, x1, y1 });
+
+  /* ---------- el mercader ---------- */
+  const ITEM = { elixir: 'ELIXIR', equipo: 'PIEZA DE EQUIPO', don: 'BENDICIÓN', llave: 'LLAVE', incienso: 'INCIENSO' };
+  const ITEM_DESC = { elixir: 'Cura a los dos', equipo: 'Para quien la compra', don: 'Un don a elegir', llave: 'Abre cofres cerrados', incienso: 'Llena el Lazo' };
+  const BASE = { elixir: 35, equipo: 75, don: 90, llave: 30, incienso: 25 };
+  function shop(R, sp, F, q) {
+    const sx = 176, sy = 236;
+    R.props.push({ x: sx, y: sy - 24, img: Util.stall(F.world, 'back'), ox: 68, oy: 92, shadow: 0 }, { x: sx, y: sy, img: Util.stall(F.world), ox: 68, oy: 116, shadow: 50 }); solid(R, sx - 56, sy - 30, sx + 56, sy + 2);
+    const m = npc(R, F.world, 'mercader', sx, sy - 14, { greet: true });
+    rug(R, 410, 282, 210, 44, F.world);
+    const stock = ['elixir', q() < 0.6 ? 'equipo' : 'don', q() < 0.5 ? 'don' : 'equipo', q() < 0.55 ? 'llave' : 'incienso'];
+    if (stock[1] === stock[2]) stock[2] = stock[1] === 'don' ? 'equipo' : 'don';
+    const sale = Math.floor(q() * 4);
+    stock.forEach((k, i) => { const x = 334 + i * 52, y = 284 + (i % 2 ? 8 : -6), o = slot({ k, x, y, cost: price(BASE[k], F) * (i === sale ? 0.6 : 1), sale: i === sale, by: m });
+      o.cost = Math.round(o.cost / 5) * 5;
+      R.props.push({ x, y, shadow: 9, draw: img => { img(Util.pedestal(), x, y, 13, 21); if (!RS.u[o.slot]) img(Util.item(k), x, y - 26 + Math.sin((G.rt || 0) * 2.4 + i) * 1.6, 8, 8); } });
+      solid(R, x - 9, y - 6, x + 9, y + 1);
+      R.items = R.items || []; R.items.push(o);
+      inter(R, { x, y: y + 6, r: 26, o, label: () => (RS.u[o.slot] ? null : `COMPRAR ${ITEM[k]} · ${o.cost} ORO`), sub: () => ITEM_DESC[k], use: h => buy(o, h) }); });
+    // luz cálida de tienda: más oscuro alrededor, faroles
+    R.ambient = R.ambient.map(v => Math.round(v * 0.74)); R.grade = Object.assign({}, R.grade, { tint: [255, 170, 100], amt: 0.09 });
+    R.lights.push({ x: sx + 42, y: sy - 68, r: 150, c: [255, 170, 90], a: 0.9, flick: true }, { x: 410, y: 250, r: 220, c: [255, 210, 150], a: 0.55 }, { x: sx, y: sy - 40, r: 120, c: [255, 190, 120], a: 0.5 });
+  }
+  function buy(o, h) {
+    const m = o.by; if (RS.u[o.slot]) return;
+    if (G.gold < o.cost) { say(m, pick2(LINES.shopPoor)); FX.text(o.x, o.y - 40, 'FALTA ORO', '#ff9a8a'); return; }
+    G.gold -= o.cost; RS.u[o.slot] = 1; Game.play(h, 'a1');
+    FX.burst(o.x, o.y - 24, 20, 16, ['#ffd767', '#ffffff'], 70, { add: true, g: 30 }); FX.add({ k: 'ring', x: o.x, y: o.y, r0: 3, r1: 26, w: 2, col: 'rgba(255,220,150,A)', life: 0.35 });
+    if (o.k === 'elixir') { for (const x of G.heroes) { x.down = false; x.hp = Math.min(1, x.hp + 0.5); FX.burst(x.x, x.y, 20, 14, ['#ff8a8a', '#ffd0d0'], 60, { add: true, g: 40 }); } FX.text(h.x, h.y - 76, '+50 VIDA A LOS DOS', '#ff9a9a', true); }
+    else if (o.k === 'equipo') Game.grant('equipo', h.id);
+    else if (o.k === 'don') Dones.offerFor(h.id);
+    else if (o.k === 'llave') { G.keys = (G.keys || 0) + 1; FX.text(h.x, h.y - 76, '+1 LLAVE', '#ffd24a', true); }
+    else if (o.k === 'incienso') { Game.addLazo(50); FX.text(h.x, h.y - 76, '+LAZO', '#ffe9a8', true); }
+    say(m, R().items.every(i => RS.u[i.slot]) ? LINES.shopEmpty[0] : pick2(LINES.shopBuy));
+  }
+  const R = () => G.room;
+
+  /* ---------- el santuario de un Patrono ---------- */
+  function shrine(R, sp, F, q) {
+    const P = Dones.PAT[sp.pat] || Dones.PAT.sol, col = P.col, cx = RW / 2, ay = 236, rgb = Col.hex(col);
+    const g = R.bg.getContext('2d'); g.save(); g.strokeStyle = col; g.globalAlpha = 0.55; g.lineWidth = 2; g.beginPath(); g.ellipse(cx, ay + 6, 92, 30, 0, 0, TAU); g.stroke(); g.globalAlpha = 0.25; g.beginPath(); g.ellipse(cx, ay + 6, 80, 25, 0, 0, TAU); g.stroke();
+    for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; g.globalAlpha = 0.6; g.fillStyle = col; g.fillRect(Math.round(cx + Math.cos(a) * 92) - 1, Math.round(ay + 6 + Math.sin(a) * 30) - 1, 3, 3); } g.restore();
+    R.props.push({ x: cx, y: ay, img: Util.altar(col), ox: 30, oy: 62, shadow: 26 }); solid(R, cx - 26, ay - 16, cx + 26, ay + 2);
+    const pr = npc(R, F.world, 'sacerdote', cx + 92, ay - 4, { greet: true, lines: [`${P.name} escucha a los que suben juntos.`, `Una ofrenda, y ${P.name} les dará su fuerza.`, 'Oro o sangre: los Patronos aceptan las dos.'] });
+    const o = slot({ k: 'shrine', pat: sp.pat });
+    const cost = price(60, F);
+    for (const [bx, type] of [[cx - 52, 'oro'], [cx + 52, 'sangre']]) {
+      R.props.push({ x: bx, y: ay + 30, img: Util.bowl(type), ox: 15, oy: 28, shadow: 8, fire: type === 'oro' ? null : null }); solid(R, bx - 6, ay + 22, bx + 6, ay + 31);
+      inter(R, { x: bx, y: ay + 38, r: 28, o, label: h => (RS.u[o.slot] & (1 << h.id) ? null : type === 'oro' ? `OFRENDA DE ORO · ${cost}` : 'OFRENDA DE SANGRE · UN TERCIO DE VIDA'),
+        sub: () => `Un don ${P.de}`, use: h => offering(o, h, type, cost, pr) }); }
+    R.ambient = R.ambient.map((v, i) => Math.round(v * 0.62 + rgb[i] * 0.1)); R.grade = Object.assign({}, R.grade, { tint: rgb, amt: 0.08 });
+    R.lights.push({ x: cx, y: ay - 40, r: 260, c: rgb, a: 0.85 }, { x: cx, y: ay + 6, r: 140, c: [255, 240, 220], a: 0.35 });
+    R.shrineCol = col;
+  }
+  function offering(o, h, type, cost, pr) {
+    if (RS.u[o.slot] & (1 << h.id)) return;
+    if (type === 'oro') { if (G.gold < cost) { say(pr, 'Los Patronos no fían.'); FX.text(h.x, h.y - 70, 'FALTA ORO', '#ff9a8a'); return; } G.gold -= cost; }
+    else { if (h.hp <= 0.36) { say(pr, 'No te queda sangre para dar. Cúrate primero.'); FX.text(h.x, h.y - 70, 'MUY POCA VIDA', '#ff9a8a'); return; } h.hp -= 0.34; G.hurtFlash[h.id] = 0.3; FX.burst(h.x, h.y, 24, 16, ['#c0283a', '#ff6a6a'], 60, { g: 160 }); }
+    RS.u[o.slot] |= 1 << h.id; Game.play(h, 'a1');
+    const col = Dones.PAT[o.pat].col; FX.add({ k: 'ring', x: RW / 2, y: 242, r0: 6, r1: 110, w: 4, col: Col.str(Col.hex(col)).replace('rgb', 'rgba').replace(')', ',A)'), life: 0.6 });
+    FX.burst(RW / 2, 230, 40, 30, [col, '#ffffff'], 120, { add: true, g: 20 }); G.shake = 4;
+    say(pr, type === 'oro' ? 'La ofrenda fue aceptada.' : 'La sangre de los que suben vale más que el oro.');
+    Dones.offerFor(h.id, o.pat);
+  }
+
+  /* ---------- el descanso: una fuente ---------- */
+  function rest(R, sp, F, q) {
+    const cx = RW / 2, fy = 252;
+    R.props.push({ x: cx, y: fy, img: Util.fountain(F.world), ox: 32, oy: 46, shadow: 30 }); solid(R, cx - 30, fy - 16, cx + 30, fy + 2);
+    const o = slot({ k: 'fount' });
+    inter(R, { x: cx, y: fy + 8, r: 40, o, label: () => (RS.u[o.slot] ? null : 'BEBER DE LA FUENTE'), sub: () => 'Cura a los dos del todo', use: h => {
+      if (RS.u[o.slot]) return; RS.u[o.slot] = 1; Game.play(h, 'a1');
+      for (const x of G.heroes) { x.down = false; x.hp = 1; FX.burst(x.x, x.y, 20, 16, ['#9fe8ff', '#ffffff'], 70, { add: true, g: 30 }); }
+      Game.addLazo(20); FX.text(cx, fy - 60, 'VIDA LLENA', '#9fe8ff', true); FX.add({ k: 'ring', x: cx, y: fy, r0: 6, r1: 70, w: 3, col: 'rgba(160,230,255,A)', life: 0.5 }); } });
+    const e = npc(R, F.world, 'escriba', cx - 120, fy - 10, { greet: true, lines: HINT[F.world] || HINT.babilonia });
+    inter(R, { x: e.x, y: e.y + 8, r: 30, o: e, label: () => 'HABLAR', sub: () => e.name, use: () => say(e, (HINT[F.world] || HINT.babilonia)[(e.k = ((e.k || 0) + 1) % 3)]) });
+    R.ambient = R.ambient.map(v => Math.round(v * 0.8)); R.grade = Object.assign({}, R.grade, { tint: [150, 210, 255], amt: 0.06 });
+    R.lights.push({ x: cx, y: fy - 20, r: 200, c: [140, 210, 255], a: 0.7 });
+  }
+
+  /* ---------- tesoro: cofres (uno con cerradura; alguno puede ser trampa) ---------- */
+  function treasure(R, sp, F, q) {
+    const pos = [[226, 236], [RW / 2, 216], [446, 236]], trap = q() < 0.35 ? (q() < 0.5 ? 0 : 2) : -1;
+    const g = R.bg.getContext('2d');
+    for (let i = 0; i < 70; i++) { const [px, py] = pos[i % 3], x = Math.round(px + (q() - 0.5) * 70), y = Math.round(py + 8 + (q() - 0.3) * 22); g.fillStyle = q() < 0.5 ? '#c88a20' : '#ffd24a'; g.fillRect(x, y, 3, 2); g.fillStyle = '#fff2b0'; if (q() < 0.3) g.fillRect(x, y, 1, 1); }
+    pos.forEach(([x, y], i) => { const locked = i === 1, o = slot({ k: 'chest', x, y, locked, trap: i === trap });
+      R.props.push({ x, y, shadow: 14, draw: img => img(Util.chest(locked && !RS.u[o.slot], !!RS.u[o.slot]), x, y, 18, 28) }); solid(R, x - 14, y - 9, x + 14, y + 1);
+      inter(R, { x, y: y + 8, r: 28, o, label: () => (RS.u[o.slot] ? null : locked ? ((G.keys || 0) > 0 ? 'ABRIR CON LLAVE' : 'CERRADO · NECESITA UNA LLAVE') : 'ABRIR EL COFRE'), sub: () => (locked ? 'Llaves: ' + (G.keys || 0) : ''), use: h => openChest(o, h, sp) }); });
+    R.ambient = R.ambient.map(v => Math.round(v * 0.78)); R.lights.push({ x: RW / 2, y: 220, r: 240, c: [255, 210, 120], a: 0.7 });
+    R.glints = pos;
+  }
+  function coins(x, y, n, parts) {
+    for (let i = 0; i < n; i++) G.loot.push({ x: x + rr(-8, 8), y: y + rr(-4, 6), t: rr(0, 0.4), kind: 'gold', vz: rr(80, 150), z: 8 });
+    for (let i = 0; i < (parts || 0); i++) G.loot.push({ x: x + rr(-6, 6), y: y + rr(0, 6), t: 0, kind: 'part', vz: 140, z: 8 });
+  }
+  function openChest(o, h, sp) {
+    if (RS.u[o.slot]) return;
+    if (o.locked) { if (!(G.keys > 0)) { FX.text(o.x, o.y - 40, 'NECESITAS UNA LLAVE', '#ff9a8a'); return; } G.keys--; }
+    RS.u[o.slot] = 1; Game.play(h, 'a1'); G.shake = 3;
+    FX.burst(o.x, o.y - 14, 10, 22, ['#ffd767', '#fff2c0', '#ffffff'], 110, { add: true, g: 60 }); FX.add({ k: 'ring', x: o.x, y: o.y, r0: 4, r1: 34, w: 3, col: 'rgba(255,220,140,A)', life: 0.4 });
+    if (o.trap) { // ¡era una trampa!
+      G.banner = { s: '¡ERA UNA TRAMPA!', t: 0, life: 2 }; FX.burst(o.x, o.y - 10, 10, 30, ['#6a4a8a', '#2a1a3a', '#b08ae0'], 120, { g: 80 });
+      G.cleared = false; for (const d of G.room.doors) d.open = false; G.roomWaves = Game.wavesFor(Math.max(1, sp.lvl || 1)).slice(0, 2); G.wave = 0; Game.nextWave(0.6); coins(o.x, o.y, 6); return; }
+    if (o.locked) { coins(o.x, o.y, 10, 1); Game.grant('equipo', h.id); }
+    else coins(o.x, o.y, 9 + Math.floor(Math.random() * 6), Math.random() < 0.6 ? 1 : 0);
+  }
+
+  /* ---------- trampas: losas con púas y dardos desde los muros ---------- */
+  const TP = { x0: 76, dx: 40, nx: 14, y0: 172, dy: 32, ny: 6, T: 2.6, warn: 1.45, up: 1.9 };
+  const plateState = (c, r, t) => { const ph = ((t + (r % 3) * TP.T / 3 + (c % 2) * 0.14) % TP.T + TP.T) % TP.T; return ph < TP.warn ? 0 : ph < TP.up ? 1 : 2; };
+  const DART = { period: 3.4, speed: 230 };
+  function traps(R, sp, F, q) {
+    const g = R.bg.getContext('2d');
+    for (let r = 0; r < TP.ny; r++) for (let c = 0; c < TP.nx; c++) { const x = TP.x0 + c * TP.dx, y = TP.y0 + r * TP.dy;
+      g.fillStyle = 'rgba(10,8,14,0.55)'; g.fillRect(x - 15, y - 8, 30, 12); g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(x - 15, y - 8, 30, 1);
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) { g.fillStyle = '#0a0810'; g.fillRect(x - 11 + i * 7 + j * 3, y - 5 + j * 4, 3, 2); } }
+    // los lanzadores en los muros de los lados (bocas de bronce)
+    const rows = [204, 268, 332], launch = [];
+    rows.forEach((y, i) => { for (const side of [0, 1]) { const x = side ? RW - 22 : 22; launch.push({ x, y, dir: side ? -1 : 1, off: i * 1.1 + side * 1.7 });
+      g.fillStyle = '#3a2410'; g.fillRect(side ? x - 7 : x, y - 14, 7, 10); g.fillStyle = '#c88a3a'; g.fillRect(side ? x - 7 : x, y - 14, 7, 2); g.fillStyle = '#05040a'; g.fillRect(side ? x - 6 : x + 2, y - 10, 4, 3); } });
+    R.traps = { launch };
+    const cx = q() < 0.5 ? 76 : RW - 76, cy = WALL + 40, o = slot({ k: 'chest', x: cx, y: cy, locked: false });
+    R.props.push({ x: cx, y: cy, shadow: 14, draw: img => img(Util.chest(false, !!RS.u[o.slot]), cx, cy, 18, 28) }); solid(R, cx - 14, cy - 9, cx + 14, cy + 1);
+    inter(R, { x: cx, y: cy + 8, r: 28, o, label: () => (RS.u[o.slot] ? null : 'ABRIR EL COFRE'), sub: () => '', use: h => { if (RS.u[o.slot]) return; RS.u[o.slot] = 1; Game.play(h, 'a1'); coins(cx, cy, 12, 1); if (Math.random() < 0.3) { G.keys = (G.keys || 0) + 1; FX.text(cx, cy - 50, '+1 LLAVE', '#ffd24a', true); } FX.burst(cx, cy - 14, 10, 20, ['#ffd767', '#ffffff'], 100, { add: true, g: 60 }); } });
+    R.ambient = R.ambient.map((v, i) => Math.round(v * (i ? 0.66 : 0.76))); R.grade = Object.assign({}, R.grade, { tint: [255, 120, 90], amt: 0.07 });
+    R.lights.push({ x: RW / 2, y: 260, r: 300, c: [255, 150, 110], a: 0.35 });
+  }
+  function dartsAt(t) { // dardos en vuelo ahora (salen de la misma cuenta en los dos aparatos)
+    const out = []; if (!R().traps) return out; const span = RW - 44, fly = span / DART.speed;
+    for (const L of R().traps.launch) { const k = Math.floor((t - L.off) / DART.period); if (k < 0) continue; const age = t - L.off - k * DART.period; if (age < fly) out.push({ L, x: L.x + L.dir * age * DART.speed, y: L.y, age, id: L.off * 100 + k }); }
+    return out;
+  }
+  function trapsStep() {
+    const T = R().traps; if (!T) return; const t = G.rt;
+    for (const h of G.heroes) { if (h.down || h.z > 4 || h.inv > 0) continue;
+      const c = Math.round((h.x - TP.x0) / TP.dx), r = Math.round((h.y - TP.y0) / TP.dy);
+      if (c >= 0 && c < TP.nx && r >= 0 && r < TP.ny && Math.abs(h.x - (TP.x0 + c * TP.dx)) < 16 && Math.abs(h.y - (TP.y0 + r * TP.dy)) < 9 && plateState(c, r, t) === 2) { if (Game.hurtHero(h, 0.12, { x: h.x, y: h.y + 4 })) FX.burst(h.x, h.y, 6, 8, ['#e8e8f0', '#ff8a8a'], 70, { g: 200 }); continue; }
+      for (const d of dartsAt(t)) if (Math.abs(h.x - d.x) < 9 && Math.abs(h.y - d.y) < 7 && !(T.hit && T.hit[d.id + '_' + h.id])) { (T.hit = T.hit || {})[d.id + '_' + h.id] = 1; if (Game.hurtHero(h, 0.1, { x: d.x - d.L.dir * 10, y: d.y })) FX.burst(h.x, h.y - 14, 16, 6, ['#ffffff', '#c8a878'], 60, { g: 120 }); } }
+  }
+
+  /* ---------- encuentros: prisionero, apostador, sacerdote, escriba ---------- */
+  function meet(R, sp, F, q) {
+    const cx = RW / 2, role = sp.role || 'escriba';
+    if (role === 'prisionero') {
+      const p = npc(R, F.world, 'prisionero', cx, 212, { lines: LINES.pre });
+      const o = slot({ k: 'cage' });
+      R.props.push({ x: cx, y: 214, shadow: 18, draw: img => img(Util.cage(!!RS.u[o.slot]), cx, 214, 20, 58) }); solid(R, cx - 18, 200, cx + 18, 215);
+      inter(R, { x: cx, y: 224, r: 34, o, label: () => (RS.u[o.slot] ? null : 'LIBERAR AL PRISIONERO'), sub: () => p.name, use: h => {
+        if (RS.u[o.slot]) return; RS.u[o.slot] = 1; Game.play(h, 'a2'); G.shake = 5; FX.burst(cx, 190, 20, 24, ['#c8a060', '#ffe0a0'], 120, { g: 200 });
+        say(p, LINES.free[0]); coins(cx, 226, 10); G.keys = (G.keys || 0) + 1; FX.text(cx, 160, '+1 LLAVE', '#ffd24a', true);
+        G.rescued = (G.rescued || []).concat([{ w: F.world, r: 'prisionero' }]).slice(-3); } });
+      R.prisoner = p; return;
+    }
+    if (role === 'apostador') {
+      const a = npc(R, F.world, 'apostador', cx, 222, { greet: true, lines: LINES.gGreet });
+      R.props.push({ x: cx, y: 240, img: Util.table(F.world), ox: 22, oy: 24, shadow: 18 }); solid(R, cx - 20, 228, cx + 20, 241);
+      const o = slot({ k: 'bets' }), bet = price(30, F);
+      inter(R, { x: cx, y: 252, r: 30, o, label: () => (RS.u[o.slot] >= 3 ? null : `APOSTAR · ${bet} ORO`), sub: () => `Quedan ${3 - RS.u[o.slot]} jugadas`, use: h => {
+        if (RS.u[o.slot] >= 3) return; if (G.gold < bet) { say(a, 'Sin oro no se apuesta.'); FX.text(h.x, h.y - 70, 'FALTA ORO', '#ff9a8a'); return; }
+        G.gold -= bet; RS.u[o.slot]++; const d1 = 1 + Math.floor(Math.random() * 6), d2 = 1 + Math.floor(Math.random() * 6), win = d1 + d2 >= 8;
+        FX.text(cx, 200, d1 + ' + ' + d2 + ' = ' + (d1 + d2), '#fff2c0', true);
+        if (win) { coins(cx, 246, Math.round(bet * 2 / 3)); if (d1 === d2) G.loot.push({ x: cx, y: 250, t: 0, kind: 'part', vz: 140, z: 8 }); say(a, pick2(LINES.gWin)); }
+        else say(a, RS.u[o.slot] >= 3 ? LINES.gDone[0] : pick2(LINES.gLose)); } });
+      return;
+    }
+    if (role === 'sacerdote') {
+      const p = npc(R, F.world, 'sacerdote', cx, 224, { greet: true, lines: LINES.pGreet });
+      for (const s of [-1, 1]) { R.props.push({ x: cx + s * 44, y: 236, img: Util.bowl('oro'), ox: 15, oy: 28, fire: true, fireY: 22, shadow: 8 }); R.lights.push({ x: cx + s * 44, y: 210, r: 120, c: [255, 170, 90], a: 0.8, flick: true }); }
+      const o = slot({ k: 'bless' });
+      inter(R, { x: cx, y: 236, r: 32, o, label: () => (RS.u[o.slot] ? null : 'RECIBIR LA BENDICIÓN'), sub: () => p.name, use: h => {
+        if (RS.u[o.slot]) return; RS.u[o.slot] = 1; Game.play(h, 'a1'); const r = Math.random();
+        if (r < 0.34) { for (const x of G.heroes) { x.down = false; x.hp = 1; } FX.text(cx, 180, 'VIDA LLENA', '#9fe8ff', true); say(p, 'Que sus heridas se cierren.'); }
+        else if (r < 0.67) { G.lazo = 100; FX.text(cx, 180, 'LAZO LLENO', '#ffe9a8', true); say(p, 'Que suban como uno solo.'); }
+        else { Dones.offerFor(h.id); say(p, 'Los Patronos te dan a elegir.'); }
+        FX.burst(cx, 200, 30, 26, ['#ffe9a8', '#ffffff'], 90, { add: true, g: 20 }); } });
+      return;
+    }
+    const e = npc(R, F.world, 'escriba', cx, 226, { greet: true, lines: LINES.sGreet.concat(HINT[F.world] || []) });
+    R.props.push({ x: cx, y: 244, img: Util.table(F.world), ox: 22, oy: 24, shadow: 18 }); solid(R, cx - 20, 232, cx + 20, 245);
+    const o = slot({ k: 'trade' });
+    inter(R, { x: cx, y: 256, r: 30, o, label: () => (RS.u[o.slot] ? null : 'CAMBIAR 4 PARTES POR EQUIPO'), sub: () => 'Partes: ' + G.parts, use: h => {
+      if (RS.u[o.slot]) return; if (G.parts < 4) { say(e, LINES.sPoor[0]); FX.text(h.x, h.y - 70, 'FALTAN PARTES', '#ff9a8a'); return; }
+      G.parts -= 4; RS.u[o.slot] = 1; Game.play(h, 'a1'); Game.grant('equipo', h.id); say(e, LINES.sTrade[0]); } });
+  }
+
+  /* ---------- la grieta y la sala secreta ---------- */
+  function crack(R, sp, F, q) {
+    const xs = [96, 200, 300, 372, 472, RW - 96].filter(x => !R.doors.some(d => Math.abs(d.x - x) < d.w + 34));
+    const x = xs[Math.floor((sp.crack || 0.5) * xs.length)] || 96, o = slot({ k: 'crack', x });
+    R.crack = o; paintCrack(R, x, 0);
+    inter(R, { x, y: R.bounds[2] + 8, r: 40, o, label: () => (RS.u[o.slot] >= 3 || !G.cleared ? null : `GOLPEAR LA GRIETA (${3 - RS.u[o.slot]})`), sub: () => 'Algo suena hueco…', use: h => hitCrack(o, h) });
+  }
+  function paintCrack(R, x, stage) {
+    const g = R.bg.getContext('2d'), y0 = WALL - 50;
+    if (stage === 0) { g.strokeStyle = 'rgba(8,6,12,0.85)'; g.lineWidth = 1;
+      for (const [a, b, c, d2] of [[0, 0, -8, 14], [-8, 14, -4, 26], [-4, 26, -10, 40], [0, 0, 7, 10], [7, 10, 4, 22], [4, 22, 9, 34], [-4, 26, 3, 30]]) { g.beginPath(); g.moveTo(x + a, y0 + b); g.lineTo(x + c, y0 + d2); g.stroke(); }
+      g.fillStyle = 'rgba(8,6,12,0.7)'; g.fillRect(x - 2, y0 + 12, 3, 3); g.fillRect(x + 3, y0 + 24, 2, 3); g.fillStyle = 'rgba(255,230,180,0.12)'; g.fillRect(x - 9, y0 + 15, 1, 10); return; }
+    // roto: un hueco en arco con escombros al pie
+    const w = 20, top = 34 + (54 - w) * 0.9;
+    g.fillStyle = '#06050a'; g.beginPath(); g.moveTo(x - w, WALL); g.lineTo(x - w, top + w); g.arc(x, top + w, w, PI, 0); g.lineTo(x + w, WALL); g.closePath(); g.fill();
+    for (let i = 0; i < 14; i++) { const a = PI + i / 13 * PI, r = w + 2 + Math.random() * 3; g.fillStyle = 'rgba(20,14,18,0.9)'; g.fillRect(Math.round(x + Math.cos(a) * r), Math.round(top + w + Math.sin(a) * r), 3, 2); }
+    for (let i = 0; i < 16; i++) { g.fillStyle = ['#6e6556', '#8a8070', '#4a4238'][i % 3]; g.fillRect(Math.round(x + (Math.random() - 0.5) * 50), Math.round(WALL + 2 + Math.random() * 10), 2 + (i % 3), 2); }
+  }
+  function hitCrack(o, h) {
+    if (RS.u[o.slot] >= 3) return; RS.u[o.slot]++; Game.play(h, h.kind === 'arch' ? 'shoot' : 'a3'); G.shake = 4 + RS.u[o.slot] * 2;
+    FX.burst(o.x, WALL - 20, 10, 14, ['#8a8070', '#6e6556', '#c8b890'], 110, { g: 260 });
+    if (RS.u[o.slot] >= 3) openSecret(o, true);
+    else FX.text(o.x, WALL - 40, RS.u[o.slot] === 1 ? '¡CRAC!' : '¡CRAAAC!', '#e8d8b0');
+  }
+  function openSecret(o, fx) {
+    const Rm = R(), sp = Rm.node; if (Rm.doors.some(d => d.secret)) return;
+    paintCrack(Rm, o.x, 1);
+    Rm.doors.push({ x: o.x, w: 20, open: true, openT: -9, to: sp.secret, kind: 'secret', reward: null, secret: true });
+    if (fx) { G.banner = { s: '¡UNA SALA SECRETA!', t: 0, life: 2.2 }; G.shake = 9; FX.burst(o.x, WALL - 10, 20, 40, ['#8a8070', '#6e6556', '#c8b890', '#4a4238'], 160, { g: 260 }); FX.add({ k: 'ring', x: o.x, y: WALL + 10, r0: 4, r1: 60, w: 4, col: 'rgba(230,210,170,A)', life: 0.5 }); }
+  }
+  function secret(R, sp, F, q) {
+    const cx = RW / 2, y = 236, sub = sp.sub || 'oro';
+    R.ambient = [92, 84, 108]; R.sun = false; R.grade = Object.assign({}, R.grade, { tint: [180, 150, 255], amt: 0.08, vig: 0.8 });
+    R.lights = R.lights.filter(l => l.flick); R.lights.push({ x: cx, y: y - 30, r: 230, c: [200, 170, 255], a: 0.8 });
+    const g = R.bg.getContext('2d'); g.fillStyle = 'rgba(10,6,20,0.35)'; g.fillRect(0, 0, RW, RH);
+    if (sub === 'oro') {
+      for (let i = 0; i < 160; i++) { const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * 70; g.fillStyle = ['#c88a20', '#ffd24a', '#fff2b0'][i % 3]; g.fillRect(Math.round(cx + Math.cos(a) * r), Math.round(y + 10 + Math.sin(a) * r * 0.35), 3, 2); }
+      const o = slot({ k: 'chest', x: cx, y, locked: false });
+      R.props.push({ x: cx, y, shadow: 14, draw: img => img(Util.chest(false, !!RS.u[o.slot]), cx, y, 18, 28) }); solid(R, cx - 14, y - 9, cx + 14, y + 1);
+      inter(R, { x: cx, y: y + 8, r: 30, o, label: () => (RS.u[o.slot] ? null : 'ABRIR EL COFRE ESCONDIDO'), sub: () => '', use: h => { if (RS.u[o.slot]) return; RS.u[o.slot] = 1; Game.play(h, 'a1'); coins(cx, y, 22, 2); G.shake = 4; FX.burst(cx, y - 14, 10, 30, ['#ffd767', '#ffffff'], 130, { add: true, g: 60 }); } });
+      R.lights.push({ x: cx, y: y - 10, r: 160, c: [255, 210, 120], a: 0.9 });
+    } else if (sub === 'altar') {
+      const P = Dones.PAT[sp.pat] || Dones.PAT.sombra, col = P.col;
+      R.props.push({ x: cx, y, img: Util.altar(col), ox: 30, oy: 62, shadow: 26 }); solid(R, cx - 26, y - 16, cx + 26, y + 2);
+      const o = slot({ k: 'shrine', pat: sp.pat });
+      inter(R, { x: cx, y: y + 12, r: 34, o, label: h => (RS.u[o.slot] & (1 << h.id) ? null : 'TOMAR EL DON ESCONDIDO'), sub: () => `Un don ${P.de}, sin ofrenda`, use: h => {
+        if (RS.u[o.slot] & (1 << h.id)) return; RS.u[o.slot] |= 1 << h.id; Game.play(h, 'a1'); FX.burst(cx, y - 30, 30, 26, [col, '#ffffff'], 100, { add: true, g: 20 }); Dones.offerFor(h.id, sp.pat); } });
+      R.lights.push({ x: cx, y: y - 40, r: 200, c: Col.hex(col), a: 0.9 }); R.shrineCol = col;
+    } else {
+      R.props.push({ x: cx, y, shadow: 9, draw: img => { img(Util.pedestal(), cx, y, 13, 21); if (!RS.u[o2.slot]) img(Util.item('equipo'), cx, y - 26 + Math.sin((G.rt || 0) * 2) * 1.6, 8, 8); } });
+      const o2 = slot({ k: 'item', x: cx, y }); solid(R, cx - 9, y - 6, cx + 9, y + 1); R.items = [o2];
+      inter(R, { x: cx, y: y + 8, r: 30, o: o2, label: () => (RS.u[o2.slot] ? null : 'TOMAR LA RELIQUIA'), sub: () => 'Una pieza de equipo', use: h => { if (RS.u[o2.slot]) return; RS.u[o2.slot] = 1; Game.play(h, 'a1'); Game.grant('equipo', h.id); } });
+      R.lights.push({ x: cx, y: y - 30, r: 150, c: [220, 190, 255], a: 0.9 });
+    }
+  }
+
+  /* ---------- el campamento: los que rescataron esperan junto al fuego ---------- */
+  function camp(R, sp, F, q) {
+    const list = (G.rescued || []).slice(-3); if (!list.length) return;
+    list.forEach((p, i) => { const x = [236, 436, 336][i], y = [300, 300, 336][i], n = npc(R, p.w, p.r, x, y, { lines: LINES.rescued });
+      const o = slot({ k: 'gift' });
+      inter(R, { x, y: y + 8, r: 30, o, label: () => (RS.u[o.slot] ? null : 'HABLAR'), sub: () => n.name, use: h => {
+        if (RS.u[o.slot]) return; RS.u[o.slot] = 1; say(n, pick2(LINES.rescued));
+        if (i === 0) { G.keys = (G.keys || 0) + 1; FX.text(x, y - 70, '+1 LLAVE', '#ffd24a', true); } else coins(x, y + 6, 8); void h; } }); });
+  }
+
+  /* =====================================================================
+     EMPEZAR UNA SALA ESPECIAL (anfitrión) · cada cuadro · adornos
+     ===================================================================== */
+  function start(sp) {
+    if (sp.kind === 'meet' && sp.role === 'prisionero') { G.roomWaves = Game.wavesFor(sp.lvl || 2); Game.nextWave(1.2); G.banner = { s: 'UN PRISIONERO', t: 0, life: 2 }; return true; }
+    const title = { shop: 'EL MERCADER', shrine: 'SANTUARIO ' + ((Dones.PAT[sp.pat] || {}).de || '').toUpperCase(), rest: 'UN LUGAR PARA DESCANSAR', treasure: 'LA SALA DEL TESORO', traps: 'SALA DE TRAMPAS', meet: 'UN ENCUENTRO', secret: 'LA SALA SECRETA' }[sp.kind];
+    if (!title) return false;
+    G.banner = { s: title, t: 0, life: 2.2 }; Game.roomCleared(true); return true;
+  }
+  function step(sim) {
+    G.rt = (G.rt || 0) + sim; const Rm = R(); if (!Rm || !Rm.npcs) return;
+    // saludos: cuando alguien se acerca, el habitante habla (no más de una vez cada 12 s)
+    for (const n of Rm.npcs) { if (!n.lines) continue; const near = G.heroes.some(h => !h.down && dist(h, n) < 110);
+      if (near && G.rt - n.last > (n.said ? 14 : 0.6) && (!RS.say || G.rt - RS.say[2] > 4)) { n.said = (n.said || 0) + 1; say(n, n.lines[(n.said - 1) % n.lines.length]); } }
+    if (Rm.prisoner && !G.cleared && G.rt - Rm.prisoner.last > 7 && (!RS.say || G.rt - RS.say[2] > 4)) say(Rm.prisoner, pick2(LINES.pre));
+    trapsStep();
+  }
+  function cosmetic(real) {
+    const Rm = R(); if (!Rm || !Rm.node) return; const t = G.rt || 0;
+    if (Rm.crack && RS.u[Rm.crack.slot] < 3 && Math.random() < 0.06) FX.cpart({ x: Rm.crack.x + rr(-6, 6), y: WALL + 2, z: rr(30, 50), vx: 0, vy: 0, vz: -rr(10, 20), g: 60, life: 1, col: pick(['#c8b890', '#8a8070']), size: 1, floor: true, drag: 1 });
+    if (Rm.shrineCol && Math.random() < 0.35) FX.cpart({ x: RW / 2 + rr(-80, 80), y: 236 + rr(-20, 26), z: 2, vx: 0, vy: 0, vz: rr(14, 34), g: 0, life: rr(1.2, 2.2), col: Rm.shrineCol, add: true, size: 1, floor: false, drag: 1 });
+    if (Rm.node.kind === 'rest' && Math.random() < 0.3) FX.cpart({ x: RW / 2 + rr(-18, 18), y: 244, z: rr(24, 40), vx: rr(-14, 14), vy: rr(-3, 3), vz: rr(10, 30), g: 90, life: 0.8, col: pick(['#bfefff', '#ffffff', '#7fd0ff']), add: true, size: 1, floor: false, drag: 1 });
+    if (Rm.glints && Math.random() < 0.12) { const [x, y] = pick(Rm.glints); FX.add({ k: 'spark', x: x + rr(-30, 30), y: y + rr(-4, 12), life: 0.25, rot: Math.random() }); }
+    if (Rm.node.kind === 'secret' && Math.random() < 0.08) FX.cpart({ x: rr(80, RW - 80), y: rr(150, 360), z: rr(20, 90), vx: rr(-3, 3), vy: 0, vz: -rr(1, 4), g: 0, life: rr(3, 5), col: '#d8c8ff', add: true, size: 1, floor: false, drag: 1 });
+    void t; void real;
+  }
+
+  /* =====================================================================
+     USAR (botón de ataque) — qué tiene a mano cada héroe
+     ===================================================================== */
+  function nearInter(h) {
+    const Rm = R(); if (!Rm || !Rm.inter || !Rm.inter.length || h.down || G.trans || G.boonOffer || G.asc || !G.heroes) return null;
+    if (Game.live().length) return null;
+    let best = null, bd = 1e9; for (const it of Rm.inter) { const d = Math.hypot(h.x - it.x, (h.y - it.y) * 1.3); if (d < it.r && d < bd && it.label(h)) { bd = d; best = it; } }
+    return best;
+  }
+  function interact(h) { const it = nearInter(h); if (!it) return false; it.use(h); return true; }
+
+  /* =====================================================================
+     PUERTAS DE VERDAD — salir por el vano, tarjeta, entrar por la escalera
+     ===================================================================== */
+  const PH = ['out', 'dark', 'in'];
+  function cardFor(id) {
+    const F = G.floor, sp = F.seq[id]; if (!sp) return null;
+    let sub = '';
+    if (sp.kind === 'fight') sub = 'Recompensa: ' + (Game.REWARDS[sp.reward] || '').toLowerCase();
+    else if (sp.kind === 'shop') sub = look(F.world, 'mercader').name;
+    else if (sp.kind === 'shrine') sub = 'Santuario ' + (Dones.PAT[sp.pat] || {}).de;
+    else if (sp.kind === 'meet') sub = look(F.world, sp.role).name;
+    else if (sp.kind === 'boss') sub = WORLD_NAME[F.world] + ' · Piso ' + F.n;
+    else if (sp.kind === 'secret') sub = 'Detrás de la grieta';
+    else if (sp.kind === 'treasure') sub = 'Algunos cofres no son lo que parecen';
+    else if (sp.kind === 'traps') sub = 'Miren el suelo antes de pisar';
+    else if (sp.kind === 'rest') sub = 'Una fuente y un poco de calma';
+    return { k: sp.kind, title: KN[sp.kind], sub };
+  }
+  function doorStep(real) {
+    const T = G.trans;
+    if (!T) {
+      if (!G.cleared || G.boonOffer || !R().doors) return;
+      for (const d of R().doors) { if (!d.open || d.to == null) continue;
+        const h = G.heroes.find(h => !h.down && Math.abs(h.x - d.x) < d.w * 0.7 && h.y < R().bounds[2] + 8);
+        if (h) { G.trans = { ph: 'out', t: 0, door: d, di: R().doors.indexOf(d), by: h.id, card: cardFor(d.to) }; break; } }
+      return;
+    }
+    T.t += real;
+    if (T.ph === 'out' && T.t >= OUT) { T.ph = 'dark'; T.t = 0; T.go = false; }
+    if (T.ph === 'dark' && !T.go && T.t >= 0.08) { T.go = true; if (T.fn) T.fn(); else { const id = T.door.to; Game.enterRoom(id, G.floor.seq[id].reward); } }
+    if (T.ph === 'dark' && T.t >= DARK) { T.ph = 'in'; T.t = 0; }
+    if (T.ph === 'in' && T.t >= IN) G.trans = null;
+  }
+  // al llegar a una sala: los dos abajo, en la escalera, y suben
+  function place() { G.heroes.forEach((h, i) => { h.x = RW / 2 + (i ? 12 : -12); h.y = RH + 16 + i * 6; h.vx = 0; h.vy = -60; h.face = i ? -1 : 1; h.anim = 'run'; h.z = 0; }); }
+  function arrive(card) { place(); G.trans = { ph: 'in', t: 0, card: card || null }; }
+  const doorTop = d => 34 + (54 - d.w) * 0.9;
+  function transWalk(h) {
+    const T = G.trans; if (!T) return null;
+    let tx, ty;
+    if (T.ph === 'out') { const d = T.door; if (!d || d.x == null) return [0, 0]; tx = d.x + (h.id ? 7 : -7); ty = WALL - 24; }
+    else if (T.ph === 'in') { tx = RW / 2 + (h.id ? 16 : -16); ty = R().bounds[3] - 36 - h.id * 4; }
+    else return [0, 0];
+    const dx = tx - h.x, dy = (ty - h.y) / 0.8, l = Math.hypot(dx, dy); return l < 5 ? [0, 0] : [dx / l, dy / l];
+  }
+  function transBounds(h) {
+    const T = G.trans, b = R().bounds; if (!T) return null;
+    if (T.ph === 'out' && T.door && T.door.x != null && h.y < b[2] + 2) return [T.door.x - T.door.w + 8, T.door.x + T.door.w - 8, WALL - 26, b[3]];
+    if (T.ph === 'out') return [b[0], b[1], WALL - 26, b[3]];
+    return [b[0], b[1], b[2], RH + 30];
+  }
+  function heroAlpha(h) {
+    const T = G.trans; if (!T) return 1;
+    if (T.ph === 'dark') return 0;
+    if (h.y < WALL + 6) return clamp((h.y - (WALL - 26)) / 32, 0, 1);
+    if (h.y > FRONT) return clamp(1 - (h.y - FRONT) / 34, 0.25, 1);
+    return 1;
+  }
+  function heroClip(h) { const T = G.trans; if (!T || T.ph !== 'out' || !T.door || T.door.x == null || h.y >= WALL + 4) return null; const d = T.door; return [d.x - d.w, doorTop(d), d.w * 2, RH]; }
+
+  /* =====================================================================
+     DIBUJO
+     ===================================================================== */
+  // en el suelo (antes de sombras y cuerpos): púas de las trampas
+  function drawLow(img) {
+    const Rm = R(); if (!Rm || !Rm.traps) return; const t = G.rt || 0;
+    for (let r = 0; r < TP.ny; r++) for (let c = 0; c < TP.nx; c++) { const s = plateState(c, r, t); if (s) img(Util.spikes(s), TP.x0 + c * TP.dx, TP.y0 + r * TP.dy, 16, 20); }
+  }
+  // brillos aditivos: mercancía, gema del altar, agua, dardos
+  function glow(glowAt) {
+    const Rm = R(); if (!Rm || !Rm.node) return; const t = G.rt || 0;
+    if (Rm.items) for (const o of Rm.items) if (!RS.u[o.slot]) glowAt(o.sale ? '#ffb040' : '#ffe0a0', o.x, o.y - 26, 16 + Math.sin(t * 3 + o.x) * 2, o.sale ? 0.75 : 0.55);
+    if (Rm.shrineCol) glowAt(Rm.shrineCol, RW / 2, 198, 26 + Math.sin(t * 2) * 3, 0.8);
+    if (Rm.traps) for (const d of dartsAt(t)) glowAt('#ffe0b0', d.x, d.y - 14, 8, 0.6);
+    if (Rm.crack && RS.u[Rm.crack.slot] < 3 && G.cleared) glowAt('#ffe6b0', Rm.crack.x, WALL - 26, 10 + Math.sin(t * 2.5) * 3, 0.3);
+  }
+  // dardos (con su altura: se dibujan con el resto de cosas altas)
+  function drawDarts(ctx, V, sx, sy) {
+    const Rm = R(); if (!Rm || !Rm.traps) return;
+    for (const d of dartsAt(G.rt || 0)) { const x = Math.round(d.x), y = Math.round(d.y - 14); ctx.fillStyle = '#3a2410'; ctx.fillRect(sx(x - d.L.dir * 9), sy(y), 9 * V.s, V.s); ctx.fillStyle = '#e8e8f0'; ctx.fillRect(sx(d.L.dir > 0 ? x : x - 3), sy(y), 3 * V.s, V.s); ctx.fillStyle = '#c8303a'; ctx.fillRect(sx(x - d.L.dir * 9), sy(y - 1), 2 * V.s, 3 * V.s); }
+  }
+  // encima de todo (después del color de cine): precios, letreros de usar y lo que dicen los habitantes
+  function drawTop(ctx, V, sx, sy) {
+    const Rm = R(); if (!Rm || !Rm.node || G.trans) return; const T = G.rt || 0;
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const wt = (s, x, y, o) => { ctx.save(); ctx.setTransform(V.s, 0, 0, V.s, sx(x), sy(y)); Pix.text(ctx, s, 0, 0, Object.assign({ outline: '#140c14', align: 'center' }, o)); ctx.restore(); };
+    if (Rm.items && !Game.live().length) for (const o of Rm.items) if (!RS.u[o.slot] && o.cost != null) { wt(o.cost + ' ORO', o.x, o.y + 6, { col: G.gold >= o.cost ? '#ffe39a' : '#d08070' }); if (o.sale) wt('¡OFERTA!', o.x, o.y - 46 + Math.sin(T * 4) * 1, { col: '#ffb040' }); }
+    // letreros de usar: uno por cosa, del héroe de este aparato que esté cerca
+    const shown = new Set();
+    for (const h of G.heroes) { if (G.ctrl[h.id] !== 'human' || (typeof NetPlay !== 'undefined' && NetPlay.on && G.net && NetPlay.local(h.id) < 0)) continue;
+      const it = nearInter(h); if (!it || shown.has(it)) continue; shown.add(it);
+      const key = Hud.touch ? 'ATAQUE' : (G.net ? (NetPlay.local(h.id) === 1 ? '1' : 'J') : h.id ? '1' : 'J'), s = key + ' · ' + it.label(h), sub = it.sub && it.sub(h);
+      const w = Pix.textW(s.toUpperCase()) + 12, x = it.x, y = it.y - 64;
+      ctx.save(); ctx.setTransform(V.s, 0, 0, V.s, sx(x), sy(y)); ctx.fillStyle = 'rgba(14,10,22,0.86)'; ctx.fillRect(-w / 2, -4, w, sub ? 22 : 13); ctx.fillStyle = Col.str(h.P.ring); ctx.fillRect(-w / 2, -4, w, 1); ctx.fillRect(-w / 2, -4, 1, sub ? 22 : 13); ctx.fillRect(w / 2 - 1, -4, 1, sub ? 22 : 13);
+      Pix.text(ctx, s, 0, 0, { col: '#fff2d0', align: 'center' }); if (sub) Pix.text(ctx, sub, 0, 9, { col: '#b8a888', align: 'center' });
+      ctx.fillStyle = 'rgba(14,10,22,0.86)'; ctx.beginPath(); ctx.moveTo(-3, sub ? 18 : 9); ctx.lineTo(3, sub ? 18 : 9); ctx.lineTo(0, sub ? 22 : 13); ctx.fill(); ctx.restore(); }
+    // globo de lo que dice un habitante
+    if (RS.say && Rm.npcs[RS.say[0]] && T - RS.say[2] < 4.2 && T >= RS.say[2] - 0.1) {
+      const n = Rm.npcs[RS.say[0]], age = T - RS.say[2], a = Math.min(1, age / 0.15, (4.2 - age) / 0.3), d = V.dpr, fs = 11 * d;
+      ctx.globalAlpha = clamp(a, 0, 1); ctx.font = `800 ${fs}px Nunito, sans-serif`; ctx.textAlign = 'center';
+      const lines = wrapLines(ctx, RS.say[1], 190 * d), bw = Math.max(...lines.map(l => ctx.measureText(l).width)) + 18 * d, bh = lines.length * fs * 1.25 + 12 * d;
+      const x = clamp(sx(n.x), bw / 2 + 4, V.Wd - bw / 2 - 4), y = sy(n.y - 72) - bh;
+      ctx.fillStyle = 'rgba(250,242,222,0.96)'; ctx.beginPath(); ctx.roundRect(x - bw / 2, y, bw, bh, 8 * d); ctx.fill(); ctx.strokeStyle = 'rgba(60,40,30,0.9)'; ctx.lineWidth = 1.5 * d; ctx.stroke();
+      ctx.fillStyle = 'rgba(250,242,222,0.96)'; ctx.beginPath(); ctx.moveTo(sx(n.x) - 6 * d, y + bh - 1); ctx.lineTo(sx(n.x) + 6 * d, y + bh - 1); ctx.lineTo(sx(n.x), y + bh + 8 * d); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#3a2418'; lines.forEach((l, i) => ctx.fillText(l, x, y + 6 * d + fs + i * fs * 1.25 - 2 * d));
+      ctx.font = `800 ${8.5 * d}px Nunito, sans-serif`; ctx.fillStyle = '#ffe2a0'; ctx.strokeStyle = 'rgba(20,10,6,0.9)'; ctx.lineWidth = 3 * d; ctx.strokeText(n.name, x, y - 4 * d); ctx.fillText(n.name, x, y - 4 * d);
+      ctx.globalAlpha = 1; }
+    ctx.restore();
+  }
+  function wrapLines(ctx, s, mw) { const out = []; let line = ''; for (const w of String(s).split(' ')) { const t = line ? line + ' ' + w : w; if (ctx.measureText(t).width > mw && line) { out.push(line); line = w; } else line = t; } if (line) out.push(line); return out; }
+  // el círculo que se cierra sobre la puerta y se abre en la escalera; en medio, la tarjeta de la sala
+  function drawTrans(ctx) {
+    const T = G.trans; if (!T || !T.ph) return; const V = Render.V, W = V.Wd, H = V.Hd, d = V.dpr, R0 = Math.hypot(W, H) * 0.75;
+    const scr = (x, y) => [(x - V.cx) * V.s, (y - V.cy) * V.s];
+    let c = [W / 2, H / 2], r = 0;
+    if (T.ph === 'out') { const p = clamp(T.t / OUT, 0, 1); if (T.door && T.door.x != null) c = scr(T.door.x, WALL - 30); r = R0 * (1 - p * p); }
+    else if (T.ph === 'in') { const p = clamp(T.t / (IN * 0.8), 0, 1); c = scr(RW / 2, FRONT - 26); r = R0 * (1 - (1 - p) * (1 - p)); if (p >= 1) r = R0 * 2; }
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if (r < R0 * 1.9) { ctx.beginPath(); ctx.rect(0, 0, W, H); if (r > 0.5) ctx.arc(c[0], c[1], r, 0, TAU, true); ctx.fillStyle = '#06040c'; ctx.fill('evenodd');
+      if (r > 2) { ctx.strokeStyle = 'rgba(255,214,140,0.45)'; ctx.lineWidth = 2 * d; ctx.beginPath(); ctx.arc(c[0], c[1], r, 0, TAU); ctx.stroke(); } }
+    // la tarjeta
+    const C = T.card; let a = 0;
+    if (T.ph === 'dark') a = Math.min(1, T.t / 0.2, (DARK - T.t) / 0.2 + 0.4); else if (T.ph === 'in') a = Math.max(0, 1 - T.t / 0.3);
+    if (C && a > 0) { ctx.globalAlpha = clamp(a, 0, 1); ctx.textAlign = 'center';
+      const fs = Math.min(H * 0.085, W * 0.06), y = H * 0.48, ic = C.k && Util.sign(C.k), sc = Math.max(2, Math.round(fs / 12));
+      if (ic) { ctx.imageSmoothingEnabled = false; ctx.drawImage(ic, Math.round(W / 2 - 7 * sc), Math.round(y - fs * 1.15 - 14 * sc), 14 * sc, 14 * sc); }
+      ctx.font = `800 ${fs}px Cinzel, serif`; const gr = ctx.createLinearGradient(0, y - fs, 0, y); gr.addColorStop(0, '#fff6d6'); gr.addColorStop(1, '#e0a040'); ctx.fillStyle = gr; ctx.fillText(C.title, W / 2, y);
+      ctx.fillStyle = 'rgba(255,214,120,0.6)'; ctx.fillRect(W / 2 - fs * 3, y + fs * 0.3, fs * 6, Math.max(1, d));
+      if (C.sub) { ctx.font = `800 ${Math.max(11 * d, fs * 0.32)}px Nunito, sans-serif`; ctx.fillStyle = '#d8c8a8'; ctx.fillText(C.sub, W / 2, y + fs * 0.85); } }
+    ctx.restore();
+  }
+
+  /* ---------- el mapa del piso (Tab o tocar «PISO» arriba) ---------- */
+  let mapOpen = false, mapT = 0;
+  function toggleMap(v) { mapOpen = v == null ? !mapOpen : !!v; mapT = 0; }
+  function showMap(sec) { mapT = sec; }
+  function mapTick(real) { if (mapT > 0) mapT -= real; }
+  function drawMap(ctx) {
+    const F = G.floor; if (!F || !F.rows || (!mapOpen && mapT <= 0) || G.trans || G.boonOffer) return;
+    const V = Render.V, W = V.Wd, H = V.Hd, d = V.dpr, a = mapOpen ? 1 : clamp(mapT / 0.4, 0, 1);
+    const pw = Math.min(W * 0.62, 460 * d), ph = Math.min(H * 0.86, 520 * d), px = W / 2 - pw / 2, py = H / 2 - ph / 2;
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = a;
+    ctx.fillStyle = 'rgba(10,7,16,0.9)'; ctx.beginPath(); ctx.roundRect(px, py, pw, ph, 14 * d); ctx.fill(); ctx.strokeStyle = 'rgba(232,181,77,0.7)'; ctx.lineWidth = 1.5 * d; ctx.stroke();
+    ctx.textAlign = 'center'; ctx.font = `800 ${15 * d}px Cinzel, serif`; ctx.fillStyle = '#ffd27a'; ctx.fillText(`Piso ${F.n} · ${WORLD_NAME[F.world]}`, W / 2, py + 22 * d);
+    const rows = F.rows, nR = rows.length, top = py + 44 * d, bot = py + ph - 40 * d, dy = (bot - top) / (nR - 1), dx = pw * 0.26;
+    const P = id => { const n = F.seq[id]; if (n.kind === 'secret') { const h = P(n.host); return [h[0] + dx * 0.36, h[1] - dy * 0.32]; } const row = rows[n.row], k = row.length; return [W / 2 + (row.indexOf(id) - (k - 1) / 2) * dx, bot - n.row * dy]; };
+    const path = F.path || [0], cur = F.idx, curRow = F.seq[cur] ? F.seq[cur].row : 0, seen = id => path.includes(id);
+    const reach = new Set([cur]); { const st = [cur]; while (st.length) { const id = st.pop(); for (const nx of F.seq[id].next || []) if (!reach.has(nx)) { reach.add(nx); st.push(nx); } } }
+    // caminos
+    for (const n of F.seq) { if (n.kind === 'secret' && !seen(n.id)) continue; const [x0, y0] = P(n.id);
+      for (const id of n.next) { const [x1, y1] = P(id), walked = seen(n.id) && seen(id) && path.indexOf(id) === path.indexOf(n.id) + 1;
+        ctx.strokeStyle = walked ? 'rgba(255,214,120,0.95)' : reach.has(n.id) ? 'rgba(200,180,150,0.45)' : 'rgba(120,110,100,0.18)'; ctx.lineWidth = (walked ? 2.5 : 1.4) * d; ctx.setLineDash(walked ? [] : [4 * d, 4 * d]); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); } }
+    ctx.setLineDash([]);
+    // salas
+    const T = G.time, sc = Math.max(1, Math.round(1.4 * d));
+    for (const n of F.seq) { if (n.kind === 'secret' && !seen(n.id)) continue; const [x, y] = P(n.id), on = n.id === cur, ok = reach.has(n.id) || seen(n.id), r = (on ? 15 : 12) * d;
+      ctx.globalAlpha = a * (ok ? 1 : 0.35);
+      ctx.fillStyle = seen(n.id) ? 'rgba(70,50,24,0.95)' : 'rgba(24,18,34,0.95)'; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+      ctx.strokeStyle = on ? `rgba(255,240,190,${0.7 + 0.3 * Math.sin(T * 6)})` : Util.SIGN_COL[n.kind] || '#fff'; ctx.lineWidth = (on ? 2.5 : 1.2) * d; ctx.stroke();
+      const ic = n.kind === 'fight' && n.reward && Render.rewIcon ? Render.rewIcon(n.reward) : Util.sign(n.kind); ctx.imageSmoothingEnabled = false; ctx.drawImage(ic, Math.round(x - 7 * sc), Math.round(y - 7 * sc), 14 * sc, 14 * sc);
+      if (n.kind === 'fight') { const s2 = Util.sign('fight'); ctx.drawImage(s2, Math.round(x + r * 0.45), Math.round(y - r - 2 * d), 7 * sc, 7 * sc); } }
+    ctx.globalAlpha = a; ctx.font = `800 ${9.5 * d}px Nunito, sans-serif`; ctx.fillStyle = '#b8a888';
+    ctx.fillText(Hud.touch ? 'Toca el mapa para cerrarlo' : 'Tab: cerrar el mapa', W / 2, py + ph - 14 * d);
+    ctx.restore();
+  }
+  const mapHit = (x, y) => { if (!mapOpen) return false; mapOpen = false; void x; void y; return true; };
+
+  /* =====================================================================
+     ESTADO (en línea y partidas guardadas)
+     ===================================================================== */
+  function state() { return { u: RS.u.slice(), s: RS.say }; }
+  function applyState(st) {
+    if (!st || !Array.isArray(st.u)) return; const Rm = R(); if (!Rm) return;
+    const was = RS.u.slice(); RS.u = st.u.slice(0, Math.max(RS.u.length, st.u.length)); if ('s' in st) RS.say = st.s;
+    if (Rm.crack && RS.u[Rm.crack.slot] >= 3 && !(was[Rm.crack.slot] >= 3)) openSecret(Rm.crack, false);
+  }
+  function saveData() { const F = G.floor; return { semilla: F.seed, camino: (F.path || []).slice(-40), llaves: G.keys || 0, rescatados: G.rescued || [], sala: RS.u.slice() }; }
+  function load(save, F) {
+    G.keys = (save && save.llaves) || 0; G.rescued = (save && Array.isArray(save.rescatados) ? save.rescatados : []).slice(-3);
+    if (!save) return; if (!save.semilla) { F.idx = legacy(F, save.idx || 0); F.path = [0]; if (F.idx) F.path.push(F.idx); return; }
+    if (Array.isArray(save.camino)) F.path = save.camino.filter(i => F.seq[i]); pending = { idx: save.idx || 0, u: save.sala };
+  }
+  // la máquina, sin criaturas: sigue a su compañero (en las trampas espera en la entrada)
+  function aiIdle(h, o) {
+    if (G.demo || !R() || !R().node) return null; const Rm = R();
+    if (Rm.traps) { const tx = RW / 2 + (h.id ? 22 : -22), ty = R().bounds[3] - 24, dx = tx - h.x, dy = ty - h.y, l = Math.hypot(dx, dy); return l < 8 ? [0, 0] : [dx / l, dy / l]; }
+    if (o.down || G.ctrl[o.id] !== 'human') return null;
+    const tx = o.x - (o.face || 1) * 34, ty = o.y + 10, dx = tx - h.x, dy = ty - h.y, l = Math.hypot(dx, dy); return l < 18 ? [0, 0] : [dx / l * Math.min(1, l / 60), dy / l * Math.min(1, l / 60)];
+  }
+  // si caen los dos: se pierde un poco de oro y se vuelve a empezar la sala
+  Game.onWipe = () => { const F = G.floor, sp = F.seq[F.idx], lost = Math.floor((G.gold || 0) * 0.25); G.gold -= lost;
+    G.trans = { ph: 'dark', t: 0, fn: () => Game.enterRoom(F.idx, sp.reward), card: { k: sp.kind, title: 'DE NUEVO', sub: lost ? `En la caída se perdieron ${lost} de oro` : 'La torre no perdona' } }; };
+  Object.assign(Game, { doorStep, transWalk, transBounds, roomStep: step, interact, aiIdle, startSpecial: start, arrive });
+  return { plan, legacy, lugar, furnish, start, step, cosmetic, nearInter, interact, doorStep, arrive, place, transWalk, transBounds, heroAlpha, heroClip, drawLow, glow, drawDarts, drawTop, drawTrans, drawMap, toggleMap, showMap, mapTick, mapHit, state, applyState, saveData, load, aiIdle, cardFor, KN, LUGAR, PH,
+    get mapOpen() { return mapOpen; }, get RS() { return RS; } };
+})();

@@ -63,13 +63,14 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok · ' : 'FALLA: ') + m
   const dn = await fh.evaluate(() => Game.G.dones.map(d => d.length)), dnc = await fc.evaluate(() => Game.G.dones.map(d => d.length));
   ok(dn[0] + dn[1] === 3 && JSON.stringify(dn) === JSON.stringify(dnc), `cada uno eligió en su turno (dones ${JSON.stringify(dn)} · remoto ve ${JSON.stringify(dnc)})`);
   // la sala del jefe: el remoto ve al Lamassu
-  await fh.evaluate(() => Game.enterRoom(4)); await wait(3500);
+  await fh.evaluate(() => Game.enterRoom(Game.G.floor.bossId)); await wait(3500);
   const boss = await fc.evaluate(() => Game.G.boss && { st: Game.G.boss.state, hp: Game.G.boss.hp, kind: Game.G.room.kind });
   ok(!!boss && boss.kind === 'boss', 'el remoto ve al Lamassu en la sala del jefe: ' + JSON.stringify(boss));
   await C.screenshot({ path: OUT + 'netbabel-jefe-remoto.png' });
   // guardado en los dos (el remoto recibe la copia)
   const saves = await fc.evaluate(() => { const L = JSON.parse(localStorage.getItem('bab_partidas') || '{}').list || []; return L.filter(p => p.mode === 'linea').map(p => [p.idx, p.kinds.join('+'), (p.nombres || []).join('+')]); });
-  ok(saves.length >= 1 && saves[0][0] === 4 && saves[0][2] === 'Ana+Beto', 'la partida en línea queda guardada (copia del remoto): ' + JSON.stringify(saves[0]));
+  const bossId = await fh.evaluate(() => Game.G.floor.bossId);
+  ok(saves.length >= 1 && saves[0][0] === bossId && saves[0][2] === 'Ana+Beto', 'la partida en línea queda guardada (copia del remoto): ' + JSON.stringify(saves[0]));
   // medidas de la red
   const st = await fc.evaluate(() => NetPlay.stats), sz = await fh.evaluate(() => NetPlay.stats.sz);
   console.log(`red · instantánea ~${sz} B · colchón ${st.lag} ms · hambre ${(100 * st.hungry / Math.max(1, st.fr)).toFixed(1)} % · perdidas ${st.miss}`);
@@ -81,7 +82,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok · ' : 'FALLA: ') + m
   const fh2 = await frameOf(H, () => typeof Main !== 'undefined' && Main.stage === 5), fc2 = await frameOf(C, () => typeof Main !== 'undefined' && Main.stage === 6);
   ok(!!fh2 && !!fc2, 'seguir: el anfitrión ve sus partidas en línea y el remoto espera');
   if (fh2) await fh2.evaluate(() => { const p = Partidas.all().find(x => x.mode === 'linea'); NetGame.choose(p); });
-  const fh3 = await frameOf(H, () => Game.G.net && Game.G.floor && Game.G.floor.idx === 4), fc3 = await frameOf(C, () => Game.G.net && Game.G.floor && Game.G.floor.idx === 4);
+  const fh3 = await frameOf(H, () => Game.G.net && Game.G.floor && Game.G.floor.idx === Game.G.floor.bossId), fc3 = await frameOf(C, () => Game.G.net && Game.G.floor && Game.G.floor.idx === Game.G.floor.bossId);
   ok(!!fh3 && !!fc3, 'los dos siguen en la sala del jefe donde quedaron');
   if (fh3) ok((await kinds(fh3)) === 'dancer+alch', 'con los mismos oficios');
   const real = errs.filter(e => !/404/.test(e)); ok(!real.length, real.length ? 'errores: ' + real.slice(0, 6).join(' | ') : 'sin errores');

@@ -1220,7 +1220,8 @@ const Pix = (() => {
     0: [14, 17, 19, 21, 25, 17, 14], 1: [4, 12, 4, 4, 4, 4, 14], 2: [14, 17, 1, 2, 4, 8, 31], 3: [31, 2, 4, 2, 1, 17, 14], 4: [2, 6, 10, 18, 31, 2, 2],
     5: [31, 16, 30, 1, 1, 17, 14], 6: [6, 8, 16, 30, 17, 17, 14], 7: [31, 1, 2, 4, 8, 8, 8], 8: [14, 17, 17, 14, 17, 17, 14], 9: [14, 17, 17, 15, 1, 2, 12],
     '!': [4, 4, 4, 4, 4, 0, 4], '¡': [4, 0, 4, 4, 4, 4, 4], '?': [14, 17, 1, 2, 4, 0, 4], '+': [0, 4, 4, 31, 4, 4, 0], '-': [0, 0, 0, 31, 0, 0, 0],
-    '.': [0, 0, 0, 0, 0, 0, 4], ':': [0, 0, 4, 0, 0, 4, 0], '·': [0, 0, 0, 4, 0, 0, 0], '/': [1, 1, 2, 4, 8, 16, 16], ' ': [0, 0, 0, 0, 0, 0, 0], ',': [0, 0, 0, 0, 0, 4, 8]
+    '.': [0, 0, 0, 0, 0, 0, 4], ':': [0, 0, 4, 0, 0, 4, 0], '·': [0, 0, 0, 4, 0, 0, 0], '/': [1, 1, 2, 4, 8, 16, 16], ' ': [0, 0, 0, 0, 0, 0, 0], ',': [0, 0, 0, 0, 0, 4, 8],
+    '%': [25, 26, 2, 4, 8, 11, 19], '(': [2, 4, 8, 8, 8, 4, 2], ')': [8, 4, 2, 2, 2, 4, 8], '×': [0, 17, 10, 4, 10, 17, 0], '¿': [4, 0, 4, 8, 16, 17, 14]
   };
   const ACC = { Á: 'A', É: 'E', Í: 'I', Ó: 'O', Ú: 'U', Ü: 'U' };
   function textW(s) { return s.length * 6 - 1; }
@@ -2231,6 +2232,116 @@ const Lamassu = (() => {
     hurt: { n: 1, f: () => ({ bob: 1, wind: -0.3 }) } } };
 })();
 
+/* ===== 04e-esfinge.js ===== */
+/* =========================================================================
+   JEFE DEL PISO 2 · LA ESFINGE — dibujo y animaciones.
+   Una sola criatura, egipcia de verdad (sin alas: esa es la griega): cuerpo
+   de león de arenisca dorada, cabeza de faraón con nemes a rayas de oro y
+   lapislázuli, cobra en la frente, barba postiza trenzada y ojos con kohl
+   que brillan cuando hace su acertijo. En la segunda fase la arena se levanta
+   y sus ojos y las grietas del cuerpo arden.
+   Hojas: n (normal) y g (con brillo). Cuadro 230×170, pies en (115, 160).
+   ========================================================================= */
+const Esfinge = (() => {
+  const FW = 230, FH = 170, OX = 115, OY = 160;
+  const C = (n, i) => Pal.c(n, i);
+  const lin = (g, x0, y0, x1, y1, st) => { const gr = g.createLinearGradient(x0, y0, x1, y1); st.forEach((s, i) => gr.addColorStop(i / (st.length - 1), s)); return gr; };
+  function stroke(g, pts, w, col) { g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = col; g.lineWidth = w; g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.stroke(); }
+  // pata de león: muslo ancho que se afina, caña, zarpa grande (far = la del otro lado, en sombra)
+  function leg(g, hip, knee, paw, far, front, w0) {
+    const sh = far ? 1 : 3, W = w0 || (front ? 15 : 17);
+    g.fillStyle = C('sand', sh); g.beginPath(); g.moveTo(hip[0] - W * 0.7, hip[1]); g.lineTo(hip[0] + W * 0.7, hip[1]); g.lineTo(knee[0] + W * 0.42, knee[1]); g.lineTo(paw[0] + W * 0.3, paw[1] - 6); g.lineTo(paw[0] - W * 0.3, paw[1] - 6); g.lineTo(knee[0] - W * 0.42, knee[1]); g.closePath(); g.fill();
+    if (!far) { g.fillStyle = C('sand', 4); g.beginPath(); g.moveTo(hip[0] - W * 0.5, hip[1]); g.lineTo(hip[0] - W * 0.1, hip[1]); g.lineTo(knee[0] - W * 0.15, knee[1]); g.lineTo(knee[0] - W * 0.38, knee[1]); g.closePath(); g.fill(); }
+    g.fillStyle = C('sand', far ? 1 : 2); g.beginPath(); g.ellipse(paw[0] + 4, paw[1] - 4, 12, 5.5, 0, 0, TAU); g.fill();
+    g.fillStyle = C('sand', far ? 2 : 4); g.beginPath(); g.ellipse(paw[0] + 3, paw[1] - 6, 9, 3, 0, PI, TAU); g.fill();
+    g.fillStyle = C('sand', 0); for (let i = 0; i < 3; i++) g.fillRect(Math.round(paw[0] + 6 + i * 4), Math.round(paw[1] - 6), 1, 4);
+    if (front && !far) { g.fillStyle = C('gold', 4); g.fillRect(Math.round(knee[0] - 7), Math.round(knee[1] + 6), 14, 3); g.fillStyle = C('lapis', 2); g.fillRect(Math.round(knee[0] - 7), Math.round(knee[1] + 7), 14, 1); } // brazalete
+  }
+  function draw(g, P, mark) {
+    const b = P.bob || 0, ph = P.walk || 0, mv = P.move || 0, cr = P.crouch || 0, lift = P.lift || 0, head = P.head || 0, mouth = P.mouth || 0, lie = P.lie || 0, crumble = P.crumble || 0;
+    g.save(); g.translate(0, -lift);
+    const sw = s => Math.cos(ph + s) * 9 * mv, up = s => Math.max(0, Math.sin(ph + s)) * 5 * mv;
+    const bodyY = -62 + b + cr * 12 + lie * 28, frontY = bodyY - 2 + cr * 8, L = lie ? 0.35 : 1;
+    // cola con mechón
+    const tw = Math.sin((P.t || 0) * TAU) * 6;
+    const tail = [[-66, bodyY - 4], [-84, bodyY + 4 + tw * 0.3], [-96, bodyY - 14 + tw], [-92, bodyY - 30 + tw]];
+    stroke(g, tail, 5.4, C('sand', 0)); stroke(g, tail, 3.6, C('sand', 2)); g.fillStyle = C('ochre', 1); g.beginPath(); g.ellipse(-92, bodyY - 33 + tw, 4.4, 6.4, 0.3, 0, TAU); g.fill();
+    // patas del otro lado
+    leg(g, [-46, bodyY + 6], [-40 + sw(PI) * 0.4, bodyY + 30 * L], [-50 + sw(PI), -2 - up(PI) - lie * 6], 1, false, 20);
+    leg(g, [32, frontY + 14], [36 + sw(0) * 0.5 + cr * 6, frontY + 38 * L], [42 + sw(0) + cr * 12, -2 - up(0) - lie * 6], 1, true, 16);
+    // cuerpo: anca redonda atrás, pecho hondo adelante, cintura recogida
+    const body = lin(g, 0, bodyY - 30, 0, bodyY + 34, [C('sand', 4), C('sand', 3), C('sand', 3), C('sand', 1)]);
+    g.fillStyle = body;
+    g.beginPath(); g.ellipse(-44, bodyY + 2, 26, 24, 0, 0, TAU); g.fill(); // anca
+    g.beginPath(); g.ellipse(32, frontY + 4, 27, 30, -0.1, 0, TAU); g.fill(); // pecho y hombro
+    g.beginPath(); g.moveTo(-50, bodyY - 21); g.quadraticCurveTo(-8, bodyY - 26, 26, frontY - 25); g.lineTo(34, frontY + 30); g.quadraticCurveTo(0, bodyY + 12, -36, bodyY + 24); g.closePath(); g.fill(); // lomo y vientre
+    // luz del lomo y sombra del vientre
+    g.fillStyle = C('sand', 5); g.beginPath(); g.ellipse(-12, bodyY - 21, 30, 2.2, -0.06, 0, TAU); g.fill(); g.fillStyle = C('sand', 4); g.beginPath(); g.ellipse(-48, bodyY - 14, 13, 4, -0.4, 0, TAU); g.fill(); g.beginPath(); g.ellipse(26, frontY - 14, 12, 5, -0.3, 0, TAU); g.fill();
+    // músculos del anca y costillas
+    g.strokeStyle = C('sand', 2); g.lineWidth = 1; g.beginPath(); g.arc(-44, bodyY + 2, 17, -2.6, -0.2); g.stroke();
+    for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(-6 + i * 9, bodyY - 6); g.quadraticCurveTo(-2 + i * 9, bodyY + 3, -8 + i * 9, bodyY + 10); g.stroke(); }
+    // cartucho en el hombro
+    g.fillStyle = C('gold', 4); g.beginPath(); g.roundRect(14, frontY - 10, 24, 10, 5); g.fill(); g.strokeStyle = C('ochre', 1); g.stroke();
+    g.fillStyle = C('lapis', 2); for (let i = 0; i < 3; i++) g.fillRect(18 + i * 6, frontY - 7, 3, 4);
+    // grietas que arden en la segunda fase (y al deshacerse)
+    if (P.glow || crumble) { const gl = []; for (const [x0, y0, x1, y1] of [[-34, -16, -26, -2], [-26, -2, -30, 12], [4, -16, 10, -2], [10, -2, 6, 10], [-54, -4, -46, 10]]) { g.strokeStyle = C('sand', 0); g.lineWidth = 1.4; g.beginPath(); g.moveTo(x0, bodyY + y0); g.lineTo(x1, bodyY + y1); g.stroke(); gl.push([Math.round((x0 + x1) / 2), Math.round(bodyY + (y0 + y1) / 2), [255, 190, 80]]); } mark.glow = gl; }
+    // patas de este lado
+    leg(g, [-40, bodyY + 10], [-34 + sw(0) * 0.4, bodyY + 32 * L], [-44 + sw(0), -1 - up(0) - lie * 6], 0, false, 22);
+    leg(g, [40, frontY + 16], [46 + sw(PI) * 0.5 + cr * 8, frontY + 40 * L], [52 + sw(PI) + cr * 14, -1 - up(PI) - lie * 6], 0, true, 18);
+    // collar ancho
+    g.fillStyle = C('gold', 4); g.beginPath(); g.ellipse(50, frontY - 6, 15, 20, -0.3, -1.2, 1.9); g.lineTo(50, frontY - 6); g.closePath(); g.fill();
+    for (const [r, col] of [[13, C('lapis', 2)], [10, C('gold', 5)], [7, C('ochre', 2)]]) { g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); g.ellipse(50, frontY - 6, r, r * 1.3, -0.3, -1.1, 1.8); g.stroke(); }
+    // cabeza de faraón con nemes
+    g.save(); g.translate(56, frontY - 28); g.rotate(head * 0.35 - lie * 0.1); g.scale(1.3, 1.3);
+    // lienzo del nemes detrás de la cabeza (cae sobre los hombros)
+    g.beginPath(); g.moveTo(-18, -14); g.quadraticCurveTo(-22, 6, -16, 22); g.lineTo(-4, 22); g.lineTo(2, 4); g.lineTo(14, 2); g.lineTo(12, -22); g.quadraticCurveTo(-4, -34, -18, -14); g.closePath();
+    g.fillStyle = lin(g, 0, -30, 0, 22, [C('gold', 5), C('gold', 3)]); g.fill(); g.strokeStyle = C('bronze', 0); g.lineWidth = 1; g.stroke();
+    g.save(); g.clip(); g.fillStyle = C('lapis', 2); for (let y = -30; y < 24; y += 5) g.fillRect(-24, y, 40, 2); g.restore();
+    // cara (de perfil, mirando a la derecha)
+    g.beginPath(); g.moveTo(2, -18); g.lineTo(14, -16); g.lineTo(17, -8); g.lineTo(21, -4); g.lineTo(17, -1); g.lineTo(18, 3 + mouth * 3); g.lineTo(14, 6 + mouth * 3); g.lineTo(12, 10); g.lineTo(2, 10); g.closePath();
+    g.fillStyle = lin(g, 2, -18, 20, 10, [C('sand', 5), C('sand', 4), C('sand', 3)]); g.fill(); g.strokeStyle = C('sand', 0); g.stroke();
+    if (mouth > 0.2) { g.fillStyle = C('ink', 0); g.fillRect(14, 2, 4, Math.round(1 + mouth * 3)); }
+    // ojo con kohl
+    g.fillStyle = C('ink', 1); g.fillRect(9, -9, 8, 2); g.fillRect(15, -8, 4, 1); g.fillStyle = '#ffffff'; g.fillRect(11, -8, 3, 1);
+    mark.eye = [12, -8];
+    // barba postiza trenzada
+    g.fillStyle = C('lapis', 2); g.fillRect(9, 10, 5, 12); g.fillStyle = C('gold', 4); for (let y = 11; y < 22; y += 3) g.fillRect(9, y, 5, 1);
+    // banda de la frente y cobra (uraeus)
+    g.fillStyle = C('gold', 5); g.fillRect(0, -20, 15, 3); g.fillStyle = C('gold', 6); g.fillRect(12, -27, 3, 7); g.fillStyle = C('lapis', 3); g.fillRect(12, -25, 3, 1); g.fillStyle = C('ochre', 3); g.fillRect(13, -26, 1, 1);
+    g.restore();
+    // pecho en sombra bajo la cabeza
+    g.restore();
+    // arena que cae al deshacerse
+    if (crumble) { for (let i = 0; i < 30 * crumble; i++) { g.fillStyle = C('sand', 2 + (i % 4)); g.fillRect(-60 + (i * 37) % 120, -6 - (i * 13) % 20, 2, 2); } }
+  }
+  const ANIM = {
+    idle: { n: 4, f: t => ({ bob: Math.sin(t * TAU) * 1.4, t }) },
+    walk: { n: 6, f: t => ({ walk: t * TAU, move: 1, bob: -Math.abs(Math.sin(t * TAU * 2)) * 2, t }) },
+    crouch: { n: 2, f: t => ({ crouch: 0.6 + t * 0.4, head: 0.3, t }) },
+    leap: { n: 2, f: t => ({ lift: 22 + t * 10, walk: 1 + t, move: 1.4, head: -0.2, t }) },
+    land: { n: 2, f: t => ({ crouch: 1 - t * 0.6, bob: 4 - t * 3, head: 0.25, t }) },
+    breath: { n: 3, f: t => ({ head: 0.45 - t * 0.1, mouth: 0.6 + t * 0.4, crouch: 0.3, t }) },
+    riddle: { n: 2, f: t => ({ head: -0.55 - t * 0.1, bob: -2, t }) },
+    stun: { n: 2, f: t => ({ lie: 1, head: 0.7, bob: t, t }) },
+    hurt: { n: 1, f: () => ({ head: -0.3, bob: 2 }) },
+    die: { n: 3, f: t => ({ lie: 1, head: 0.9, crumble: 0.3 + t * 0.7, bob: t * 6 }) }
+  };
+  let sets = null;
+  function init() {
+    if (sets) return sets; sets = { n: {}, g: {} };
+    const pal = Pal.set('sand', 'gold', 'lapis', 'ochre', 'ink', 'bronze').concat([[255, 240, 180], [255, 255, 240]]);
+    for (const glow of [false, true]) { const S = glow ? sets.g : sets.n;
+      for (const a in ANIM) { S[a] = []; for (let i = 0; i < ANIM[a].n; i++) { const P = Object.assign(ANIM[a].f(i / ANIM[a].n), { glow }), mark = {};
+        const c = Pix.bake(FW, FH, g => { g.translate(OX, OY); draw(g, P, mark); }, { pal, dither: 0.3, outline: true, rim: 0.35,
+          post: g => { for (const [x, y, col] of mark.glow || []) Pix.px(g, OX + x, OY + y, col, 2, 1); } });
+        S[a].push({ r: c, l: Pix.flip(c), wr: Pix.tint(c, '#fff8e8'), wl: Pix.flip(Pix.tint(c, '#fff8e8')), eye: mark.eye }); } } }
+    return sets;
+  }
+  // cómo se reproduce cada animación: en bucle (y a qué velocidad) o una vez en tanto tiempo
+  const LOOP = { idle: 1.2, walk: 1.2, stun: 1.5, riddle: 1.5, breath: 3, leap: 2 }, DUR = { crouch: 0.7, land: 0.4, hurt: 0.2, die: 2.2 };
+  return { init, FW, FH, OX, OY, ANIM, LOOP, DUR };
+})();
+
 /* ===== 05-babilonia.js ===== */
 /* =========================================================================
    PISO 1 · BABILONIA — la sala pintada en pixel art.
@@ -2438,11 +2549,29 @@ const Room = (() => {
     g.fillStyle = lin(g, 0, FRONT, 0, RH, [C('stone', 3), C('stone', 2), C('stone', 1)]); g.fillRect(0, FRONT, RW, RH - FRONT);
     g.fillStyle = C('gold', 3); g.fillRect(0, FRONT, RW, 1); g.fillStyle = C('stone', 4); g.fillRect(0, FRONT + 1, RW, 1);
     for (let x = 12; x < RW; x += 24) { g.fillStyle = C('stone', 1); g.fillRect(x, FRONT + 2, 1, RH - FRONT); }
+    stairs(g, 'lime', 'gold');
   }
-  /* una sala: 'camp' (campamento), 'fight' (combate, 1 o 2 puertas) o 'boss' (el Lamassu) */
+  /* puertas del muro del fondo: 1, 2 o 3 (las salas del mapa del piso tienen tantas como caminos salen de ellas) */
+  function doorsFor(kind, n) {
+    if (kind === 'boss' || n <= 1) return [{ x: RW / 2, w: 54 }];
+    if (n === 2) return [{ x: RW / 2 - 150, w: 40 }, { x: RW / 2 + 150, w: 40 }];
+    return [{ x: RW / 2 - 204, w: 34 }, { x: RW / 2, w: 34 }, { x: RW / 2 + 204, w: 34 }];
+  }
+  /* la escalera de entrada en el parapeto de adelante: por ahí suben los héroes al llegar a cada sala */
+  function stairs(g, ramp, trim) {
+    const R = Pal.R[ramp], top = R.length - 1, x0 = RW / 2 - 30, w = 60, dark = [7, 6, 12];
+    g.fillStyle = '#07060c'; g.fillRect(x0, FRONT - 1, w, RH - FRONT + 1);
+    for (let i = 0; i < 4; i++) { const y = FRONT + 1 + Math.round(i * 4.4), k = 0.12 + i * 0.22, ins = i;
+      g.fillStyle = Col.str(Col.mix(R[Math.min(top, 3)], dark, k)); g.fillRect(x0 + 2 + ins, y, w - 4 - ins * 2, 4);
+      g.fillStyle = Col.str(Col.mix(R[top], dark, k)); g.fillRect(x0 + 2 + ins, y, w - 4 - ins * 2, 1);
+      g.fillStyle = Col.str(Col.mix(R[0], dark, k)); g.fillRect(x0 + 2 + ins, y + 3, w - 4 - ins * 2, 1); }
+    for (const px of [x0 - 7, x0 + w + 1]) { g.fillStyle = Col.str(R[1]); g.fillRect(px, FRONT - 10, 6, RH - FRONT + 10); g.fillStyle = Col.str(R[Math.min(top, 3)]); g.fillRect(px + 1, FRONT - 10, 4, RH - FRONT + 10);
+      g.fillStyle = Col.str(R[top]); g.fillRect(px - 1, FRONT - 13, 8, 4); g.fillStyle = C(trim, 4); g.fillRect(px - 1, FRONT - 13, 8, 1); g.fillStyle = Col.str(R[0]); g.fillRect(px - 1, FRONT - 9, 8, 1); }
+  }
+  /* una sala: 'camp' (campamento), 'fight' (combate), 'hall' (sala sin criaturas: mercader, santuario…) o 'boss' (el jefe) */
   function makeSpec(kind, seed, nDoors) {
     const q = mulberry(seed); const r = (a, b) => a + (b - a) * q();
-    const doors = kind === 'boss' || nDoors === 1 || kind === 'camp' ? [{ x: RW / 2, w: 54 }] : [{ x: RW / 2 - 150, w: 40 }, { x: RW / 2 + 150, w: 40 }];
+    const doors = doorsFor(kind, nDoors);
     const pools = []; if (kind === 'fight') { const n = q() < 0.5 ? 2 : 3; for (let i = 0; i < n; i++) pools.push({ x: Math.round(r(110, RW - 110)), y: Math.round(r(WALL + 70, FRONT - 50)), rx: Math.round(r(30, 46)), ry: Math.round(r(14, 20)) });
       pools.forEach(p => { if (Math.abs(p.x - RW / 2) < 100) p.x += p.x < RW / 2 ? -110 : 110; }); }
     const medals = kind === 'boss' ? [[RW / 2, 270, true]] : [0, 1, 2, 3].map(() => [Math.round(r(100, RW - 100)), Math.round(r(WALL + 40, FRONT - 40))]).filter(m => !pools.some(p => Math.hypot(m[0] - p.x, (m[1] - p.y) * 2) < p.rx + 26));
@@ -2465,6 +2594,7 @@ const Room = (() => {
     palmAt(48, WALL + 30, 0); palmAt(RW - 48, WALL + 30, 1); palmAt(44, FRONT - 6, 1); palmAt(RW - 44, FRONT - 6, 0);
     if (kind === 'boss') { brazier(120, WALL + 30); brazier(RW - 120, WALL + 30); brazier(110, FRONT - 30); brazier(RW - 110, FRONT - 30); }
     else if (spec.doors.length === 2) { brazier(RW / 2 - 60, WALL + 26); brazier(RW / 2 + 60, WALL + 26); brazier(150, 360); brazier(RW - 150, 360); }
+    else if (spec.doors.length === 3) { brazier(RW / 2 - 102, WALL + 26); brazier(RW / 2 + 102, WALL + 26); brazier(150, 360); brazier(RW - 150, 360); }
     else { brazier(RW / 2 - 132, WALL + 26); brazier(RW / 2 + 132, WALL + 26); brazier(150, 360); brazier(RW - 150, 360); }
     if (kind === 'camp') { props.push({ x: RW / 2, y: 290, img: S.camp, ox: 30, oy: 20, fire: 'camp', shadow: 22 }); lights.push({ x: RW / 2, y: 280, r: 210, c: [255, 150, 70], a: 1, flick: true }); }
     lights.push({ x: RW / 2, y: WALL + 120, r: 300, c: [255, 236, 200], a: 0.28 });
@@ -2482,7 +2612,7 @@ const Room = (() => {
       for (const [x, y, w] of [[-26, 4, 14], [14, 6, 14]]) { g.fillStyle = C('terra', 2); g.fillRect(x, y, w, 5); g.fillStyle = C('linen', 3); g.fillRect(x, y, w, 2); } },
       { pal: Pal.set('stone', 'wood', 'terra', 'linen'), dither: 0.2, outline: true, rim: 0.25 });
   }
-  return { build, RW, RH, WALL, FRONT, fireFrames: () => (statics ? statics.fire : fireFrames()), campSprite };
+  return { build, RW, RH, WALL, FRONT, doorsFor, stairs, fireFrames: () => (statics ? statics.fire : fireFrames()), campSprite };
 })();
 
 /* ===== 05b-egipto.js ===== */
@@ -2671,10 +2801,11 @@ const Egipto = (() => {
     g.fillStyle = lin(g, 0, FRONT, 0, RH, [C('sand', 4), C('sand', 3), C('sand', 1)]); g.fillRect(0, FRONT, RW, RH - FRONT);
     g.fillStyle = C('gold', 3); g.fillRect(0, FRONT, RW, 1); g.fillStyle = C('faience', 2); g.fillRect(0, FRONT + 2, RW, 2);
     for (let x = 8; x < RW; x += 10) glyph(g, Math.floor(q() * 9), x, FRONT + 6, C('ochre', 1));
+    Room.stairs(g, 'bone', 'faience');
   }
   function makeSpec(kind, seed, nDoors) {
     const q = mulberry(seed + 900); const r = (a, b) => a + (b - a) * q();
-    const doors = kind === 'boss' || nDoors === 1 || kind === 'camp' ? [{ x: RW / 2, w: 54 }] : [{ x: RW / 2 - 150, w: 40 }, { x: RW / 2 + 150, w: 40 }];
+    const doors = Room.doorsFor(kind, nDoors);
     const pools = []; if (kind === 'fight') { const n = q() < 0.5 ? 1 : 2; for (let i = 0; i < n; i++) pools.push({ x: Math.round(r(130, RW - 130)), y: Math.round(r(WALL + 80, FRONT - 56)), rx: Math.round(r(34, 46)), ry: Math.round(r(14, 18)) });
       pools.forEach(p => { if (Math.abs(p.x - RW / 2) < 110) p.x += p.x < RW / 2 ? -120 : 120; }); if (pools.length === 2 && Math.abs(pools[0].x - pools[1].x) < 110) pools[1].x = RW - pools[0].x; }
     const medals = kind === 'boss' ? [[RW / 2, 270, true]] : [0, 1, 2].map(() => [Math.round(r(110, RW - 110)), Math.round(r(WALL + 50, FRONT - 40))]).filter(m => !pools.some(p => Math.abs(m[0] - p.x) < p.rx + 30 && Math.abs(m[1] - p.y) < p.ry + 20));
@@ -2694,6 +2825,7 @@ const Egipto = (() => {
     column(46, WALL + 28, 0); column(RW - 46, WALL + 28, 1); column(44, FRONT - 4, 1); column(RW - 44, FRONT - 4, 0);
     if (kind === 'boss') { brazier(124, WALL + 34); brazier(RW - 124, WALL + 34); brazier(112, FRONT - 30); brazier(RW - 112, FRONT - 30); }
     else if (spec.doors.length === 2) { brazier(RW / 2 - 62, WALL + 28); brazier(RW / 2 + 62, WALL + 28); brazier(150, 362); brazier(RW - 150, 362); }
+    else if (spec.doors.length === 3) { brazier(RW / 2 - 102, WALL + 28); brazier(RW / 2 + 102, WALL + 28); brazier(150, 362); brazier(RW - 150, 362); }
     else { brazier(RW / 2 - 140, WALL + 28); brazier(RW / 2 + 140, WALL + 28); brazier(150, 362); brazier(RW - 150, 362); }
     for (const [x, y, k] of [[86, WALL + 16, 0], [98, WALL + 20, 1], [RW - 92, WALL + 18, 1], [RW - 80, FRONT - 14, 0]]) props.push({ x, y, img: S.jars[k], ox: 7, oy: 21, shadow: 5 });
     for (const p of spec.pools) props.push({ x: p.x + p.rx + 4, y: p.y + 2, img: S.pap[0], ox: 22, oy: 52, shadow: 8 }, { x: p.x - p.rx - 4, y: p.y - p.ry + 4, img: S.pap[1], ox: 22, oy: 52, shadow: 8 });
@@ -2875,10 +3007,11 @@ const Angkor = (() => {
     }
     g.fillStyle = lin(g, 0, FRONT, 0, RH, [C('khmer', 4), C('khmer', 3), C('khmer', 1)]); g.fillRect(0, FRONT, RW, RH - FRONT);
     g.fillStyle = C('khmer', 6); g.fillRect(0, FRONT, RW, 1); for (let x = 6; x < RW; x += 16) { g.fillStyle = C('khmer', 2); g.fillRect(x, FRONT + 4, 10, 6); g.fillStyle = C('moss', 2); if (q() < 0.4) g.fillRect(x, FRONT + 9, 6, 2); }
+    Room.stairs(g, 'khmer', 'gold');
   }
   function makeSpec(kind, seed, nDoors) {
     const q = mulberry(seed + 1700); const r = (a, b) => a + (b - a) * q();
-    const doors = kind === 'boss' || nDoors === 1 || kind === 'camp' ? [{ x: RW / 2, w: 54 }] : [{ x: RW / 2 - 150, w: 40 }, { x: RW / 2 + 150, w: 40 }];
+    const doors = Room.doorsFor(kind, nDoors);
     const pools = []; if (kind === 'fight') { const n = q() < 0.5 ? 2 : 3; for (let i = 0; i < n; i++) pools.push({ x: Math.round(r(110, RW - 110)), y: Math.round(r(WALL + 70, FRONT - 50)), rx: Math.round(r(28, 44)), ry: Math.round(r(13, 19)) });
       pools.forEach(p => { if (Math.abs(p.x - RW / 2) < 110) p.x += p.x < RW / 2 ? -115 : 115; }); }
     const medals = kind === 'boss' ? [[RW / 2, 270, true]] : [];
@@ -2899,6 +3032,7 @@ const Angkor = (() => {
     props.push({ x: RW / 2 - 55, y: FRONT - 4, img: S.naga, ox: 26, oy: 56, shadow: 12 }, { x: RW / 2 + 55, y: FRONT - 4, img: Pix.flip(S.naga), ox: 26, oy: 56, shadow: 12 });
     if (kind === 'boss') { lamp(124, WALL + 34); lamp(RW - 124, WALL + 34); lamp(112, FRONT - 34); lamp(RW - 112, FRONT - 34); }
     else if (spec.doors.length === 2) { lamp(RW / 2 - 64, WALL + 28); lamp(RW / 2 + 64, WALL + 28); lamp(150, 358); lamp(RW - 150, 358); }
+    else if (spec.doors.length === 3) { lamp(RW / 2 - 102, WALL + 28); lamp(RW / 2 + 102, WALL + 28); lamp(150, 358); lamp(RW - 150, 358); }
     else { lamp(RW / 2 - 140, WALL + 28); lamp(RW / 2 + 140, WALL + 28); lamp(150, 358); lamp(RW - 150, 358); }
     if (kind === 'camp') { props.push({ x: RW / 2, y: 290, img: S.camp, ox: 30, oy: 20, fire: 'camp', shadow: 22 }); lights.push({ x: RW / 2, y: 280, r: 210, c: [255, 150, 70], a: 1, flick: true }); }
     // claros de luz que atraviesan la selva
@@ -2909,6 +3043,217 @@ const Angkor = (() => {
       grade: { tint: [200, 255, 170], amt: 0.06, vig: 0.66 }, spawn: { x: RW / 2, y: WALL + 10 } };
   }
   return { build };
+})();
+
+/* ===== 05d-utileria.js ===== */
+/* =========================================================================
+   UTILERÍA Y HABITANTES — lo que amuebla las salas que no son de combate:
+   el puesto del mercader (uno por mundo), cofres, pedestales con mercancía,
+   fuentes, altares de los Patronos, jaulas, losas con púas y los habitantes
+   (un pintor de personajes con parámetros: túnica, piel, tocado, barba y lo
+   que llevan en la mano, dos cuadros de animación).
+   Todo se hornea una vez y se guarda (Util.get).
+   ========================================================================= */
+const Util = (() => {
+  const C = (n, i) => Pal.c(n, i);
+  const lin = (g, x0, y0, x1, y1, st) => { const gr = g.createLinearGradient(x0, y0, x1, y1); st.forEach((s, i) => gr.addColorStop(i / (st.length - 1), s)); return gr; };
+  const cache = {};
+  const get = (key, make) => cache[key] || (cache[key] = make());
+  Object.assign(Pal.R, {
+    wool: Col.ramp('#b8343a', 5, { lo: 0.12, hi: 0.72, shift: -6 }),
+    silk: Col.ramp('#d2473a', 5, { lo: 0.16, hi: 0.78, shift: 14 }),
+    straw: Col.ramp('#c9a24e', 5, { lo: 0.16, hi: 0.86, shift: 8 }),
+    blood: Col.ramp('#9a1f2e', 4, { lo: 0.1, hi: 0.6 }),
+  });
+  /* ---------- puesto del mercader ---------- */
+  const STALL = { babilonia: { cloth: ['wool', 'lapis'], wood: 'wood' }, egipto: { cloth: ['linen', 'faience'], wood: 'wood' }, angkor: { cloth: ['silk', 'gold'], wood: 'straw' } };
+  // part: 'back' = la pared de tela y los estantes (detrás del mercader) · 'front' = postes, mostrador y toldo
+  function stall(world, part = 'front') {
+    return get('stall' + world + part, () => Pix.bake(136, 120, g => {
+      const S = STALL[world] || STALL.babilonia, [c1, c2] = S.cloth; g.translate(68, 116);
+      if (part === 'back') {
+        g.fillStyle = C(c1, 1); g.fillRect(-52, -84, 104, 46); for (let x = -50; x < 52; x += 8) { g.fillStyle = C(c1, 2); g.fillRect(x, -84, 3, 46); }
+        g.fillStyle = C(S.wood, 2); g.fillRect(-50, -70, 26, 2); g.fillRect(24, -70, 26, 2);
+        for (const x of [-46, -38, -30, 28, 36, 44]) { g.fillStyle = C(x < 0 ? 'clay' : 'lapis', 3); g.fillRect(x, -76, 5, 6); g.fillStyle = C('gold', 4); g.fillRect(x, -76, 5, 1); }
+        return; }
+      // alfombra al frente
+      g.fillStyle = C('wool', 1); g.beginPath(); g.ellipse(0, -4, 60, 9, 0, 0, TAU); g.fill(); g.fillStyle = C(world === 'egipto' ? 'faience' : 'gold', 3); g.beginPath(); g.ellipse(0, -4, 52, 7, 0, 0, TAU); g.fill();
+      g.fillStyle = C('wool', 2); g.beginPath(); g.ellipse(0, -4, 46, 6, 0, 0, TAU); g.fill(); for (let i = -3; i <= 3; i++) { g.fillStyle = C('gold', 4); g.fillRect(i * 12 - 1, -5, 3, 2); }
+      // postes
+      for (const x of [-56, 56]) { g.fillStyle = C(S.wood, 1); g.fillRect(x - 2, -100, 4, 94); g.fillStyle = C(S.wood, 3); g.fillRect(x - 2, -100, 1, 94); }
+      // mostrador con mercancía
+      g.fillStyle = lin(g, 0, -40, 0, -14, [C(S.wood, 3), C(S.wood, 1)]); g.fillRect(-52, -40, 104, 26); g.fillStyle = C(S.wood, 4); g.fillRect(-52, -40, 104, 2);
+      for (let x = -48; x < 48; x += 12) { g.fillStyle = C(S.wood, 0); g.fillRect(x, -38, 1, 24); }
+      g.fillStyle = C(c2, 3); g.fillRect(-52, -34, 104, 4); g.fillStyle = C('gold', 4); for (let x = -50; x < 52; x += 6) g.fillRect(x, -33, 2, 2);
+      const goods = world === 'egipto' ? ['jar', 'scroll', 'grain', 'jar', 'scroll', 'grain'] : world === 'angkor' ? ['fruit', 'spice', 'fruit', 'spice', 'jar', 'fruit'] : ['jar', 'cloth', 'jar', 'cloth', 'seal', 'jar'];
+      goods.forEach((k, i) => { const x = -42 + i * 17, y = -40;
+        if (k === 'jar') { g.fillStyle = C('clay', 2 + (i % 2)); g.beginPath(); g.ellipse(x, y - 6, 5, 6, 0, 0, TAU); g.fill(); g.fillStyle = C('clay', 4); g.fillRect(x - 2, y - 14, 4, 3); g.fillStyle = C(world === 'egipto' ? 'faience' : 'lapis', 3); g.fillRect(x - 4, y - 7, 8, 1); }
+        else if (k === 'cloth') { g.fillStyle = C(i % 4 ? 'wool' : 'lapis', 3); g.fillRect(x - 6, y - 7, 12, 7); g.fillStyle = C('gold', 4); g.fillRect(x - 6, y - 4, 12, 1); }
+        else if (k === 'seal') { g.fillStyle = C('stone', 4); g.fillRect(x - 2, y - 10, 4, 10); g.fillStyle = C('stone', 2); g.fillRect(x - 2, y - 7, 4, 1); }
+        else if (k === 'scroll') { g.fillStyle = C('linen', 4); g.fillRect(x - 6, y - 5, 12, 5); g.fillStyle = C('linen', 2); g.fillRect(x - 6, y - 5, 2, 5); g.fillRect(x + 4, y - 5, 2, 5); }
+        else if (k === 'grain') { g.fillStyle = C('straw', 2); g.beginPath(); g.ellipse(x, y - 3, 6, 4, 0, 0, TAU); g.fill(); g.fillStyle = C('gold', 5); g.beginPath(); g.ellipse(x, y - 6, 5, 3, 0, PI, TAU); g.fill(); }
+        else if (k === 'fruit') { for (let j = 0; j < 3; j++) { g.fillStyle = [C('silk', 3), C('gold', 4), C('leaf', 3)][j]; g.beginPath(); g.arc(x - 3 + j * 3, y - 3 - (j === 1 ? 3 : 0), 2.6, 0, TAU); g.fill(); } }
+        else if (k === 'spice') { g.fillStyle = [C('silk', 2), C('gold', 3), C('straw', 3)][i % 3]; g.beginPath(); g.moveTo(x - 6, y); g.quadraticCurveTo(x, y - 12, x + 6, y); g.fill(); } });
+      // toldo a rayas con flecos
+      g.beginPath(); g.moveTo(-66, -90); g.lineTo(0, -114); g.lineTo(66, -90); g.lineTo(62, -82); g.lineTo(-62, -82); g.closePath(); g.save(); g.clip();
+      for (let x = -68; x < 68; x += 10) { g.fillStyle = (Math.round((x + 68) / 10)) & 1 ? C(c1, 3) : C(c2, world === 'egipto' ? 4 : 3); g.fillRect(x, -116, 10, 36); }
+      g.fillStyle = 'rgba(0,0,0,0.2)'; g.fillRect(-68, -90, 136, 8); g.fillStyle = 'rgba(255,255,255,0.12)'; g.fillRect(-68, -114, 136, 6); g.restore();
+      for (let x = -62; x <= 62; x += 6) { g.fillStyle = C(c2, 2); g.fillRect(x, -82, 3, 4 + (Math.round(x / 6) & 1) * 2); }
+      g.fillStyle = C('gold', 5); g.fillRect(-2, -118, 4, 5);
+      // lámpara colgada
+      g.strokeStyle = C('bronze', 1); g.lineWidth = 1; g.beginPath(); g.moveTo(42, -82); g.lineTo(42, -70); g.stroke(); g.fillStyle = C('gold', 4); g.beginPath(); g.ellipse(42, -67, 4, 3, 0, 0, TAU); g.fill(); g.fillStyle = '#ffd890'; g.fillRect(41, -71, 2, 2);
+    }, { pal: Pal.set('wool', 'lapis', 'linen', 'faience', 'silk', 'gold', 'wood', 'straw', 'clay', 'stone', 'leaf', 'bronze').concat([[255, 216, 144]]), dither: 0.25, outline: true, rim: 0.3 }));
+  }
+  /* ---------- habitantes: pintor con parámetros ---------- */
+  // look: { robe, robe2, skin, hat: 'cono'|'peluca'|'turbante'|'rapado'|'tiara'|'velo', beard, hold: 'nada'|'rollo'|'baston'|'cesta'|'dados'|'cadenas'|'incienso'|'balanza', sash }
+  function person(look, frame) {
+    const key = 'npc' + JSON.stringify(look) + frame;
+    return get(key, () => Pix.bake(48, 66, g => {
+      g.translate(24, 64); const L = look, br = frame ? 0.8 : 0, arm = frame ? 1 : 0;
+      // pies
+      g.fillStyle = C(L.skin, 1); g.fillRect(-6, -3, 5, 3); g.fillRect(2, -3, 5, 3);
+      // túnica larga con pliegues
+      g.beginPath(); g.moveTo(-9, -36 + br); g.lineTo(9, -36 + br); g.lineTo(12, -2); g.lineTo(-12, -2); g.closePath();
+      g.fillStyle = lin(g, -12, -36, 12, 0, [C(L.robe, 4), C(L.robe, 3), C(L.robe, 2)]); g.fill(); g.strokeStyle = C(L.robe, 0); g.lineWidth = 1; g.stroke();
+      g.strokeStyle = C(L.robe, 1); for (const x of [-5, 0, 5]) { g.beginPath(); g.moveTo(x * 0.6, -30); g.lineTo(x * 1.1, -3); g.stroke(); }
+      if (L.robe2) { g.fillStyle = C(L.robe2, 3); g.fillRect(-11, -8, 23, 3); g.beginPath(); g.moveTo(-9, -36 + br); g.lineTo(-3, -36 + br); g.lineTo(9, -6); g.lineTo(4, -6); g.closePath(); g.fill(); }
+      if (L.sash) { g.fillStyle = C(L.sash, 4); g.fillRect(-9, -24 + br, 18, 3); }
+      // brazos
+      const handY = -22 + br - arm * 3;
+      g.strokeStyle = C(L.robe, 2); g.lineWidth = 4; g.lineCap = 'round'; g.beginPath(); g.moveTo(-8, -33 + br); g.lineTo(-11, -20 + br); g.stroke(); g.beginPath(); g.moveTo(8, -33 + br); g.lineTo(11, handY); g.stroke();
+      g.fillStyle = C(L.skin, 3); g.fillRect(-12, -20 + br, 3, 3); g.fillRect(10, handY - 1, 3, 3);
+      // lo que lleva
+      const hx = 12, hy = handY;
+      if (L.hold === 'rollo') { g.fillStyle = C('linen', 5); g.fillRect(hx - 1, hy - 8, 4, 10); g.fillStyle = C('linen', 2); g.fillRect(hx - 1, hy - 8, 4, 1); }
+      else if (L.hold === 'baston') { g.fillStyle = C('wood', 2); g.fillRect(hx, hy - 26, 2, 40); g.fillStyle = C('gold', 5); g.beginPath(); g.arc(hx + 1, hy - 28, 3, 0, TAU); g.fill(); }
+      else if (L.hold === 'cesta') { g.fillStyle = C('straw', 3); g.fillRect(hx - 3, hy - 2, 9, 6); g.fillStyle = C('straw', 1); g.fillRect(hx - 3, hy + 1, 9, 1); g.fillStyle = C('silk', 3); g.fillRect(hx - 1, hy - 4, 3, 2); }
+      else if (L.hold === 'dados') { g.fillStyle = C('bone', 5); g.fillRect(hx - 1, hy - 4, 4, 4); g.fillStyle = C('ink', 1); g.fillRect(hx, hy - 3, 1, 1); g.fillRect(hx + 2, hy - 1, 1, 1); }
+      else if (L.hold === 'incienso') { g.fillStyle = C('bronze', 3); g.fillRect(hx - 2, hy, 6, 4); g.strokeStyle = 'rgba(220,220,230,0.8)'; g.lineWidth = 1; g.beginPath(); g.moveTo(hx + 1, hy - 1); g.quadraticCurveTo(hx + 4 - arm * 3, hy - 8, hx, hy - 14); g.stroke(); }
+      else if (L.hold === 'balanza') { g.fillStyle = C('gold', 4); g.fillRect(hx, hy - 12, 1, 12); g.fillRect(hx - 6, hy - 12, 13, 1); g.fillRect(hx - 6, hy - 10 + arm, 4, 1); g.fillRect(hx + 4, hy - 10 - arm, 4, 1); }
+      if (L.hold === 'cadenas') { g.fillStyle = C('steel', 3); for (let i = 0; i < 5; i++) g.fillRect(-11 + i * 5, -18 + br + (i % 2), 3, 2); }
+      // cabeza
+      g.fillStyle = C(L.skin, 3); g.beginPath(); g.ellipse(0, -43 + br, 6, 7, 0, 0, TAU); g.fill(); g.strokeStyle = C(L.skin, 0); g.stroke();
+      g.fillStyle = C(L.skin, 4); g.fillRect(-3, -47 + br, 3, 2); g.fillStyle = C('ink', 0); g.fillRect(2, -44 + br, 2, 1); g.fillRect(-2, -44 + br, 2, 1);
+      if (L.beard) { g.fillStyle = C(L.beard, 1); g.beginPath(); g.moveTo(-5, -40 + br); g.lineTo(5, -40 + br); g.lineTo(3, -31 + br); g.lineTo(-3, -31 + br); g.closePath(); g.fill(); g.fillStyle = C(L.beard, 3); for (let y = -39; y < -32; y += 2) g.fillRect(-3, y + br, 6, 1); }
+      // tocado
+      const hc = L.hatCol || 'gold';
+      if (L.hat === 'cono') { g.fillStyle = C(hc, 3); g.beginPath(); g.moveTo(-7, -47 + br); g.lineTo(0, -60 + br); g.lineTo(7, -47 + br); g.closePath(); g.fill(); g.fillStyle = C(hc, 5); g.fillRect(-7, -48 + br, 14, 2); }
+      else if (L.hat === 'peluca') { g.fillStyle = C('ink', 1); g.beginPath(); g.moveTo(-8, -38 + br); g.lineTo(-7, -50 + br); g.quadraticCurveTo(0, -54 + br, 7, -50 + br); g.lineTo(8, -38 + br); g.lineTo(5, -38 + br); g.lineTo(5, -46 + br); g.lineTo(-5, -46 + br); g.lineTo(-5, -38 + br); g.closePath(); g.fill(); g.fillStyle = C('gold', 4); g.fillRect(-7, -48 + br, 14, 1); }
+      else if (L.hat === 'turbante') { g.fillStyle = C(hc, 4); g.beginPath(); g.ellipse(0, -49 + br, 8, 5, 0, 0, TAU); g.fill(); g.fillStyle = C(hc, 2); g.fillRect(-7, -49 + br, 14, 1); g.fillStyle = C('gold', 5); g.fillRect(-1, -53 + br, 2, 2); }
+      else if (L.hat === 'tiara') { g.fillStyle = C('gold', 4); for (let i = 0; i < 3; i++) g.fillRect(-6 + i, -49 - i * 3 + br, 12 - i * 2, 3); g.fillStyle = C('gold', 6); g.fillRect(-1, -58 + br, 2, 2); }
+      else if (L.hat === 'velo') { g.fillStyle = C(hc, 4); g.beginPath(); g.moveTo(-8, -36 + br); g.quadraticCurveTo(-9, -52 + br, 0, -52 + br); g.quadraticCurveTo(9, -52 + br, 8, -36 + br); g.lineTo(5, -36 + br); g.lineTo(5, -46 + br); g.lineTo(-5, -46 + br); g.lineTo(-5, -36 + br); g.closePath(); g.fill(); }
+      else if (L.hat === 'rapado') { g.fillStyle = C(L.skin, 4); g.fillRect(-4, -50 + br, 8, 2); }
+    }, { pal: Pal.set(look.robe, look.robe2 || look.robe, look.skin, look.beard || 'hair', look.hatCol || 'gold', 'gold', 'linen', 'wood', 'straw', 'bone', 'ink', 'bronze', 'steel', 'silk'), dither: 0.2, outline: true, rim: 0.32 }));
+  }
+  /* los habitantes de cada mundo (nombre, aspecto, frases) */
+  const PEOPLE = {
+    babilonia: {
+      mercader: { name: 'Nabu-zer, mercader de Ur', look: { robe: 'wool', robe2: 'lapis', skin: 'skin2', hat: 'cono', hatCol: 'wool', beard: 'hair', hold: 'balanza' },
+        lines: ['¡Lana de Ur, sellos de Lagash! Para los que suben, precio de subida.', 'Todo lo que vendo lo bendijo Ishtar. O su sobrina.', '¿Oro? Lo acepto. ¿Partes de jefe? También.'] },
+      escriba: { name: 'Iddin, escriba de tablillas', look: { robe: 'linen', robe2: 'gold', skin: 'skin2', hat: 'rapado', beard: 'hair', hold: 'rollo' } },
+      sacerdote: { name: 'Sacerdotisa de Ishtar', look: { robe: 'lapis', robe2: 'gold', skin: 'skin2', hat: 'tiara', hold: 'incienso' } },
+      prisionero: { name: 'Un constructor de la torre', look: { robe: 'clay', skin: 'skin2', hat: 'rapado', beard: 'hair', hold: 'cadenas' } },
+      apostador: { name: 'Ninurta, el de los dados', look: { robe: 'wool', skin: 'skin2', hat: 'turbante', hatCol: 'gold', beard: 'hair', hold: 'dados' } },
+    },
+    egipto: {
+      mercader: { name: 'Meritamón, mercader del Nilo', look: { robe: 'linen', robe2: 'faience', skin: 'skin2', hat: 'peluca', hold: 'cesta' },
+        lines: ['Grano, lino y amuletos. Todo pesado con la pluma de Maat.', 'Si la Esfinge pregunta, no le digan dónde compraron esto.', 'Los escarabajos no pagan. Ustedes sí.'] },
+      escriba: { name: 'El embalsamador', look: { robe: 'linen', robe2: 'ink', skin: 'skin2', hat: 'rapado', hold: 'balanza' } },
+      sacerdote: { name: 'Sacerdotisa de Isis', look: { robe: 'linen', robe2: 'gold', skin: 'skin2', hat: 'peluca', hold: 'incienso' } },
+      prisionero: { name: 'Un obrero de las tumbas', look: { robe: 'linen', skin: 'skin2', hat: 'rapado', hold: 'cadenas' } },
+      apostador: { name: 'Hori, jugador de senet', look: { robe: 'faience', robe2: 'gold', skin: 'skin2', hat: 'peluca', hold: 'dados' } },
+    },
+    angkor: {
+      mercader: { name: 'Sok, vendedora de especias', look: { robe: 'silk', robe2: 'gold', skin: 'skin2', hat: 'velo', hatCol: 'silk', hold: 'cesta' },
+        lines: ['Pimienta de Kampot, sal del lago. La selva da, yo cobro.', 'Los monos roban. Yo solo vendo caro.', 'Compren antes de que las raíces se coman la tienda.'] },
+      escriba: { name: 'El tallador de piedra', look: { robe: 'straw', skin: 'skin2', hat: 'rapado', hold: 'baston' } },
+      sacerdote: { name: 'Un monje del templo', look: { robe: 'gold', robe2: 'silk', skin: 'skin2', hat: 'rapado', hold: 'incienso' } },
+      prisionero: { name: 'Una bailarina apsara', look: { robe: 'silk', robe2: 'gold', skin: 'skin2', hat: 'tiara', hold: 'cadenas' } },
+      apostador: { name: 'Vibol, el de las conchas', look: { robe: 'straw', robe2: 'silk', skin: 'skin2', hat: 'turbante', hatCol: 'silk', hold: 'dados' } },
+    },
+  };
+  /* ---------- objetos ---------- */
+  const chest = (locked, open) => get('chest' + locked + open, () => Pix.bake(36, 30, g => {
+    g.translate(18, 28);
+    g.fillStyle = lin(g, 0, -16, 0, 0, [C('wood', 3), C('wood', 1)]); g.fillRect(-14, -14, 28, 14); g.fillStyle = C('bronze', 3); for (const x of [-12, 9]) g.fillRect(x, -14, 3, 14); g.fillRect(-14, -8, 28, 2);
+    if (open) { g.fillStyle = C('wood', 0); g.fillRect(-13, -16, 26, 3); g.fillStyle = '#ffd860'; g.fillRect(-11, -17, 22, 2); g.fillStyle = lin(g, 0, -28, 0, -16, [C('wood', 2), C('wood', 3)]); g.fillRect(-14, -28, 28, 10); g.fillStyle = C('bronze', 3); g.fillRect(-14, -20, 28, 2); }
+    else { g.fillStyle = lin(g, 0, -22, 0, -14, [C('wood', 4), C('wood', 2)]); g.beginPath(); g.moveTo(-14, -14); g.lineTo(-14, -18); g.quadraticCurveTo(0, -25, 14, -18); g.lineTo(14, -14); g.closePath(); g.fill(); g.fillStyle = C('bronze', 4); g.fillRect(-14, -15, 28, 2);
+      g.fillStyle = locked ? C('steel', 4) : C('gold', 4); g.fillRect(-3, -15, 6, 7); g.fillStyle = C('ink', 0); g.fillRect(-1, -12, 2, 3); }
+  }, { pal: Pal.set('wood', 'bronze', 'gold', 'steel', 'ink').concat([[255, 216, 96]]), dither: 0.2, outline: true, rim: 0.32 }));
+  const pedestal = () => get('pedestal', () => Pix.bake(26, 22, g => { g.translate(13, 21); g.fillStyle = C('stone', 2); g.fillRect(-9, -10, 18, 10); g.fillStyle = C('stone', 4); g.fillRect(-11, -12, 22, 3); g.fillStyle = C('wool', 3); g.fillRect(-10, -13, 20, 2); g.fillStyle = C('gold', 4); g.fillRect(-10, -11, 20, 1); }, { pal: Pal.set('stone', 'wool', 'gold'), dither: 0.2, outline: true, rim: 0.3 }));
+  // íconos de mercancía (14×14)
+  const ITEM_PAL = () => Pal.set('wool', 'gold', 'steel', 'glow', 'bronze', 'violet', 'linen').concat([[255, 255, 255], [255, 120, 120]]);
+  const item = k => get('item' + k, () => Pix.bake(16, 16, g => {
+    g.translate(8, 8);
+    if (k === 'elixir') { g.fillStyle = 'rgba(255,90,90,1)'; g.beginPath(); g.arc(0, 2, 5, 0, TAU); g.fill(); g.fillStyle = C('linen', 4); g.fillRect(-2, -6, 4, 4); g.fillStyle = C('wood', 2); g.fillRect(-2, -7, 4, 2); g.fillStyle = '#ffffff'; g.fillRect(-3, 0, 2, 2); }
+    else if (k === 'equipo') { g.fillStyle = C('steel', 4); g.beginPath(); g.arc(0, 0, 6, PI, TAU); g.fill(); g.fillRect(-6, 0, 12, 4); g.fillStyle = C('gold', 4); g.fillRect(-6, 0, 12, 1); g.fillStyle = C('wool', 3); g.fillRect(-1, -9, 2, 4); }
+    else if (k === 'don') { g.fillStyle = C('gold', 5); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; g.fillRect(Math.round(Math.cos(a) * 5) - 1, Math.round(Math.sin(a) * 5) - 1, 2, 2); } g.beginPath(); g.arc(0, 0, 3, 0, TAU); g.fill(); g.fillStyle = '#ffffff'; g.fillRect(-1, -1, 2, 2); }
+    else if (k === 'llave') { g.fillStyle = C('gold', 4); g.beginPath(); g.arc(-3, -3, 3, 0, TAU); g.fill(); g.fillStyle = C('gold', 2); g.fillRect(-4, -4, 2, 2); g.fillStyle = C('gold', 4); g.fillRect(-1, -1, 8, 2); g.fillRect(4, 1, 2, 3); g.fillRect(1, 1, 2, 2); }
+    else if (k === 'incienso') { g.fillStyle = C('bronze', 3); g.fillRect(-4, 1, 8, 4); g.fillRect(-2, 5, 4, 1); g.strokeStyle = C('violet', 4); g.lineWidth = 1; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(3, -4, 0, -8); g.stroke(); }
+  }, { pal: ITEM_PAL(), dither: 0, outline: true, rim: 0.3 }));
+  // fuente de descanso (una por mundo)
+  const fountain = world => get('fountain' + world, () => Pix.bake(64, 48, g => {
+    const st = world === 'angkor' ? 'khmer' : world === 'egipto' ? 'sand' : 'stone'; g.translate(32, 46);
+    g.fillStyle = C(st, 2); g.beginPath(); g.ellipse(0, -8, 28, 10, 0, 0, TAU); g.fill(); g.fillStyle = C(st, 4); g.beginPath(); g.ellipse(0, -10, 28, 10, 0, 0, TAU); g.fill();
+    g.fillStyle = C('water', 2); g.beginPath(); g.ellipse(0, -11, 23, 7, 0, 0, TAU); g.fill(); g.fillStyle = C('water', 4); g.beginPath(); g.ellipse(-6, -13, 8, 2, 0, 0, TAU); g.fill();
+    g.fillStyle = C(st, 3); g.fillRect(-4, -34, 8, 22); g.fillStyle = C(st, 5); g.fillRect(-4, -34, 2, 22);
+    if (world === 'babilonia') { g.fillStyle = C('gold', 4); g.beginPath(); g.ellipse(0, -36, 6, 5, 0, 0, TAU); g.fill(); g.fillStyle = C('ink', 0); g.fillRect(1, -37, 2, 1); }
+    else if (world === 'egipto') { g.fillStyle = C('lotus', 3); g.beginPath(); g.moveTo(-7, -34); g.lineTo(-3, -42); g.lineTo(0, -36); g.lineTo(3, -42); g.lineTo(7, -34); g.closePath(); g.fill(); }
+    else { g.fillStyle = C(st, 4); for (let i = -2; i <= 2; i++) { g.beginPath(); g.ellipse(i * 3, -38 - Math.abs(i) * -1, 2, 3, 0, 0, TAU); g.fill(); } }
+  }, { pal: Pal.set('stone', 'sand', 'khmer', 'water', 'gold', 'lotus', 'ink'), dither: 0.25, outline: true, rim: 0.3 }));
+  // altar de un Patrono: piedra, emblema del color del dios y dos cuencos (oro y sangre)
+  const altar = (col) => get('altar' + col, () => Pix.bake(60, 64, g => {
+    g.translate(30, 62);
+    g.fillStyle = C('stone', 2); g.fillRect(-22, -14, 44, 14); g.fillStyle = C('stone', 4); g.fillRect(-24, -16, 48, 3); g.fillStyle = C('stone', 1); g.fillRect(-22, -2, 44, 2);
+    g.fillStyle = lin(g, 0, -56, 0, -16, [C('stone', 5), C('stone', 3)]); g.fillRect(-9, -50, 18, 34); g.fillStyle = C('stone', 6); g.fillRect(-9, -50, 2, 34);
+    g.fillStyle = col; g.beginPath(); g.arc(0, -38, 7, 0, TAU); g.fill(); g.fillStyle = 'rgba(255,255,255,0.7)'; g.fillRect(-2, -41, 3, 2);
+    g.fillStyle = C('stone', 4); g.fillRect(-12, -54, 24, 5);
+    g.fillStyle = C('gold', 4); g.beginPath(); g.ellipse(-15, -18, 6, 3, 0, 0, TAU); g.fill(); g.fillStyle = C('gold', 6); g.fillRect(-17, -20, 4, 1);
+    g.fillStyle = C('bronze', 2); g.beginPath(); g.ellipse(15, -18, 6, 3, 0, 0, TAU); g.fill(); g.fillStyle = C('blood', 2); g.beginPath(); g.ellipse(15, -19, 4.4, 1.8, 0, 0, TAU); g.fill();
+  }, { pal: Pal.set('stone', 'gold', 'bronze', 'blood').concat([Col.hex(col), [255, 255, 255]]), dither: 0.25, outline: true, rim: 0.3 }));
+  // jaula de bronce
+  const cage = broken => get('cage' + broken, () => Pix.bake(40, 60, g => {
+    g.translate(20, 58); g.fillStyle = C('bronze', 1); g.fillRect(-16, -4, 32, 4); g.fillRect(-16, -54, 32, 4); g.fillStyle = C('gold', 4); g.fillRect(-16, -54, 32, 1);
+    for (let x = -14; x <= 14; x += 6) { if (broken && (x === -2 || x === 4)) { g.fillStyle = C('bronze', 3); g.fillRect(x, -50, 2, 8); g.fillRect(x, -12, 2, 8); continue; } g.fillStyle = C('bronze', 3); g.fillRect(x, -50, 2, 46); g.fillStyle = C('bronze', 5); g.fillRect(x, -50, 1, 46); }
+  }, { pal: Pal.set('bronze', 'gold'), dither: 0, outline: true, rim: 0.3 }));
+  // losa con púas (abajo, avisando, arriba)
+  const spikes = state => get('spk' + state, () => Pix.bake(32, 24, g => {
+    g.translate(16, 20); g.fillStyle = C('stone', 2); g.fillRect(-15, -8, 30, 10); g.fillStyle = C('stone', 3); g.fillRect(-15, -8, 30, 1);
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) { const x = -11 + i * 7 + j * 3, y = -5 + j * 4; g.fillStyle = C('ink', 0); g.fillRect(x, y, 3, 2);
+      if (state > 0) { const h = state === 1 ? 2 : 9; g.fillStyle = C('steel', 4); g.beginPath(); g.moveTo(x, y + 1); g.lineTo(x + 1.5, y - h); g.lineTo(x + 3, y + 1); g.closePath(); g.fill(); g.fillStyle = '#ffffff'; g.fillRect(x + 1, y - h + 1, 1, 1); } }
+  }, { pal: Pal.set('stone', 'steel', 'ink').concat([[255, 255, 255]]), dither: 0, outline: false }));
+  // cuencos de ofrenda del santuario: brasero de oro y pila de sangre
+  const bowl = type => get('bowl' + type, () => Pix.bake(30, 30, g => {
+    g.translate(15, 28); g.fillStyle = C('stone', 2); g.fillRect(-4, -14, 8, 14); g.fillStyle = C('stone', 4); g.fillRect(-4, -14, 2, 14); g.fillStyle = C('stone', 1); g.fillRect(-8, -2, 16, 2);
+    if (type === 'oro') { g.fillStyle = C('gold', 3); g.beginPath(); g.ellipse(0, -16, 11, 5, 0, 0, TAU); g.fill(); g.fillStyle = C('gold', 5); g.beginPath(); g.ellipse(0, -17, 9, 3.4, 0, 0, TAU); g.fill();
+      for (const [x, y] of [[-4, -18], [2, -19], [5, -17], [-1, -16]]) { g.fillStyle = C('gold', 6); g.fillRect(x, y, 2, 1); } }
+    else { g.fillStyle = C('bronze', 2); g.beginPath(); g.ellipse(0, -16, 11, 5, 0, 0, TAU); g.fill(); g.fillStyle = C('blood', 1); g.beginPath(); g.ellipse(0, -17, 9, 3.4, 0, 0, TAU); g.fill(); g.fillStyle = C('blood', 3); g.fillRect(-5, -18, 4, 1); }
+  }, { pal: Pal.set('stone', 'gold', 'bronze', 'blood'), dither: 0.2, outline: true, rim: 0.3 }));
+  // mesita del apostador con sus dados (o conchas en Angkor)
+  const table = world => get('table' + world, () => Pix.bake(44, 26, g => {
+    g.translate(22, 24); g.fillStyle = C('wood', 1); g.fillRect(-16, -10, 3, 10); g.fillRect(13, -10, 3, 10);
+    g.fillStyle = lin(g, 0, -16, 0, -9, [C('wood', 4), C('wood', 2)]); g.fillRect(-19, -16, 38, 7); g.fillStyle = C(world === 'egipto' ? 'faience' : 'wool', 3); g.fillRect(-15, -15, 30, 4);
+    if (world === 'egipto') for (let i = 0; i < 5; i++) { g.fillStyle = i % 2 ? C('ink', 1) : C('bone', 5); g.fillRect(-13 + i * 6, -14, 4, 2); }
+    else if (world === 'angkor') for (let i = 0; i < 4; i++) { g.fillStyle = C('bone', 5); g.beginPath(); g.ellipse(-9 + i * 6, -13.5, 2.2, 1.4, 0, 0, TAU); g.fill(); }
+    else for (const x of [-6, 3]) { g.fillStyle = C('bone', 5); g.fillRect(x, -15, 4, 4); g.fillStyle = C('ink', 1); g.fillRect(x + 1, -14, 1, 1); g.fillRect(x + 2, -12, 1, 1); }
+  }, { pal: Pal.set('wood', 'faience', 'wool', 'ink', 'bone'), dither: 0.2, outline: true, rim: 0.3 }));
+  // íconos de las salas (puertas y mapa del piso), 14×14
+  const SIGN_COL = { fight: '#ffb070', shop: '#ffd24a', shrine: '#ff9ae0', treasure: '#ffd24a', traps: '#ff6a5a', meet: '#9fe0ff', rest: '#7fd8ff', secret: '#c9a0ff', camp: '#ff9a40', boss: '#ff6a40', subida: '#9fe0ff' };
+  const sign = k => get('sign' + k, () => Pix.bake(14, 14, g => {
+    const c = SIGN_COL[k] || '#ffffff'; g.fillStyle = c; g.strokeStyle = c; g.lineCap = 'round';
+    if (k === 'fight') { g.lineWidth = 1.6; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(7 - s * 5, 2); g.lineTo(7 + s * 4, 11); g.stroke(); g.fillRect(s < 0 ? 9 : 2, 9, 3, 1); } }
+    else if (k === 'shop') { g.beginPath(); g.moveTo(1, 5); g.lineTo(7, 1); g.lineTo(13, 5); g.closePath(); g.fill(); g.fillRect(2, 5, 10, 1); g.fillStyle = '#c88a20'; g.beginPath(); g.ellipse(7, 10, 4, 3, 0, 0, TAU); g.fill(); g.fillStyle = '#fff2b0'; g.fillRect(6, 9, 2, 1); }
+    else if (k === 'shrine') { g.fillRect(4, 9, 6, 4); g.fillRect(3, 8, 8, 1); g.beginPath(); g.moveTo(7, 1); g.quadraticCurveTo(11, 5, 7, 8); g.quadraticCurveTo(3, 5, 7, 1); g.fill(); g.fillStyle = '#ffffff'; g.fillRect(6, 5, 2, 2); }
+    else if (k === 'treasure') { g.fillStyle = '#a06a30'; g.fillRect(2, 6, 10, 6); g.fillStyle = c; g.fillRect(2, 5, 10, 2); g.fillRect(6, 7, 2, 3); g.fillStyle = '#fff2b0'; g.fillRect(3, 3, 2, 1); g.fillRect(9, 2, 1, 2); }
+    else if (k === 'traps') { for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(1 + i * 3, 12); g.lineTo(2.5 + i * 3, 3 + (i % 2) * 2); g.lineTo(4 + i * 3, 12); g.closePath(); g.fill(); } g.fillRect(0, 12, 14, 1); }
+    else if (k === 'meet') { g.beginPath(); g.arc(5, 4, 2.4, 0, TAU); g.fill(); g.fillRect(2, 7, 6, 6); g.beginPath(); g.roundRect(8, 1, 6, 5, 1.5); g.fill(); g.fillRect(9, 6, 1, 1); }
+    else if (k === 'rest') { g.beginPath(); g.moveTo(7, 1); g.quadraticCurveTo(12, 8, 7, 12); g.quadraticCurveTo(2, 8, 7, 1); g.fill(); g.fillStyle = '#ffffff'; g.fillRect(5, 7, 2, 2); }
+    else if (k === 'secret') { g.lineWidth = 1.4; g.beginPath(); g.ellipse(7, 7, 6, 3.6, 0, 0, TAU); g.stroke(); g.beginPath(); g.arc(7, 7, 2.2, 0, TAU); g.fill(); }
+    else if (k === 'camp') { g.fillStyle = '#7a4a20'; g.fillRect(2, 11, 10, 2); g.fillStyle = c; g.beginPath(); g.moveTo(7, 2); g.quadraticCurveTo(12, 8, 7, 11); g.quadraticCurveTo(2, 8, 7, 2); g.fill(); g.fillStyle = '#ffe080'; g.fillRect(6, 7, 2, 3); }
+    else if (k === 'boss') { g.fillStyle = '#e8dcc0'; g.beginPath(); g.ellipse(7, 7, 4.5, 4.5, 0, 0, TAU); g.fill(); g.fillRect(4, 9, 6, 3); g.fillStyle = '#ffd24a'; g.beginPath(); g.moveTo(3, 5); g.lineTo(0, 0); g.lineTo(5, 3); g.fill(); g.beginPath(); g.moveTo(11, 5); g.lineTo(14, 0); g.lineTo(9, 3); g.fill(); g.fillStyle = '#2a1010'; g.fillRect(4, 6, 2, 2); g.fillRect(8, 6, 2, 2); }
+    else if (k === 'subida') { g.beginPath(); g.moveTo(7, 0); g.lineTo(13, 7); g.lineTo(9, 7); g.lineTo(9, 13); g.lineTo(5, 13); g.lineTo(5, 7); g.lineTo(1, 7); g.closePath(); g.fill(); }
+  }, { dither: 0, outline: 'dark' }));
+  return { get, stall, person, PEOPLE, chest, pedestal, item, fountain, altar, cage, spikes, bowl, table, sign, SIGN_COL };
 })();
 
 /* ===== 06-fx.js ===== */
@@ -3014,12 +3359,12 @@ const Game = (() => {
   const SPEED = { guard: 120, arch: 118, alch: 114, dancer: 132 };
   /* criaturas: «brute» (golpe pesado que solo se interrumpe con golpe fuerte) o «lunger» (se lanza); shadow/eye/markY/cols: cómo se ven */
   const FOE = {
-    golem: { hp: 64, r: 13, spd: 44, reach: 34, wind: 0.55, dmg: 0.16, atk: 0.32, type: 'brute', shadow: 15, eye: '#58b0ff', markY: 72, wa: 0.62, cols: ['#e0925e', '#a85a32', '#ffd0a0', '#6a3420'] },
-    mush: { hp: 42, r: 15, spd: 66, reach: 48, wind: 0.42, dmg: 0.11, atk: 0.28, type: 'lunger', shadow: 19, eye: '#ffc040', markY: 58, wa: 0.5, cols: ['#3c8a7a', '#1f4f48', '#e8b84a', '#9fe0cc'] },
-    scarab: { hp: 26, r: 10, spd: 86, reach: 40, wind: 0.34, dmg: 0.07, atk: 0.24, type: 'lunger', shadow: 12, eye: '#8cffd6', markY: 40, wa: 0.42, cols: ['#1d8a7a', '#7fe0cc', '#ffd24a', '#0c3a34'] },
-    jackal: { hp: 76, r: 12, spd: 50, reach: 36, wind: 0.5, dmg: 0.17, atk: 0.3, type: 'brute', shadow: 14, eye: '#ffcf40', markY: 76, wa: 0.55, cols: ['#22263a', '#ffd24a', '#e8dcc0', '#2aa8b8'] },
-    macaque: { hp: 34, r: 11, spd: 96, reach: 52, wind: 0.32, dmg: 0.09, atk: 0.26, type: 'lunger', shadow: 13, eye: '#ffbe50', markY: 46, wa: 0.4, cols: ['#9a6a34', '#e8b878', '#e07a8e', '#3a2410'] },
-    yaksha: { hp: 96, r: 14, spd: 40, reach: 38, wind: 0.62, dmg: 0.2, atk: 0.34, type: 'brute', shadow: 17, eye: '#ff7a3c', markY: 96, wa: 0.66, cols: ['#7d7a64', '#bdb89a', '#4f7a2e', '#ffd24a'] },
+    golem: { hp: 140, r: 13, spd: 48, reach: 34, wind: 0.55, dmg: 0.24, atk: 0.32, wait: 0.6, type: 'brute', shadow: 15, eye: '#58b0ff', markY: 72, wa: 0.62, cols: ['#e0925e', '#a85a32', '#ffd0a0', '#6a3420'] },
+    mush: { hp: 88, r: 15, spd: 70, reach: 48, wind: 0.4, dmg: 0.16, atk: 0.28, wait: 0.42, type: 'lunger', shadow: 19, eye: '#ffc040', markY: 58, wa: 0.5, cols: ['#3c8a7a', '#1f4f48', '#e8b84a', '#9fe0cc'] },
+    scarab: { hp: 46, r: 10, spd: 90, reach: 40, wind: 0.32, dmg: 0.1, atk: 0.24, wait: 0.36, type: 'lunger', shadow: 12, eye: '#8cffd6', markY: 40, wa: 0.42, cols: ['#1d8a7a', '#7fe0cc', '#ffd24a', '#0c3a34'] },
+    jackal: { hp: 160, r: 12, spd: 54, reach: 36, wind: 0.5, dmg: 0.24, atk: 0.3, wait: 0.55, type: 'brute', shadow: 14, eye: '#ffcf40', markY: 76, wa: 0.55, cols: ['#22263a', '#ffd24a', '#e8dcc0', '#2aa8b8'] },
+    macaque: { hp: 68, r: 11, spd: 100, reach: 52, wind: 0.3, dmg: 0.13, atk: 0.26, wait: 0.36, type: 'lunger', shadow: 13, eye: '#ffbe50', markY: 46, wa: 0.4, cols: ['#9a6a34', '#e8b878', '#e07a8e', '#3a2410'] },
+    yaksha: { hp: 200, r: 14, spd: 44, reach: 38, wind: 0.6, dmg: 0.28, atk: 0.34, wait: 0.65, type: 'brute', shadow: 17, eye: '#ff7a3c', markY: 96, wa: 0.66, cols: ['#7d7a64', '#bdb89a', '#4f7a2e', '#ffd24a'] },
   };
   const brute = e => (FOE[e.kind] || {}).type === 'brute';
   // qué criaturas hay en cada mundo: [la pesada, la que se lanza]
@@ -3068,10 +3413,10 @@ const Game = (() => {
     if (from.id === 0 || from.id === 1) G.dmg[from.id] = (G.dmg[from.id] || 0) + amt;
     e.hp -= amt; e.hurt = 0.12; G.hitStop = Math.max(G.hitStop, opts.tiny ? 0.02 : crit ? 0.1 : opts.big ? 0.08 : 0.045); G.shake = Math.max(G.shake, opts.tiny ? 0.8 : crit ? 5 : opts.big ? 4.5 : 2.2);
     if (crit) { FX.text(e.x, e.y - 70, '¡CRÍTICO!', '#ffd23a'); FX.add({ k: 'ring', x: e.x, y: e.y - 24, r0: 2, r1: 22, w: 2, col: 'rgba(255,230,120,A)', life: 0.2 }); }
-    const a = Math.atan2(e.y - from.y, e.x - from.x), km = e.boss ? 0 : brute(e) ? (opts.big ? 0.6 : 0.3) : 0.8; e.vx += Math.cos(a) * kb * km; e.vy += Math.sin(a) * kb * km * 0.6;
-    if (e.state === 'wind' && opts.stagger && (opts.big || !brute(e))) { e.state = 'rec'; e.t = 0; removeTele(e); FX.text(e.x, e.y - 62, '¡INTERRUMPIDO!', '#ffd27a'); }
+    const a = Math.atan2(e.y - from.y, e.x - from.x), km = e.boss ? 0 : brute(e) ? (opts.big ? 0.35 : 0.1) : (opts.big ? 0.7 : 0.32); e.vx += Math.cos(a) * kb * km; e.vy += Math.sin(a) * kb * km * 0.6;
+    if (e.state === 'wind' && opts.stagger && opts.big) { e.state = 'rec'; e.t = 0; removeTele(e); FX.text(e.x, e.y - 62, '¡INTERRUMPIDO!', '#ffd27a'); }
     if (from.id === 0 || from.id === 1) { e.last[from.id] = G.time;
-      if (Math.abs(e.last[0] - e.last[1]) < 1.2) { e.last = [-9, -9]; addLazo(8); FX.text(e.x, e.y - 58, '¡JUNTOS!', '#ffe39a'); } }
+      if (Math.abs(e.last[0] - e.last[1]) < 1.2) { e.last = [-9, -9]; addLazo(3); FX.text(e.x, e.y - 58, '¡JUNTOS!', '#ffe39a'); } }
     if (!opts.tiny || crit) FX.text(e.x + rr(-6, 6), e.y - 44, Math.round(amt), crit ? '#ffd23a' : opts.col || '#fff6e0', opts.big || crit);
     if (Game.onHit && !opts.noHook && (from.id === 0 || from.id === 1)) Game.onHit(e, from, opts, amt);
     const cols = (FOE[e.kind] || FOE.golem).cols;
@@ -3081,7 +3426,7 @@ const Game = (() => {
     if (e.hp <= 0) { e.state = 'die'; e.t = 0; removeTele(e); G.kills++;
       FX.burst(e.x, e.y, 20, 26, cols, 110); FX.burst(e.x, e.y, 24, 8, ['#fff2c0', '#ffd27a'], 80, { add: true, g: 40, floor: false });
       FX.add({ k: 'ring', x: e.x, y: e.y, r0: 4, r1: 34, w: 3, col: 'rgba(255,220,150,A)', life: 0.35 });
-      G.loot.push({ x: e.x, y: e.y, t: 0, kind: rnd() < 0.3 ? 'part' : 'gold', vz: 90, z: 6 }); addLazo(6);
+      G.loot.push({ x: e.x, y: e.y, t: 0, kind: rnd() < 0.3 ? 'part' : 'gold', vz: 90, z: 6 }); addLazo(3);
       if (!G.queue.length && !G.foes.some(f => f !== e && f.state !== 'die')) { G.slow = 0.45; G.shake = 7; } }
   }
   function hurtHero(h, amt, from) {
@@ -3131,7 +3476,7 @@ const Game = (() => {
       const inside = dancer && big ? Math.hypot(e.x - h.x, (e.y - h.y) * 1.4) < reach + e.r : dx > -10 && dx < reach + (h.dashStrike ? 10 : 0) && dy < depth + e.r * 0.4;
       if (inside) { damage(e, ADMG[h.kind][h.anim] * rr(0.9, 1.1) * (h.dashStrike ? 1.5 : 1), h, big || h.dashStrike ? 220 : dancer ? 90 : 120, { big: big || h.dashStrike, stagger: true, crit: h.dashStrike, slot: 'ataque' }); any = true; } }
     if (big && !dancer) { G.shake = Math.max(G.shake, 4); FX.burst(h.x + h.face * 34, h.y, 0, 14, ['#e8d8b0', '#c8b080', '#a89060'], 60, { g: 200, size: 1 }); FX.add({ k: 'ring', x: h.x + h.face * 34, y: h.y, r0: 4, r1: 30, w: 2, col: 'rgba(255,230,170,A)', life: 0.3 }); }
-    if (any) addLazo(2);
+    if (any) addLazo(0.8);
   }
   /* Alquimista: frasco en arco */
   function throwFlask(h, big) {
@@ -3199,8 +3544,9 @@ const Game = (() => {
   }
   /* ---------- botones: quién = 0 J1, 1 J2 ---------- */
   function press(id, who) {
-    const h = G.heroes[who]; if (!h || G.asc || h.down || G.ctrl[who] !== 'human') return;
+    const h = G.heroes[who]; if (!h || G.asc || h.down || G.ctrl[who] !== 'human' || (G.trans && G.trans.ph)) return;
     const inp = Input.p[who];
+    if (id === 'ataque' && Game.interact && Game.interact(h)) return; // cerca de algo que se usa (comprar, abrir, liberar…)
     if (id === 'ataque') attack(h); else if (id === 'especial') special(h); else if (id === 'esquive') dodge(h, inp.mx, inp.my); else if (id === 'pareja') pareja(h);
   }
   function release(id, who) { // soltar ataque: la Arquera dispara la flecha cargada
@@ -3214,6 +3560,7 @@ const Game = (() => {
     if (h.goTo) { let ax = h.goTo.x - h.x, ay = h.goTo.y - h.y; const l = Math.hypot(ax, ay); h.goTo.t -= sim; if (l < 8 || h.goTo.t < 0) h.goTo = null; return l > 6 ? [ax / l, ay / l] : [0, 0]; }
     if (o.down) { const l = dist(h, o); return l > 14 ? [(o.x - h.x) / l, (o.y - h.y) / l] : [0, 0]; }
     const e = nearestFoe(h);
+    if (!e && Game.aiIdle) { const w = Game.aiIdle(h, o); if (w) return w; }
     if (!e) { const tx = R.RW / 2 + (h.id ? 40 : -40), ty = y1 - 70, ax = (tx - h.x) / 60, ay = (ty - h.y) / 60; return Math.hypot(ax, ay) < 0.2 ? [0, 0] : [ax, ay]; }
     const d = dist(e, h), melee = h.kind === 'guard' || h.kind === 'dancer';
     h.aiCd -= sim;
@@ -3246,8 +3593,9 @@ const Game = (() => {
     let dt = real;
     if (G.asc) { const A = G.asc; A.t += real;
       if (A.t > 1.15 && !A.hit) { A.hit = true; G.shake = 10; const c = mid();
-        for (const e of G.foes) if (e.state !== 'die') { e.hp = 1; damage(e, 99, c, 260, { big: true, col: '#ffe9a8' }); }
+        for (const e of G.foes) if (e.state !== 'die') { if (e.boss) { damage(e, e.max * 0.15, c, 0, { big: true, noCrit: true, col: '#ffe9a8' }); if (e.hp > 0 && e.state !== 'enter') { e.state = 'stun'; e.t = 0; e.at = 0; e.stunT = 2.2; } } else { e.hp = 1; damage(e, 99, c, 260, { big: true, col: '#ffe9a8' }); } }
         for (const h of G.heroes) if (h.down) { h.down = false; h.hp = 0.5; h.anim = 'idle'; }
+        if (G.hazards) G.hazards = G.hazards.filter(z => !['plate', 'ask', 'cone', 'aim', 'seal'].includes(z.k));
         FX.add({ k: 'ring', x: c.x, y: c.y, r0: 10, r1: 300, w: 10, col: 'rgba(255,240,200,A)', life: 0.7 });
         FX.burst(c.x, c.y, 30, 50, ['#fff2c0', '#ffd27a', '#9fd8ff'], 220, { add: true, g: 60 }); }
       if (A.t > 2.7) { G.asc = null; G.lazo = 0; } }
@@ -3265,7 +3613,8 @@ const Game = (() => {
     for (const h of G.heroes) {
       if (h.down) { reviveStep(h, sim); continue; }
       let ix = 0, iy = 0;
-      if (G.ctrl[h.id] === 'human') { const p = Input.p[h.id]; ix = p.mx; iy = p.my; } else if (!G.asc) [ix, iy] = ai(h, sim);
+      if (G.trans && G.trans.ph && Game.transWalk) { [ix, iy] = Game.transWalk(h) || [0, 0]; }
+      else if (G.ctrl[h.id] === 'human') { const p = Input.p[h.id]; ix = p.mx; iy = p.my; } else if (!G.asc) [ix, iy] = ai(h, sim);
       if (h.vault) { h.vault.t += sim; const p = h.vault.t / 0.8; h.z = Math.sin(Math.min(1, p) * PI) * 46; ix = iy = 0;
         if (h.vault.t > 0.32 && !h.vault.done) { h.vault.done = true; aerial(h); }
         if (p >= 1) { h.vault = null; h.z = 0; FX.burst(h.x, h.y, 0, 10, ['#e8dcc0', '#c8b890'], 50, { g: 200 }); } }
@@ -3280,8 +3629,13 @@ const Game = (() => {
       if (h.crystal > 0) h.crystal -= sim;
     }
     const [g, a] = G.heroes;
-    const dh = dist(g, a); if (dh > 300 && !g.down && !a.down) { const k = (dh - 300) * 0.03; a.x += (g.x - a.x) / dh * k; a.y += (g.y - a.y) / dh * k; }
-    for (const h of G.heroes) { h.x = clamp(h.x, x0, x1); h.y = clamp(h.y, y0, y1); if (h.hurt > 0) h.hurt -= real; if (h.inv > 0) h.inv -= sim; if (h.sp > 0) h.sp -= sim; if (h.dashCd > 0) h.dashCd -= sim; }
+    const dh = dist(g, a); if (dh > 300 && !g.down && !a.down && !G.trans) { const k = (dh - 300) * 0.03; a.x += (g.x - a.x) / dh * k; a.y += (g.y - a.y) / dh * k; }
+    // cosas sólidas de la sala (puesto del mercader, altar, fuente, cofres…): nadie las atraviesa
+    if (R.solids && R.solids.length) for (const b of G.heroes.concat(G.foes)) { if (b.down || b.fly || b.boss || b.state === 'die') continue;
+      for (const S of R.solids) if (b.x > S.x0 && b.x < S.x1 && b.y > S.y0 && b.y < S.y1) { const l = b.x - S.x0, r2 = S.x1 - b.x, t = b.y - S.y0, d2 = S.y1 - b.y, m = Math.min(l, r2, t * 1.6, d2 * 1.6);
+        if (m === l) b.x = S.x0; else if (m === r2) b.x = S.x1; else if (m === t * 1.6) b.y = S.y0; else b.y = S.y1; } }
+    for (const h of G.heroes) { const tb = G.trans && G.trans.ph && Game.transBounds ? Game.transBounds(h) : null;
+      if (tb) { h.x = clamp(h.x, tb[0], tb[1]); h.y = clamp(h.y, tb[2], tb[3]); } else { h.x = clamp(h.x, x0, x1); h.y = clamp(h.y, y0, y1); } if (h.hurt > 0) h.hurt -= real; if (h.inv > 0) h.inv -= sim; if (h.sp > 0) h.sp -= sim; if (h.dashCd > 0) h.dashCd -= sim; }
     if (g.down && a.down && !G.wipe) { G.wipe = 2.5; G.banner = { s: 'CAYERON LOS DOS', t: 0, life: 2.4 }; }
     if (G.wipe) { G.wipe -= real; if (G.wipe <= 0) { G.wipe = 0; for (const h of G.heroes) { h.down = false; h.hp = 1; h.anim = 'idle'; } G.foes = []; if (G.floor) { if (Game.onWipe) Game.onWipe(); else enterRoom(G.floor.idx); } else { G.wave = 0; nextWave(1); } } }
     // --- criaturas y oleadas
@@ -3289,20 +3643,20 @@ const Game = (() => {
     G.waveT -= sim;
     if (G.queue.length && G.waveT <= 0 && G.foes.filter(e => e.state !== 'die').length < 6) { spawn(G.queue.shift()); G.waveT = rr(0.25, 0.7); }
     if (G.floor) floorStep(real);
-    else { if (!G.queue.length && !G.foes.length && !G.clearT) { G.clearT = 2.2; G.banner = { s: '¡SALA DESPEJADA!', t: 0, life: 2 }; addLazo(15); }
+    else { if (!G.queue.length && !G.foes.length && !G.clearT) { G.clearT = 2.2; G.banner = { s: '¡SALA DESPEJADA!', t: 0, life: 2 }; addLazo(8); }
       if (G.clearT) { G.clearT -= real; if (G.clearT <= 0) { G.clearT = 0; nextWave(0.5); } } }
     const bodies = G.heroes.filter(h => !h.down && !h.fly && !h.vault).concat(G.foes.filter(e => e.state !== 'die'));
     for (let i = 0; i < bodies.length; i++) for (let j = i + 1; j < bodies.length; j++) { const p = bodies[i], q = bodies[j], m = p.r + q.r;
       const dx = q.x - p.x, dy = (q.y - p.y) * 1.8, d = Math.hypot(dx, dy); if (d > 0 && d < m) { const k = (m - d) / d * 0.5; p.x -= dx * k * 0.5; q.x += dx * k * 0.5; p.y -= dy * k * 0.25; q.y += dy * k * 0.25; } }
     G.foes = G.foes.filter(e => !(e.state === 'die' && e.t > (e.boss ? 3.2 : 0.45)));
-    shotsStep(sim); if (G.hazards) Boss.update(sim); if (G.sub) Subida.update(sim, real);
+    shotsStep(sim); if (G.hazards) { Boss.update(sim); EsfingeJefe.update(sim); } if (G.sub) Subida.update(sim, real); if (G.floor && Game.roomStep) Game.roomStep(sim, real);
     // charcos y caldero
     for (const p of G.pools) { p.t += sim; if (Math.floor(p.t / 0.4) !== Math.floor((p.t - sim) / 0.4)) for (const e of crowd(p.x, p.y, p.r)) { damage(e, 3, p.by, 0, { tiny: true, noCrit: true, col: '#b8ffcf' }); e.slow = 0.5; } }
     G.pools = G.pools.filter(p => p.t < p.life);
     for (const c of G.cauldrons) { c.t += sim; for (const h of G.heroes) if (!h.down && dist(h, c) < 44) h.hp = Math.min(1, h.hp + sim * 0.12); }
     G.cauldrons = G.cauldrons.filter(c => c.t < c.life);
     lootStep(sim);
-    addLazo(real * (G.demo ? 1.5 : 0.6)); G.autoAsc -= real;
+    addLazo(real * (G.demo ? 1.5 : 0.2)); G.autoAsc -= real;
     if (G.lazo >= 100 && !G.asc && G.demo && G.autoAsc < 0) { ascension(); G.autoAsc = 22; }
     cosmetic(real, sim);
     FX.update(real);
@@ -3326,6 +3680,8 @@ const Game = (() => {
       if (Math.random() < 0.06) { const p = (R.pools || [])[Math.floor(Math.random() * Math.max(1, R.pools.length))]; if (p || Math.random() < 0.4) FX.cpart({ x: p ? p.x + rr(-p.rx, p.rx) : X(), y: p ? p.y + rr(-p.ry, p.ry) : Y(), z: rr(8, 40), vx: rr(-8, 8), vy: rr(-4, 4), vz: rr(-4, 6), g: 0, life: rr(1.5, 3), col: '#d8ff8a', add: true, floor: false, drag: 0.99 }); }
     }
     if (G.sub && Subida.cosmetic) Subida.cosmetic(real, sim);
+    if (typeof Torre !== 'undefined') { Torre.cosmetic(real); Torre.mapTick(real); }
+    if (typeof EsfingeJefe !== 'undefined') EsfingeJefe.cosmetic();
   }
   /* golpe desde el aire tras el salto del escudo, según el oficio del que salta */
   function aerial(h) {
@@ -3382,7 +3738,7 @@ const Game = (() => {
   function foeStep(e, sim, real) {
     const F = FOE[e.kind];
     if (Game.onFoeStep && e.state !== 'die') Game.onFoeStep(e, sim);
-    if (e.boss) { Boss.step(e, sim, real); return; }
+    if (e.boss) { (e.kind === 'sphinx' ? EsfingeJefe : Boss).step(e, sim, real); return; }
     e.t += sim; if (e.hurt > 0) e.hurt -= real; e.at += sim; if (e.mark > 0) e.mark -= sim; if (e.slow > 0) e.slow -= sim;
     e.x += e.vx * sim; e.y += e.vy * sim; const k = Math.pow(0.002, sim); e.vx *= k; e.vy *= k;
     if (e.state === 'enter') { e.alpha = clamp(e.t / 0.5, 0, 1); e.anim = 'walk'; if (e.y < G.room.bounds[2] + 30) e.y += 30 * sim; if (e.t > 0.5) { e.state = 'walk'; e.t = 0; } return; }
@@ -3391,10 +3747,12 @@ const Game = (() => {
     const tgt = hs.length > 1 ? (dist(e, hs[0]) < dist(e, hs[1]) * 1.2 ? hs[0] : hs[1]) : hs[0], d = dist(e, tgt), spd = e.root > 0 ? 0 : F.spd * (e.slow > 0 ? 0.5 : 1) * (e.spdMul || 1);
     if (e.state === 'walk' || e.state === 'idle') {
       e.face = Math.sign(tgt.x - e.x) || e.face;
-      if (d > F.reach) { const kx = (tgt.x - Math.sign(tgt.x - e.x) * F.reach * 0.8 - e.x), ky = (tgt.y - e.y); const l = Math.hypot(kx, ky) || 1; e.x += kx / l * spd * sim; e.y += ky / l * spd * 0.8 * sim; e.anim = 'walk'; }
-      else { e.anim = 'idle'; if (e.t > (brute(e) ? 0.9 : 0.6)) { e.state = 'wind'; e.t = 0; e.at = 0; e.face = Math.sign(tgt.x - e.x) || e.face;
+      // se pone al lado del héroe, a su misma altura (así el golpe sí llega): cada uno se queda del lado por donde viene
+      const side = Math.sign(e.x - tgt.x) || -e.face, adx = Math.abs(tgt.x - e.x), ady = Math.abs(tgt.y - e.y), ready = adx <= F.reach && adx > 8 && ady < (brute(e) ? 11 : 15);
+      if (!ready) { const kx = tgt.x + side * F.reach * 0.72 - e.x, ky = tgt.y - e.y, l = Math.hypot(kx, ky) || 1; if (l > 2) { e.x += kx / l * spd * sim; e.y += ky / l * spd * 0.85 * sim; } e.anim = 'walk'; }
+      else { e.anim = 'idle'; if (e.t > (F.wait || 0.6)) { e.state = 'wind'; e.t = 0; e.at = 0; e.face = Math.sign(tgt.x - e.x) || e.face;
         e.tele = { k: 'tele', x: () => e.x + e.face * (brute(e) ? 20 : e.kind === 'scarab' ? 22 : 28), y: () => e.y, r: brute(e) ? 18 : e.kind === 'scarab' ? 16 : 22, life: 9 }; FX.add(e.tele); } } }
-    else if (e.state === 'wind') { e.anim = 'wind'; if (e.t > F.wind) { e.state = 'atk'; e.t = 0; e.at = 0; removeTele(e); if (!brute(e)) { e.vx = e.face * (e.kind === 'scarab' ? 260 : 230); e.vy = (tgt.y - e.y) * 1.2; } } }
+    else if (e.state === 'wind') { e.anim = 'wind'; if (!brute(e)) e.y += clamp(tgt.y - e.y, -36 * sim, 36 * sim); if (e.t > F.wind) { e.state = 'atk'; e.t = 0; e.at = 0; removeTele(e); if (!brute(e)) { e.vx = e.face * (e.kind === 'scarab' ? 260 : 230); e.vy = (tgt.y - e.y) * 1.2; } } }
     else if (e.state === 'atk') { e.anim = 'atk';
       const hx = e.x + e.face * (brute(e) ? 20 : 22), hy = e.y;
       if (!e.struck && e.t > (brute(e) ? 0.1 : 0.02)) { for (const h of G.heroes) {
@@ -3409,46 +3767,55 @@ const Game = (() => {
   }
   /* ---------- la torre: salas, puertas y recompensas ---------- */
   const REWARDS = { don: 'DON', oro: 'ORO', salud: 'SALUD', equipo: 'EQUIPO', jefe: 'JEFE', subida: 'LA SUBIDA' };
-  function floorPlan(n) {
+  function floorPlan(n, seed) {
     const world = ['babilonia', 'egipto', 'angkor'][(n - 1) % 3];
+    if (typeof Torre !== 'undefined') return Torre.plan(n, world, seed);
     return { n, world, idx: 0, seq: [{ kind: 'camp' }, { kind: 'fight', lvl: 1 }, { kind: 'fight', lvl: 2 }, { kind: 'fight', lvl: 3, doors: 1 }, { kind: 'boss' }, { kind: 'subida' }] };
   }
   // oleadas por nivel de sala con las criaturas del mundo (A = la pesada, B = la que se lanza; en Egipto los escarabajos vienen en enjambre)
   function wavesFor(lvl) {
     const [A, B] = foesOf(), sw = B === 'scarab' ? 2 : 1;
-    const t = [[[[A, 2], [B, 1 * sw]], [[A, 2], [B, 2 * sw]]], [[[B, 3 * sw], [A, 1]], [[A, 3], [B, 2 * sw]]], [[[A, 2], [B, 2 * sw]], [[B, 4 * sw], [A, 1]], [[A, 3], [B, 3 * sw]]]];
+    const t = [[[[A, 2], [B, 2 * sw]], [[A, 2], [B, 3 * sw]]], [[[B, 3 * sw], [A, 2]], [[A, 3], [B, 3 * sw]]], [[[A, 3], [B, 2 * sw]], [[B, 4 * sw], [A, 2]], [[A, 4], [B, 3 * sw]]]];
     return t[clamp(lvl - 1, 0, 2)];
   }
   function startRun(kinds, save, puppet) {
-    G.kinds = kinds; G.floor = floorPlan(save && save.piso || 1); G.gold = 0; G.parts = 0; G.gear = [{}, {}]; G.dones = [[], []];
+    G.kinds = kinds; G.floor = floorPlan(save && save.piso || 1, save && save.semilla); G.gold = 0; G.parts = 0; G.gear = [{}, {}]; G.dones = [[], []]; G.trans = null; G.roomN = 0;
     if (save) { G.floor.idx = save.idx || 0; G.gold = save.oro || 0; G.parts = save.partes || 0; G.gear = save.gear || [{}, {}]; G.dones = save.dones || [[], []]; G.lazo = save.lazo || 0; }
+    if (typeof Torre !== 'undefined') Torre.load(save, G.floor); // (partidas de antes del mapa: a la sala que corresponde)
     G.heroes = [hero(kinds[0], 0, 0, 0), hero(kinds[1], 0, 0, 1)];
     G.heroes.forEach((h, i) => { h.spr = Hero.get(h.kind, i, G.gear[i]); if (save && save.hp) h.hp = save.hp[i]; });
+    const sp = G.floor.seq[G.floor.idx];
     enterRoom(G.floor.idx, save ? save.reward : null, !!(save && save.cleared), puppet);
+    if (!puppet && Game.arrive && sp.kind !== 'subida') Game.arrive(Torre.cardFor(G.floor.idx)); // llegan subiendo la escalera
   }
-  function nextFloor() { G.floor = floorPlan(G.floor.n + 1); enterRoom(0); }
+  function nextFloor() { G.floor = floorPlan(G.floor.n + 1, G.floor.seed); enterRoom(0); }
   function enterRoom(idx, reward, done, puppet) {
     G.dmg = [0, 0]; G.roomN = (G.roomN || 0) + 1;
-    const F = G.floor, sp = F.seq[idx]; F.idx = idx;
-    const room = Room.build(sp.kind === 'subida' ? 'boss' : sp.kind, 100 + F.n * 37 + idx * 11, sp.doors || 2, F.world); room.n = F.n; G.room = room; G.hazards = [];
-    G.foes = []; G.shots = []; G.loot = []; G.ghosts = []; G.pools = []; G.cauldrons = []; G.asc = null; timers = [];
-    G.reward = reward || null; G.cleared = false; G.clearT = 0; G.wave = 0; G.queue = []; G.boss = null; G.sub = null;
+    const F = G.floor, sp = F.seq[idx]; F.idx = idx; if (F.path && F.path[F.path.length - 1] !== idx) F.path.push(idx);
+    const pk = sp.kind === 'subida' || sp.kind === 'boss' ? 'boss' : sp.kind === 'camp' || sp.kind === 'fight' ? sp.kind : 'hall';
+    const room = Room.build(pk, 100 + F.n * 37 + idx * 11 + ((F.seed || 0) % 997), sp.next ? sp.next.length : sp.doors || 2, F.world); room.n = F.n; G.room = room; G.hazards = [];
+    G.foes = []; G.shots = []; G.loot = []; G.ghosts = []; G.pools = []; G.cauldrons = []; G.asc = null; timers = []; G.rt = 0;
+    G.reward = reward || null; G.cleared = false; G.clearT = 0; G.wave = 0; G.queue = []; G.boss = null; G.sub = null; G.roomWaves = null;
     const cx = room.RW / 2, cy = room.bounds[3] - 24;
     G.heroes.forEach((h, i) => { h.x = cx + (i ? 22 : -22); h.y = cy; h.vx = 0; h.vy = -60; h.face = i ? -1 : 1; h.anim = 'run'; h.down = false; h.z = 0; h.vault = null; h.fly = null; if (sp.kind === 'camp') h.hp = 1; });
-    if (puppet) { G.roomWaves = null; if (sp.kind === 'subida' && Game.startSubida) Game.startSubida(true); return; } // en línea, el remoto: la sala igual, sin criaturas (llegan de la red)
-    if (done && sp.kind !== 'camp') { G.roomWaves = null; G.banner = { s: 'PISO ' + F.n + ' · ' + (sp.kind === 'boss' ? 'SALA DEL JEFE' : 'SALA ' + idx), t: 0, life: 2 }; roomCleared(true); }
+    if (G.trans && G.trans.ph && Torre.place) Torre.place(); // llegan por la escalera del frente
+    if (typeof Torre !== 'undefined') Torre.furnish(room, sp, F);
+    if (puppet) { if (sp.kind === 'subida' && Game.startSubida) Game.startSubida(true); return; } // en línea, el remoto: la sala igual, sin criaturas (llegan de la red)
+    if (done && sp.kind !== 'camp') { G.roomWaves = null; G.banner = { s: 'PISO ' + F.n + ' · ' + (typeof Torre !== 'undefined' ? Torre.KN[sp.kind] : 'SALA ' + idx), t: 0, life: 2 }; roomCleared(true); }
     else if (sp.kind === 'fight') { G.roomWaves = wavesFor(sp.lvl); nextWave(1); }
     else if (sp.kind === 'camp') { G.roomWaves = null; G.banner = { s: 'CAMPAMENTO · PISO ' + F.n, t: 0, life: 2.2 }; roomCleared(true); }
     else if (sp.kind === 'boss' && F.world === 'babilonia') { G.roomWaves = null; G.hazards = []; if (Game.startBoss) Game.startBoss(); }
+    else if (sp.kind === 'boss' && F.world === 'egipto') { G.roomWaves = null; G.hazards = []; if (Game.startSphinx) Game.startSphinx(); }
     else if (sp.kind === 'boss') { // la Esfinge y la Naga llegan en la fase 7: mientras, los guardianes del piso
       const [A, B] = foesOf(); G.roomWaves = wavesFor(3).concat([[[A, 3], [B, B === 'scarab' ? 8 : 4]]]); nextWave(1); G.banner = { s: 'LOS GUARDIANES DEL PISO', t: 0, life: 2.4 }; }
     else if (sp.kind === 'subida') { G.roomWaves = null; if (Game.startSubida) Game.startSubida(); }
+    else if (Game.startSpecial) Game.startSpecial(sp);
     if (Game.onRoom) Game.onRoom(idx);
   }
   function floorStep(real) {
-    const sp = G.floor.seq[G.floor.idx];
-    if ((sp.kind === 'fight' || (sp.kind === 'boss' && G.roomWaves)) && !G.cleared) {
+    if (G.roomWaves && !G.cleared) { // oleadas (combate, guardianes, el prisionero, la emboscada del cofre)
       if (!G.queue.length && !G.foes.length) { if (G.wave < G.roomWaves.length) { if (!G.clearT) G.clearT = 1.1; G.clearT -= real; if (G.clearT <= 0) { G.clearT = 0; nextWave(0.4); } } else roomCleared(); } }
+    if (Game.doorStep) { Game.doorStep(real); return; } // puertas de verdad (Torre)
     // entrar por una puerta abierta
     if (G.cleared && !G.trans && !G.boonOffer) for (const d of G.room.doors) { if (!d.open) continue;
       const h = G.heroes.find(h => !h.down && Math.abs(h.x - d.x) < d.w * 0.7 && h.y < G.room.bounds[2] + 10);
@@ -3458,25 +3825,29 @@ const Game = (() => {
   }
   function roomCleared(quiet) {
     G.cleared = true;
-    if (!quiet) { G.banner = { s: '¡SALA DESPEJADA!', t: 0, life: 2 }; addLazo(15); }
+    if (!quiet) { G.banner = { s: '¡SALA DESPEJADA!', t: 0, life: 2 }; addLazo(8); }
     if (G.reward) { grant(G.reward); G.reward = null; }
-    const nx = G.floor.seq[G.floor.idx + 1], doors = G.room.doors;
-    const pool = ['don', 'oro', 'salud', 'equipo'].sort(() => rnd() - 0.5);
-    doors.forEach((d, i) => { d.open = true; d.reward = !nx ? null : nx.kind === 'boss' ? 'jefe' : nx.kind === 'subida' ? 'subida' : pool[i]; });
+    const F = G.floor, sp = F.seq[F.idx], doors = G.room.doors;
+    if (sp.next) { // el mapa: cada puerta lleva a una sala de la fila siguiente (de izquierda a derecha como en el mapa)
+      doors.forEach((d, i) => { if (d.secret) return; const id = sp.next[Math.min(i, sp.next.length - 1)], nn = F.seq[id]; if (!d.open) d.openT = G.time; d.open = true; d.to = id; d.kind = nn.kind;
+        d.reward = nn.kind === 'fight' ? nn.reward : nn.kind === 'boss' ? 'jefe' : nn.kind === 'subida' ? 'subida' : null; }); }
+    else { const nx = F.seq[F.idx + 1], pool = ['don', 'oro', 'salud', 'equipo'].sort(() => rnd() - 0.5);
+      doors.forEach((d, i) => { d.open = true; d.reward = !nx ? null : nx.kind === 'boss' ? 'jefe' : nx.kind === 'subida' ? 'subida' : pool[i]; }); }
     if (Game.onCleared) Game.onCleared();
   }
-  function grant(r) {
+  function grant(r, who) {
     const [a, b] = G.heroes;
     if (r === 'oro') { G.gold += 40; FX.text(G.room.RW / 2, G.room.bounds[2] + 80, '+40 ORO', '#ffd767', true); }
     else if (r === 'salud') { for (const h of G.heroes) { h.down = false; h.hp = Math.min(1, h.hp + 0.5); FX.burst(h.x, h.y, 20, 14, ['#ff8a8a', '#ffd0d0'], 60, { add: true, g: 40 }); } FX.text((a.x + b.x) / 2, Math.min(a.y, b.y) - 70, '+SALUD', '#ff9a9a', true); }
-    else if (r === 'equipo') { const i = ri(0, 1), slots = ['head', 'chest', 'cape', 'hands', 'feet', 'weapon'].filter(s => (G.gear[i][s] || 0) < 1); const s0 = slots.length ? pick(slots) : pick(['head', 'chest', 'cape', 'hands', 'feet', 'weapon']);
+    else if (r === 'equipo') { const i = who === 0 || who === 1 ? who : ri(0, 1), slots = ['head', 'chest', 'cape', 'hands', 'feet', 'weapon'].filter(s => (G.gear[i][s] || 0) < 1); const s0 = slots.length ? pick(slots) : pick(['head', 'chest', 'cape', 'hands', 'feet', 'weapon']);
       G.gear[i] = Object.assign({}, G.gear[i], { [s0]: Math.min(2, (G.gear[i][s0] || 0) + 1) }); const h = G.heroes[i]; h.spr = Hero.get(h.kind, i, G.gear[i]);
       const SN = { head: 'CASCO', chest: 'PECHO', cape: 'CAPA', hands: 'BRAZALES', feet: 'BOTAS', weapon: 'ARMA' }; FX.text(h.x, h.y - 76, 'NUEVO: ' + SN[s0] + (G.gear[i][s0] === 2 ? ' MÍTICO' : ' DEL LAMASSU'), '#d9b8ff', true);
       FX.burst(h.x, h.y, 30, 24, ['#d9b8ff', '#ffffff', '#ffd767'], 90, { add: true, g: 40 }); FX.add({ k: 'ring', x: h.x, y: h.y, r0: 4, r1: 40, w: 3, col: 'rgba(220,190,255,A)', life: 0.5 }); }
     else if (r === 'don') { if (Game.offerBoon) Game.offerBoon(); }
   }
   function mid() { const [g, a] = G.heroes; return { x: (g.x + a.x) / 2, y: (g.y + a.y) / 2, id: 2 }; }
-  return { G, Input, start, startRun, nextFloor, floorPlan, cosmetic, foesOf, brute, grant, special, dodge, pareja, attack, enterRoom, roomCleared, update, press, release, setControl, setKinds, hurtHero, damage, ascension, mid, later, addLazo, crowd, live, nearestFoe, hpMul, ADUR, PCOL, SPCD, NAMES, PARTNER, REWARDS, FOE, busy };
+  const BOSS_TITLE = { lamassu: 'EL LAMASSU · GUARDIÁN DE LA PUERTA', sphinx: 'LA ESFINGE · GUARDIANA DEL ACERTIJO' };
+  return { G, Input, start, startRun, nextFloor, floorPlan, cosmetic, foesOf, brute, BOSS_TITLE, grant, wavesFor, nextWave, play, special, dodge, pareja, attack, enterRoom, roomCleared, update, press, release, setControl, setKinds, hurtHero, damage, ascension, mid, later, addLazo, crowd, live, nearestFoe, hpMul, ADUR, PCOL, SPCD, NAMES, PARTNER, REWARDS, FOE, busy };
 })();
 
 /* ===== 07c-dones.js ===== */
@@ -3617,6 +3988,13 @@ const Dones = (() => {
     G.boonOffer = { cards, order: [first, 1 - first, first], step: 0, t: 0, sel: 0 }; void a; void b;
   }
   Game.offerBoon = offer;
+  /* tres dones para UN héroe (santuario, bendición comprada, altar escondido): de un Patrono si se dice cuál */
+  function offerFor(i, p) {
+    const h = G.heroes[i], pats = Object.keys(PAT).sort(() => rnd() - 0.5);
+    const slots = SLOTS.slice().sort(() => rnd() - 0.5).sort((a, b) => (has(h, a) ? 1 : 0) - (has(h, b) ? 1 : 0));
+    const cards = [0, 1, 2].map(k => ({ p: p || pats[k], slot: slots[k] }));
+    G.boonOffer = { cards, order: [i], step: 0, t: 0, sel: 0 };
+  }
   function take(c, net) {
     const O = G.boonOffer; if (!O) return; if (!net && Game.netTake && Game.netTake(c)) return; const i = O.order[O.step], h = G.heroes[i];
     G.dones[i] = (G.dones[i] || []).filter(d => c.duo || d.slot !== c.slot || d.duo); G.dones[i].push(c);
@@ -3667,7 +4045,7 @@ const Dones = (() => {
   function key(e) { const O = G.boonOffer; if (!O) return false; const p = O.order[O.step]; if (G.ctrl[p] !== 'human') return true; const k = e.key.toLowerCase(), n = O.cards.length;
     const left = p === 0 ? k === 'a' : e.code === 'ArrowLeft', right = p === 0 ? k === 'd' : e.code === 'ArrowRight', ok = p === 0 ? (k === 'j' || k === ' ' || k === 'enter') : (e.code === 'Numpad1' || e.code === 'Comma' || k === 'enter');
     if (left) O.sel = (O.sel + n - 1) % n; if (right) O.sel = (O.sel + 1) % n; if (ok) take(O.cards[O.sel]); return true; }
-  return { PAT, SLOTS, DUO, draw, tap, key, tick, apply, sigil, nameOf, has, take, fxFoe };
+  return { PAT, SLOTS, DUO, draw, tap, key, tick, apply, sigil, nameOf, has, take, fxFoe, offerFor };
 })();
 
 /* ===== 07d-boss.js ===== */
@@ -3680,7 +4058,7 @@ const Dones = (() => {
    ========================================================================= */
 const Boss = (() => {
   const G = Game.G;
-  const HP = 900;
+  const HP = 2600;
   function start() {
     const R = G.room;
     const e = { kind: 'lamassu', x: R.RW / 2, y: R.bounds[2] + 60, vx: 0, vy: 0, face: 1, anim: 'idle', at: 0, hp: HP, max: HP, state: 'enter', t: 0, hurt: 0, last: [-9, -9], alpha: 0, r: 30, tele: null, mark: 0, slow: 0, boss: true, cd: 1.2, phase: 1, seq: 0 };
@@ -3716,12 +4094,12 @@ const Boss = (() => {
       if (e.t > (e.phase === 2 ? 0.7 : 0.95)) { set(e, 'charge'); G.shake = 4; } }
     else if (e.state === 'charge') { e.anim = 'charge'; const sp = e.phase === 2 ? 380 : 330; e.x += e.dir[0] * sp * sim; e.y += e.dir[1] * sp * sim;
       fxBoss(e);
-      for (const h of G.heroes) if (!h.down && Math.hypot(h.x - e.x, (h.y - e.y) * 1.6) < 34 && Game.hurtHero(h, 0.22, e)) { h.vx += e.dir[0] * 260; h.vy += e.dir[1] * 200; G.shake = 8; }
+      for (const h of G.heroes) if (!h.down && Math.hypot(h.x - e.x, (h.y - e.y) * 1.6) < 34 && Game.hurtHero(h, 0.3, e)) { h.vx += e.dir[0] * 260; h.vy += e.dir[1] * 200; G.shake = 8; }
       const hitWall = e.x < x0 + 20 || e.x > x1 - 20 || e.y < y0 + 10 || e.y > y1 - 4;
       if (hitWall || e.t > 1.3) { e.x = clamp(e.x, x0 + 20, x1 - 20); e.y = clamp(e.y, y0 + 10, y1 - 4);
         if (hitWall) { set(e, 'stun'); G.shake = 12; G.hitStop = 0.1; FX.burst(e.x + e.face * 30, e.y, 30, 24, ['#e8dcc0', '#cdb68a', '#a08060'], 150, { g: 260 }); FX.text(e.x, e.y - 120, '¡ATURDIDO!', '#ffe9a8', true); }
         else set(e, 'idle'); } }
-    else if (e.state === 'stun') { e.anim = 'stun'; if (Math.random() < 0.2) FX.add({ k: 'spark', x: e.x + rr(-20, 30), y: e.y - rr(90, 120), life: 0.25, rot: rnd() }); if (e.t > 1.5) set(e, 'idle'); }
+    else if (e.state === 'stun') { e.anim = 'stun'; if (Math.random() < 0.2) FX.add({ k: 'spark', x: e.x + rr(-20, 30), y: e.y - rr(90, 120), life: 0.25, rot: rnd() }); if (e.t > (e.stunT || 1.5)) { e.stunT = 0; set(e, 'idle'); } }
     else if (e.state === 'rear') { e.anim = 'rear'; if (e.t > 0.75) { set(e, 'slam'); G.shake = 10; G.hazards.push({ k: 'ring', x: e.x + e.face * 26, y: e.y, r: 10, sp: 170, max: 150, hit: new Set() });
         if (e.phase === 2) Game.later(0.35, () => G.hazards.push({ k: 'ring', x: e.x + e.face * 26, y: e.y, r: 10, sp: 200, max: 170, hit: new Set() }));
         FX.burst(e.x + e.face * 26, e.y, 0, 26, ['#e8dcc0', '#cdb68a'], 140, { g: 260 }); } }
@@ -3739,9 +4117,9 @@ const Boss = (() => {
   function update(sim) {
     if (!G.hazards) return;
     for (const z of G.hazards) {
-      if (z.k === 'ring') { z.r += z.sp * sim; for (const h of G.heroes) { if (h.down || z.hit.has(h)) continue; const d = Math.hypot(h.x - z.x, (h.y - z.y) * 2.2); if (Math.abs(d - z.r) < 7) { z.hit.add(h); if (h.z < 6 && Game.hurtHero(h, 0.14, z)) G.shake = 5; } } z.dead = z.r > z.max; }
-      else if (z.k === 'feather') { z.x += z.vx * sim; z.y += z.vy * sim; z.life -= sim; for (const h of G.heroes) if (!h.down && Math.hypot(h.x - z.x, (h.y - 30) - z.y) < 10) { if (Game.hurtHero(h, 0.07, z)) z.life = 0; } z.dead = z.life <= 0 || z.x < 0 || z.x > G.room.RW; }
-      else if (z.k === 'seal') { z.t += sim; if (z.t >= z.T && !z.boom) { z.boom = true; G.shake = 6; for (const h of G.heroes) if (!h.down && Math.hypot(h.x - z.x, (h.y - z.y) * 2) < z.r + 4) Game.hurtHero(h, 0.18, z);
+      if (z.k === 'ring') { z.r += z.sp * sim; for (const h of G.heroes) { if (h.down || z.hit.has(h)) continue; const d = Math.hypot(h.x - z.x, (h.y - z.y) * 2.2); if (Math.abs(d - z.r) < 7) { z.hit.add(h); if (h.z < 6 && Game.hurtHero(h, 0.2, z)) G.shake = 5; } } z.dead = z.r > z.max; }
+      else if (z.k === 'feather') { z.x += z.vx * sim; z.y += z.vy * sim; z.life -= sim; for (const h of G.heroes) if (!h.down && Math.hypot(h.x - z.x, (h.y - 30) - z.y) < 10) { if (Game.hurtHero(h, 0.1, z)) z.life = 0; } z.dead = z.life <= 0 || z.x < 0 || z.x > G.room.RW; }
+      else if (z.k === 'seal') { z.t += sim; if (z.t >= z.T && !z.boom) { z.boom = true; G.shake = 6; for (const h of G.heroes) if (!h.down && Math.hypot(h.x - z.x, (h.y - z.y) * 2) < z.r + 4) Game.hurtHero(h, 0.24, z);
           FX.burst(z.x, z.y, 0, 20, ['#ffe9a0', '#ffffff', '#ffc24a'], 120, { add: true, g: -60, floor: false }); } z.dead = z.t > z.T + 0.4; }
     }
     G.hazards = G.hazards.filter(z => !z.dead);
@@ -3754,7 +4132,7 @@ const Boss = (() => {
   }
   /* al morir */
   const _dmg = Game.damage;
-  Game.onBossHit = e => { if (e.hp <= 0 && e.state !== 'die') { e.state = 'die'; e.t = 0; G.slow = 1.2; G.flash = 0.4; G.shake = 14; G.banner = { s: '¡EL LAMASSU CAE!', t: 0, life: 2.6 }; G.hazards = []; } };
+  Game.onBossHit = e => { if (e.hp <= 0 && e.state !== 'die') { e.state = 'die'; e.t = 0; e.dieT = 0; G.slow = 1.2; G.flash = 0.4; G.shake = 14; G.banner = { s: e.kind === 'sphinx' ? '¡LA ESFINGE SE DESHACE EN ARENA!' : '¡EL LAMASSU CAE!', t: 0, life: 2.6 }; G.hazards = []; } };
   void _dmg;
   /* ---------- dibujo (capa de efectos en pixel art) ---------- */
   // polvo de las pezuñas (lo hace cada aparato; en línea no viaja)
@@ -3841,7 +4219,8 @@ const Subida = (() => {
     FX.text(R.RW / 2, y0 + 120, 'SI SE TRABA UN TORNO: LOS DOS + PAREJA', '#9fe8ff', true);
   }
   Game.startSubida = start;
-  Game.onFloorEnd = () => { G.trans = { t: 0, door: {}, fn: () => Game.nextFloor() }; };
+  Game.onFloorEnd = () => { const n = G.floor.n + 1, w = { babilonia: 'Babilonia', egipto: 'Egipto', angkor: 'Angkor' }[['babilonia', 'egipto', 'angkor'][(n - 1) % 3]];
+    G.trans = { ph: 'out', t: 0, door: null, fn: () => Game.nextFloor(), card: { k: 'camp', title: 'PISO ' + n, sub: w + ' · el campamento' } }; };
   /* ---------- cada cuadro ---------- */
   function update(sim, real) {
     const S = G.sub; if (!S || S.done && S.t > S.T + 9) return;
@@ -3963,7 +4342,9 @@ const Subida = (() => {
    Llave: bab_partidas = { v: 1, list: [ partida, … ] } (la más reciente
    primero). Una partida:
      { id, mode: 'solo' | 'dos' | 'linea', kinds: [k0, k1], creada, t,
-       piso, idx, cleared, reward, oro, partes, gear, dones, lazo, hp }
+       piso, idx, cleared, reward, oro, partes, gear, dones, lazo, hp,
+       semilla, camino, llaves, rescatados, sala }  (desde la torre de verdad: el mapa
+       del piso sale de la semilla; idx es la sala del mapa; sala = lo usado en ella)
    Nunca se borra nada solo: borrar lo decide el jugador (dos toques).
    ========================================================================= */
 const Partidas = (() => {
@@ -3976,7 +4357,7 @@ const Partidas = (() => {
   function abrir(p, extra) { cur = Object.assign({ id: p.id, mode: p.mode, kinds: p.kinds.slice(), creada: p.creada || Date.now() }, p.nombres ? { nombres: p.nombres.slice(0, 2) } : {}, extra || {}); dirty = true; return p; }
   function snapshot() {
     return Object.assign({}, cur, { t: Date.now(), piso: G.floor.n, idx: G.floor.idx, cleared: !!G.cleared, reward: G.reward || null, oro: G.gold, partes: G.parts,
-      gear: G.gear, dones: G.dones, lazo: Math.round(G.lazo), hp: G.heroes.map(h => (h.down ? 0.3 : Math.max(0.3, +h.hp.toFixed(3)))) });
+      gear: G.gear, dones: G.dones, lazo: Math.round(G.lazo), hp: G.heroes.map(h => (h.down ? 0.3 : Math.max(0.3, +h.hp.toFixed(3)))) }, typeof Torre !== 'undefined' ? Torre.saveData() : {});
   }
   let onWrite = null;
   function write() {
@@ -3996,6 +4377,7 @@ const Partidas = (() => {
   Game.onRoom = i => { if (prevRoom) prevRoom(i); dirty = true; };
   Game.onCleared = () => { if (prevClear) prevClear(); dirty = true; };
   function lugar(p) {
+    if (typeof Torre !== 'undefined') return Torre.lugar(p);
     const plan = Game.floorPlan(p.piso || 1), sp = plan.seq[p.idx || 0] || plan.seq[0];
     const s = sp.kind === 'camp' ? 'Campamento' : sp.kind === 'boss' ? 'Sala del jefe' : sp.kind === 'subida' ? 'La Subida' : 'Sala ' + p.idx;
     return 'Piso ' + (p.piso || 1) + ' · ' + s;
@@ -4005,6 +4387,810 @@ const Partidas = (() => {
     return m < 1 ? 'ahora' : m < 60 ? 'hace ' + m + ' min' : m < 60 * 24 ? 'hace ' + Math.round(m / 60) + ' h' : 'hace ' + Math.round(m / 1440) + ' d';
   }
   return { all, nueva, abrir, write, store, borrar, tick, lugar, hace, get cur() { return cur; }, set onWrite(f) { onWrite = f; } };
+})();
+
+/* ===== 07g-esfinge.js ===== */
+/* =========================================================================
+   JEFE DEL PISO 2 · LA ESFINGE — su comportamiento (cooperativo de verdad).
+   · Salto: se agacha (círculo rojo donde va a caer) y salta; al caer, onda.
+   · Aliento de arena: abre la boca (cono marcado en el suelo) y sopla arena
+     que empuja y quema poco a poco. Rodar hacia un lado lo esquiva.
+   · EL ACERTIJO (lo suyo): levanta la cabeza y muestra dos jeroglíficos;
+     aparecen cuatro losas con jeroglíficos en el suelo. Cada héroe se para en
+     una de las dos que pidió (uno en cada una) antes de que se acabe el
+     tiempo → la Esfinge queda rendida y todo golpe es crítico. Si fallan, su
+     juicio: rayos de los ojos que barren la sala.
+   · A la mitad de la vida: la arena se levanta (sus ojos arden), el acertijo
+     llega más seguido y con él un enjambre de escarabajos.
+   Las losas y los jeroglíficos viajan como «peligros» (G.hazards) para que en
+   línea el otro los vea: k='plate' (max = jeroglífico, boom = encendida) y
+   k='ask' (max = jeroglífico pedido).
+   ========================================================================= */
+const EsfingeJefe = (() => {
+  const G = Game.G, HP = 3200;
+  const GLYPHS = ['ankh', 'ojo', 'sol', 'ave'];
+  function start() {
+    const R = G.room;
+    const e = { kind: 'sphinx', title: 'LA ESFINGE · GUARDIANA DEL ACERTIJO', x: R.RW / 2, y: R.bounds[2] + 70, vx: 0, vy: 0, face: 1, anim: 'idle', at: 0, hp: HP, max: HP, state: 'enter', t: 0, hurt: 0, last: [-9, -9], alpha: 0, r: 32, tele: null, mark: 0, slow: 0, boss: true, cd: 1.4, phase: 1, riddleT: 9 };
+    G.foes.push(e); G.boss = e; G.hazards = [];
+    G.banner = { s: 'LA ESFINGE DESPIERTA', t: 0, life: 2.4 }; G.shake = 6;
+    for (let i = 0; i < 40; i++) FX.part({ x: e.x + rr(-60, 60), y: e.y + rr(-10, 10), z: rr(0, 60), vx: rr(-30, 30), vy: 0, vz: rr(20, 80), g: 120, life: rr(0.6, 1.4), col: pick(['#e8c890', '#d4a46a', '#ffe9b0']), floor: true });
+  }
+  Game.startSphinx = start;
+  const target = e => { const hs = G.heroes.filter(h => !h.down); if (!hs.length) return null; return hs.length > 1 && dist(e, hs[1]) < dist(e, hs[0]) * (0.7 + rnd() * 0.6) ? hs[1] : hs[0]; };
+  function set(e, st) { e.state = st; e.t = 0; e.at = 0; e.hitDone = false; }
+  function choose(e) {
+    const opts = ['leap', 'breath', 'leap']; let a; do { a = pick(opts); } while (a === e.lastAtk && rnd() < 0.7); e.lastAtk = a;
+    const t = target(e); if (!t) return set(e, 'idle'); e.face = Math.sign(t.x - e.x) || e.face;
+    if (a === 'leap') { set(e, 'crouch'); e.to = { x: t.x, y: t.y }; G.hazards.push({ k: 'aim', x: t.x, y: t.y, r: 46, t: 0, T: 0.7 }); }
+    else { set(e, 'bwind'); }
+  }
+  /* ---------- el acertijo ---------- */
+  function riddle(e) {
+    const R = G.room, [x0, x1, y0, y1] = R.bounds, cx = (x0 + x1) / 2;
+    set(e, 'riddle'); e.x = clamp(e.x, cx - 120, cx + 120); e.y = y0 + 64;
+    const order = GLYPHS.map((_, i) => i).sort(() => rnd() - 0.5), spots = [[cx - 210, y0 + 120], [cx - 110, y0 + 176], [cx + 110, y0 + 176], [cx + 210, y0 + 120]];
+    const need = G.heroes.filter(h => !h.down).length >= 2 ? 2 : 1, ask = order.slice(0, 4).sort(() => rnd() - 0.5).slice(0, need);
+    G.hazards = G.hazards.filter(z => z.k !== 'plate' && z.k !== 'ask');
+    spots.forEach((p, i) => G.hazards.push({ k: 'plate', x: p[0], y: p[1], r: 26, max: order[i], t: 0, T: e.phase === 2 ? 6 : 7, boom: false }));
+    ask.forEach((gl, i) => G.hazards.push({ k: 'ask', x: e.x + (i - (ask.length - 1) / 2) * 30, y: e.y - 136, max: gl, t: 0, T: 0 }));
+    e.ask = ask; G.banner = { s: 'EL ACERTIJO DE LA ESFINGE', t: 0, life: 2 };
+    FX.text(cx, y0 + 100, need === 2 ? 'UNO EN CADA JEROGLÍFICO QUE PIDE' : 'PÁRATE EN EL JEROGLÍFICO QUE PIDE', '#ffe9a8', true);
+    if (e.phase === 2) for (let i = 0; i < 3; i++) Game.later(0.8 + i * 0.4, () => { const k = 'scarab', F = Game.FOE[k], hp = F.hp * Game.hpMul(); G.foes.push({ kind: k, x: rr(x0 + 30, x1 - 30), y: rr(y0 + 60, y1 - 30), vx: 0, vy: 0, face: 1, anim: 'walk', at: 0, hp, max: hp, state: 'enter', t: 0, hurt: 0, last: [-9, -9], alpha: 0, r: F.r, tele: null, mark: 0, slow: 0 }); });
+  }
+  function riddleStep(e, sim) {
+    const plates = G.hazards.filter(z => z.k === 'plate'); if (!plates.length) return;
+    const T = plates[0].T; for (const z of plates) z.t += sim;
+    const live = G.heroes.filter(h => !h.down);
+    // la máquina va a la losa que falta (la que no tiene ya su compañero)
+    for (const h of live) if (G.ctrl[h.id] === 'ai') { const mate = live.find(o => o !== h); const want = e.ask.map(gl => plates.find(z => z.max === gl)).filter(Boolean).sort((a, b) => (mate ? dist(b, mate) - dist(a, mate) : dist(a, h) - dist(b, h)))[0]; if (want) h.goTo = { x: want.x, y: want.y, t: 0.4 }; }
+    // ¿cada jeroglífico pedido tiene a alguien encima (y distinto)?
+    const used = new Set(); let ok = 0;
+    for (const gl of e.ask) { const z = plates.find(q => q.max === gl); const h = z && live.find(q => !used.has(q) && Math.hypot(q.x - z.x, (q.y - z.y) * 1.6) < z.r + 6); z.boom = !!h; if (h) { used.add(h); ok++; } }
+    for (const z of plates) if (!e.ask.includes(z.max)) z.boom = live.some(q => Math.hypot(q.x - z.x, (q.y - z.y) * 1.6) < z.r + 6) ? 2 : false; // pisada equivocada
+    if (ok >= e.ask.length) { // ¡respuesta correcta!
+      G.hazards = G.hazards.filter(z => z.k !== 'plate' && z.k !== 'ask'); set(e, 'stun'); e.stunT = 5.5; G.shake = 10; G.slow = 0.5; Game.addLazo(25);
+      G.banner = { s: '¡RESPUESTA CORRECTA!', t: 0, life: 2 }; FX.burst(e.x, e.y - 60, 40, 40, ['#ffe9a8', '#9fe8ff', '#ffffff'], 160, { add: true, g: 40 }); FX.text(e.x, e.y - 150, 'LA ESFINGE SE RINDE · ¡TODO GOLPE ES CRÍTICO!', '#ffe9a8', true);
+    } else if (plates[0].t >= T) { // fallaron: el juicio
+      G.hazards = G.hazards.filter(z => z.k !== 'plate' && z.k !== 'ask'); set(e, 'judge'); G.banner = { s: '¡EL JUICIO DE LA ESFINGE!', t: 0, life: 1.8 };
+      const R = G.room, [x0, x1, y0, y1] = R.bounds, n = e.phase === 2 ? 3 : 2;
+      for (let i = 0; i < n; i++) { const down = i % 2 === 0; G.hazards.push({ k: 'beam', x: down ? x0 : x1, y: y0 + 30 + i * 60, vx: down ? 1 : -1, vy: 0, r: 0, max: 0, t: -0.6 - i * 0.5, T: 2.2, boom: false }); }
+    }
+  }
+  /* ---------- cada cuadro ---------- */
+  function step(e, sim, real) {
+    e.t += sim; e.at += sim; if (e.hurt > 0) e.hurt -= real;
+    const R = G.room, [x0, x1, y0, y1] = R.bounds;
+    if (e.state === 'enter') { e.alpha = clamp(e.t / 1, 0, 1); e.anim = 'idle'; if (e.t > 2.2) set(e, 'idle'); return; }
+    if (e.state === 'die') { e.anim = 'die'; e.dieT = (e.dieT || 0) + real; e.t = e.dieT; e.alpha = e.t < 1.8 ? 1 : Math.max(0, 1 - (e.t - 1.8) / 0.8);
+      if (Math.random() < 0.6) FX.part({ x: e.x + rr(-60, 60), y: e.y, z: rr(10, 70), vx: rr(-20, 20), vy: 0, vz: rr(-10, 10), g: 200, life: rr(0.6, 1.2), col: pick(['#e8c890', '#d4a46a', '#b8864a']), floor: true });
+      if (e.t > 2.6 && !e.done) { e.done = true; reward(e); } return; }
+    if (e.hp <= e.max / 2 && e.phase === 1) { e.phase = 2; e.riddleT = Math.min(e.riddleT, 3); G.banner = { s: '¡LA ARENA SE LEVANTA!', t: 0, life: 2 }; G.shake = 8; FX.burst(e.x, e.y, 40, 30, ['#ffe0a0', '#ffffff'], 140, { add: true, g: 60 }); }
+    const t = target(e);
+    if (e.state === 'idle') { e.anim = 'walk'; e.cd -= sim; e.riddleT -= sim;
+      if (t) { e.face = Math.sign(t.x - e.x) || e.face; const dx = t.x - e.x, dy = t.y - e.y, l = Math.hypot(dx, dy) || 1; if (l > 90) { e.x += dx / l * 30 * sim; e.y += dy / l * 22 * sim; } else e.anim = 'idle'; }
+      if (e.riddleT <= 0) { e.riddleT = e.phase === 2 ? rr(14, 17) : rr(18, 22); riddle(e); }
+      else if (e.cd <= 0) { e.cd = e.phase === 2 ? rr(0.5, 0.9) : rr(0.9, 1.4); choose(e); } }
+    else if (e.state === 'crouch') { e.anim = 'crouch'; if (e.t > (e.phase === 2 ? 0.55 : 0.7)) { set(e, 'leap'); e.from = { x: e.x, y: e.y }; } }
+    else if (e.state === 'leap') { e.anim = 'leap'; const p = Math.min(1, e.t / 0.55); e.x = lerp(e.from.x, e.to.x, p); e.y = lerp(e.from.y, e.to.y, p); e.face = Math.sign(e.to.x - e.from.x) || e.face;
+      if (p >= 1) { set(e, 'land'); G.shake = 12; G.hitStop = 0.06; G.hazards = G.hazards.filter(z => z.k !== 'aim');
+        for (const h of G.heroes) if (!h.down && Math.hypot(h.x - e.x, (h.y - e.y) * 1.6) < 48 && h.z < 6 && Game.hurtHero(h, 0.28, e)) { const a = Math.atan2(h.y - e.y, h.x - e.x); h.vx += Math.cos(a) * 260; h.vy += Math.sin(a) * 180; }
+        G.hazards.push({ k: 'ring', x: e.x, y: e.y, r: 12, sp: 190, max: e.phase === 2 ? 150 : 110, hit: new Set() });
+        FX.burst(e.x, e.y, 0, 30, ['#e8c890', '#d4a46a', '#fff0c0'], 160, { g: 260 }); } }
+    else if (e.state === 'land') { e.anim = 'land'; if (e.t > 0.45) set(e, 'idle'); }
+    else if (e.state === 'bwind') { e.anim = 'breath'; e.at = 0; if (!e.hitDone) { e.hitDone = true; G.hazards.push({ k: 'cone', x: e.x + e.face * 70, y: e.y, vx: e.face, vy: 0, r: 190, max: 0.42, t: 0, T: 0.7 }); } if (e.t > 0.7) set(e, 'breath'); }
+    else if (e.state === 'breath') { e.anim = 'breath';
+      const cone = G.hazards.find(z => z.k === 'cone'); if (cone) { cone.boom = true; cone.t = 0.7 + e.t; }
+      if (Math.random() < 0.9) for (let k = 0; k < 2; k++) { const a = (rnd() - 0.5) * 0.8; FX.part({ x: e.x + e.face * 74, y: e.y - 4, z: rr(30, 60), vx: e.face * Math.cos(a) * rr(180, 260), vy: Math.sin(a) * 140, vz: rr(-30, 10), g: 0, life: rr(0.5, 0.9), col: pick(['#e8c890', '#ffe0a0', '#c89a5a']), floor: false, drag: 0.97, streak: true }); }
+      if (Math.floor(e.t / 0.25) !== Math.floor((e.t - sim) / 0.25)) for (const h of G.heroes) { if (h.down) continue; const dx = (h.x - (e.x + e.face * 70)) * e.face, dy = h.y - e.y;
+        if (dx > 0 && dx < 190 && Math.abs(dy) < dx * 0.42 + 10) { Game.hurtHero(h, 0.07, e); h.vx += e.face * 120; } }
+      if (e.t > (e.phase === 2 ? 1.5 : 1.2)) { G.hazards = G.hazards.filter(z => z.k !== 'cone'); set(e, 'idle'); } }
+    else if (e.state === 'riddle') { e.anim = 'riddle'; riddleStep(e, sim); }
+    else if (e.state === 'stun') { e.anim = 'stun'; if (Math.random() < 0.2) FX.add({ k: 'spark', x: e.x + rr(-30, 40), y: e.y - rr(60, 100), life: 0.25, rot: rnd() }); if (e.t > (e.stunT || 1.5)) { e.stunT = 0; set(e, 'idle'); } }
+    else if (e.state === 'judge') { e.anim = 'riddle'; if (!G.hazards.some(z => z.k === 'beam')) set(e, 'idle'); }
+    e.x = clamp(e.x, x0 + 30, x1 - 30); e.y = clamp(e.y, y0 + 8, y1);
+  }
+  /* peligros propios: marca del salto, cono, losas, jeroglíficos pedidos y rayos del juicio */
+  function update(sim) {
+    if (!G.hazards) return; const R = G.room;
+    for (const z of G.hazards) {
+      if (z.k === 'aim') { z.t += sim; z.dead = z.t > z.T + 0.6; }
+      else if (z.k === 'beam') { z.t += sim; if (z.t > 0) { z.x += z.vx * 260 * sim; for (const h of G.heroes) if (!h.down && Math.abs(h.x - z.x) < 8 && Math.abs(h.y - z.y) < 70 && h.inv <= 0) { if (Game.hurtHero(h, 0.3, z)) { G.shake = 6; } } }
+        z.dead = z.x < -20 || z.x > R.RW + 20; }
+    }
+  }
+  function reward(e) {
+    G.parts += 7; G.gold += 80; G.boss = null;
+    for (let i = 0; i < 12; i++) G.loot.push({ x: e.x + rr(-40, 40), y: e.y + rr(-10, 10), t: 0, kind: i < 5 ? 'part' : 'gold', vz: rr(80, 160), z: 10 });
+    for (const [i, h] of G.heroes.entries()) { const slot = (G.gear[i].head || 0) < 1 ? 'head' : (G.gear[i].chest || 0) < 1 ? 'chest' : null;
+      if (slot) { G.gear[i] = Object.assign({}, G.gear[i], { [slot]: 1 }); h.spr = Hero.get(h.kind, i, G.gear[i]); FX.text(h.x, h.y - 80, slot === 'head' ? 'TOCADO DE LA ESFINGE' : 'PECHERA DE LA ESFINGE', '#ffe9a8', true); } }
+    Game.roomCleared();
+  }
+  /* ---------- dibujo de sus peligros (capa de efectos en pixel art) ---------- */
+  function glyph(g, k, x, y, col) {
+    g.fillStyle = col; g.strokeStyle = col; g.lineWidth = 1;
+    if (k === 0) { g.beginPath(); g.ellipse(x, y - 3, 2.6, 3, 0, 0, TAU); g.stroke(); g.fillRect(x - 0.5, y, 2, 7); g.fillRect(x - 4, y + 1, 9, 2); }
+    else if (k === 1) { g.beginPath(); g.ellipse(x, y, 5, 2.6, 0, 0, TAU); g.stroke(); g.fillRect(x - 1, y - 1, 2, 2); g.fillRect(x - 5, y - 4, 10, 1); g.fillRect(x - 2, y + 3, 1, 4); }
+    else if (k === 2) { g.beginPath(); g.arc(x, y, 4.4, 0, TAU); g.stroke(); g.fillRect(x - 1, y - 1, 2, 2); }
+    else { g.beginPath(); g.moveTo(x - 5, y + 5); g.lineTo(x - 2, y - 2); g.lineTo(x + 3, y - 4); g.lineTo(x + 2, y); g.lineTo(x + 5, y + 5); g.closePath(); g.fill(); }
+  }
+  function drawLow(g) {
+    const e = G.boss; if (!e || e.kind !== 'sphinx') return;
+    for (const z of G.hazards || []) {
+      if (z.k === 'aim') { const a = 0.35 + 0.3 * Math.sin(z.t * 30); g.strokeStyle = `rgba(255,70,50,${a + 0.2})`; g.lineWidth = 1; g.beginPath(); g.ellipse(z.x, z.y, z.r * Math.min(1, z.t / 0.5), z.r * 0.45 * Math.min(1, z.t / 0.5), 0, 0, TAU); g.stroke(); g.fillStyle = `rgba(255,70,40,${a * 0.25})`; g.fill(); }
+      else if (z.k === 'cone') { const a = z.boom ? 0.3 : 0.2 + 0.2 * Math.sin(z.t * 30); g.fillStyle = z.boom ? `rgba(255,220,150,${a})` : `rgba(255,70,50,${a})`; g.beginPath(); g.moveTo(z.x, z.y); g.lineTo(z.x + z.vx * z.r, z.y - z.r * z.max); g.lineTo(z.x + z.vx * z.r, z.y + z.r * z.max); g.closePath(); g.fill(); if (!z.boom) { g.strokeStyle = `rgba(255,90,60,${a + 0.3})`; g.stroke(); } }
+      else if (z.k === 'plate') { const lit = z.boom === true, wrong = z.boom === 2, p = Math.min(1, z.t / 0.3), left = Math.max(0, 1 - z.t / z.T);
+        g.fillStyle = lit ? 'rgba(160,240,255,0.6)' : wrong ? 'rgba(255,90,60,0.5)' : 'rgba(255,220,140,0.42)'; g.beginPath(); g.ellipse(z.x, z.y, z.r * p, z.r * 0.48 * p, 0, 0, TAU); g.fill();
+        g.strokeStyle = lit ? '#bff4ff' : '#ffe0a0'; g.lineWidth = 1; g.beginPath(); g.ellipse(z.x, z.y, z.r * p, z.r * 0.48 * p, 0, 0, TAU); g.stroke();
+        g.strokeStyle = 'rgba(255,240,200,0.9)'; g.beginPath(); g.ellipse(z.x, z.y, z.r + 3, (z.r + 3) * 0.48, 0, -PI / 2, -PI / 2 + TAU * left); g.stroke();
+        g.save(); g.translate(z.x, z.y - 1); g.scale(1.6, 1); glyph(g, z.max, 1, 1, 'rgba(60,20,0,0.8)'); glyph(g, z.max, 0, 0, lit ? '#ffffff' : '#fff6d8'); g.restore(); }
+      else if (z.k === 'ask') { const y = z.y + Math.sin((G.time + z.max) * 3) * 2; g.fillStyle = 'rgba(255,220,140,0.35)'; g.beginPath(); g.arc(z.x, y, 10, 0, TAU); g.fill(); glyph(g, z.max, z.x, y, '#ffffff'); }
+      else if (z.k === 'beam') { if (z.t < 0) { g.strokeStyle = `rgba(255,70,50,${0.3 + 0.3 * Math.sin(z.t * 40)})`; g.lineWidth = 1; g.beginPath(); g.moveTo(0, z.y); g.lineTo(G.room.RW, z.y); g.stroke(); }
+        else { g.fillStyle = 'rgba(255,230,160,0.85)'; g.fillRect(Math.round(z.x) - 3, z.y - 70, 6, 140); g.fillStyle = '#ffffff'; g.fillRect(Math.round(z.x) - 1, z.y - 70, 2, 140); } }
+    }
+    // los ojos arden durante el acertijo y en la segunda fase
+    if (e.state === 'riddle' || e.state === 'judge' || e.phase === 2) { g.fillStyle = e.state === 'riddle' ? '#bff4ff' : '#ffb060'; g.fillRect(Math.round(e.x + e.face * 72), Math.round(e.y - 118 + (e.state === 'riddle' ? -6 : 0)), 3, 2); }
+  }
+  // lo que pide la Esfinge, arriba en la pantalla (siempre a la vista, también en el celular)
+  function drawHud(ctx, V) {
+    const asks = (G.hazards || []).filter(z => z.k === 'ask'); if (!asks.length) return; const u = V.s, cx = Math.round(V.LW / 2), y = 64;
+    ctx.save(); ctx.setTransform(u, 0, 0, u, 0, 0); ctx.imageSmoothingEnabled = false;
+    const w = 40 + asks.length * 26; ctx.fillStyle = 'rgba(14,8,6,0.78)'; ctx.fillRect(cx - w / 2, y - 4, w, 26); ctx.fillStyle = '#e8b54d'; ctx.fillRect(cx - w / 2, y - 4, w, 1); ctx.fillRect(cx - w / 2, y + 21, w, 1);
+    Pix.text(ctx, 'PIDE', cx - w / 2 + 6, y + 5, { col: '#ffe9a8', outline: '#140c14' });
+    asks.forEach((z, i) => { const x = cx - w / 2 + 44 + i * 26, plate = (G.hazards || []).find(q => q.k === 'plate' && q.max === z.max), lit = plate && plate.boom === true;
+      ctx.fillStyle = lit ? 'rgba(140,230,255,0.5)' : 'rgba(255,220,140,0.25)'; ctx.fillRect(x - 10, y - 1, 20, 20); ctx.save(); ctx.translate(x, y + 9); ctx.scale(1.4, 1.4); glyph(ctx, z.max, 0, 0, lit ? '#ffffff' : '#ffe9a8'); ctx.restore(); });
+    ctx.restore();
+  }
+  // tormenta de arena en la segunda fase (adorno: cada aparato lo hace)
+  function cosmetic() { const e = G.boss; if (!e || e.kind !== 'sphinx' || e.phase !== 2 || e.state === 'die') return; const R = G.room;
+    for (let k = 0; k < 2; k++) FX.cpart({ x: R.bounds[0] - 10, y: rr(R.bounds[2], R.bounds[3]), z: rr(0, 60), vx: rr(160, 260), vy: rr(-10, 10), vz: rr(-6, 6), g: 0, life: rr(2, 3), col: pick(['rgba(255,220,150,0.6)', 'rgba(220,170,100,0.55)']), streak: true, floor: false, drag: 1 }); }
+  return { start, step, update, drawLow, drawHud, cosmetic, HP };
+})();
+
+/* ===== 07i-torre.js ===== */
+/* =========================================================================
+   LA TORRE DE VERDAD — cada piso es un mapa con caminos que se abren y se
+   cruzan: del campamento salen dos o tres puertas, y así sala tras sala
+   hasta el jefe. Cada puerta dice qué hay detrás (combate y su premio,
+   mercader, santuario, tesoro, trampas, un encuentro, descanso) y hay que
+   escoger. Algunos muros tienen grietas: tres golpes y se abre una sala
+   secreta.
+   Cruzar una puerta se siente como cruzarla: los dos caminan hacia la
+   oscuridad del vano, el círculo se cierra sobre la puerta, una tarjeta dice
+   adónde llegan y entran subiendo la escalera del frente de la sala nueva.
+   Todo lo que se usa en una sala (comprar, abrir un cofre, liberar a un
+   prisionero, golpear una grieta) va con el botón de ATAQUE cuando no hay
+   criaturas: el letrero de encima dice qué hace.
+   En línea: el mapa sale de la misma semilla en los dos aparatos; lo que
+   cambia en la sala viaja en «ro» (lo que casi no cambia).
+   ========================================================================= */
+const Torre = (() => {
+  const G = Game.G, RW = 672, RH = 416, WALL = 118, FRONT = 398;
+  const KN = { camp: 'CAMPAMENTO', fight: 'COMBATE', shop: 'MERCADER', shrine: 'SANTUARIO', treasure: 'TESORO', traps: 'TRAMPAS', meet: 'ENCUENTRO', rest: 'DESCANSO', secret: 'SALA SECRETA', boss: 'JEFE', subida: 'LA SUBIDA' };
+  const LUGAR = { camp: 'Campamento', fight: 'Combate', shop: 'Mercader', shrine: 'Santuario', treasure: 'Tesoro', traps: 'Trampas', meet: 'Encuentro', rest: 'Descanso', secret: 'Sala secreta', boss: 'Sala del jefe', subida: 'La Subida' };
+  const WORLD_NAME = { babilonia: 'Babilonia', egipto: 'Egipto', angkor: 'Angkor' };
+  const OUT = 0.75, DARK = 1.0, IN = 1.05;
+
+  /* =====================================================================
+     EL MAPA DEL PISO
+     fila 0 campamento · filas 1–5 de dos o tres salas · jefe · la Subida.
+     fila 1: combates (premios distintos) · fila 2: un combate y dos de
+     [mercader, trampas, encuentro, tesoro] · fila 3: combates (o el
+     prisionero, que también es pelea) · fila 4: [santuario, tesoro,
+     trampas, encuentro, combate] · fila 5: descanso o un combate duro
+     (o el mercader, si no hubo). Siempre hay al menos un mercader.
+     ===================================================================== */
+  const ROLES = ['prisionero', 'apostador', 'sacerdote', 'escriba'];
+  function plan(n, world, seed) {
+    seed = (seed >>> 0) || ((Math.random() * 4e9) >>> 0);
+    const q = mulberry((seed ^ Math.imul(n, 2654435761)) | 0), pk = a => a[Math.floor(q() * a.length)];
+    const sh = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(q() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
+    const pats = Object.keys(Dones.PAT), nodes = [], rows = [];
+    const add = o => { o.id = nodes.length; o.next = []; nodes.push(o); return o; };
+    rows.push([add({ kind: 'camp', row: 0, col: 0 })]);
+    const roles = sh(ROLES.slice(1)); let shops = 0, prisoner = false;
+    const fight = (lvl, reward) => ({ kind: 'fight', lvl, reward });
+    const special = (k, row) => {
+      if (k === 'shop') shops++;
+      if (k === 'meet') return { kind: 'meet', role: roles.length ? roles.pop() : pk(ROLES.slice(1)), lvl: 1 };
+      if (k === 'shrine') return { kind: 'shrine', pat: pk(pats) };
+      return { kind: k, lvl: row >= 4 ? 2 : 1 };
+    };
+    const W = [q() < 0.5 ? 2 : 3, 3, q() < 0.5 ? 2 : 3, 3, 2];
+    const content = [];
+    { const rw = sh(['don', 'oro', 'equipo']); content.push(rw.slice(0, W[0]).map(r => fight(1, r))); }
+    { const sp = sh(['shop', 'traps', 'meet', 'treasure']).slice(0, 2); content.push(sh([fight(1, pk(['don', 'oro', 'salud']))].concat(sp.map(k => special(k, 2))))); }
+    { const rw = sh(['don', 'equipo', 'salud', 'oro']), r3 = rw.slice(0, W[2]).map(r => fight(2, r));
+      if (q() < 0.5) { r3[Math.floor(q() * r3.length)] = { kind: 'meet', role: 'prisionero', lvl: 2 }; prisoner = true; } content.push(r3); }
+    { let ks = sh(['shrine', 'treasure', 'traps', 'meet', 'fight']).slice(0, 3);
+      if (!shops) { const i = ks.findIndex(k => k !== 'fight'); ks[i] = 'shop'; }
+      content.push(ks.map(k => (k === 'fight' ? fight(2, pk(['don', 'equipo'])) : special(k, 4)))); }
+    content.push(sh([{ kind: 'rest' }, shops ? fight(3, pk(['equipo', 'don'])) : special('shop', 5)]));
+    void prisoner;
+    content.forEach((list, r) => rows.push(list.map((o, c) => add(Object.assign(o, { row: r + 1, col: c })))));
+    const boss = add({ kind: 'boss', row: 6, col: 0 }), sub = add({ kind: 'subida', row: 7, col: 0 });
+    rows.push([boss], [sub]);
+    // caminos: un recorrido en escalera entre dos filas (nunca se cruzan, toda sala tiene entrada y salida,
+    // y casi todas tienen dos puertas para escoger)
+    for (let r = 0; r < rows.length - 1; r++) {
+      const A = rows[r], B = rows[r + 1];
+      if (A.length === 1) { A[0].next = B.map(b => b.id); continue; }
+      if (B.length === 1) { A.forEach(a => (a.next = [B[0].id])); continue; }
+      let i = 0, j = 0; A[0].next.push(B[0].id);
+      while (i < A.length - 1 || j < B.length - 1) {
+        let adv = i >= A.length - 1 ? 'j' : j >= B.length - 1 ? 'i' : (j + 1) / B.length < (i + 1) / A.length ? 'j' : 'i';
+        if (i < A.length - 1 && j < B.length - 1 && q() < 0.3) adv = adv === 'i' ? 'j' : 'i';
+        if (adv === 'i') i++; else j++; A[i].next.push(B[j].id);
+      }
+      // las que quedaron con una sola puerta casi siempre ganan otra (a la sala vecina)
+      for (const a of A) if (a.next.length === 1 && q() < 0.8) { const c = nodes[a.next[0]].col, alt = [c - 1, c + 1].filter(x => x >= 0 && x < B.length); if (alt.length) a.next.push(B[alt[Math.floor(q() * alt.length)]].id); }
+      A.forEach(a => a.next.sort((x, y) => nodes[x].col - nodes[y].col));
+    }
+    // salas secretas detrás de una grieta: una siempre, a veces dos
+    const hosts = sh(nodes.filter(o => o.row >= 1 && o.row <= 4 && ['fight', 'treasure', 'traps'].includes(o.kind)));
+    const nSec = 1 + (q() < 0.4 ? 1 : 0);
+    for (const h of hosts.slice(0, nSec)) { const s = add({ kind: 'secret', sub: pk(['oro', 'altar', 'reliquia']), pat: pk(pats), row: h.row, col: h.col, host: h.id }); s.next = h.next.slice(); h.secret = s.id; h.crack = q(); }
+    return { n, world, seed, idx: 0, seq: nodes, path: [0], bossId: boss.id, subidaId: sub.id, rows: rows.map(r => r.map(o => o.id)) };
+  }
+  // partidas guardadas antes del mapa (salas 0…5 en fila): a cuál sala del mapa corresponde
+  function legacy(F, idx) { if (!(idx > 0)) return 0; if (idx >= 5) return F.subidaId; if (idx === 4) return F.bossId; return F.rows[idx][0]; }
+  function lugar(p) {
+    const F = Game.floorPlan(p.piso || 1, p.semilla || 1), idx = p.semilla ? p.idx || 0 : legacy(F, p.idx || 0), sp = F.seq[idx] || F.seq[0];
+    return 'Piso ' + (p.piso || 1) + ' · ' + (LUGAR[sp.kind] || 'Sala');
+  }
+
+  /* =====================================================================
+     LOS HABITANTES
+     ===================================================================== */
+  const HINT = {
+    babilonia: ['El Lamassu embiste en línea recta. Apártense de su camino, no se queden quietos.', 'Cuando abre las alas llueven plumas de bronce: rueden por debajo.', 'El sello del Lamassu marca el suelo un instante antes de caer.'],
+    egipto: ['La Esfinge pide símbolos. Búsquenlos en las losas del suelo y písenlos juntos.', 'Si uno pisa mal, la Esfinge juzga a los dos. Mírense antes de pisar.', 'Los escarabajos vienen en enjambre: un golpe fuerte los dispersa.'],
+    angkor: ['Los yaksha pegan muy fuerte pero son lentos: atáquenlos por la espalda.', 'Los macacos saltan desde lejos. Esperen el salto y rueden.', 'En la selva todo crece. No se demoren entre las raíces.'],
+  };
+  const LINES = {
+    shopBuy: ['¡Buena compra!', 'Que les sirva allá arriba.', 'Vuelvan cuando quieran. Si siguen vivos.', 'Trato hecho.'],
+    shopPoor: ['Sin oro no hay trato.', 'Eso cuesta más de lo que traen.', 'Mmm… vuelvan con más oro.'],
+    shopEmpty: ['Me dejaron sin nada. ¡Gracias!'],
+    pre: ['¡Ayúdenme! ¡Los guardias tienen la llave!', '¡Cuidado, ahí vienen!'],
+    free: ['¡Libre al fin! Tomen esto. Nos vemos en el campamento.'],
+    gGreet: ['¿Una partida? Dos dados: si suman ocho o más, les doblo la apuesta.', 'La suerte también sube la torre. ¿Apostamos?'],
+    gWin: ['¡Bah! Ganaron. Otra vez será.', '¡Los dioses los quieren hoy!'],
+    gLose: ['La casa gana. Siempre gana.', 'Ja. ¿Otra?'], gDone: ['Ya no juego más con ustedes.'],
+    pGreet: ['Acérquense. Los Patronos miran a los que suben juntos.', 'Les puedo dar una bendición, una sola.'], pDone: ['Ya están bendecidos. Sigan subiendo.'],
+    sGreet: ['Si me traen cuatro partes de jefe, les forjo una pieza.'], sTrade: ['Listo. Úsenla bien.'], sPoor: ['Me faltan partes de jefe: cuatro.'],
+    rescued: ['¡Ustedes me salvaron! Tomen, para el camino.', 'Me quedé a cuidar el fuego. Llévense esto.'],
+  };
+  const pick2 = a => a[Math.floor(Math.random() * a.length)];
+  function look(world, role) { const P = Util.PEOPLE[world] || Util.PEOPLE.babilonia; return P[role] || P.escriba; }
+
+  /* =====================================================================
+     AMUEBLAR UNA SALA (lo hacen los dos aparatos igual: sale de la semilla)
+     ===================================================================== */
+  let RS = { u: [], say: null }, pending = null;
+  const flipCache = new Map(), flip = c => { let f = flipCache.get(c); if (!f) { f = Pix.flip(c); flipCache.set(c, f); } return f; };
+  const slot = o => { o.slot = RS.u.length; RS.u.push(0); return o; };
+  const price = (base, F) => Math.round(base * (1 + 0.3 * (F.n - 1)) / 5) * 5;
+  function furnish(R, sp, F) {
+    RS = { u: [], say: null }; R.inter = []; R.npcs = []; R.solids = []; R.traps = null; R.crack = null; R.node = sp;
+    const q = mulberry((F.seed + sp.id * 7919) | 0);
+    if (sp.kind === 'shop') shop(R, sp, F, q);
+    else if (sp.kind === 'shrine') shrine(R, sp, F, q);
+    else if (sp.kind === 'rest') rest(R, sp, F, q);
+    else if (sp.kind === 'treasure') treasure(R, sp, F, q);
+    else if (sp.kind === 'traps') traps(R, sp, F, q);
+    else if (sp.kind === 'meet') meet(R, sp, F, q);
+    else if (sp.kind === 'secret') secret(R, sp, F, q);
+    else if (sp.kind === 'camp') camp(R, sp, F, q);
+    if (sp.secret != null) crack(R, sp, F, q);
+    if (pending && pending.idx === sp.id && Array.isArray(pending.u)) { applyState({ u: pending.u }); } pending = null;
+  }
+  const lin = (g, x0, y0, x1, y1, st) => { const gr = g.createLinearGradient(x0, y0, x1, y1); st.forEach((s, i) => gr.addColorStop(i / (st.length - 1), s)); return gr; };
+  // alfombra pintada en el suelo (bordes, flecos, motivos de cada mundo)
+  function rug(R, cx, cy, w, h, world) {
+    const g = R.bg.getContext('2d'), c = world === 'egipto' ? ['#2aa8b8', '#e8dcc0', '#b8482e'] : world === 'angkor' ? ['#d2473a', '#e8b84a', '#4f7a2e'] : ['#b8343a', '#2c55b0', '#e8b84a'];
+    g.save(); g.fillStyle = 'rgba(20,10,10,0.35)'; g.fillRect(cx - w / 2 + 2, cy - h / 2 + 3, w, h);
+    g.fillStyle = c[0]; g.fillRect(cx - w / 2, cy - h / 2, w, h); g.fillStyle = c[1]; g.fillRect(cx - w / 2 + 3, cy - h / 2 + 2, w - 6, 1); g.fillRect(cx - w / 2 + 3, cy + h / 2 - 3, w - 6, 1);
+    g.fillStyle = c[2]; g.fillRect(cx - w / 2 + 6, cy - h / 2 + 5, w - 12, h - 10); g.fillStyle = c[0]; g.fillRect(cx - w / 2 + 8, cy - h / 2 + 7, w - 16, h - 14);
+    for (let x = cx - w / 2 + 14; x < cx + w / 2 - 12; x += 14) { g.fillStyle = c[1]; g.fillRect(x, cy - 2, 4, 4); g.fillStyle = c[2]; g.fillRect(x + 1, cy - 1, 2, 2); }
+    for (let x = cx - w / 2; x < cx + w / 2; x += 3) { g.fillStyle = c[1]; g.fillRect(x, cy - h / 2 - 2, 1, 2); g.fillRect(x, cy + h / 2, 1, 2); }
+    g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(cx - w / 2, cy - h / 2, w, 2); g.restore();
+  }
+  // un habitante: sprite de dos cuadros que respira y mira al héroe más cercano
+  function npc(R, world, role, x, y, extra) {
+    const L = look(world, role), o = Object.assign({ role, name: L.name, look: L.look, lines: L.lines || null, x, y, face: 1, last: -99 }, extra || {});
+    o.i = R.npcs.length; R.npcs.push(o);
+    R.props.push({ x, y, shadow: 9, draw: img => { const fr = Util.person(o.look, Math.floor((G.rt || 0) / 0.6 + o.i) % 2), hs = G.heroes.filter(h => !h.down);
+      if (hs.length) { const h = hs.reduce((a, b) => (dist(a, o) < dist(b, o) ? a : b)); if (Math.abs(h.x - o.x) > 6) o.face = Math.sign(h.x - o.x); }
+      img(o.face > 0 ? fr : flip(fr), o.x, o.y, 24, 64, o.alpha); } });
+    return o;
+  }
+  function say(o, s) { if (!o) return; RS.say = [o.i, s, +(G.rt || 0).toFixed(2)]; o.last = G.rt || 0; }
+  function inter(R, o) { R.inter.push(o); return o; }
+  const solid = (R, x0, y0, x1, y1) => R.solids.push({ x0, y0, x1, y1 });
+
+  /* ---------- el mercader ---------- */
+  const ITEM = { elixir: 'ELIXIR', equipo: 'PIEZA DE EQUIPO', don: 'BENDICIÓN', llave: 'LLAVE', incienso: 'INCIENSO' };
+  const ITEM_DESC = { elixir: 'Cura a los dos', equipo: 'Para quien la compra', don: 'Un don a elegir', llave: 'Abre cofres cerrados', incienso: 'Llena el Lazo' };
+  const BASE = { elixir: 35, equipo: 75, don: 90, llave: 30, incienso: 25 };
+  function shop(R, sp, F, q) {
+    const sx = 176, sy = 236;
+    R.props.push({ x: sx, y: sy - 24, img: Util.stall(F.world, 'back'), ox: 68, oy: 92, shadow: 0 }, { x: sx, y: sy, img: Util.stall(F.world), ox: 68, oy: 116, shadow: 50 }); solid(R, sx - 56, sy - 30, sx + 56, sy + 2);
+    const m = npc(R, F.world, 'mercader', sx, sy - 14, { greet: true });
+    rug(R, 410, 282, 210, 44, F.world);
+    const stock = ['elixir', q() < 0.6 ? 'equipo' : 'don', q() < 0.5 ? 'don' : 'equipo', q() < 0.55 ? 'llave' : 'incienso'];
+    if (stock[1] === stock[2]) stock[2] = stock[1] === 'don' ? 'equipo' : 'don';
+    const sale = Math.floor(q() * 4);
+    stock.forEach((k, i) => { const x = 334 + i * 52, y = 284 + (i % 2 ? 8 : -6), o = slot({ k, x, y, cost: price(BASE[k], F) * (i === sale ? 0.6 : 1), sale: i === sale, by: m });
+      o.cost = Math.round(o.cost / 5) * 5;
+      R.props.push({ x, y, shadow: 9, draw: img => { img(Util.pedestal(), x, y, 13, 21); if (!RS.u[o.slot]) img(Util.item(k), x, y - 26 + Math.sin((G.rt || 0) * 2.4 + i) * 1.6, 8, 8); } });
+      solid(R, x - 9, y - 6, x + 9, y + 1);
+      R.items = R.items || []; R.items.push(o);
+      inter(R, { x, y: y + 6, r: 26, o, label: () => (RS.u[o.slot] ? null : `COMPRAR ${ITEM[k]} · ${o.cost} ORO`), sub: () => ITEM_DESC[k], use: h => buy(o, h) }); });
+    // luz cálida de tienda: más oscuro alrededor, faroles
+    R.ambient = R.ambient.map(v => Math.round(v * 0.74)); R.grade = Object.assign({}, R.grade, { tint: [255, 170, 100], amt: 0.09 });
+    R.lights.push({ x: sx + 42, y: sy - 68, r: 150, c: [255, 170, 90], a: 0.9, flick: true }, { x: 410, y: 250, r: 220, c: [255, 210, 150], a: 0.55 }, { x: sx, y: sy - 40, r: 120, c: [255, 190, 120], a: 0.5 });
+  }
+  function buy(o, h) {
+    const m = o.by; if (RS.u[o.slot]) return;
+    if (G.gold < o.cost) { say(m, pick2(LINES.shopPoor)); FX.text(o.x, o.y - 40, 'FALTA ORO', '#ff9a8a'); return; }
+    G.gold -= o.cost; RS.u[o.slot] = 1; Game.play(h, 'a1');
+    FX.burst(o.x, o.y - 24, 20, 16, ['#ffd767', '#ffffff'], 70, { add: true, g: 30 }); FX.add({ k: 'ring', x: o.x, y: o.y, r0: 3, r1: 26, w: 2, col: 'rgba(255,220,150,A)', life: 0.35 });
+    if (o.k === 'elixir') { for (const x of G.heroes) { x.down = false; x.hp = Math.min(1, x.hp + 0.5); FX.burst(x.x, x.y, 20, 14, ['#ff8a8a', '#ffd0d0'], 60, { add: true, g: 40 }); } FX.text(h.x, h.y - 76, '+50 VIDA A LOS DOS', '#ff9a9a', true); }
+    else if (o.k === 'equipo') Game.grant('equipo', h.id);
+    else if (o.k === 'don') Dones.offerFor(h.id);
+    else if (o.k === 'llave') { G.keys = (G.keys || 0) + 1; FX.text(h.x, h.y - 76, '+1 LLAVE', '#ffd24a', true); }
+    else if (o.k === 'incienso') { Game.addLazo(50); FX.text(h.x, h.y - 76, '+LAZO', '#ffe9a8', true); }
+    say(m, R().items.every(i => RS.u[i.slot]) ? LINES.shopEmpty[0] : pick2(LINES.shopBuy));
+  }
+  const R = () => G.room;
+
+  /* ---------- el santuario de un Patrono ---------- */
+  function shrine(R, sp, F, q) {
+    const P = Dones.PAT[sp.pat] || Dones.PAT.sol, col = P.col, cx = RW / 2, ay = 236, rgb = Col.hex(col);
+    const g = R.bg.getContext('2d'); g.save(); g.strokeStyle = col; g.globalAlpha = 0.55; g.lineWidth = 2; g.beginPath(); g.ellipse(cx, ay + 6, 92, 30, 0, 0, TAU); g.stroke(); g.globalAlpha = 0.25; g.beginPath(); g.ellipse(cx, ay + 6, 80, 25, 0, 0, TAU); g.stroke();
+    for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; g.globalAlpha = 0.6; g.fillStyle = col; g.fillRect(Math.round(cx + Math.cos(a) * 92) - 1, Math.round(ay + 6 + Math.sin(a) * 30) - 1, 3, 3); } g.restore();
+    R.props.push({ x: cx, y: ay, img: Util.altar(col), ox: 30, oy: 62, shadow: 26 }); solid(R, cx - 26, ay - 16, cx + 26, ay + 2);
+    const pr = npc(R, F.world, 'sacerdote', cx + 92, ay - 4, { greet: true, lines: [`${P.name} escucha a los que suben juntos.`, `Una ofrenda, y ${P.name} les dará su fuerza.`, 'Oro o sangre: los Patronos aceptan las dos.'] });
+    const o = slot({ k: 'shrine', pat: sp.pat });
+    const cost = price(60, F);
+    for (const [bx, type] of [[cx - 52, 'oro'], [cx + 52, 'sangre']]) {
+      R.props.push({ x: bx, y: ay + 30, img: Util.bowl(type), ox: 15, oy: 28, shadow: 8, fire: type === 'oro' ? null : null }); solid(R, bx - 6, ay + 22, bx + 6, ay + 31);
+      inter(R, { x: bx, y: ay + 38, r: 28, o, label: h => (RS.u[o.slot] & (1 << h.id) ? null : type === 'oro' ? `OFRENDA DE ORO · ${cost}` : 'OFRENDA DE SANGRE · UN TERCIO DE VIDA'),
+        sub: () => `Un don ${P.de}`, use: h => offering(o, h, type, cost, pr) }); }
+    R.ambient = R.ambient.map((v, i) => Math.round(v * 0.62 + rgb[i] * 0.1)); R.grade = Object.assign({}, R.grade, { tint: rgb, amt: 0.08 });
+    R.lights.push({ x: cx, y: ay - 40, r: 260, c: rgb, a: 0.85 }, { x: cx, y: ay + 6, r: 140, c: [255, 240, 220], a: 0.35 });
+    R.shrineCol = col;
+  }
+  function offering(o, h, type, cost, pr) {
+    if (RS.u[o.slot] & (1 << h.id)) return;
+    if (type === 'oro') { if (G.gold < cost) { say(pr, 'Los Patronos no fían.'); FX.text(h.x, h.y - 70, 'FALTA ORO', '#ff9a8a'); return; } G.gold -= cost; }
+    else { if (h.hp <= 0.36) { say(pr, 'No te queda sangre para dar. Cúrate primero.'); FX.text(h.x, h.y - 70, 'MUY POCA VIDA', '#ff9a8a'); return; } h.hp -= 0.34; G.hurtFlash[h.id] = 0.3; FX.burst(h.x, h.y, 24, 16, ['#c0283a', '#ff6a6a'], 60, { g: 160 }); }
+    RS.u[o.slot] |= 1 << h.id; Game.play(h, 'a1');
+    const col = Dones.PAT[o.pat].col; FX.add({ k: 'ring', x: RW / 2, y: 242, r0: 6, r1: 110, w: 4, col: Col.str(Col.hex(col)).replace('rgb', 'rgba').replace(')', ',A)'), life: 0.6 });
+    FX.burst(RW / 2, 230, 40, 30, [col, '#ffffff'], 120, { add: true, g: 20 }); G.shake = 4;
+    say(pr, type === 'oro' ? 'La ofrenda fue aceptada.' : 'La sangre de los que suben vale más que el oro.');
+    Dones.offerFor(h.id, o.pat);
+  }
+
+  /* ---------- el descanso: una fuente ---------- */
+  function rest(R, sp, F, q) {
+    const cx = RW / 2, fy = 252;
+    R.props.push({ x: cx, y: fy, img: Util.fountain(F.world), ox: 32, oy: 46, shadow: 30 }); solid(R, cx - 30, fy - 16, cx + 30, fy + 2);
+    const o = slot({ k: 'fount' });
+    inter(R, { x: cx, y: fy + 8, r: 40, o, label: () => (RS.u[o.slot] ? null : 'BEBER DE LA FUENTE'), sub: () => 'Cura a los dos del todo', use: h => {
+      if (RS.u[o.slot]) return; RS.u[o.slot] = 1; Game.play(h, 'a1');
+      for (const x of G.heroes) { x.down = false; x.hp = 1; FX.burst(x.x, x.y, 20, 16, ['#9fe8ff', '#ffffff'], 70, { add: true, g: 30 }); }
+      Game.addLazo(20); FX.text(cx, fy - 60, 'VIDA LLENA', '#9fe8ff', true); FX.add({ k: 'ring', x: cx, y: fy, r0: 6, r1: 70, w: 3, col: 'rgba(160,230,255,A)', life: 0.5 }); } });
+    const e = npc(R, F.world, 'escriba', cx - 120, fy - 10, { greet: true, lines: HINT[F.world] || HINT.babilonia });
+    inter(R, { x: e.x, y: e.y + 8, r: 30, o: e, label: () => 'HABLAR', sub: () => e.name, use: () => say(e, (HINT[F.world] || HINT.babilonia)[(e.k = ((e.k || 0) + 1) % 3)]) });
+    R.ambient = R.ambient.map(v => Math.round(v * 0.8)); R.grade = Object.assign({}, R.grade, { tint: [150, 210, 255], amt: 0.06 });
+    R.lights.push({ x: cx, y: fy - 20, r: 200, c: [140, 210, 255], a: 0.7 });
+  }
+
+  /* ---------- tesoro: cofres (uno con cerradura; alguno puede ser trampa) ---------- */
+  function treasure(R, sp, F, q) {
+    const pos = [[226, 236], [RW / 2, 216], [446, 236]], trap = q() < 0.35 ? (q() < 0.5 ? 0 : 2) : -1;
+    const g = R.bg.getContext('2d');
+    for (let i = 0; i < 70; i++) { const [px, py] = pos[i % 3], x = Math.round(px + (q() - 0.5) * 70), y = Math.round(py + 8 + (q() - 0.3) * 22); g.fillStyle = q() < 0.5 ? '#c88a20' : '#ffd24a'; g.fillRect(x, y, 3, 2); g.fillStyle = '#fff2b0'; if (q() < 0.3) g.fillRect(x, y, 1, 1); }
+    pos.forEach(([x, y], i) => { const locked = i === 1, o = slot({ k: 'chest', x, y, locked, trap: i === trap });
+      R.props.push({ x, y, shadow: 14, draw: img => img(Util.chest(locked && !RS.u[o.slot], !!RS.u[o.slot]), x, y, 18, 28) }); solid(R, x - 14, y - 9, x + 14, y + 1);
+      inter(R, { x, y: y + 8, r: 28, o, label: () => (RS.u[o.slot] ? null : locked ? ((G.keys || 0) > 0 ? 'ABRIR CON LLAVE' : 'CERRADO · NECESITA UNA LLAVE') : 'ABRIR EL COFRE'), sub: () => (locked ? 'Llaves: ' + (G.keys || 0) : ''), use: h => openChest(o, h, sp) }); });
+    R.ambient = R.ambient.map(v => Math.round(v * 0.78)); R.lights.push({ x: RW / 2, y: 220, r: 240, c: [255, 210, 120], a: 0.7 });
+    R.glints = pos;
+  }
+  function coins(x, y, n, parts) {
+    for (let i = 0; i < n; i++) G.loot.push({ x: x + rr(-8, 8), y: y + rr(-4, 6), t: rr(0, 0.4), kind: 'gold', vz: rr(80, 150), z: 8 });
+    for (let i = 0; i < (parts || 0); i++) G.loot.push({ x: x + rr(-6, 6), y: y + rr(0, 6), t: 0, kind: 'part', vz: 140, z: 8 });
+  }
+  function openChest(o, h, sp) {
+    if (RS.u[o.slot]) return;
+    if (o.locked) { if (!(G.keys > 0)) { FX.text(o.x, o.y - 40, 'NECESITAS UNA LLAVE', '#ff9a8a'); return; } G.keys--; }
+    RS.u[o.slot] = 1; Game.play(h, 'a1'); G.shake = 3;
+    FX.burst(o.x, o.y - 14, 10, 22, ['#ffd767', '#fff2c0', '#ffffff'], 110, { add: true, g: 60 }); FX.add({ k: 'ring', x: o.x, y: o.y, r0: 4, r1: 34, w: 3, col: 'rgba(255,220,140,A)', life: 0.4 });
+    if (o.trap) { // ¡era una trampa!
+      G.banner = { s: '¡ERA UNA TRAMPA!', t: 0, life: 2 }; FX.burst(o.x, o.y - 10, 10, 30, ['#6a4a8a', '#2a1a3a', '#b08ae0'], 120, { g: 80 });
+      G.cleared = false; for (const d of G.room.doors) d.open = false; G.roomWaves = Game.wavesFor(Math.max(1, sp.lvl || 1)).slice(0, 2); G.wave = 0; Game.nextWave(0.6); coins(o.x, o.y, 6); return; }
+    if (o.locked) { coins(o.x, o.y, 10, 1); Game.grant('equipo', h.id); }
+    else coins(o.x, o.y, 9 + Math.floor(Math.random() * 6), Math.random() < 0.6 ? 1 : 0);
+  }
+
+  /* ---------- trampas: losas con púas y dardos desde los muros ---------- */
+  const TP = { x0: 76, dx: 40, nx: 14, y0: 172, dy: 32, ny: 6, T: 2.6, warn: 1.45, up: 1.9 };
+  const plateState = (c, r, t) => { const ph = ((t + (r % 3) * TP.T / 3 + (c % 2) * 0.14) % TP.T + TP.T) % TP.T; return ph < TP.warn ? 0 : ph < TP.up ? 1 : 2; };
+  const DART = { period: 3.4, speed: 230 };
+  function traps(R, sp, F, q) {
+    const g = R.bg.getContext('2d');
+    for (let r = 0; r < TP.ny; r++) for (let c = 0; c < TP.nx; c++) { const x = TP.x0 + c * TP.dx, y = TP.y0 + r * TP.dy;
+      g.fillStyle = 'rgba(10,8,14,0.55)'; g.fillRect(x - 15, y - 8, 30, 12); g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(x - 15, y - 8, 30, 1);
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) { g.fillStyle = '#0a0810'; g.fillRect(x - 11 + i * 7 + j * 3, y - 5 + j * 4, 3, 2); } }
+    // los lanzadores en los muros de los lados (bocas de bronce)
+    const rows = [204, 268, 332], launch = [];
+    rows.forEach((y, i) => { for (const side of [0, 1]) { const x = side ? RW - 22 : 22; launch.push({ x, y, dir: side ? -1 : 1, off: i * 1.1 + side * 1.7 });
+      g.fillStyle = '#3a2410'; g.fillRect(side ? x - 7 : x, y - 14, 7, 10); g.fillStyle = '#c88a3a'; g.fillRect(side ? x - 7 : x, y - 14, 7, 2); g.fillStyle = '#05040a'; g.fillRect(side ? x - 6 : x + 2, y - 10, 4, 3); } });
+    R.traps = { launch };
+    const cx = q() < 0.5 ? 76 : RW - 76, cy = WALL + 40, o = slot({ k: 'chest', x: cx, y: cy, locked: false });
+    R.props.push({ x: cx, y: cy, shadow: 14, draw: img => img(Util.chest(false, !!RS.u[o.slot]), cx, cy, 18, 28) }); solid(R, cx - 14, cy - 9, cx + 14, cy + 1);
+    inter(R, { x: cx, y: cy + 8, r: 28, o, label: () => (RS.u[o.slot] ? null : 'ABRIR EL COFRE'), sub: () => '', use: h => { if (RS.u[o.slot]) return; RS.u[o.slot] = 1; Game.play(h, 'a1'); coins(cx, cy, 12, 1); if (Math.random() < 0.3) { G.keys = (G.keys || 0) + 1; FX.text(cx, cy - 50, '+1 LLAVE', '#ffd24a', true); } FX.burst(cx, cy - 14, 10, 20, ['#ffd767', '#ffffff'], 100, { add: true, g: 60 }); } });
+    R.ambient = R.ambient.map((v, i) => Math.round(v * (i ? 0.66 : 0.76))); R.grade = Object.assign({}, R.grade, { tint: [255, 120, 90], amt: 0.07 });
+    R.lights.push({ x: RW / 2, y: 260, r: 300, c: [255, 150, 110], a: 0.35 });
+  }
+  function dartsAt(t) { // dardos en vuelo ahora (salen de la misma cuenta en los dos aparatos)
+    const out = []; if (!R().traps) return out; const span = RW - 44, fly = span / DART.speed;
+    for (const L of R().traps.launch) { const k = Math.floor((t - L.off) / DART.period); if (k < 0) continue; const age = t - L.off - k * DART.period; if (age < fly) out.push({ L, x: L.x + L.dir * age * DART.speed, y: L.y, age, id: L.off * 100 + k }); }
+    return out;
+  }
+  function trapsStep() {
+    const T = R().traps; if (!T) return; const t = G.rt;
+    for (const h of G.heroes) { if (h.down || h.z > 4 || h.inv > 0) continue;
+      const c = Math.round((h.x - TP.x0) / TP.dx), r = Math.round((h.y - TP.y0) / TP.dy);
+      if (c >= 0 && c < TP.nx && r >= 0 && r < TP.ny && Math.abs(h.x - (TP.x0 + c * TP.dx)) < 16 && Math.abs(h.y - (TP.y0 + r * TP.dy)) < 9 && plateState(c, r, t) === 2) { if (Game.hurtHero(h, 0.12, { x: h.x, y: h.y + 4 })) FX.burst(h.x, h.y, 6, 8, ['#e8e8f0', '#ff8a8a'], 70, { g: 200 }); continue; }
+      for (const d of dartsAt(t)) if (Math.abs(h.x - d.x) < 9 && Math.abs(h.y - d.y) < 7 && !(T.hit && T.hit[d.id + '_' + h.id])) { (T.hit = T.hit || {})[d.id + '_' + h.id] = 1; if (Game.hurtHero(h, 0.1, { x: d.x - d.L.dir * 10, y: d.y })) FX.burst(h.x, h.y - 14, 16, 6, ['#ffffff', '#c8a878'], 60, { g: 120 }); } }
+  }
+
+  /* ---------- encuentros: prisionero, apostador, sacerdote, escriba ---------- */
+  function meet(R, sp, F, q) {
+    const cx = RW / 2, role = sp.role || 'escriba';
+    if (role === 'prisionero') {
+      const p = npc(R, F.world, 'prisionero', cx, 212, { lines: LINES.pre });
+      const o = slot({ k: 'cage' });
+      R.props.push({ x: cx, y: 214, shadow: 18, draw: img => img(Util.cage(!!RS.u[o.slot]), cx, 214, 20, 58) }); solid(R, cx - 18, 200, cx + 18, 215);
+      inter(R, { x: cx, y: 224, r: 34, o, label: () => (RS.u[o.slot] ? null : 'LIBERAR AL PRISIONERO'), sub: () => p.name, use: h => {
+        if (RS.u[o.slot]) return; RS.u[o.slot] = 1; Game.play(h, 'a2'); G.shake = 5; FX.burst(cx, 190, 20, 24, ['#c8a060', '#ffe0a0'], 120, { g: 200 });
+        say(p, LINES.free[0]); coins(cx, 226, 10); G.keys = (G.keys || 0) + 1; FX.text(cx, 160, '+1 LLAVE', '#ffd24a', true);
+        G.rescued = (G.rescued || []).concat([{ w: F.world, r: 'prisionero' }]).slice(-3); } });
+      R.prisoner = p; return;
+    }
+    if (role === 'apostador') {
+      const a = npc(R, F.world, 'apostador', cx, 222, { greet: true, lines: LINES.gGreet });
+      R.props.push({ x: cx, y: 240, img: Util.table(F.world), ox: 22, oy: 24, shadow: 18 }); solid(R, cx - 20, 228, cx + 20, 241);
+      const o = slot({ k: 'bets' }), bet = price(30, F);
+      inter(R, { x: cx, y: 252, r: 30, o, label: () => (RS.u[o.slot] >= 3 ? null : `APOSTAR · ${bet} ORO`), sub: () => `Quedan ${3 - RS.u[o.slot]} jugadas`, use: h => {
+        if (RS.u[o.slot] >= 3) return; if (G.gold < bet) { say(a, 'Sin oro no se apuesta.'); FX.text(h.x, h.y - 70, 'FALTA ORO', '#ff9a8a'); return; }
+        G.gold -= bet; RS.u[o.slot]++; const d1 = 1 + Math.floor(Math.random() * 6), d2 = 1 + Math.floor(Math.random() * 6), win = d1 + d2 >= 8;
+        FX.text(cx, 200, d1 + ' + ' + d2 + ' = ' + (d1 + d2), '#fff2c0', true);
+        if (win) { coins(cx, 246, Math.round(bet * 2 / 3)); if (d1 === d2) G.loot.push({ x: cx, y: 250, t: 0, kind: 'part', vz: 140, z: 8 }); say(a, pick2(LINES.gWin)); }
+        else say(a, RS.u[o.slot] >= 3 ? LINES.gDone[0] : pick2(LINES.gLose)); } });
+      return;
+    }
+    if (role === 'sacerdote') {
+      const p = npc(R, F.world, 'sacerdote', cx, 224, { greet: true, lines: LINES.pGreet });
+      for (const s of [-1, 1]) { R.props.push({ x: cx + s * 44, y: 236, img: Util.bowl('oro'), ox: 15, oy: 28, fire: true, fireY: 22, shadow: 8 }); R.lights.push({ x: cx + s * 44, y: 210, r: 120, c: [255, 170, 90], a: 0.8, flick: true }); }
+      const o = slot({ k: 'bless' });
+      inter(R, { x: cx, y: 236, r: 32, o, label: () => (RS.u[o.slot] ? null : 'RECIBIR LA BENDICIÓN'), sub: () => p.name, use: h => {
+        if (RS.u[o.slot]) return; RS.u[o.slot] = 1; Game.play(h, 'a1'); const r = Math.random();
+        if (r < 0.34) { for (const x of G.heroes) { x.down = false; x.hp = 1; } FX.text(cx, 180, 'VIDA LLENA', '#9fe8ff', true); say(p, 'Que sus heridas se cierren.'); }
+        else if (r < 0.67) { G.lazo = 100; FX.text(cx, 180, 'LAZO LLENO', '#ffe9a8', true); say(p, 'Que suban como uno solo.'); }
+        else { Dones.offerFor(h.id); say(p, 'Los Patronos te dan a elegir.'); }
+        FX.burst(cx, 200, 30, 26, ['#ffe9a8', '#ffffff'], 90, { add: true, g: 20 }); } });
+      return;
+    }
+    const e = npc(R, F.world, 'escriba', cx, 226, { greet: true, lines: LINES.sGreet.concat(HINT[F.world] || []) });
+    R.props.push({ x: cx, y: 244, img: Util.table(F.world), ox: 22, oy: 24, shadow: 18 }); solid(R, cx - 20, 232, cx + 20, 245);
+    const o = slot({ k: 'trade' });
+    inter(R, { x: cx, y: 256, r: 30, o, label: () => (RS.u[o.slot] ? null : 'CAMBIAR 4 PARTES POR EQUIPO'), sub: () => 'Partes: ' + G.parts, use: h => {
+      if (RS.u[o.slot]) return; if (G.parts < 4) { say(e, LINES.sPoor[0]); FX.text(h.x, h.y - 70, 'FALTAN PARTES', '#ff9a8a'); return; }
+      G.parts -= 4; RS.u[o.slot] = 1; Game.play(h, 'a1'); Game.grant('equipo', h.id); say(e, LINES.sTrade[0]); } });
+  }
+
+  /* ---------- la grieta y la sala secreta ---------- */
+  function crack(R, sp, F, q) {
+    const xs = [96, 200, 300, 372, 472, RW - 96].filter(x => !R.doors.some(d => Math.abs(d.x - x) < d.w + 34));
+    const x = xs[Math.floor((sp.crack || 0.5) * xs.length)] || 96, o = slot({ k: 'crack', x });
+    R.crack = o; paintCrack(R, x, 0);
+    inter(R, { x, y: R.bounds[2] + 8, r: 40, o, label: () => (RS.u[o.slot] >= 3 || !G.cleared ? null : `GOLPEAR LA GRIETA (${3 - RS.u[o.slot]})`), sub: () => 'Algo suena hueco…', use: h => hitCrack(o, h) });
+  }
+  function paintCrack(R, x, stage) {
+    const g = R.bg.getContext('2d'), y0 = WALL - 50;
+    if (stage === 0) { g.strokeStyle = 'rgba(8,6,12,0.85)'; g.lineWidth = 1;
+      for (const [a, b, c, d2] of [[0, 0, -8, 14], [-8, 14, -4, 26], [-4, 26, -10, 40], [0, 0, 7, 10], [7, 10, 4, 22], [4, 22, 9, 34], [-4, 26, 3, 30]]) { g.beginPath(); g.moveTo(x + a, y0 + b); g.lineTo(x + c, y0 + d2); g.stroke(); }
+      g.fillStyle = 'rgba(8,6,12,0.7)'; g.fillRect(x - 2, y0 + 12, 3, 3); g.fillRect(x + 3, y0 + 24, 2, 3); g.fillStyle = 'rgba(255,230,180,0.12)'; g.fillRect(x - 9, y0 + 15, 1, 10); return; }
+    // roto: un hueco en arco con escombros al pie
+    const w = 20, top = 34 + (54 - w) * 0.9;
+    g.fillStyle = '#06050a'; g.beginPath(); g.moveTo(x - w, WALL); g.lineTo(x - w, top + w); g.arc(x, top + w, w, PI, 0); g.lineTo(x + w, WALL); g.closePath(); g.fill();
+    for (let i = 0; i < 14; i++) { const a = PI + i / 13 * PI, r = w + 2 + Math.random() * 3; g.fillStyle = 'rgba(20,14,18,0.9)'; g.fillRect(Math.round(x + Math.cos(a) * r), Math.round(top + w + Math.sin(a) * r), 3, 2); }
+    for (let i = 0; i < 16; i++) { g.fillStyle = ['#6e6556', '#8a8070', '#4a4238'][i % 3]; g.fillRect(Math.round(x + (Math.random() - 0.5) * 50), Math.round(WALL + 2 + Math.random() * 10), 2 + (i % 3), 2); }
+  }
+  function hitCrack(o, h) {
+    if (RS.u[o.slot] >= 3) return; RS.u[o.slot]++; Game.play(h, h.kind === 'arch' ? 'shoot' : 'a3'); G.shake = 4 + RS.u[o.slot] * 2;
+    FX.burst(o.x, WALL - 20, 10, 14, ['#8a8070', '#6e6556', '#c8b890'], 110, { g: 260 });
+    if (RS.u[o.slot] >= 3) openSecret(o, true);
+    else FX.text(o.x, WALL - 40, RS.u[o.slot] === 1 ? '¡CRAC!' : '¡CRAAAC!', '#e8d8b0');
+  }
+  function openSecret(o, fx) {
+    const Rm = R(), sp = Rm.node; if (Rm.doors.some(d => d.secret)) return;
+    paintCrack(Rm, o.x, 1);
+    Rm.doors.push({ x: o.x, w: 20, open: true, openT: -9, to: sp.secret, kind: 'secret', reward: null, secret: true });
+    if (fx) { G.banner = { s: '¡UNA SALA SECRETA!', t: 0, life: 2.2 }; G.shake = 9; FX.burst(o.x, WALL - 10, 20, 40, ['#8a8070', '#6e6556', '#c8b890', '#4a4238'], 160, { g: 260 }); FX.add({ k: 'ring', x: o.x, y: WALL + 10, r0: 4, r1: 60, w: 4, col: 'rgba(230,210,170,A)', life: 0.5 }); }
+  }
+  function secret(R, sp, F, q) {
+    const cx = RW / 2, y = 236, sub = sp.sub || 'oro';
+    R.ambient = [92, 84, 108]; R.sun = false; R.grade = Object.assign({}, R.grade, { tint: [180, 150, 255], amt: 0.08, vig: 0.8 });
+    R.lights = R.lights.filter(l => l.flick); R.lights.push({ x: cx, y: y - 30, r: 230, c: [200, 170, 255], a: 0.8 });
+    const g = R.bg.getContext('2d'); g.fillStyle = 'rgba(10,6,20,0.35)'; g.fillRect(0, 0, RW, RH);
+    if (sub === 'oro') {
+      for (let i = 0; i < 160; i++) { const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * 70; g.fillStyle = ['#c88a20', '#ffd24a', '#fff2b0'][i % 3]; g.fillRect(Math.round(cx + Math.cos(a) * r), Math.round(y + 10 + Math.sin(a) * r * 0.35), 3, 2); }
+      const o = slot({ k: 'chest', x: cx, y, locked: false });
+      R.props.push({ x: cx, y, shadow: 14, draw: img => img(Util.chest(false, !!RS.u[o.slot]), cx, y, 18, 28) }); solid(R, cx - 14, y - 9, cx + 14, y + 1);
+      inter(R, { x: cx, y: y + 8, r: 30, o, label: () => (RS.u[o.slot] ? null : 'ABRIR EL COFRE ESCONDIDO'), sub: () => '', use: h => { if (RS.u[o.slot]) return; RS.u[o.slot] = 1; Game.play(h, 'a1'); coins(cx, y, 22, 2); G.shake = 4; FX.burst(cx, y - 14, 10, 30, ['#ffd767', '#ffffff'], 130, { add: true, g: 60 }); } });
+      R.lights.push({ x: cx, y: y - 10, r: 160, c: [255, 210, 120], a: 0.9 });
+    } else if (sub === 'altar') {
+      const P = Dones.PAT[sp.pat] || Dones.PAT.sombra, col = P.col;
+      R.props.push({ x: cx, y, img: Util.altar(col), ox: 30, oy: 62, shadow: 26 }); solid(R, cx - 26, y - 16, cx + 26, y + 2);
+      const o = slot({ k: 'shrine', pat: sp.pat });
+      inter(R, { x: cx, y: y + 12, r: 34, o, label: h => (RS.u[o.slot] & (1 << h.id) ? null : 'TOMAR EL DON ESCONDIDO'), sub: () => `Un don ${P.de}, sin ofrenda`, use: h => {
+        if (RS.u[o.slot] & (1 << h.id)) return; RS.u[o.slot] |= 1 << h.id; Game.play(h, 'a1'); FX.burst(cx, y - 30, 30, 26, [col, '#ffffff'], 100, { add: true, g: 20 }); Dones.offerFor(h.id, sp.pat); } });
+      R.lights.push({ x: cx, y: y - 40, r: 200, c: Col.hex(col), a: 0.9 }); R.shrineCol = col;
+    } else {
+      R.props.push({ x: cx, y, shadow: 9, draw: img => { img(Util.pedestal(), cx, y, 13, 21); if (!RS.u[o2.slot]) img(Util.item('equipo'), cx, y - 26 + Math.sin((G.rt || 0) * 2) * 1.6, 8, 8); } });
+      const o2 = slot({ k: 'item', x: cx, y }); solid(R, cx - 9, y - 6, cx + 9, y + 1); R.items = [o2];
+      inter(R, { x: cx, y: y + 8, r: 30, o: o2, label: () => (RS.u[o2.slot] ? null : 'TOMAR LA RELIQUIA'), sub: () => 'Una pieza de equipo', use: h => { if (RS.u[o2.slot]) return; RS.u[o2.slot] = 1; Game.play(h, 'a1'); Game.grant('equipo', h.id); } });
+      R.lights.push({ x: cx, y: y - 30, r: 150, c: [220, 190, 255], a: 0.9 });
+    }
+  }
+
+  /* ---------- el campamento: los que rescataron esperan junto al fuego ---------- */
+  function camp(R, sp, F, q) {
+    const list = (G.rescued || []).slice(-3); if (!list.length) return;
+    list.forEach((p, i) => { const x = [236, 436, 336][i], y = [300, 300, 336][i], n = npc(R, p.w, p.r, x, y, { lines: LINES.rescued });
+      const o = slot({ k: 'gift' });
+      inter(R, { x, y: y + 8, r: 30, o, label: () => (RS.u[o.slot] ? null : 'HABLAR'), sub: () => n.name, use: h => {
+        if (RS.u[o.slot]) return; RS.u[o.slot] = 1; say(n, pick2(LINES.rescued));
+        if (i === 0) { G.keys = (G.keys || 0) + 1; FX.text(x, y - 70, '+1 LLAVE', '#ffd24a', true); } else coins(x, y + 6, 8); void h; } }); });
+  }
+
+  /* =====================================================================
+     EMPEZAR UNA SALA ESPECIAL (anfitrión) · cada cuadro · adornos
+     ===================================================================== */
+  function start(sp) {
+    if (sp.kind === 'meet' && sp.role === 'prisionero') { G.roomWaves = Game.wavesFor(sp.lvl || 2); Game.nextWave(1.2); G.banner = { s: 'UN PRISIONERO', t: 0, life: 2 }; return true; }
+    const title = { shop: 'EL MERCADER', shrine: 'SANTUARIO ' + ((Dones.PAT[sp.pat] || {}).de || '').toUpperCase(), rest: 'UN LUGAR PARA DESCANSAR', treasure: 'LA SALA DEL TESORO', traps: 'SALA DE TRAMPAS', meet: 'UN ENCUENTRO', secret: 'LA SALA SECRETA' }[sp.kind];
+    if (!title) return false;
+    G.banner = { s: title, t: 0, life: 2.2 }; Game.roomCleared(true); return true;
+  }
+  function step(sim) {
+    G.rt = (G.rt || 0) + sim; const Rm = R(); if (!Rm || !Rm.npcs) return;
+    // saludos: cuando alguien se acerca, el habitante habla (no más de una vez cada 12 s)
+    for (const n of Rm.npcs) { if (!n.lines) continue; const near = G.heroes.some(h => !h.down && dist(h, n) < 110);
+      if (near && G.rt - n.last > (n.said ? 14 : 0.6) && (!RS.say || G.rt - RS.say[2] > 4)) { n.said = (n.said || 0) + 1; say(n, n.lines[(n.said - 1) % n.lines.length]); } }
+    if (Rm.prisoner && !G.cleared && G.rt - Rm.prisoner.last > 7 && (!RS.say || G.rt - RS.say[2] > 4)) say(Rm.prisoner, pick2(LINES.pre));
+    trapsStep();
+  }
+  function cosmetic(real) {
+    const Rm = R(); if (!Rm || !Rm.node) return; const t = G.rt || 0;
+    if (Rm.crack && RS.u[Rm.crack.slot] < 3 && Math.random() < 0.06) FX.cpart({ x: Rm.crack.x + rr(-6, 6), y: WALL + 2, z: rr(30, 50), vx: 0, vy: 0, vz: -rr(10, 20), g: 60, life: 1, col: pick(['#c8b890', '#8a8070']), size: 1, floor: true, drag: 1 });
+    if (Rm.shrineCol && Math.random() < 0.35) FX.cpart({ x: RW / 2 + rr(-80, 80), y: 236 + rr(-20, 26), z: 2, vx: 0, vy: 0, vz: rr(14, 34), g: 0, life: rr(1.2, 2.2), col: Rm.shrineCol, add: true, size: 1, floor: false, drag: 1 });
+    if (Rm.node.kind === 'rest' && Math.random() < 0.3) FX.cpart({ x: RW / 2 + rr(-18, 18), y: 244, z: rr(24, 40), vx: rr(-14, 14), vy: rr(-3, 3), vz: rr(10, 30), g: 90, life: 0.8, col: pick(['#bfefff', '#ffffff', '#7fd0ff']), add: true, size: 1, floor: false, drag: 1 });
+    if (Rm.glints && Math.random() < 0.12) { const [x, y] = pick(Rm.glints); FX.add({ k: 'spark', x: x + rr(-30, 30), y: y + rr(-4, 12), life: 0.25, rot: Math.random() }); }
+    if (Rm.node.kind === 'secret' && Math.random() < 0.08) FX.cpart({ x: rr(80, RW - 80), y: rr(150, 360), z: rr(20, 90), vx: rr(-3, 3), vy: 0, vz: -rr(1, 4), g: 0, life: rr(3, 5), col: '#d8c8ff', add: true, size: 1, floor: false, drag: 1 });
+    void t; void real;
+  }
+
+  /* =====================================================================
+     USAR (botón de ataque) — qué tiene a mano cada héroe
+     ===================================================================== */
+  function nearInter(h) {
+    const Rm = R(); if (!Rm || !Rm.inter || !Rm.inter.length || h.down || G.trans || G.boonOffer || G.asc || !G.heroes) return null;
+    if (Game.live().length) return null;
+    let best = null, bd = 1e9; for (const it of Rm.inter) { const d = Math.hypot(h.x - it.x, (h.y - it.y) * 1.3); if (d < it.r && d < bd && it.label(h)) { bd = d; best = it; } }
+    return best;
+  }
+  function interact(h) { const it = nearInter(h); if (!it) return false; it.use(h); return true; }
+
+  /* =====================================================================
+     PUERTAS DE VERDAD — salir por el vano, tarjeta, entrar por la escalera
+     ===================================================================== */
+  const PH = ['out', 'dark', 'in'];
+  function cardFor(id) {
+    const F = G.floor, sp = F.seq[id]; if (!sp) return null;
+    let sub = '';
+    if (sp.kind === 'fight') sub = 'Recompensa: ' + (Game.REWARDS[sp.reward] || '').toLowerCase();
+    else if (sp.kind === 'shop') sub = look(F.world, 'mercader').name;
+    else if (sp.kind === 'shrine') sub = 'Santuario ' + (Dones.PAT[sp.pat] || {}).de;
+    else if (sp.kind === 'meet') sub = look(F.world, sp.role).name;
+    else if (sp.kind === 'boss') sub = WORLD_NAME[F.world] + ' · Piso ' + F.n;
+    else if (sp.kind === 'secret') sub = 'Detrás de la grieta';
+    else if (sp.kind === 'treasure') sub = 'Algunos cofres no son lo que parecen';
+    else if (sp.kind === 'traps') sub = 'Miren el suelo antes de pisar';
+    else if (sp.kind === 'rest') sub = 'Una fuente y un poco de calma';
+    return { k: sp.kind, title: KN[sp.kind], sub };
+  }
+  function doorStep(real) {
+    const T = G.trans;
+    if (!T) {
+      if (!G.cleared || G.boonOffer || !R().doors) return;
+      for (const d of R().doors) { if (!d.open || d.to == null) continue;
+        const h = G.heroes.find(h => !h.down && Math.abs(h.x - d.x) < d.w * 0.7 && h.y < R().bounds[2] + 8);
+        if (h) { G.trans = { ph: 'out', t: 0, door: d, di: R().doors.indexOf(d), by: h.id, card: cardFor(d.to) }; break; } }
+      return;
+    }
+    T.t += real;
+    if (T.ph === 'out' && T.t >= OUT) { T.ph = 'dark'; T.t = 0; T.go = false; }
+    if (T.ph === 'dark' && !T.go && T.t >= 0.08) { T.go = true; if (T.fn) T.fn(); else { const id = T.door.to; Game.enterRoom(id, G.floor.seq[id].reward); } }
+    if (T.ph === 'dark' && T.t >= DARK) { T.ph = 'in'; T.t = 0; }
+    if (T.ph === 'in' && T.t >= IN) G.trans = null;
+  }
+  // al llegar a una sala: los dos abajo, en la escalera, y suben
+  function place() { G.heroes.forEach((h, i) => { h.x = RW / 2 + (i ? 12 : -12); h.y = RH + 16 + i * 6; h.vx = 0; h.vy = -60; h.face = i ? -1 : 1; h.anim = 'run'; h.z = 0; }); }
+  function arrive(card) { place(); G.trans = { ph: 'in', t: 0, card: card || null }; }
+  const doorTop = d => 34 + (54 - d.w) * 0.9;
+  function transWalk(h) {
+    const T = G.trans; if (!T) return null;
+    let tx, ty;
+    if (T.ph === 'out') { const d = T.door; if (!d || d.x == null) return [0, 0]; tx = d.x + (h.id ? 7 : -7); ty = WALL - 24; }
+    else if (T.ph === 'in') { tx = RW / 2 + (h.id ? 16 : -16); ty = R().bounds[3] - 36 - h.id * 4; }
+    else return [0, 0];
+    const dx = tx - h.x, dy = (ty - h.y) / 0.8, l = Math.hypot(dx, dy); return l < 5 ? [0, 0] : [dx / l, dy / l];
+  }
+  function transBounds(h) {
+    const T = G.trans, b = R().bounds; if (!T) return null;
+    if (T.ph === 'out' && T.door && T.door.x != null && h.y < b[2] + 2) return [T.door.x - T.door.w + 8, T.door.x + T.door.w - 8, WALL - 26, b[3]];
+    if (T.ph === 'out') return [b[0], b[1], WALL - 26, b[3]];
+    return [b[0], b[1], b[2], RH + 30];
+  }
+  function heroAlpha(h) {
+    const T = G.trans; if (!T) return 1;
+    if (T.ph === 'dark') return 0;
+    if (h.y < WALL + 6) return clamp((h.y - (WALL - 26)) / 32, 0, 1);
+    if (h.y > FRONT) return clamp(1 - (h.y - FRONT) / 34, 0.25, 1);
+    return 1;
+  }
+  function heroClip(h) { const T = G.trans; if (!T || T.ph !== 'out' || !T.door || T.door.x == null || h.y >= WALL + 4) return null; const d = T.door; return [d.x - d.w, doorTop(d), d.w * 2, RH]; }
+
+  /* =====================================================================
+     DIBUJO
+     ===================================================================== */
+  // en el suelo (antes de sombras y cuerpos): púas de las trampas
+  function drawLow(img) {
+    const Rm = R(); if (!Rm || !Rm.traps) return; const t = G.rt || 0;
+    for (let r = 0; r < TP.ny; r++) for (let c = 0; c < TP.nx; c++) { const s = plateState(c, r, t); if (s) img(Util.spikes(s), TP.x0 + c * TP.dx, TP.y0 + r * TP.dy, 16, 20); }
+  }
+  // brillos aditivos: mercancía, gema del altar, agua, dardos
+  function glow(glowAt) {
+    const Rm = R(); if (!Rm || !Rm.node) return; const t = G.rt || 0;
+    if (Rm.items) for (const o of Rm.items) if (!RS.u[o.slot]) glowAt(o.sale ? '#ffb040' : '#ffe0a0', o.x, o.y - 26, 16 + Math.sin(t * 3 + o.x) * 2, o.sale ? 0.75 : 0.55);
+    if (Rm.shrineCol) glowAt(Rm.shrineCol, RW / 2, 198, 26 + Math.sin(t * 2) * 3, 0.8);
+    if (Rm.traps) for (const d of dartsAt(t)) glowAt('#ffe0b0', d.x, d.y - 14, 8, 0.6);
+    if (Rm.crack && RS.u[Rm.crack.slot] < 3 && G.cleared) glowAt('#ffe6b0', Rm.crack.x, WALL - 26, 10 + Math.sin(t * 2.5) * 3, 0.3);
+  }
+  // dardos (con su altura: se dibujan con el resto de cosas altas)
+  function drawDarts(ctx, V, sx, sy) {
+    const Rm = R(); if (!Rm || !Rm.traps) return;
+    for (const d of dartsAt(G.rt || 0)) { const x = Math.round(d.x), y = Math.round(d.y - 14); ctx.fillStyle = '#3a2410'; ctx.fillRect(sx(x - d.L.dir * 9), sy(y), 9 * V.s, V.s); ctx.fillStyle = '#e8e8f0'; ctx.fillRect(sx(d.L.dir > 0 ? x : x - 3), sy(y), 3 * V.s, V.s); ctx.fillStyle = '#c8303a'; ctx.fillRect(sx(x - d.L.dir * 9), sy(y - 1), 2 * V.s, 3 * V.s); }
+  }
+  // encima de todo (después del color de cine): precios, letreros de usar y lo que dicen los habitantes
+  function drawTop(ctx, V, sx, sy) {
+    const Rm = R(); if (!Rm || !Rm.node || G.trans) return; const T = G.rt || 0;
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const wt = (s, x, y, o) => { ctx.save(); ctx.setTransform(V.s, 0, 0, V.s, sx(x), sy(y)); Pix.text(ctx, s, 0, 0, Object.assign({ outline: '#140c14', align: 'center' }, o)); ctx.restore(); };
+    if (Rm.items && !Game.live().length) for (const o of Rm.items) if (!RS.u[o.slot] && o.cost != null) { wt(o.cost + ' ORO', o.x, o.y + 6, { col: G.gold >= o.cost ? '#ffe39a' : '#d08070' }); if (o.sale) wt('¡OFERTA!', o.x, o.y - 46 + Math.sin(T * 4) * 1, { col: '#ffb040' }); }
+    // letreros de usar: uno por cosa, del héroe de este aparato que esté cerca
+    const shown = new Set();
+    for (const h of G.heroes) { if (G.ctrl[h.id] !== 'human' || (typeof NetPlay !== 'undefined' && NetPlay.on && G.net && NetPlay.local(h.id) < 0)) continue;
+      const it = nearInter(h); if (!it || shown.has(it)) continue; shown.add(it);
+      const key = Hud.touch ? 'ATAQUE' : (G.net ? (NetPlay.local(h.id) === 1 ? '1' : 'J') : h.id ? '1' : 'J'), s = key + ' · ' + it.label(h), sub = it.sub && it.sub(h);
+      const w = Pix.textW(s.toUpperCase()) + 12, x = it.x, y = it.y - 64;
+      ctx.save(); ctx.setTransform(V.s, 0, 0, V.s, sx(x), sy(y)); ctx.fillStyle = 'rgba(14,10,22,0.86)'; ctx.fillRect(-w / 2, -4, w, sub ? 22 : 13); ctx.fillStyle = Col.str(h.P.ring); ctx.fillRect(-w / 2, -4, w, 1); ctx.fillRect(-w / 2, -4, 1, sub ? 22 : 13); ctx.fillRect(w / 2 - 1, -4, 1, sub ? 22 : 13);
+      Pix.text(ctx, s, 0, 0, { col: '#fff2d0', align: 'center' }); if (sub) Pix.text(ctx, sub, 0, 9, { col: '#b8a888', align: 'center' });
+      ctx.fillStyle = 'rgba(14,10,22,0.86)'; ctx.beginPath(); ctx.moveTo(-3, sub ? 18 : 9); ctx.lineTo(3, sub ? 18 : 9); ctx.lineTo(0, sub ? 22 : 13); ctx.fill(); ctx.restore(); }
+    // globo de lo que dice un habitante
+    if (RS.say && Rm.npcs[RS.say[0]] && T - RS.say[2] < 4.2 && T >= RS.say[2] - 0.1) {
+      const n = Rm.npcs[RS.say[0]], age = T - RS.say[2], a = Math.min(1, age / 0.15, (4.2 - age) / 0.3), d = V.dpr, fs = 11 * d;
+      ctx.globalAlpha = clamp(a, 0, 1); ctx.font = `800 ${fs}px Nunito, sans-serif`; ctx.textAlign = 'center';
+      const lines = wrapLines(ctx, RS.say[1], 190 * d), bw = Math.max(...lines.map(l => ctx.measureText(l).width)) + 18 * d, bh = lines.length * fs * 1.25 + 12 * d;
+      const x = clamp(sx(n.x), bw / 2 + 4, V.Wd - bw / 2 - 4), y = sy(n.y - 72) - bh;
+      ctx.fillStyle = 'rgba(250,242,222,0.96)'; ctx.beginPath(); ctx.roundRect(x - bw / 2, y, bw, bh, 8 * d); ctx.fill(); ctx.strokeStyle = 'rgba(60,40,30,0.9)'; ctx.lineWidth = 1.5 * d; ctx.stroke();
+      ctx.fillStyle = 'rgba(250,242,222,0.96)'; ctx.beginPath(); ctx.moveTo(sx(n.x) - 6 * d, y + bh - 1); ctx.lineTo(sx(n.x) + 6 * d, y + bh - 1); ctx.lineTo(sx(n.x), y + bh + 8 * d); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#3a2418'; lines.forEach((l, i) => ctx.fillText(l, x, y + 6 * d + fs + i * fs * 1.25 - 2 * d));
+      ctx.font = `800 ${8.5 * d}px Nunito, sans-serif`; ctx.fillStyle = '#ffe2a0'; ctx.strokeStyle = 'rgba(20,10,6,0.9)'; ctx.lineWidth = 3 * d; ctx.strokeText(n.name, x, y - 4 * d); ctx.fillText(n.name, x, y - 4 * d);
+      ctx.globalAlpha = 1; }
+    ctx.restore();
+  }
+  function wrapLines(ctx, s, mw) { const out = []; let line = ''; for (const w of String(s).split(' ')) { const t = line ? line + ' ' + w : w; if (ctx.measureText(t).width > mw && line) { out.push(line); line = w; } else line = t; } if (line) out.push(line); return out; }
+  // el círculo que se cierra sobre la puerta y se abre en la escalera; en medio, la tarjeta de la sala
+  function drawTrans(ctx) {
+    const T = G.trans; if (!T || !T.ph) return; const V = Render.V, W = V.Wd, H = V.Hd, d = V.dpr, R0 = Math.hypot(W, H) * 0.75;
+    const scr = (x, y) => [(x - V.cx) * V.s, (y - V.cy) * V.s];
+    let c = [W / 2, H / 2], r = 0;
+    if (T.ph === 'out') { const p = clamp(T.t / OUT, 0, 1); if (T.door && T.door.x != null) c = scr(T.door.x, WALL - 30); r = R0 * (1 - p * p); }
+    else if (T.ph === 'in') { const p = clamp(T.t / (IN * 0.8), 0, 1); c = scr(RW / 2, FRONT - 26); r = R0 * (1 - (1 - p) * (1 - p)); if (p >= 1) r = R0 * 2; }
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if (r < R0 * 1.9) { ctx.beginPath(); ctx.rect(0, 0, W, H); if (r > 0.5) ctx.arc(c[0], c[1], r, 0, TAU, true); ctx.fillStyle = '#06040c'; ctx.fill('evenodd');
+      if (r > 2) { ctx.strokeStyle = 'rgba(255,214,140,0.45)'; ctx.lineWidth = 2 * d; ctx.beginPath(); ctx.arc(c[0], c[1], r, 0, TAU); ctx.stroke(); } }
+    // la tarjeta
+    const C = T.card; let a = 0;
+    if (T.ph === 'dark') a = Math.min(1, T.t / 0.2, (DARK - T.t) / 0.2 + 0.4); else if (T.ph === 'in') a = Math.max(0, 1 - T.t / 0.3);
+    if (C && a > 0) { ctx.globalAlpha = clamp(a, 0, 1); ctx.textAlign = 'center';
+      const fs = Math.min(H * 0.085, W * 0.06), y = H * 0.48, ic = C.k && Util.sign(C.k), sc = Math.max(2, Math.round(fs / 12));
+      if (ic) { ctx.imageSmoothingEnabled = false; ctx.drawImage(ic, Math.round(W / 2 - 7 * sc), Math.round(y - fs * 1.15 - 14 * sc), 14 * sc, 14 * sc); }
+      ctx.font = `800 ${fs}px Cinzel, serif`; const gr = ctx.createLinearGradient(0, y - fs, 0, y); gr.addColorStop(0, '#fff6d6'); gr.addColorStop(1, '#e0a040'); ctx.fillStyle = gr; ctx.fillText(C.title, W / 2, y);
+      ctx.fillStyle = 'rgba(255,214,120,0.6)'; ctx.fillRect(W / 2 - fs * 3, y + fs * 0.3, fs * 6, Math.max(1, d));
+      if (C.sub) { ctx.font = `800 ${Math.max(11 * d, fs * 0.32)}px Nunito, sans-serif`; ctx.fillStyle = '#d8c8a8'; ctx.fillText(C.sub, W / 2, y + fs * 0.85); } }
+    ctx.restore();
+  }
+
+  /* ---------- el mapa del piso (Tab o tocar «PISO» arriba) ---------- */
+  let mapOpen = false, mapT = 0;
+  function toggleMap(v) { mapOpen = v == null ? !mapOpen : !!v; mapT = 0; }
+  function showMap(sec) { mapT = sec; }
+  function mapTick(real) { if (mapT > 0) mapT -= real; }
+  function drawMap(ctx) {
+    const F = G.floor; if (!F || !F.rows || (!mapOpen && mapT <= 0) || G.trans || G.boonOffer) return;
+    const V = Render.V, W = V.Wd, H = V.Hd, d = V.dpr, a = mapOpen ? 1 : clamp(mapT / 0.4, 0, 1);
+    const pw = Math.min(W * 0.62, 460 * d), ph = Math.min(H * 0.86, 520 * d), px = W / 2 - pw / 2, py = H / 2 - ph / 2;
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = a;
+    ctx.fillStyle = 'rgba(10,7,16,0.9)'; ctx.beginPath(); ctx.roundRect(px, py, pw, ph, 14 * d); ctx.fill(); ctx.strokeStyle = 'rgba(232,181,77,0.7)'; ctx.lineWidth = 1.5 * d; ctx.stroke();
+    ctx.textAlign = 'center'; ctx.font = `800 ${15 * d}px Cinzel, serif`; ctx.fillStyle = '#ffd27a'; ctx.fillText(`Piso ${F.n} · ${WORLD_NAME[F.world]}`, W / 2, py + 22 * d);
+    const rows = F.rows, nR = rows.length, top = py + 44 * d, bot = py + ph - 40 * d, dy = (bot - top) / (nR - 1), dx = pw * 0.26;
+    const P = id => { const n = F.seq[id]; if (n.kind === 'secret') { const h = P(n.host); return [h[0] + dx * 0.36, h[1] - dy * 0.32]; } const row = rows[n.row], k = row.length; return [W / 2 + (row.indexOf(id) - (k - 1) / 2) * dx, bot - n.row * dy]; };
+    const path = F.path || [0], cur = F.idx, curRow = F.seq[cur] ? F.seq[cur].row : 0, seen = id => path.includes(id);
+    const reach = new Set([cur]); { const st = [cur]; while (st.length) { const id = st.pop(); for (const nx of F.seq[id].next || []) if (!reach.has(nx)) { reach.add(nx); st.push(nx); } } }
+    // caminos
+    for (const n of F.seq) { if (n.kind === 'secret' && !seen(n.id)) continue; const [x0, y0] = P(n.id);
+      for (const id of n.next) { const [x1, y1] = P(id), walked = seen(n.id) && seen(id) && path.indexOf(id) === path.indexOf(n.id) + 1;
+        ctx.strokeStyle = walked ? 'rgba(255,214,120,0.95)' : reach.has(n.id) ? 'rgba(200,180,150,0.45)' : 'rgba(120,110,100,0.18)'; ctx.lineWidth = (walked ? 2.5 : 1.4) * d; ctx.setLineDash(walked ? [] : [4 * d, 4 * d]); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); } }
+    ctx.setLineDash([]);
+    // salas
+    const T = G.time, sc = Math.max(1, Math.round(1.4 * d));
+    for (const n of F.seq) { if (n.kind === 'secret' && !seen(n.id)) continue; const [x, y] = P(n.id), on = n.id === cur, ok = reach.has(n.id) || seen(n.id), r = (on ? 15 : 12) * d;
+      ctx.globalAlpha = a * (ok ? 1 : 0.35);
+      ctx.fillStyle = seen(n.id) ? 'rgba(70,50,24,0.95)' : 'rgba(24,18,34,0.95)'; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+      ctx.strokeStyle = on ? `rgba(255,240,190,${0.7 + 0.3 * Math.sin(T * 6)})` : Util.SIGN_COL[n.kind] || '#fff'; ctx.lineWidth = (on ? 2.5 : 1.2) * d; ctx.stroke();
+      const ic = n.kind === 'fight' && n.reward && Render.rewIcon ? Render.rewIcon(n.reward) : Util.sign(n.kind); ctx.imageSmoothingEnabled = false; ctx.drawImage(ic, Math.round(x - 7 * sc), Math.round(y - 7 * sc), 14 * sc, 14 * sc);
+      if (n.kind === 'fight') { const s2 = Util.sign('fight'); ctx.drawImage(s2, Math.round(x + r * 0.45), Math.round(y - r - 2 * d), 7 * sc, 7 * sc); } }
+    ctx.globalAlpha = a; ctx.font = `800 ${9.5 * d}px Nunito, sans-serif`; ctx.fillStyle = '#b8a888';
+    ctx.fillText(Hud.touch ? 'Toca el mapa para cerrarlo' : 'Tab: cerrar el mapa', W / 2, py + ph - 14 * d);
+    ctx.restore();
+  }
+  const mapHit = (x, y) => { if (!mapOpen) return false; mapOpen = false; void x; void y; return true; };
+
+  /* =====================================================================
+     ESTADO (en línea y partidas guardadas)
+     ===================================================================== */
+  function state() { return { u: RS.u.slice(), s: RS.say }; }
+  function applyState(st) {
+    if (!st || !Array.isArray(st.u)) return; const Rm = R(); if (!Rm) return;
+    const was = RS.u.slice(); RS.u = st.u.slice(0, Math.max(RS.u.length, st.u.length)); if ('s' in st) RS.say = st.s;
+    if (Rm.crack && RS.u[Rm.crack.slot] >= 3 && !(was[Rm.crack.slot] >= 3)) openSecret(Rm.crack, false);
+  }
+  function saveData() { const F = G.floor; return { semilla: F.seed, camino: (F.path || []).slice(-40), llaves: G.keys || 0, rescatados: G.rescued || [], sala: RS.u.slice() }; }
+  function load(save, F) {
+    G.keys = (save && save.llaves) || 0; G.rescued = (save && Array.isArray(save.rescatados) ? save.rescatados : []).slice(-3);
+    if (!save) return; if (!save.semilla) { F.idx = legacy(F, save.idx || 0); F.path = [0]; if (F.idx) F.path.push(F.idx); return; }
+    if (Array.isArray(save.camino)) F.path = save.camino.filter(i => F.seq[i]); pending = { idx: save.idx || 0, u: save.sala };
+  }
+  // la máquina, sin criaturas: sigue a su compañero (en las trampas espera en la entrada)
+  function aiIdle(h, o) {
+    if (G.demo || !R() || !R().node) return null; const Rm = R();
+    if (Rm.traps) { const tx = RW / 2 + (h.id ? 22 : -22), ty = R().bounds[3] - 24, dx = tx - h.x, dy = ty - h.y, l = Math.hypot(dx, dy); return l < 8 ? [0, 0] : [dx / l, dy / l]; }
+    if (o.down || G.ctrl[o.id] !== 'human') return null;
+    const tx = o.x - (o.face || 1) * 34, ty = o.y + 10, dx = tx - h.x, dy = ty - h.y, l = Math.hypot(dx, dy); return l < 18 ? [0, 0] : [dx / l * Math.min(1, l / 60), dy / l * Math.min(1, l / 60)];
+  }
+  // si caen los dos: se pierde un poco de oro y se vuelve a empezar la sala
+  Game.onWipe = () => { const F = G.floor, sp = F.seq[F.idx], lost = Math.floor((G.gold || 0) * 0.25); G.gold -= lost;
+    G.trans = { ph: 'dark', t: 0, fn: () => Game.enterRoom(F.idx, sp.reward), card: { k: sp.kind, title: 'DE NUEVO', sub: lost ? `En la caída se perdieron ${lost} de oro` : 'La torre no perdona' } }; };
+  Object.assign(Game, { doorStep, transWalk, transBounds, roomStep: step, interact, aiIdle, startSpecial: start, arrive });
+  return { plan, legacy, lugar, furnish, start, step, cosmetic, nearInter, interact, doorStep, arrive, place, transWalk, transBounds, heroAlpha, heroClip, drawLow, glow, drawDarts, drawTop, drawTrans, drawMap, toggleMap, showMap, mapTick, mapHit, state, applyState, saveData, load, aiIdle, cardFor, KN, LUGAR, PH,
+    get mapOpen() { return mapOpen; }, get RS() { return RS; } };
 })();
 
 /* ===== 08-render.js ===== */
@@ -4060,7 +5246,8 @@ const Render = (() => {
     V.cx = cx; V.cy = cy;
   }
   const sx = x => Math.round((x - V.cx) * V.s), sy = y => Math.round((y - V.cy) * V.s);
-  function img(c, x, y, ox, oy, a) { if (a != null) ctx.globalAlpha = a; ctx.drawImage(c, sx(Math.round(x - ox)), sy(Math.round(y - oy)), Math.round(c.width * V.s), Math.round(c.height * V.s)); if (a != null) ctx.globalAlpha = 1; }
+  let amul = 1; // transparencia de todo lo que se dibuja ahora (los héroes al cruzar una puerta)
+  function img(c, x, y, ox, oy, a) { const A = (a != null ? a : 1) * amul; if (A !== 1) ctx.globalAlpha = A; ctx.drawImage(c, sx(Math.round(x - ox)), sy(Math.round(y - oy)), Math.round(c.width * V.s), Math.round(c.height * V.s)); if (A !== 1) ctx.globalAlpha = 1; }
   function frameOf(set, anim, at, loop) { const fr = set[anim] || set.idle, n = fr.length, k = Math.floor((at || 0) * n); return fr[loop ? ((k % n) + n) % n : clamp(k, 0, n - 1)]; }
 
   function draw(real) {
@@ -4074,25 +5261,36 @@ const Render = (() => {
     for (const p of R.pools) for (let k = 0; k < 7; k++) { const a = T * 0.6 + k * 2.1, x = p.x + Math.cos(a * (0.7 + k * 0.05) + k) * p.rx * 0.6, y = p.y + 2 + Math.sin(a * 0.9 + k * 1.3) * p.ry * 0.45;
       ctx.fillStyle = k % 3 ? 'rgba(200,245,255,0.75)' : 'rgba(255,255,255,0.9)'; ctx.fillRect(sx(Math.round(x)), sy(Math.round(y)), V.s * (k % 2 ? 3 : 2), V.s); }
     if (G.poolFlash) { const p = G.poolFlash.p; ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = G.poolFlash.t * 1.4; ctx.drawImage(FX.glow('#7fd0ff'), sx(p.x - p.rx * 1.3), sy(p.y - p.ry * 1.6), p.rx * 2.6 * V.s, p.ry * 3.2 * V.s); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
-    // puertas: rejas cerradas o abiertas con su premio encima
+    // puertas: la reja sube al abrirse; abierta, encima la señal de lo que hay detrás (combate y su premio, mercader, santuario…)
     if (!G.sub) for (const D of R.doors || []) { const top = 34 + (54 - D.w) * 0.9, bx = D.x - D.w, bw = D.w * 2, bot = Room.WALL;
-      ctx.save(); ctx.setTransform(V.s, 0, 0, V.s, Math.round(-V.cx * V.s), Math.round(-V.cy * V.s));
-      if (!D.open) { ctx.fillStyle = 'rgba(10,6,14,0.55)'; ctx.fillRect(bx + 2, top + D.w * 0.5, bw - 4, bot - top - D.w * 0.5);
-        for (let x = bx + 4; x < bx + bw - 3; x += 6) { ctx.fillStyle = '#4a3a2a'; ctx.fillRect(x, top + D.w * 0.15, 2, bot - top - D.w * 0.15); ctx.fillStyle = '#8a6a40'; ctx.fillRect(x, top + D.w * 0.15, 1, bot - top - D.w * 0.15); }
-        for (const y of [top + D.w * 0.55, bot - 14]) { ctx.fillStyle = '#4a3a2a'; ctx.fillRect(bx + 3, y, bw - 6, 2); } }
-      ctx.restore();
-      if (D.open && D.reward) { const ic = spr.rew[D.reward], y = top + D.w * 0.7 + Math.sin(T * 3) * 2; ctx.globalCompositeOperation = 'lighter'; glowAt(D.reward === 'jefe' ? '#ff6a40' : '#ffd890', D.x, y, 22, 0.6 + 0.2 * Math.sin(T * 4)); ctx.globalCompositeOperation = 'source-over';
-        img(ic, D.x, y, 7, 7); ctx.save(); ctx.setTransform(V.s, 0, 0, V.s, sx(D.x), sy(y + 10)); Pix.text(ctx, Game.REWARDS[D.reward], 0, 0, { col: '#ffe9a8', outline: '#140c14', align: 'center' }); ctx.restore(); }
-      else if (D.open && Game.G.floor) { ctx.globalCompositeOperation = 'lighter'; glowAt('#ffd890', D.x, bot - 20, 26, 0.4); ctx.globalCompositeOperation = 'source-over'; } }
+      const lift = D.open ? clamp((T - (D.openT == null ? -9 : D.openT)) / 0.9, 0, 1) : 0, e = lift * lift * (3 - 2 * lift);
+      if (e < 1 && !D.secret) { ctx.save(); ctx.setTransform(V.s, 0, 0, V.s, Math.round(-V.cx * V.s), Math.round(-V.cy * V.s)); ctx.beginPath(); ctx.rect(bx, top, bw, bot - top); ctx.clip();
+        ctx.fillStyle = `rgba(10,6,14,${0.55 * (1 - e)})`; ctx.fillRect(bx + 2, top + D.w * 0.5, bw - 4, bot - top - D.w * 0.5);
+        ctx.translate(0, -Math.round(e * (bot - top)));
+        for (let x = bx + 4; x < bx + bw - 3; x += 6) { ctx.fillStyle = '#4a3a2a'; ctx.fillRect(x, top + D.w * 0.15, 2, bot - top - D.w * 0.15 + 2); ctx.fillStyle = '#8a6a40'; ctx.fillRect(x, top + D.w * 0.15, 1, bot - top - D.w * 0.15 + 2); ctx.fillStyle = '#c8a060'; ctx.fillRect(x, bot - 1, 2, 3); }
+        for (const y of [top + D.w * 0.55, bot - 14]) { ctx.fillStyle = '#4a3a2a'; ctx.fillRect(bx + 3, y, bw - 6, 2); ctx.fillStyle = '#7a5a34'; ctx.fillRect(bx + 3, y, bw - 6, 1); }
+        ctx.restore(); }
+      if (!D.open || lift < 0.55) continue;
+      const fa = clamp((lift - 0.55) / 0.3, 0, 1), y = top + Math.min(D.w * 0.7, 26) + Math.sin(T * 3 + D.x) * 2;
+      if (D.kind && typeof Util !== 'undefined') {
+        const fight = D.kind === 'fight' && D.reward, ic = fight ? spr.rew[D.reward] : D.kind === 'boss' ? spr.rew.jefe : D.kind === 'subida' ? spr.rew.subida : Util.sign(D.kind), col = Util.SIGN_COL[D.kind] || '#ffd890';
+        ctx.globalCompositeOperation = 'lighter'; glowAt(col, D.x, y, 20, (0.45 + 0.2 * Math.sin(T * 4)) * fa); ctx.globalCompositeOperation = 'source-over';
+        if (fight) { img(Util.sign('fight'), D.x - 8, y, 7, 7, fa); img(ic, D.x + 8, y, 7, 7, fa); } else img(ic, D.x, y, 7, 7, fa);
+        const lab = fight ? Game.REWARDS[D.reward] : D.secret ? '¿?' : (Torre.KN[D.kind] || '');
+        ctx.save(); ctx.globalAlpha = fa; ctx.setTransform(V.s, 0, 0, V.s, sx(D.x), sy(y + 10)); Pix.text(ctx, lab, 0, 0, { col: '#ffe9a8', outline: '#140c14', align: 'center' }); ctx.restore(); }
+      else if (D.reward) { const ic = spr.rew[D.reward]; ctx.globalCompositeOperation = 'lighter'; glowAt(D.reward === 'jefe' ? '#ff6a40' : '#ffd890', D.x, y, 22, 0.6 + 0.2 * Math.sin(T * 4)); ctx.globalCompositeOperation = 'source-over';
+        img(ic, D.x, y, 7, 7); ctx.save(); ctx.setTransform(V.s, 0, 0, V.s, sx(D.x), sy(y + 10)); Pix.text(ctx, Game.REWARDS[D.reward], 0, 0, { col: '#ffe9a8', outline: '#140c14', align: 'center' }); ctx.restore(); } }
     // charcos de la Alquimista
     for (const p of G.pools) { const a = Math.min(1, (p.life - p.t) / 0.5) * Math.min(1, p.t / 0.15);
       ctx.globalAlpha = 0.55 * a; ctx.fillStyle = '#2f8a58'; ctx.beginPath(); ctx.ellipse(sx(p.x), sy(p.y), p.r * V.s, p.r * 0.45 * V.s, 0, 0, TAU); ctx.fill();
       ctx.globalAlpha = 0.8 * a; ctx.fillStyle = '#8fffb8'; for (let k = 0; k < 5; k++) { const ang = G.time * 0.7 + k * 1.3, rr2 = p.r * (0.3 + 0.12 * k); ctx.fillRect(sx(Math.round(p.x + Math.cos(ang) * rr2)), sy(Math.round(p.y + Math.sin(ang) * rr2 * 0.45)), V.s, V.s); } ctx.globalAlpha = 1; }
+    if (typeof Torre !== 'undefined') Torre.drawLow(img);
     // sombras y aros de los jugadores (en el suelo)
-    for (const p of R.props) img(shadowSpr(p.shadow || 12), p.x, p.y, p.shadow || 12, 4, 0.3);
-    for (const h of G.heroes) { img(shadowSpr(11 - h.z * 0.08), h.x, h.y, 11, 4, 0.42); }
+    for (const p of R.props) if (p.shadow !== 0) img(shadowSpr(p.shadow || 12), p.x, p.y, p.shadow || 12, 4, 0.3);
+    const ha = h => (typeof Torre !== 'undefined' ? Torre.heroAlpha(h) : 1);
+    for (const h of G.heroes) { img(shadowSpr(11 - h.z * 0.08), h.x, h.y, 11, 4, 0.42 * ha(h)); }
     for (const e of G.foes) if (!e.boss && (e.state !== 'enter' || e.alpha > 0.3)) img(shadowSpr((Game.FOE[e.kind] || Game.FOE.golem).shadow), e.x, e.y, (Game.FOE[e.kind] || Game.FOE.golem).shadow, 6, 0.3 * (e.alpha == null ? 1 : e.alpha));
-    ctx.globalCompositeOperation = 'lighter'; for (const h of G.heroes) img(spr.ring[h.id], h.x, h.y + 1, 20, 8, 0.85); ctx.globalCompositeOperation = 'source-over';
+    ctx.globalCompositeOperation = 'lighter'; for (const h of G.heroes) img(spr.ring[h.id], h.x, h.y + 1, 20, 8, 0.85 * ha(h)); ctx.globalCompositeOperation = 'source-over';
     // todo lo que tiene altura, ordenado por profundidad
     const list = [];
     for (const p of R.props) list.push({ y: p.y, k: 'prop', o: p });
@@ -4104,11 +5302,13 @@ const Render = (() => {
     for (const it of list) {
       const o = it.o;
       if (it.k === 'prop') { if (o.draw) { o.draw(img); continue; } img(o.img, o.x, o.y, o.ox, o.oy); if (o.fire === 'camp') { for (const [dx, dy, k] of [[-6, -1, 0], [6, 0, 2], [0, -3, 4]]) img(R.fire[Math.floor(T * 11 + k) % 6], o.x + dx, o.y + dy - 4, 9, 25); } else if (o.fire) img(R.fire[Math.floor(T * 11 + o.x) % 6], o.x, o.y - (o.fireY || 22), 9, 25); }
-      else if (it.k === 'hero') drawHero(o);
+      else if (it.k === 'hero') { const a = ha(o), cl = typeof Torre !== 'undefined' && Torre.heroClip(o); if (a <= 0.02) continue;
+        if (a < 1 || cl) { ctx.save(); if (cl) { ctx.beginPath(); ctx.rect(sx(cl[0]), sy(cl[1]), cl[2] * V.s, cl[3] * V.s); ctx.clip(); } amul = a; drawHero(o); amul = 1; ctx.restore(); } else drawHero(o); }
       else if (it.k === 'foe') drawFoe(o);
       else if (it.k === 'cauldron') { const a = Math.min(1, (o.life - o.t) / 0.4, o.t / 0.15); img(shadowSpr(12), o.x, o.y, 12, 4, 0.35 * a); img(spr.caldron, o.x, o.y - Math.max(0, 0.15 - o.t) * 80, 13, 20, a); }
       else { const b = Math.sin(T * 6 + o.x) * 1.5; if (o.kind === 'part') img(spr.part, o.x, o.y - o.z - 4 + b, 4, 10); else img(spr.coin[Math.floor(T * 10 + o.x) % 4], o.x, o.y - o.z - 2 + b, 4, 7); }
     }
+    if (typeof Torre !== 'undefined') Torre.drawDarts(ctx, V, sx, sy);
     // proyectiles
     ctx.save(); ctx.setTransform(V.s, 0, 0, V.s, Math.round(-V.cx * V.s), Math.round(-V.cy * V.s));
     for (const r of G.shots) {
@@ -4122,7 +5322,7 @@ const Render = (() => {
     // capa de efectos en pixel art
     fxg.setTransform(1, 0, 0, 1, 0, 0); fxg.clearRect(0, 0, fxc.width, fxc.height);
     const fx0 = Math.floor(V.cx), fy0 = Math.floor(V.cy); fxg.setTransform(1, 0, 0, 1, -fx0, -fy0);
-    FX.drawLow(fxg); Boss.drawLow(fxg); if (G.asc) ascWorld(fxg);
+    FX.drawLow(fxg); Boss.drawLow(fxg); EsfingeJefe.drawLow(fxg); if (G.asc) ascWorld(fxg);
     ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(fxc, Math.round((fx0 - V.cx) * V.s), Math.round((fy0 - V.cy) * V.s), fxc.width * V.s, fxc.height * V.s);
     ctx.globalCompositeOperation = 'source-over';
     FX.drawParts(ctx, V, false);
@@ -4138,6 +5338,7 @@ const Render = (() => {
     for (const e of G.foes) { if (e.state === 'die' || e.boss) continue; const fr = frameOf(Beast.sets[e.kind], 'idle', 0, true); const eyes = fr.eyes || [];
       for (const [ex, ey] of eyes) glowAt((Game.FOE[e.kind] || Game.FOE.golem).eye, e.x + (e.face > 0 ? ex + 1 : -ex - 1), e.y + ey, 7, 0.8 * (e.alpha == null ? 1 : e.alpha)); }
     for (const l of G.loot) glowAt(l.kind === 'part' ? '#a070ff' : '#ffc850', l.x, l.y - l.z - 6, 10, 0.7);
+    if (typeof Torre !== 'undefined') Torre.glow(glowAt);
     for (const r of G.shots) { if (r.k === 'arrow') glowAt(r.pierce ? '#e0f6ff' : '#9fd8ff', r.x, r.y, r.pierce ? 10 : 6, 0.6); else if (r.k === 'flask') glowAt('#7fffb0', r.x, r.y - r.z, 8, 0.7); else if (r.k === 'crystal') glowAt('#9fe8ff', r.x, r.y - r.z, 9, 0.8); }
     for (const o of FX.fx) { if (o.k === 'bolt') for (const p of o.pts) glowAt('#6fb8ff', p.x, p.y, 40, 0.9 * (1 - o.t / o.life)); if (o.k === 'spark') glowAt('#fff0c0', o.x, o.y, 14, 1 - o.t / o.life); }
     FX.drawParts(ctx, V, true);
@@ -4147,8 +5348,10 @@ const Render = (() => {
     if (G.sub) Subida.drawTop(ctx, V);
     FX.drawTexts(ctx, V);
     grade(R);
+    if (typeof Torre !== 'undefined') Torre.drawTop(ctx, V, sx, sy);
     for (const i of [0, 1]) if (G.hurtFlash[i] > 0 && G.ctrl[i] === 'human') { const vg = ctx.createRadialGradient(V.Wd / 2, V.Hd / 2, Math.min(V.Wd, V.Hd) * 0.35, V.Wd / 2, V.Hd / 2, Math.max(V.Wd, V.Hd) * 0.7); vg.addColorStop(0, 'rgba(160,0,0,0)'); vg.addColorStop(1, `rgba(170,10,20,${G.hurtFlash[i] * 1.2})`); ctx.fillStyle = vg; ctx.fillRect(0, 0, V.Wd, V.Hd); }
     if (G.sub) Subida.drawHud(ctx, V);
+    if (G.boss && G.boss.kind === 'sphinx') EsfingeJefe.drawHud(ctx, V);
     if (G.banner && !Render.quiet) banner(G.banner);
     if (G.flash > 0) { ctx.fillStyle = `rgba(200,230,255,${G.flash * 1.2})`; ctx.fillRect(0, 0, V.Wd, V.Hd); }
     if (G.asc) ascScreen();
@@ -4177,13 +5380,21 @@ const Render = (() => {
     if (h.crystal > 0) { ctx.globalCompositeOperation = 'lighter'; drawFlip(fr.w, h.x, h.y - rise, h.face, 0.18 + 0.1 * Math.sin(G.time * 8)); glowAt('#9fe8ff', h.x, h.y - 28 - rise, 30, 0.35); ctx.globalCompositeOperation = 'source-over'; }
     if (h.anim === 'charge') { ctx.globalCompositeOperation = 'lighter'; glowAt('#cfeeff', h.x + h.face * 22, h.y - 34, 10 + 4 * Math.sin(G.time * 30), 0.9); ctx.globalCompositeOperation = 'source-over'; }
   }
-  function drawFlip(c, x, y, face, a) { ctx.save(); ctx.globalAlpha = a; ctx.translate(sx(x), sy(y)); ctx.scale(face, 1); ctx.drawImage(c, -Hero.OX * V.s, -Hero.OY * V.s, c.width * V.s, c.height * V.s); ctx.restore(); }
+  function drawFlip(c, x, y, face, a) { ctx.save(); ctx.globalAlpha = a * amul; ctx.translate(sx(x), sy(y)); ctx.scale(face, 1); ctx.drawImage(c, -Hero.OX * V.s, -Hero.OY * V.s, c.width * V.s, c.height * V.s); ctx.restore(); }
   function drawBoss(e) {
+    if (e.kind === 'sphinx') return drawArt(e, Esfinge);
     const S = Lamassu.init()[e.phase === 2 ? 'g' : 'n'], loopy = e.anim === 'walk' || e.anim === 'idle' || e.anim === 'charge' || e.anim === 'stun' || e.anim === 'wind';
     const fr = frameOf(S, e.anim, loopy ? e.at * (e.anim === 'charge' ? 3 : 1.2) : e.t / (e.anim === 'die' ? 2 : e.anim === 'rear' ? 0.75 : 0.6), loopy);
     const a = e.alpha == null ? 1 : clamp(e.alpha, 0, 1), ox = e.face > 0 ? Lamassu.OX : Lamassu.FW - Lamassu.OX;
     img(shadowSpr(40), e.x, e.y, 40, 8, 0.4 * a); img(e.face > 0 ? fr.r : fr.l, e.x, e.y, ox, Lamassu.OY, a);
     if (e.hurt > 0) img(e.face > 0 ? fr.wr : fr.wl, e.x, e.y, ox, Lamassu.OY, Math.min(1, e.hurt / 0.12) * 0.7);
+  }
+  // jefe con su módulo de arte (Esfinge…): LOOP = animaciones en bucle (velocidad), DUR = las de una vez (segundos)
+  function drawArt(e, A) {
+    const S = A.init()[e.phase === 2 ? 'g' : 'n'], lp = A.LOOP[e.anim], fr = lp ? frameOf(S, e.anim, e.at * lp, true) : frameOf(S, e.anim, e.t / (A.DUR[e.anim] || 0.6), false);
+    const a = e.alpha == null ? 1 : clamp(e.alpha, 0, 1), ox = e.face > 0 ? A.OX : A.FW - A.OX, lift = e.anim === 'leap' ? Math.sin(Math.min(1, e.t / 0.55) * PI) * 40 : 0;
+    img(shadowSpr(Math.max(24, 46 - lift * 0.3)), e.x, e.y, Math.max(24, 46 - lift * 0.3), 8, 0.4 * a); img(e.face > 0 ? fr.r : fr.l, e.x, e.y - lift, ox, A.OY, a);
+    if (e.hurt > 0) img(e.face > 0 ? fr.wr : fr.wl, e.x, e.y - lift, ox, A.OY, Math.min(1, e.hurt / 0.12) * 0.7);
   }
   function drawFoe(e) {
     if (e.boss) return drawBoss(e);
@@ -4253,7 +5464,7 @@ const Render = (() => {
       ctx.font = `800 ${fs * 0.36}px Nunito, sans-serif`; ctx.lineWidth = fs * 0.08; ctx.strokeText('Sol + Tormenta', 0, fs * 0.62); ctx.fillStyle = '#f6eedc'; ctx.fillText('Sol + Tormenta', 0, fs * 0.62);
       ctx.restore(); }
   }
-  return { init, resize, draw, V, get ctx() { return ctx; } };
+  return { init, resize, draw, V, rewIcon: r => spr.rew[r], get ctx() { return ctx; } };
 })();
 
 /* ===== 09-hud.js ===== */
@@ -4304,6 +5515,8 @@ const Hud = (() => {
       if (kind === 'lluvia') { g.fillStyle = '#e6f4ff'; for (const [x, y] of [[-0.24, -0.3], [0, -0.1], [0.24, -0.34], [-0.12, 0.12], [0.16, 0.1]]) { g.fillRect(S * x, S * y - S * 0.14, 1.4, S * 0.24); g.fillRect(S * x - 1, S * y + S * 0.08, 3.4, 1.4); } }
       if (kind === 'caldero') { g.fillStyle = C('bronze', 3); g.beginPath(); g.ellipse(0, S * 0.08, S * 0.34, S * 0.24, 0, 0, TAU); g.fill(); g.fillStyle = C('jade', 4); g.beginPath(); g.ellipse(0, -S * 0.08, S * 0.28, S * 0.08, 0, 0, TAU); g.fill(); g.fillStyle = '#c8ffd8'; for (const x of [-0.12, 0.06, 0.18]) g.fillRect(S * x, -S * 0.36 + x * 6, 1.6, 1.6); }
       if (kind === 'torbellino') { g.strokeStyle = '#ffe6c0'; g.lineWidth = Math.max(1.4, S * 0.08); g.beginPath(); g.arc(0, 0, S * 0.32, 0.3, PI * 1.6); g.stroke(); g.beginPath(); g.arc(0, 0, S * 0.16, PI, PI * 2.6); g.stroke(); }
+      if (kind === 'usar') { g.fillStyle = '#ffe9a8'; g.beginPath(); g.moveTo(-S * 0.1, S * 0.4); g.lineTo(-S * 0.1, -S * 0.12); g.quadraticCurveTo(-S * 0.1, -S * 0.26, S * 0.02, -S * 0.26); g.lineTo(S * 0.02, -S * 0.38); g.quadraticCurveTo(S * 0.1, -S * 0.46, S * 0.16, -S * 0.36); g.lineTo(S * 0.16, -S * 0.06); g.lineTo(S * 0.3, -S * 0.04); g.quadraticCurveTo(S * 0.38, S * 0.1, S * 0.3, S * 0.24); g.lineTo(S * 0.2, S * 0.4); g.closePath(); g.fill();
+        g.fillStyle = '#c8a060'; g.fillRect(-S * 0.04, -S * 0.08, S * 0.04, S * 0.2); g.fillRect(S * 0.08, -S * 0.08, S * 0.04, S * 0.2); }
       if (kind === 'pareja') { g.lineWidth = Math.max(1.4, S * 0.09); g.strokeStyle = '#ffd470'; g.beginPath(); g.arc(-S * 0.11, 0, S * 0.2, 0, TAU); g.stroke(); g.strokeStyle = '#7fd0ff'; g.beginPath(); g.arc(S * 0.11, 0, S * 0.2, 0, TAU); g.stroke(); }
     }, { pal: Pal.set('wood', 'gold', 'lapis', 'bone', 'jade', 'steel', 'bronze').concat([[216, 240, 255], [255, 212, 112], [127, 208, 255], [191, 232, 255], [232, 220, 192], [230, 244, 255], [255, 230, 192], [200, 255, 216], [255, 255, 255]]), dither: 0, outline: 'dark', alpha: 100 });
   }
@@ -4373,11 +5586,13 @@ const Hud = (() => {
     for (const [x, c] of [[lx - 3, Game.PCOL[0].ring], [lx + lw - 2, Game.PCOL[1].ring]]) { ctx.fillStyle = '#140c14'; ctx.fillRect(x - 1, ly - 4, 7, 9); ctx.fillStyle = Col.str(c); ctx.fillRect(x, ly - 3, 5, 7); ctx.fillStyle = '#fff'; ctx.fillRect(x + 1, ly - 2, 1, 2); }
     Pix.text(ctx, full ? 'LAZO LISTO · PAREJA' : 'LAZO', hw / 2, ly + 6, { col: full ? '#ffe9a8' : '#e9dcc0', outline: '#140c14', align: 'center' });
     Pix.text(ctx, `PISO ${G.room.n} · ${G.room.name}`, hw / 2, ly + 16, { col: '#c9b48a', outline: '#140c14', align: 'center' });
-    Pix.text(ctx, `ORO ${G.gold} · PARTES ${G.parts}`, hw / 2, ly + 26, { col: '#e8d39a', outline: '#140c14', align: 'center' });
+    Pix.text(ctx, `ORO ${G.gold} · PARTES ${G.parts}` + (G.keys ? ` · LLAVES ${G.keys}` : ''), hw / 2, ly + 26, { col: '#e8d39a', outline: '#140c14', align: 'center' });
+    if (touchUI && G.floor && G.floor.rows) { const t = 'MAPA', w = Pix.textW(t) + 8, x = Math.round(hw / 2 - Pix.textW(`PISO ${G.room.n} · ${G.room.name}`) / 2 - 10 - w), y = ly + 14;
+      ctx.fillStyle = 'rgba(14,10,22,0.8)'; ctx.fillRect(x, y, w, 11); ctx.fillStyle = Pal.c('gold', 4); ctx.fillRect(x, y, w, 1); Pix.text(ctx, t, x + 4, y + 2, { col: '#ffe9a8' }); }
     if (G.boss && G.boss.state !== 'enter') { const e = G.boss, bw = Math.round(Math.min(220, hw * 0.42)), bx = Math.round(hw / 2 - bw / 2), by = Math.round(hh - (touchUI ? 22 : 34)), f = Math.max(0, e.hp / e.max);
       ctx.fillStyle = '#140c14'; ctx.fillRect(bx - 2, by - 2, bw + 4, 8); ctx.fillStyle = '#2a1420'; ctx.fillRect(bx, by, bw, 4); ctx.fillStyle = e.phase === 2 ? '#ff9a3a' : '#e8b54d'; ctx.fillRect(bx, by, Math.round(bw * f), 4); ctx.fillStyle = '#fff2c0'; ctx.fillRect(bx, by, Math.round(bw * f), 1);
       ctx.fillStyle = Pal.c('gold', 4); ctx.fillRect(bx + bw / 2, by - 2, 1, 8); ctx.fillRect(bx - 3, by - 3, 2, 10); ctx.fillRect(bx + bw + 1, by - 3, 2, 10);
-      Pix.text(ctx, 'EL LAMASSU · GUARDIÁN DE LA PUERTA', hw / 2, by - 10, { col: '#ffe2a0', outline: '#140c14', align: 'center' }); }
+      Pix.text(ctx, e.title || Game.BOSS_TITLE[e.kind] || 'EL LAMASSU · GUARDIÁN DE LA PUERTA', hw / 2, by - 10, { col: '#ffe2a0', outline: '#140c14', align: 'center' }); }
     if (!touchUI) {
       if (API.net) { // en línea: solo los de este aparato, bajo su lado de la pantalla
         const KT = ['WASD · J K L I', 'FLECHAS · 1 2 3 0'];
@@ -4395,12 +5610,14 @@ const Hud = (() => {
       if (split) Pix.text(ctx, S.who ? 'J2' : 'J1', sp.x * k, sp.y * k - S.Rs * k - 9, { col: Col.str(me.P.ring), outline: '#140c14', align: 'center' });
       for (const b of S.btn) {
         const hot = b.id === 'pareja' && (near || G.lazo >= 100), pr = (pressedT[S.who + b.id] || 0) > T || (b.id === 'ataque' && G.hold[S.who]);
-        const c = B[b.disc], ic = getIcon(b.id === 'ataque' ? IC[0] : b.id === 'especial' ? IC[1] : b.id, Math.round(b.r * k));
+        const use = b.id === 'ataque' && typeof Torre !== 'undefined' && Torre.nearInter(me);
+        const c = B[b.disc], ic = getIcon(use ? 'usar' : b.id === 'ataque' ? IC[0] : b.id === 'especial' ? IC[1] : b.id, Math.round(b.r * k));
         const x = b.x * k, y = b.y * k + (pr ? 1 : 0);
         if (hot) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'lighter'; const r = b.r * dpr * 1.9; ctx.globalAlpha = 0.5 + 0.3 * Math.sin(T * 6); ctx.drawImage(FX.glow(G.lazo >= 100 ? '#ffe0a0' : '#8fd8ff'), b.x * dpr - r, b.y * dpr - r, r * 2, r * 2); ctx.restore(); }
         ctx.globalAlpha = pr ? 0.8 : 0.92; P(x - c.width / 2, y - c.height / 2, c); P(x - ic.width / 2, y - ic.height / 2, ic); ctx.globalAlpha = 1;
         if (b.id === 'especial' && me.sp > 0) { const f = clamp(me.sp / Game.SPCD[me.kind], 0, 1); ctx.fillStyle = 'rgba(8,6,14,0.62)'; ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, b.r * k - 1, -PI / 2, -PI / 2 + TAU * f); ctx.closePath(); ctx.fill(); }
-        if (!split || b.big) { const lab = b.id === 'ataque' ? IC[2] : b.id === 'especial' ? IC[3] : b.id.toUpperCase();
+        if (use) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'lighter'; const r = b.r * dpr * 1.7; ctx.globalAlpha = 0.45 + 0.25 * Math.sin(T * 6); ctx.drawImage(FX.glow('#ffe0a0'), b.x * dpr - r, b.y * dpr - r, r * 2, r * 2); ctx.restore(); }
+        if (!split || b.big) { const lab = use ? 'USAR' : b.id === 'ataque' ? IC[2] : b.id === 'especial' ? IC[3] : b.id.toUpperCase();
           Pix.text(ctx, lab, x, y + b.r * k + 3, { col: hot ? '#cdeeff' : '#e9dcc0', outline: '#140c14', align: 'center' }); }
       }
     }
@@ -4412,7 +5629,11 @@ const Hud = (() => {
   function bind(cv) {
     cv.addEventListener('pointerdown', e => {
       if (e.pointerType === 'touch' && !touchUI) { touchUI = true; L = null; }
-      if (!touchUI) return; if (!L) layout(); const S = setOf(e.clientX); if (!S) return;
+      if (!touchUI) return; if (!L) layout();
+      if (typeof Torre !== 'undefined' && Game.G.floor && !Game.G.boonOffer) { // el mapa del piso: tocar «PISO… MAPA» arriba lo abre; tocar con el mapa abierto lo cierra
+        if (Torre.mapHit(e.clientX, e.clientY)) return;
+        if (e.clientY < 60 && e.clientX > W / 2 - 150 && e.clientX < W / 2 + 40) { Torre.toggleMap(true); return; } }
+      const S = setOf(e.clientX); if (!S) return;
       const id = hitBtn(S, e.clientX, e.clientY), who = S.who;
       if (id) { pressedT[who + id] = Game.G.time + 0.12; Game.press(id, who); if (id === 'ataque') { Game.G.hold[who] = true; holdPtr.set(e.pointerId, who); } return; }
       const st = sticks[who], zone = split ? (who === 0 ? e.clientX < W * 0.26 : e.clientX > W * 0.74) : e.clientX < W * 0.48;
@@ -4432,6 +5653,7 @@ const Hud = (() => {
     // teclado: J1 (WASD…) y J2 (flechas…) son los jugadores de ESTE aparato; en línea cada uno va a su puesto (seatOf)
     addEventListener('keydown', e => { const k = e.key.toLowerCase(), G = Game.G, s0 = API.seatOf(0), s1 = API.seatOf(1); Game.Input.keys[k] = true; Game.Input.keys[e.code] = true;
       if (K2[e.code] || e.code.startsWith('Arrow')) e.preventDefault();
+      if (e.code === 'Tab') { e.preventDefault(); if (!e.repeat && typeof Torre !== 'undefined' && G.floor) Torre.toggleMap(); return; }
       if (e.repeat) return;
       if (!API.net) {
         if (K1[k] || ('wasd'.includes(k) && k.length === 1)) { if (G.ctrl[0] !== 'human') Game.setControl('human', G.ctrl[1]); }
@@ -4541,22 +5763,23 @@ const NetGame = (() => {
   function snap() {
     if (!on() || !G.floor || !G.room || G.demo) return null; const R = G.room;
     return {
-      rm: [G.floor.n, G.floor.idx, G.roomN || 0],
+      rm: [G.floor.n, G.floor.idx, G.roomN || 0, G.floor.seed || 0],
       h: G.heroes.map(h => [r1(h.x), r1(h.y), r1(h.z), h.face, h.anim, r2(h.at), r2(h.hp), h.down ? 1 : 0, r2(h.revive), r2(Math.max(0, h.hurt)), r2(Math.max(0, h.inv)), r2(Math.max(0, h.sp)), r2(Math.max(0, h.block)), r2(Math.max(0, h.crystal)), r2(Math.max(0, h.dash)), h.fly ? 1 : 0, Math.round(h.vx), Math.round(h.vy), r2(Math.max(0, h.dashCd))]),
       f: G.foes.map(e => [idOf(e), e.kind, e.boss ? 1 : 0, r1(e.x), r1(e.y), e.face, e.anim, r2(e.at), r2(e.t), Math.round(e.hp), Math.round(e.max), e.state, r2(e.alpha == null ? 1 : e.alpha), r2(Math.max(0, e.hurt)), r2(Math.max(0, e.mark || 0)), stMask(e), e.phase || 0, e.dir ? [r2(e.dir[0]), r2(e.dir[1])] : 0]),
       s: G.shots.map(x => [idOf(x), x.k, r1(x.x), r1(x.y), r1(x.z || 0), Math.round(x.vx || 0), Math.round(x.vy || 0), r1(x.rot || 0), x.pierce ? 1 : 0]),
       l: G.loot.map(x => [idOf(x), x.kind === 'part' ? 1 : 0, r1(x.x), r1(x.y), r1(x.z)]),
       p: G.pools.map(x => [r1(x.x), r1(x.y), r1(x.r), r2(x.t), r2(x.life)]),
       c: G.cauldrons.map(x => [r1(x.x), r1(x.y), r2(x.t), r2(x.life)]),
-      z: (G.hazards || []).map(x => [idOf(x), x.k, r1(x.x), r1(x.y), r1(x.r || 0), r1(x.max || 0), Math.round(x.vx || 0), Math.round(x.vy || 0), r2(x.t || 0), r2(x.T || 0), x.boom ? 1 : 0]),
-      g: [r1(G.lazo), G.gold, G.parts, G.cleared ? 1 : 0, r2(G.shake), r2(Math.max(0, G.flash)), r2(Math.max(0, G.hurtFlash[0])), r2(Math.max(0, G.hurtFlash[1])), r2(Math.max(0, G.slow)), r2(G.wipe || 0)],
+      z: (G.hazards || []).map(x => [idOf(x), x.k, r1(x.x), r1(x.y), r1(x.r || 0), r1(x.max || 0), Math.round(x.vx || 0), Math.round(x.vy || 0), r2(x.t || 0), r2(x.T || 0), x.boom === true ? 1 : x.boom || 0]),
+      g: [r1(G.lazo), G.gold, G.parts, G.cleared ? 1 : 0, r2(G.shake), r2(Math.max(0, G.flash)), r2(Math.max(0, G.hurtFlash[0])), r2(Math.max(0, G.hurtFlash[1])), r2(Math.max(0, G.slow)), r2(G.wipe || 0), r2(G.rt || 0), G.keys || 0],
       a: G.asc ? [r2(G.asc.t), G.asc.hit ? 1 : 0] : 0,
       q: G.ascReq ? [G.ascReq.by, r2(G.ascReq.t)] : 0,
       b: G.banner ? [G.banner.s, r2(G.banner.t), G.banner.life] : 0,
-      tr: G.trans ? r2(G.trans.t) : 0,
+      tr: G.trans && G.trans.ph ? [Torre.PH.indexOf(G.trans.ph), r2(G.trans.t), G.trans.di == null ? -1 : G.trans.di].concat(G.trans.card ? [G.trans.card.k || '', G.trans.card.title || '', G.trans.card.sub || ''] : []) : 0,
       pf: G.poolFlash ? [R.pools.indexOf(G.poolFlash.p), r2(G.poolFlash.t)] : 0,
       u: G.sub ? [r1(G.sub.y), r1(G.sub.chain), r2(G.sub.prog), G.sub.jam == null ? -1 : G.sub.jam, G.sub.fixed, G.sub.done ? 1 : 0, r2(G.sub.t)] : 0,
-      sl: NetPlay.slow('sl', { gear: G.gear, dones: G.dones, doors: (R.doors || []).map(d => [d.open ? 1 : 0, d.reward || '']), kinds: G.kinds, ctrl: G.ctrl,
+      sl: NetPlay.slow('sl', { gear: G.gear, dones: G.dones, doors: (R.doors || []).map(d => [d.open ? 1 : 0, d.reward || '', d.to == null ? -1 : d.to, d.kind || '']), kinds: G.kinds, ctrl: G.ctrl,
+        ro: Torre.state(), path: G.floor.path, res: G.rescued || [],
         bo: G.boonOffer ? { cards: G.boonOffer.cards, order: G.boonOffer.order, step: G.boonOffer.step } : null }),
     };
   }
@@ -4570,7 +5793,10 @@ const NetGame = (() => {
     if (Array.isArray(sl.kinds) && sl.kinds.length === 2) G.kinds = sl.kinds;
     if (Array.isArray(sl.gear)) { G.gear = sl.gear; G.heroes.forEach((h, i) => { const k = JSON.stringify(G.gear[i] || {}); if (k !== gearKey[i]) { gearKey[i] = k; h.spr = Hero.get(h.kind, i, G.gear[i] || {}); } }); }
     if (Array.isArray(sl.dones)) G.dones = sl.dones;
-    if (Array.isArray(sl.doors) && G.room && G.room.doors) sl.doors.forEach((d, i) => { const D = G.room.doors[i]; if (D) { D.open = !!d[0]; D.reward = d[1] || null; } });
+    if (sl.ro) Torre.applyState(sl.ro); // lo usado en la sala (y la grieta rota: abre la puerta secreta)
+    if (Array.isArray(sl.path) && G.floor) G.floor.path = sl.path.slice(-60);
+    if (Array.isArray(sl.res)) G.rescued = sl.res;
+    if (Array.isArray(sl.doors) && G.room && G.room.doors) sl.doors.forEach((d, i) => { const D = G.room.doors[i]; if (D) { if (!D.open && d[0]) D.openT = G.time; D.open = !!d[0]; D.reward = d[1] || null; if (d[2] >= 0) D.to = d[2]; if (d[3]) D.kind = d[3]; } });
     if (sl.bo && Array.isArray(sl.bo.cards)) { const O = G.boonOffer, same = O && O.step === sl.bo.step && JSON.stringify(O.cards) === JSON.stringify(sl.bo.cards); G.boonOffer = same ? O : { cards: sl.bo.cards, order: sl.bo.order, step: sl.bo.step, t: 0, sel: 0 }; }
     else if ('bo' in sl) G.boonOffer = null;
   }
@@ -4578,7 +5804,7 @@ const NetGame = (() => {
     if (!B || !B.rm) return;
     const [fn, idx, rn] = B.rm;
     if (rn !== roomN) { // sala nueva: se arma igual que en el anfitrión (sin criaturas: llegan por la red)
-      roomN = rn; if (!G.floor || G.floor.n !== fn) G.floor = Game.floorPlan(fn);
+      roomN = rn; const seed = B.rm[3] || 0; if (!G.floor || G.floor.n !== fn || (seed && G.floor.seed !== seed)) G.floor = Game.floorPlan(fn, seed);
       Game.enterRoom(idx, null, false, true); fmap.clear(); smap.clear(); lmap.clear(); zmap.clear(); pred = null;
     }
     const same = A && A.rm && A.rm[2] === rn; if (!same) A = B;
@@ -4592,7 +5818,7 @@ const NetGame = (() => {
     // criaturas y jefe
     const fa = byId(A.f), seen = new Set(), list = [];
     for (const b of B.f) { const id = b[0]; seen.add(id); let e = fmap.get(id);
-      if (!e) { e = { nid: id, kind: b[1], boss: !!b[2], r: b[2] ? 30 : (Game.FOE[b[1]] || { r: 12 }).r, st: {}, last: [-9, -9], tele: null }; fmap.set(id, e); }
+      if (!e) { e = { nid: id, kind: b[1], boss: !!b[2], title: Game.BOSS_TITLE[b[1]], r: b[2] ? 30 : (Game.FOE[b[1]] || { r: 12 }).r, st: {}, last: [-9, -9], tele: null }; fmap.set(id, e); }
       const a = fa.get(id) || b, near = Math.abs(a[3] - b[3]) < 140 && Math.abs(a[4] - b[4]) < 140;
       e.x = near ? lerp(a[3], b[3], k) : b[3]; e.y = near ? lerp(a[4], b[4], k) : b[4]; e.face = b[5]; e.anim = b[6];
       e.at = a[6] === b[6] && b[7] >= a[7] ? lerp(a[7], b[7], k) : b[7]; e.t = a[11] === b[11] && b[8] >= a[8] ? lerp(a[8], b[8], k) : b[8];
@@ -4607,14 +5833,16 @@ const NetGame = (() => {
     G.shots = lerpList(A.s, B.s, smap, b => ({ nid: b[0], k: b[1] }), (o, a, b) => { const px = o.x, py = o.y; o.x = lerp(a[2], b[2], k); o.y = lerp(a[3], b[3], k); o.z = lerp(a[4], b[4], k); o.vx = b[5]; o.vy = b[6]; o.rot = b[7]; o.pierce = !!b[8];
       if (o.k === 'arrow' && px != null && Math.hypot(o.x - px, o.y - py) < 80) FX.cadd({ k: 'trail', x0: px, y0: py, x1: o.x, y1: o.y, life: o.pierce ? 0.25 : 0.12 }); });
     G.loot = lerpList(A.l, B.l, lmap, b => ({ nid: b[0], kind: b[1] ? 'part' : 'gold' }), (o, a, b) => { o.x = lerp(a[2], b[2], k); o.y = lerp(a[3], b[3], k); o.z = lerp(a[4], b[4], k); });
-    G.hazards = lerpList(A.z, B.z, zmap, b => ({ nid: b[0], k: b[1] }), (o, a, b) => { o.x = lerp(a[2], b[2], k); o.y = lerp(a[3], b[3], k); o.r = lerp(a[4], b[4], k); o.max = b[5]; o.vx = b[6]; o.vy = b[7]; o.t = lerp(a[8], b[8], k); o.T = b[9]; o.boom = !!b[10]; });
+    G.hazards = lerpList(A.z, B.z, zmap, b => ({ nid: b[0], k: b[1] }), (o, a, b) => { o.x = lerp(a[2], b[2], k); o.y = lerp(a[3], b[3], k); o.r = lerp(a[4], b[4], k); o.max = b[5]; o.vx = b[6]; o.vy = b[7]; o.t = lerp(a[8], b[8], k); o.T = b[9]; o.boom = b[10] === 2 ? 2 : !!b[10]; });
     G.pools = B.p.map(p => ({ x: p[0], y: p[1], r: p[2], t: p[3], life: p[4] }));
     G.cauldrons = B.c.map(c => ({ x: c[0], y: c[1], t: c[2], life: c[3] }));
     // lo del juego
     const g = B.g; G.lazo = lerp(A.g[0], g[0], k); G.gold = g[1]; G.parts = g[2]; G.cleared = !!g[3]; G.shake = Math.max(G.shake * 0.9, g[4]); G.flash = g[5];
     for (const i of [0, 1]) G.hurtFlash[i] = NetPlay.local(i) >= 0 ? g[6 + i] : 0; G.slow = g[8]; G.wipe = g[9];
     G.asc = B.a ? { t: B.a[0], hit: !!B.a[1] } : null; G.ascReq = B.q ? { by: B.q[0], t: B.q[1] } : null;
-    G.banner = B.b ? { s: B.b[0], t: B.b[1], life: B.b[2] } : null; G.trans = B.tr ? { t: B.tr, done: B.tr > 0.4 } : null;
+    G.banner = B.b ? { s: B.b[0], t: B.b[1], life: B.b[2] } : null;
+    if (Array.isArray(B.tr)) { const tr = B.tr; G.trans = { ph: Torre.PH[tr[0]] || 'in', t: tr[1], di: tr[2], door: tr[2] >= 0 && G.room.doors ? G.room.doors[tr[2]] : null, card: tr.length > 3 ? { k: tr[3], title: tr[4], sub: tr[5] } : null }; } else G.trans = null;
+    G.rt = A.g[10] != null && g[10] >= A.g[10] ? lerp(A.g[10], g[10], k) : g[10] || 0; G.keys = g[11] || 0;
     G.poolFlash = B.pf && G.room.pools[B.pf[0]] ? { p: G.room.pools[B.pf[0]], t: B.pf[1] } : null;
     if (B.u && G.sub) { const u = B.u, S = G.sub; S.y = lerp(A.u ? A.u[0] : u[0], u[0], k); S.chain = lerp(A.u ? A.u[1] : u[1], u[1], k); S.prog = u[2]; S.jam = u[3] < 0 ? null : u[3]; S.fixed = u[4]; S.done = !!u[5]; S.t = u[6]; }
   }
@@ -4647,6 +5875,7 @@ const NetGame = (() => {
   function predict(dt) {
     const seat = NetPlay.mine[0], h = G.heroes[seat], Lt = NetPlay.latest(); if (seat == null || !h || !Lt || !Lt.d || !Lt.d.h || !G.room) return;
     const sv = Lt.d.h[seat]; if (!sv) return;
+    if (G.trans) { pred = null; return; } // cruzando una puerta: caminan solos (lo dice el anfitrión)
     const hard = () => { pred = { seat, x: sv[0], y: sv[1], vx: sv[16], vy: sv[17], face: sv[3], dash: 0, dashCd: sv[18], roll: 0, hist: [], lastN: Lt.n, acc: 0 }; };
     if (!pred || pred.seat !== seat || sv[7] || sv[15] || h.vault) { hard(); return; }
     if (Lt.n !== pred.lastN) { pred.lastN = Lt.n; const at = histAt(pred.hist, Lt.arr - NetPlay.rtt - 12);
@@ -4865,7 +6094,7 @@ const Main = (() => {
     const real = Math.min(0.05, (now - last) / 1000); last = now;
     Render.quiet = stage !== 0 && !(online && stage === 4); Hud.update(); if (stage !== 4 || online) { Game.update(real); Dones.tick(real); Partidas.tick(); } Render.draw(real);
     const ctx = cv.getContext('2d');
-    if (stage === 4) { Hud.draw(ctx); drawMenu(ctx); } else if (stage) drawMenu(ctx); else { if (!Game.G.asc) Hud.draw(ctx); Dones.draw(ctx); if (Game.G.trans) { const t = Game.G.trans.t, a = t < 0.4 ? t / 0.4 : Math.max(0, 1 - (t - 0.4) / 0.4); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = `rgba(6,4,12,${a})`; ctx.fillRect(0, 0, cv.width, cv.height); } if (Hud.touch) drawPauseBtn(ctx); if (fade > 0) { fade -= real; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = `rgba(6,4,12,${fade * 1.4})`; ctx.fillRect(0, 0, cv.width, cv.height); } }
+    if (stage === 4) { Hud.draw(ctx); drawMenu(ctx); } else if (stage) drawMenu(ctx); else { if (!Game.G.asc) Hud.draw(ctx); Dones.draw(ctx); Torre.drawMap(ctx); Torre.drawTrans(ctx); if (Hud.touch) drawPauseBtn(ctx); if (fade > 0) { fade -= real; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = `rgba(6,4,12,${fade * 1.4})`; ctx.fillRect(0, 0, cv.width, cv.height); } }
   }
   function rrect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
   function drawMenu(ctx) {
@@ -4910,7 +6139,7 @@ const Main = (() => {
         ctx.font = `800 ${Math.min(10.5 * d, w * 0.075)}px Nunito, sans-serif`; ctx.fillStyle = '#cdbf9e'; wrap(ctx, ROLE[c.k], x + w / 2, y + h * 0.88, w * 0.86, 12 * d);
       });
     }
-    ctx.globalAlpha = 0.5; ctx.font = `800 ${9 * d}px Nunito, sans-serif`; ctx.fillStyle = '#c9b48a'; ctx.fillText('Fase 6 · tres mundos · versión ' + GAME_META.version, W / 2, H * 0.975); ctx.globalAlpha = 1;
+    ctx.globalAlpha = 0.5; ctx.font = `800 ${9 * d}px Nunito, sans-serif`; ctx.fillStyle = '#c9b48a'; ctx.fillText('Fase 7 · la torre de verdad · versión ' + GAME_META.version, W / 2, H * 0.975); ctx.globalAlpha = 1;
   }
   function pill(ctx, p, d, main) { const x = p.x * d, y = p.y * d, w = p.w * d, h = p.h * d;
     ctx.fillStyle = main ? 'rgba(120,70,20,0.9)' : 'rgba(20,14,30,0.88)'; ctx.strokeStyle = '#e8b54d'; ctx.lineWidth = 2 * d; rrect(ctx, x - w / 2, y - h / 2, w, h, h / 2); ctx.fill(); ctx.stroke();
@@ -4946,7 +6175,7 @@ const Main = (() => {
   (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(boot);
   return { netBegin, get online() { return online; }, skip(k0 = 'guard', k1, isTwo = false) { two = isTwo; picks = [k0, k1 || Game.PARTNER[k0]]; begin(picks[0], picks[1]); }, continuar, salir, set stage(v) { stage = v; }, get stage() { return stage; }, get ready() { return ready; } };
 })();
-window.__babel = { Game, Render, Hud, FX, Main, Hero, Dones, Boss, Subida, Partidas, NetGame: typeof NetGame !== 'undefined' ? NetGame : null, touch: v => Hud.setTouch(v) };
+window.__babel = { Game, Render, Hud, FX, Main, Hero, Dones, Boss, Subida, Partidas, Torre, Util, NetGame: typeof NetGame !== 'undefined' ? NetGame : null, touch: v => Hud.setTouch(v) };
 
 </script>
 </body>

@@ -45,6 +45,8 @@ const Hud = (() => {
       if (kind === 'lluvia') { g.fillStyle = '#e6f4ff'; for (const [x, y] of [[-0.24, -0.3], [0, -0.1], [0.24, -0.34], [-0.12, 0.12], [0.16, 0.1]]) { g.fillRect(S * x, S * y - S * 0.14, 1.4, S * 0.24); g.fillRect(S * x - 1, S * y + S * 0.08, 3.4, 1.4); } }
       if (kind === 'caldero') { g.fillStyle = C('bronze', 3); g.beginPath(); g.ellipse(0, S * 0.08, S * 0.34, S * 0.24, 0, 0, TAU); g.fill(); g.fillStyle = C('jade', 4); g.beginPath(); g.ellipse(0, -S * 0.08, S * 0.28, S * 0.08, 0, 0, TAU); g.fill(); g.fillStyle = '#c8ffd8'; for (const x of [-0.12, 0.06, 0.18]) g.fillRect(S * x, -S * 0.36 + x * 6, 1.6, 1.6); }
       if (kind === 'torbellino') { g.strokeStyle = '#ffe6c0'; g.lineWidth = Math.max(1.4, S * 0.08); g.beginPath(); g.arc(0, 0, S * 0.32, 0.3, PI * 1.6); g.stroke(); g.beginPath(); g.arc(0, 0, S * 0.16, PI, PI * 2.6); g.stroke(); }
+      if (kind === 'usar') { g.fillStyle = '#ffe9a8'; g.beginPath(); g.moveTo(-S * 0.1, S * 0.4); g.lineTo(-S * 0.1, -S * 0.12); g.quadraticCurveTo(-S * 0.1, -S * 0.26, S * 0.02, -S * 0.26); g.lineTo(S * 0.02, -S * 0.38); g.quadraticCurveTo(S * 0.1, -S * 0.46, S * 0.16, -S * 0.36); g.lineTo(S * 0.16, -S * 0.06); g.lineTo(S * 0.3, -S * 0.04); g.quadraticCurveTo(S * 0.38, S * 0.1, S * 0.3, S * 0.24); g.lineTo(S * 0.2, S * 0.4); g.closePath(); g.fill();
+        g.fillStyle = '#c8a060'; g.fillRect(-S * 0.04, -S * 0.08, S * 0.04, S * 0.2); g.fillRect(S * 0.08, -S * 0.08, S * 0.04, S * 0.2); }
       if (kind === 'pareja') { g.lineWidth = Math.max(1.4, S * 0.09); g.strokeStyle = '#ffd470'; g.beginPath(); g.arc(-S * 0.11, 0, S * 0.2, 0, TAU); g.stroke(); g.strokeStyle = '#7fd0ff'; g.beginPath(); g.arc(S * 0.11, 0, S * 0.2, 0, TAU); g.stroke(); }
     }, { pal: Pal.set('wood', 'gold', 'lapis', 'bone', 'jade', 'steel', 'bronze').concat([[216, 240, 255], [255, 212, 112], [127, 208, 255], [191, 232, 255], [232, 220, 192], [230, 244, 255], [255, 230, 192], [200, 255, 216], [255, 255, 255]]), dither: 0, outline: 'dark', alpha: 100 });
   }
@@ -114,7 +116,9 @@ const Hud = (() => {
     for (const [x, c] of [[lx - 3, Game.PCOL[0].ring], [lx + lw - 2, Game.PCOL[1].ring]]) { ctx.fillStyle = '#140c14'; ctx.fillRect(x - 1, ly - 4, 7, 9); ctx.fillStyle = Col.str(c); ctx.fillRect(x, ly - 3, 5, 7); ctx.fillStyle = '#fff'; ctx.fillRect(x + 1, ly - 2, 1, 2); }
     Pix.text(ctx, full ? 'LAZO LISTO · PAREJA' : 'LAZO', hw / 2, ly + 6, { col: full ? '#ffe9a8' : '#e9dcc0', outline: '#140c14', align: 'center' });
     Pix.text(ctx, `PISO ${G.room.n} · ${G.room.name}`, hw / 2, ly + 16, { col: '#c9b48a', outline: '#140c14', align: 'center' });
-    Pix.text(ctx, `ORO ${G.gold} · PARTES ${G.parts}`, hw / 2, ly + 26, { col: '#e8d39a', outline: '#140c14', align: 'center' });
+    Pix.text(ctx, `ORO ${G.gold} · PARTES ${G.parts}` + (G.keys ? ` · LLAVES ${G.keys}` : ''), hw / 2, ly + 26, { col: '#e8d39a', outline: '#140c14', align: 'center' });
+    if (touchUI && G.floor && G.floor.rows) { const t = 'MAPA', w = Pix.textW(t) + 8, x = Math.round(hw / 2 - Pix.textW(`PISO ${G.room.n} · ${G.room.name}`) / 2 - 10 - w), y = ly + 14;
+      ctx.fillStyle = 'rgba(14,10,22,0.8)'; ctx.fillRect(x, y, w, 11); ctx.fillStyle = Pal.c('gold', 4); ctx.fillRect(x, y, w, 1); Pix.text(ctx, t, x + 4, y + 2, { col: '#ffe9a8' }); }
     if (G.boss && G.boss.state !== 'enter') { const e = G.boss, bw = Math.round(Math.min(220, hw * 0.42)), bx = Math.round(hw / 2 - bw / 2), by = Math.round(hh - (touchUI ? 22 : 34)), f = Math.max(0, e.hp / e.max);
       ctx.fillStyle = '#140c14'; ctx.fillRect(bx - 2, by - 2, bw + 4, 8); ctx.fillStyle = '#2a1420'; ctx.fillRect(bx, by, bw, 4); ctx.fillStyle = e.phase === 2 ? '#ff9a3a' : '#e8b54d'; ctx.fillRect(bx, by, Math.round(bw * f), 4); ctx.fillStyle = '#fff2c0'; ctx.fillRect(bx, by, Math.round(bw * f), 1);
       ctx.fillStyle = Pal.c('gold', 4); ctx.fillRect(bx + bw / 2, by - 2, 1, 8); ctx.fillRect(bx - 3, by - 3, 2, 10); ctx.fillRect(bx + bw + 1, by - 3, 2, 10);
@@ -136,12 +140,14 @@ const Hud = (() => {
       if (split) Pix.text(ctx, S.who ? 'J2' : 'J1', sp.x * k, sp.y * k - S.Rs * k - 9, { col: Col.str(me.P.ring), outline: '#140c14', align: 'center' });
       for (const b of S.btn) {
         const hot = b.id === 'pareja' && (near || G.lazo >= 100), pr = (pressedT[S.who + b.id] || 0) > T || (b.id === 'ataque' && G.hold[S.who]);
-        const c = B[b.disc], ic = getIcon(b.id === 'ataque' ? IC[0] : b.id === 'especial' ? IC[1] : b.id, Math.round(b.r * k));
+        const use = b.id === 'ataque' && typeof Torre !== 'undefined' && Torre.nearInter(me);
+        const c = B[b.disc], ic = getIcon(use ? 'usar' : b.id === 'ataque' ? IC[0] : b.id === 'especial' ? IC[1] : b.id, Math.round(b.r * k));
         const x = b.x * k, y = b.y * k + (pr ? 1 : 0);
         if (hot) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'lighter'; const r = b.r * dpr * 1.9; ctx.globalAlpha = 0.5 + 0.3 * Math.sin(T * 6); ctx.drawImage(FX.glow(G.lazo >= 100 ? '#ffe0a0' : '#8fd8ff'), b.x * dpr - r, b.y * dpr - r, r * 2, r * 2); ctx.restore(); }
         ctx.globalAlpha = pr ? 0.8 : 0.92; P(x - c.width / 2, y - c.height / 2, c); P(x - ic.width / 2, y - ic.height / 2, ic); ctx.globalAlpha = 1;
         if (b.id === 'especial' && me.sp > 0) { const f = clamp(me.sp / Game.SPCD[me.kind], 0, 1); ctx.fillStyle = 'rgba(8,6,14,0.62)'; ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, b.r * k - 1, -PI / 2, -PI / 2 + TAU * f); ctx.closePath(); ctx.fill(); }
-        if (!split || b.big) { const lab = b.id === 'ataque' ? IC[2] : b.id === 'especial' ? IC[3] : b.id.toUpperCase();
+        if (use) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'lighter'; const r = b.r * dpr * 1.7; ctx.globalAlpha = 0.45 + 0.25 * Math.sin(T * 6); ctx.drawImage(FX.glow('#ffe0a0'), b.x * dpr - r, b.y * dpr - r, r * 2, r * 2); ctx.restore(); }
+        if (!split || b.big) { const lab = use ? 'USAR' : b.id === 'ataque' ? IC[2] : b.id === 'especial' ? IC[3] : b.id.toUpperCase();
           Pix.text(ctx, lab, x, y + b.r * k + 3, { col: hot ? '#cdeeff' : '#e9dcc0', outline: '#140c14', align: 'center' }); }
       }
     }
@@ -153,7 +159,11 @@ const Hud = (() => {
   function bind(cv) {
     cv.addEventListener('pointerdown', e => {
       if (e.pointerType === 'touch' && !touchUI) { touchUI = true; L = null; }
-      if (!touchUI) return; if (!L) layout(); const S = setOf(e.clientX); if (!S) return;
+      if (!touchUI) return; if (!L) layout();
+      if (typeof Torre !== 'undefined' && Game.G.floor && !Game.G.boonOffer) { // el mapa del piso: tocar «PISO… MAPA» arriba lo abre; tocar con el mapa abierto lo cierra
+        if (Torre.mapHit(e.clientX, e.clientY)) return;
+        if (e.clientY < 60 && e.clientX > W / 2 - 150 && e.clientX < W / 2 + 40) { Torre.toggleMap(true); return; } }
+      const S = setOf(e.clientX); if (!S) return;
       const id = hitBtn(S, e.clientX, e.clientY), who = S.who;
       if (id) { pressedT[who + id] = Game.G.time + 0.12; Game.press(id, who); if (id === 'ataque') { Game.G.hold[who] = true; holdPtr.set(e.pointerId, who); } return; }
       const st = sticks[who], zone = split ? (who === 0 ? e.clientX < W * 0.26 : e.clientX > W * 0.74) : e.clientX < W * 0.48;
@@ -173,6 +183,7 @@ const Hud = (() => {
     // teclado: J1 (WASD…) y J2 (flechas…) son los jugadores de ESTE aparato; en línea cada uno va a su puesto (seatOf)
     addEventListener('keydown', e => { const k = e.key.toLowerCase(), G = Game.G, s0 = API.seatOf(0), s1 = API.seatOf(1); Game.Input.keys[k] = true; Game.Input.keys[e.code] = true;
       if (K2[e.code] || e.code.startsWith('Arrow')) e.preventDefault();
+      if (e.code === 'Tab') { e.preventDefault(); if (!e.repeat && typeof Torre !== 'undefined' && G.floor) Torre.toggleMap(); return; }
       if (e.repeat) return;
       if (!API.net) {
         if (K1[k] || ('wasd'.includes(k) && k.length === 1)) { if (G.ctrl[0] !== 'human') Game.setControl('human', G.ctrl[1]); }

@@ -50,7 +50,8 @@ const Render = (() => {
     V.cx = cx; V.cy = cy;
   }
   const sx = x => Math.round((x - V.cx) * V.s), sy = y => Math.round((y - V.cy) * V.s);
-  function img(c, x, y, ox, oy, a) { if (a != null) ctx.globalAlpha = a; ctx.drawImage(c, sx(Math.round(x - ox)), sy(Math.round(y - oy)), Math.round(c.width * V.s), Math.round(c.height * V.s)); if (a != null) ctx.globalAlpha = 1; }
+  let amul = 1; // transparencia de todo lo que se dibuja ahora (los héroes al cruzar una puerta)
+  function img(c, x, y, ox, oy, a) { const A = (a != null ? a : 1) * amul; if (A !== 1) ctx.globalAlpha = A; ctx.drawImage(c, sx(Math.round(x - ox)), sy(Math.round(y - oy)), Math.round(c.width * V.s), Math.round(c.height * V.s)); if (A !== 1) ctx.globalAlpha = 1; }
   function frameOf(set, anim, at, loop) { const fr = set[anim] || set.idle, n = fr.length, k = Math.floor((at || 0) * n); return fr[loop ? ((k % n) + n) % n : clamp(k, 0, n - 1)]; }
 
   function draw(real) {
@@ -64,25 +65,36 @@ const Render = (() => {
     for (const p of R.pools) for (let k = 0; k < 7; k++) { const a = T * 0.6 + k * 2.1, x = p.x + Math.cos(a * (0.7 + k * 0.05) + k) * p.rx * 0.6, y = p.y + 2 + Math.sin(a * 0.9 + k * 1.3) * p.ry * 0.45;
       ctx.fillStyle = k % 3 ? 'rgba(200,245,255,0.75)' : 'rgba(255,255,255,0.9)'; ctx.fillRect(sx(Math.round(x)), sy(Math.round(y)), V.s * (k % 2 ? 3 : 2), V.s); }
     if (G.poolFlash) { const p = G.poolFlash.p; ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = G.poolFlash.t * 1.4; ctx.drawImage(FX.glow('#7fd0ff'), sx(p.x - p.rx * 1.3), sy(p.y - p.ry * 1.6), p.rx * 2.6 * V.s, p.ry * 3.2 * V.s); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
-    // puertas: rejas cerradas o abiertas con su premio encima
+    // puertas: la reja sube al abrirse; abierta, encima la señal de lo que hay detrás (combate y su premio, mercader, santuario…)
     if (!G.sub) for (const D of R.doors || []) { const top = 34 + (54 - D.w) * 0.9, bx = D.x - D.w, bw = D.w * 2, bot = Room.WALL;
-      ctx.save(); ctx.setTransform(V.s, 0, 0, V.s, Math.round(-V.cx * V.s), Math.round(-V.cy * V.s));
-      if (!D.open) { ctx.fillStyle = 'rgba(10,6,14,0.55)'; ctx.fillRect(bx + 2, top + D.w * 0.5, bw - 4, bot - top - D.w * 0.5);
-        for (let x = bx + 4; x < bx + bw - 3; x += 6) { ctx.fillStyle = '#4a3a2a'; ctx.fillRect(x, top + D.w * 0.15, 2, bot - top - D.w * 0.15); ctx.fillStyle = '#8a6a40'; ctx.fillRect(x, top + D.w * 0.15, 1, bot - top - D.w * 0.15); }
-        for (const y of [top + D.w * 0.55, bot - 14]) { ctx.fillStyle = '#4a3a2a'; ctx.fillRect(bx + 3, y, bw - 6, 2); } }
-      ctx.restore();
-      if (D.open && D.reward) { const ic = spr.rew[D.reward], y = top + D.w * 0.7 + Math.sin(T * 3) * 2; ctx.globalCompositeOperation = 'lighter'; glowAt(D.reward === 'jefe' ? '#ff6a40' : '#ffd890', D.x, y, 22, 0.6 + 0.2 * Math.sin(T * 4)); ctx.globalCompositeOperation = 'source-over';
-        img(ic, D.x, y, 7, 7); ctx.save(); ctx.setTransform(V.s, 0, 0, V.s, sx(D.x), sy(y + 10)); Pix.text(ctx, Game.REWARDS[D.reward], 0, 0, { col: '#ffe9a8', outline: '#140c14', align: 'center' }); ctx.restore(); }
-      else if (D.open && Game.G.floor) { ctx.globalCompositeOperation = 'lighter'; glowAt('#ffd890', D.x, bot - 20, 26, 0.4); ctx.globalCompositeOperation = 'source-over'; } }
+      const lift = D.open ? clamp((T - (D.openT == null ? -9 : D.openT)) / 0.9, 0, 1) : 0, e = lift * lift * (3 - 2 * lift);
+      if (e < 1 && !D.secret) { ctx.save(); ctx.setTransform(V.s, 0, 0, V.s, Math.round(-V.cx * V.s), Math.round(-V.cy * V.s)); ctx.beginPath(); ctx.rect(bx, top, bw, bot - top); ctx.clip();
+        ctx.fillStyle = `rgba(10,6,14,${0.55 * (1 - e)})`; ctx.fillRect(bx + 2, top + D.w * 0.5, bw - 4, bot - top - D.w * 0.5);
+        ctx.translate(0, -Math.round(e * (bot - top)));
+        for (let x = bx + 4; x < bx + bw - 3; x += 6) { ctx.fillStyle = '#4a3a2a'; ctx.fillRect(x, top + D.w * 0.15, 2, bot - top - D.w * 0.15 + 2); ctx.fillStyle = '#8a6a40'; ctx.fillRect(x, top + D.w * 0.15, 1, bot - top - D.w * 0.15 + 2); ctx.fillStyle = '#c8a060'; ctx.fillRect(x, bot - 1, 2, 3); }
+        for (const y of [top + D.w * 0.55, bot - 14]) { ctx.fillStyle = '#4a3a2a'; ctx.fillRect(bx + 3, y, bw - 6, 2); ctx.fillStyle = '#7a5a34'; ctx.fillRect(bx + 3, y, bw - 6, 1); }
+        ctx.restore(); }
+      if (!D.open || lift < 0.55) continue;
+      const fa = clamp((lift - 0.55) / 0.3, 0, 1), y = top + Math.min(D.w * 0.7, 26) + Math.sin(T * 3 + D.x) * 2;
+      if (D.kind && typeof Util !== 'undefined') {
+        const fight = D.kind === 'fight' && D.reward, ic = fight ? spr.rew[D.reward] : D.kind === 'boss' ? spr.rew.jefe : D.kind === 'subida' ? spr.rew.subida : Util.sign(D.kind), col = Util.SIGN_COL[D.kind] || '#ffd890';
+        ctx.globalCompositeOperation = 'lighter'; glowAt(col, D.x, y, 20, (0.45 + 0.2 * Math.sin(T * 4)) * fa); ctx.globalCompositeOperation = 'source-over';
+        if (fight) { img(Util.sign('fight'), D.x - 8, y, 7, 7, fa); img(ic, D.x + 8, y, 7, 7, fa); } else img(ic, D.x, y, 7, 7, fa);
+        const lab = fight ? Game.REWARDS[D.reward] : D.secret ? '¿?' : (Torre.KN[D.kind] || '');
+        ctx.save(); ctx.globalAlpha = fa; ctx.setTransform(V.s, 0, 0, V.s, sx(D.x), sy(y + 10)); Pix.text(ctx, lab, 0, 0, { col: '#ffe9a8', outline: '#140c14', align: 'center' }); ctx.restore(); }
+      else if (D.reward) { const ic = spr.rew[D.reward]; ctx.globalCompositeOperation = 'lighter'; glowAt(D.reward === 'jefe' ? '#ff6a40' : '#ffd890', D.x, y, 22, 0.6 + 0.2 * Math.sin(T * 4)); ctx.globalCompositeOperation = 'source-over';
+        img(ic, D.x, y, 7, 7); ctx.save(); ctx.setTransform(V.s, 0, 0, V.s, sx(D.x), sy(y + 10)); Pix.text(ctx, Game.REWARDS[D.reward], 0, 0, { col: '#ffe9a8', outline: '#140c14', align: 'center' }); ctx.restore(); } }
     // charcos de la Alquimista
     for (const p of G.pools) { const a = Math.min(1, (p.life - p.t) / 0.5) * Math.min(1, p.t / 0.15);
       ctx.globalAlpha = 0.55 * a; ctx.fillStyle = '#2f8a58'; ctx.beginPath(); ctx.ellipse(sx(p.x), sy(p.y), p.r * V.s, p.r * 0.45 * V.s, 0, 0, TAU); ctx.fill();
       ctx.globalAlpha = 0.8 * a; ctx.fillStyle = '#8fffb8'; for (let k = 0; k < 5; k++) { const ang = G.time * 0.7 + k * 1.3, rr2 = p.r * (0.3 + 0.12 * k); ctx.fillRect(sx(Math.round(p.x + Math.cos(ang) * rr2)), sy(Math.round(p.y + Math.sin(ang) * rr2 * 0.45)), V.s, V.s); } ctx.globalAlpha = 1; }
+    if (typeof Torre !== 'undefined') Torre.drawLow(img);
     // sombras y aros de los jugadores (en el suelo)
-    for (const p of R.props) img(shadowSpr(p.shadow || 12), p.x, p.y, p.shadow || 12, 4, 0.3);
-    for (const h of G.heroes) { img(shadowSpr(11 - h.z * 0.08), h.x, h.y, 11, 4, 0.42); }
+    for (const p of R.props) if (p.shadow !== 0) img(shadowSpr(p.shadow || 12), p.x, p.y, p.shadow || 12, 4, 0.3);
+    const ha = h => (typeof Torre !== 'undefined' ? Torre.heroAlpha(h) : 1);
+    for (const h of G.heroes) { img(shadowSpr(11 - h.z * 0.08), h.x, h.y, 11, 4, 0.42 * ha(h)); }
     for (const e of G.foes) if (!e.boss && (e.state !== 'enter' || e.alpha > 0.3)) img(shadowSpr((Game.FOE[e.kind] || Game.FOE.golem).shadow), e.x, e.y, (Game.FOE[e.kind] || Game.FOE.golem).shadow, 6, 0.3 * (e.alpha == null ? 1 : e.alpha));
-    ctx.globalCompositeOperation = 'lighter'; for (const h of G.heroes) img(spr.ring[h.id], h.x, h.y + 1, 20, 8, 0.85); ctx.globalCompositeOperation = 'source-over';
+    ctx.globalCompositeOperation = 'lighter'; for (const h of G.heroes) img(spr.ring[h.id], h.x, h.y + 1, 20, 8, 0.85 * ha(h)); ctx.globalCompositeOperation = 'source-over';
     // todo lo que tiene altura, ordenado por profundidad
     const list = [];
     for (const p of R.props) list.push({ y: p.y, k: 'prop', o: p });
@@ -94,11 +106,13 @@ const Render = (() => {
     for (const it of list) {
       const o = it.o;
       if (it.k === 'prop') { if (o.draw) { o.draw(img); continue; } img(o.img, o.x, o.y, o.ox, o.oy); if (o.fire === 'camp') { for (const [dx, dy, k] of [[-6, -1, 0], [6, 0, 2], [0, -3, 4]]) img(R.fire[Math.floor(T * 11 + k) % 6], o.x + dx, o.y + dy - 4, 9, 25); } else if (o.fire) img(R.fire[Math.floor(T * 11 + o.x) % 6], o.x, o.y - (o.fireY || 22), 9, 25); }
-      else if (it.k === 'hero') drawHero(o);
+      else if (it.k === 'hero') { const a = ha(o), cl = typeof Torre !== 'undefined' && Torre.heroClip(o); if (a <= 0.02) continue;
+        if (a < 1 || cl) { ctx.save(); if (cl) { ctx.beginPath(); ctx.rect(sx(cl[0]), sy(cl[1]), cl[2] * V.s, cl[3] * V.s); ctx.clip(); } amul = a; drawHero(o); amul = 1; ctx.restore(); } else drawHero(o); }
       else if (it.k === 'foe') drawFoe(o);
       else if (it.k === 'cauldron') { const a = Math.min(1, (o.life - o.t) / 0.4, o.t / 0.15); img(shadowSpr(12), o.x, o.y, 12, 4, 0.35 * a); img(spr.caldron, o.x, o.y - Math.max(0, 0.15 - o.t) * 80, 13, 20, a); }
       else { const b = Math.sin(T * 6 + o.x) * 1.5; if (o.kind === 'part') img(spr.part, o.x, o.y - o.z - 4 + b, 4, 10); else img(spr.coin[Math.floor(T * 10 + o.x) % 4], o.x, o.y - o.z - 2 + b, 4, 7); }
     }
+    if (typeof Torre !== 'undefined') Torre.drawDarts(ctx, V, sx, sy);
     // proyectiles
     ctx.save(); ctx.setTransform(V.s, 0, 0, V.s, Math.round(-V.cx * V.s), Math.round(-V.cy * V.s));
     for (const r of G.shots) {
@@ -128,6 +142,7 @@ const Render = (() => {
     for (const e of G.foes) { if (e.state === 'die' || e.boss) continue; const fr = frameOf(Beast.sets[e.kind], 'idle', 0, true); const eyes = fr.eyes || [];
       for (const [ex, ey] of eyes) glowAt((Game.FOE[e.kind] || Game.FOE.golem).eye, e.x + (e.face > 0 ? ex + 1 : -ex - 1), e.y + ey, 7, 0.8 * (e.alpha == null ? 1 : e.alpha)); }
     for (const l of G.loot) glowAt(l.kind === 'part' ? '#a070ff' : '#ffc850', l.x, l.y - l.z - 6, 10, 0.7);
+    if (typeof Torre !== 'undefined') Torre.glow(glowAt);
     for (const r of G.shots) { if (r.k === 'arrow') glowAt(r.pierce ? '#e0f6ff' : '#9fd8ff', r.x, r.y, r.pierce ? 10 : 6, 0.6); else if (r.k === 'flask') glowAt('#7fffb0', r.x, r.y - r.z, 8, 0.7); else if (r.k === 'crystal') glowAt('#9fe8ff', r.x, r.y - r.z, 9, 0.8); }
     for (const o of FX.fx) { if (o.k === 'bolt') for (const p of o.pts) glowAt('#6fb8ff', p.x, p.y, 40, 0.9 * (1 - o.t / o.life)); if (o.k === 'spark') glowAt('#fff0c0', o.x, o.y, 14, 1 - o.t / o.life); }
     FX.drawParts(ctx, V, true);
@@ -137,6 +152,7 @@ const Render = (() => {
     if (G.sub) Subida.drawTop(ctx, V);
     FX.drawTexts(ctx, V);
     grade(R);
+    if (typeof Torre !== 'undefined') Torre.drawTop(ctx, V, sx, sy);
     for (const i of [0, 1]) if (G.hurtFlash[i] > 0 && G.ctrl[i] === 'human') { const vg = ctx.createRadialGradient(V.Wd / 2, V.Hd / 2, Math.min(V.Wd, V.Hd) * 0.35, V.Wd / 2, V.Hd / 2, Math.max(V.Wd, V.Hd) * 0.7); vg.addColorStop(0, 'rgba(160,0,0,0)'); vg.addColorStop(1, `rgba(170,10,20,${G.hurtFlash[i] * 1.2})`); ctx.fillStyle = vg; ctx.fillRect(0, 0, V.Wd, V.Hd); }
     if (G.sub) Subida.drawHud(ctx, V);
     if (G.boss && G.boss.kind === 'sphinx') EsfingeJefe.drawHud(ctx, V);
@@ -168,7 +184,7 @@ const Render = (() => {
     if (h.crystal > 0) { ctx.globalCompositeOperation = 'lighter'; drawFlip(fr.w, h.x, h.y - rise, h.face, 0.18 + 0.1 * Math.sin(G.time * 8)); glowAt('#9fe8ff', h.x, h.y - 28 - rise, 30, 0.35); ctx.globalCompositeOperation = 'source-over'; }
     if (h.anim === 'charge') { ctx.globalCompositeOperation = 'lighter'; glowAt('#cfeeff', h.x + h.face * 22, h.y - 34, 10 + 4 * Math.sin(G.time * 30), 0.9); ctx.globalCompositeOperation = 'source-over'; }
   }
-  function drawFlip(c, x, y, face, a) { ctx.save(); ctx.globalAlpha = a; ctx.translate(sx(x), sy(y)); ctx.scale(face, 1); ctx.drawImage(c, -Hero.OX * V.s, -Hero.OY * V.s, c.width * V.s, c.height * V.s); ctx.restore(); }
+  function drawFlip(c, x, y, face, a) { ctx.save(); ctx.globalAlpha = a * amul; ctx.translate(sx(x), sy(y)); ctx.scale(face, 1); ctx.drawImage(c, -Hero.OX * V.s, -Hero.OY * V.s, c.width * V.s, c.height * V.s); ctx.restore(); }
   function drawBoss(e) {
     if (e.kind === 'sphinx') return drawArt(e, Esfinge);
     const S = Lamassu.init()[e.phase === 2 ? 'g' : 'n'], loopy = e.anim === 'walk' || e.anim === 'idle' || e.anim === 'charge' || e.anim === 'stun' || e.anim === 'wind';
@@ -252,5 +268,5 @@ const Render = (() => {
       ctx.font = `800 ${fs * 0.36}px Nunito, sans-serif`; ctx.lineWidth = fs * 0.08; ctx.strokeText('Sol + Tormenta', 0, fs * 0.62); ctx.fillStyle = '#f6eedc'; ctx.fillText('Sol + Tormenta', 0, fs * 0.62);
       ctx.restore(); }
   }
-  return { init, resize, draw, V, get ctx() { return ctx; } };
+  return { init, resize, draw, V, rewIcon: r => spr.rew[r], get ctx() { return ctx; } };
 })();

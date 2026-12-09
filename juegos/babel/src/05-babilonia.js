@@ -204,11 +204,29 @@ const Room = (() => {
     g.fillStyle = lin(g, 0, FRONT, 0, RH, [C('stone', 3), C('stone', 2), C('stone', 1)]); g.fillRect(0, FRONT, RW, RH - FRONT);
     g.fillStyle = C('gold', 3); g.fillRect(0, FRONT, RW, 1); g.fillStyle = C('stone', 4); g.fillRect(0, FRONT + 1, RW, 1);
     for (let x = 12; x < RW; x += 24) { g.fillStyle = C('stone', 1); g.fillRect(x, FRONT + 2, 1, RH - FRONT); }
+    stairs(g, 'lime', 'gold');
   }
-  /* una sala: 'camp' (campamento), 'fight' (combate, 1 o 2 puertas) o 'boss' (el Lamassu) */
+  /* puertas del muro del fondo: 1, 2 o 3 (las salas del mapa del piso tienen tantas como caminos salen de ellas) */
+  function doorsFor(kind, n) {
+    if (kind === 'boss' || n <= 1) return [{ x: RW / 2, w: 54 }];
+    if (n === 2) return [{ x: RW / 2 - 150, w: 40 }, { x: RW / 2 + 150, w: 40 }];
+    return [{ x: RW / 2 - 204, w: 34 }, { x: RW / 2, w: 34 }, { x: RW / 2 + 204, w: 34 }];
+  }
+  /* la escalera de entrada en el parapeto de adelante: por ahí suben los héroes al llegar a cada sala */
+  function stairs(g, ramp, trim) {
+    const R = Pal.R[ramp], top = R.length - 1, x0 = RW / 2 - 30, w = 60, dark = [7, 6, 12];
+    g.fillStyle = '#07060c'; g.fillRect(x0, FRONT - 1, w, RH - FRONT + 1);
+    for (let i = 0; i < 4; i++) { const y = FRONT + 1 + Math.round(i * 4.4), k = 0.12 + i * 0.22, ins = i;
+      g.fillStyle = Col.str(Col.mix(R[Math.min(top, 3)], dark, k)); g.fillRect(x0 + 2 + ins, y, w - 4 - ins * 2, 4);
+      g.fillStyle = Col.str(Col.mix(R[top], dark, k)); g.fillRect(x0 + 2 + ins, y, w - 4 - ins * 2, 1);
+      g.fillStyle = Col.str(Col.mix(R[0], dark, k)); g.fillRect(x0 + 2 + ins, y + 3, w - 4 - ins * 2, 1); }
+    for (const px of [x0 - 7, x0 + w + 1]) { g.fillStyle = Col.str(R[1]); g.fillRect(px, FRONT - 10, 6, RH - FRONT + 10); g.fillStyle = Col.str(R[Math.min(top, 3)]); g.fillRect(px + 1, FRONT - 10, 4, RH - FRONT + 10);
+      g.fillStyle = Col.str(R[top]); g.fillRect(px - 1, FRONT - 13, 8, 4); g.fillStyle = C(trim, 4); g.fillRect(px - 1, FRONT - 13, 8, 1); g.fillStyle = Col.str(R[0]); g.fillRect(px - 1, FRONT - 9, 8, 1); }
+  }
+  /* una sala: 'camp' (campamento), 'fight' (combate), 'hall' (sala sin criaturas: mercader, santuario…) o 'boss' (el jefe) */
   function makeSpec(kind, seed, nDoors) {
     const q = mulberry(seed); const r = (a, b) => a + (b - a) * q();
-    const doors = kind === 'boss' || nDoors === 1 || kind === 'camp' ? [{ x: RW / 2, w: 54 }] : [{ x: RW / 2 - 150, w: 40 }, { x: RW / 2 + 150, w: 40 }];
+    const doors = doorsFor(kind, nDoors);
     const pools = []; if (kind === 'fight') { const n = q() < 0.5 ? 2 : 3; for (let i = 0; i < n; i++) pools.push({ x: Math.round(r(110, RW - 110)), y: Math.round(r(WALL + 70, FRONT - 50)), rx: Math.round(r(30, 46)), ry: Math.round(r(14, 20)) });
       pools.forEach(p => { if (Math.abs(p.x - RW / 2) < 100) p.x += p.x < RW / 2 ? -110 : 110; }); }
     const medals = kind === 'boss' ? [[RW / 2, 270, true]] : [0, 1, 2, 3].map(() => [Math.round(r(100, RW - 100)), Math.round(r(WALL + 40, FRONT - 40))]).filter(m => !pools.some(p => Math.hypot(m[0] - p.x, (m[1] - p.y) * 2) < p.rx + 26));
@@ -231,6 +249,7 @@ const Room = (() => {
     palmAt(48, WALL + 30, 0); palmAt(RW - 48, WALL + 30, 1); palmAt(44, FRONT - 6, 1); palmAt(RW - 44, FRONT - 6, 0);
     if (kind === 'boss') { brazier(120, WALL + 30); brazier(RW - 120, WALL + 30); brazier(110, FRONT - 30); brazier(RW - 110, FRONT - 30); }
     else if (spec.doors.length === 2) { brazier(RW / 2 - 60, WALL + 26); brazier(RW / 2 + 60, WALL + 26); brazier(150, 360); brazier(RW - 150, 360); }
+    else if (spec.doors.length === 3) { brazier(RW / 2 - 102, WALL + 26); brazier(RW / 2 + 102, WALL + 26); brazier(150, 360); brazier(RW - 150, 360); }
     else { brazier(RW / 2 - 132, WALL + 26); brazier(RW / 2 + 132, WALL + 26); brazier(150, 360); brazier(RW - 150, 360); }
     if (kind === 'camp') { props.push({ x: RW / 2, y: 290, img: S.camp, ox: 30, oy: 20, fire: 'camp', shadow: 22 }); lights.push({ x: RW / 2, y: 280, r: 210, c: [255, 150, 70], a: 1, flick: true }); }
     lights.push({ x: RW / 2, y: WALL + 120, r: 300, c: [255, 236, 200], a: 0.28 });
@@ -248,5 +267,5 @@ const Room = (() => {
       for (const [x, y, w] of [[-26, 4, 14], [14, 6, 14]]) { g.fillStyle = C('terra', 2); g.fillRect(x, y, w, 5); g.fillStyle = C('linen', 3); g.fillRect(x, y, w, 2); } },
       { pal: Pal.set('stone', 'wood', 'terra', 'linen'), dither: 0.2, outline: true, rim: 0.25 });
   }
-  return { build, RW, RH, WALL, FRONT, fireFrames: () => (statics ? statics.fire : fireFrames()), campSprite };
+  return { build, RW, RH, WALL, FRONT, doorsFor, stairs, fireFrames: () => (statics ? statics.fire : fireFrames()), campSprite };
 })();

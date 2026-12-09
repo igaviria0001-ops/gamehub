@@ -77,7 +77,7 @@ const NetGame = (() => {
   function snap() {
     if (!on() || !G.floor || !G.room || G.demo) return null; const R = G.room;
     return {
-      rm: [G.floor.n, G.floor.idx, G.roomN || 0],
+      rm: [G.floor.n, G.floor.idx, G.roomN || 0, G.floor.seed || 0],
       h: G.heroes.map(h => [r1(h.x), r1(h.y), r1(h.z), h.face, h.anim, r2(h.at), r2(h.hp), h.down ? 1 : 0, r2(h.revive), r2(Math.max(0, h.hurt)), r2(Math.max(0, h.inv)), r2(Math.max(0, h.sp)), r2(Math.max(0, h.block)), r2(Math.max(0, h.crystal)), r2(Math.max(0, h.dash)), h.fly ? 1 : 0, Math.round(h.vx), Math.round(h.vy), r2(Math.max(0, h.dashCd))]),
       f: G.foes.map(e => [idOf(e), e.kind, e.boss ? 1 : 0, r1(e.x), r1(e.y), e.face, e.anim, r2(e.at), r2(e.t), Math.round(e.hp), Math.round(e.max), e.state, r2(e.alpha == null ? 1 : e.alpha), r2(Math.max(0, e.hurt)), r2(Math.max(0, e.mark || 0)), stMask(e), e.phase || 0, e.dir ? [r2(e.dir[0]), r2(e.dir[1])] : 0]),
       s: G.shots.map(x => [idOf(x), x.k, r1(x.x), r1(x.y), r1(x.z || 0), Math.round(x.vx || 0), Math.round(x.vy || 0), r1(x.rot || 0), x.pierce ? 1 : 0]),
@@ -85,14 +85,15 @@ const NetGame = (() => {
       p: G.pools.map(x => [r1(x.x), r1(x.y), r1(x.r), r2(x.t), r2(x.life)]),
       c: G.cauldrons.map(x => [r1(x.x), r1(x.y), r2(x.t), r2(x.life)]),
       z: (G.hazards || []).map(x => [idOf(x), x.k, r1(x.x), r1(x.y), r1(x.r || 0), r1(x.max || 0), Math.round(x.vx || 0), Math.round(x.vy || 0), r2(x.t || 0), r2(x.T || 0), x.boom === true ? 1 : x.boom || 0]),
-      g: [r1(G.lazo), G.gold, G.parts, G.cleared ? 1 : 0, r2(G.shake), r2(Math.max(0, G.flash)), r2(Math.max(0, G.hurtFlash[0])), r2(Math.max(0, G.hurtFlash[1])), r2(Math.max(0, G.slow)), r2(G.wipe || 0)],
+      g: [r1(G.lazo), G.gold, G.parts, G.cleared ? 1 : 0, r2(G.shake), r2(Math.max(0, G.flash)), r2(Math.max(0, G.hurtFlash[0])), r2(Math.max(0, G.hurtFlash[1])), r2(Math.max(0, G.slow)), r2(G.wipe || 0), r2(G.rt || 0), G.keys || 0],
       a: G.asc ? [r2(G.asc.t), G.asc.hit ? 1 : 0] : 0,
       q: G.ascReq ? [G.ascReq.by, r2(G.ascReq.t)] : 0,
       b: G.banner ? [G.banner.s, r2(G.banner.t), G.banner.life] : 0,
-      tr: G.trans ? r2(G.trans.t) : 0,
+      tr: G.trans && G.trans.ph ? [Torre.PH.indexOf(G.trans.ph), r2(G.trans.t), G.trans.di == null ? -1 : G.trans.di].concat(G.trans.card ? [G.trans.card.k || '', G.trans.card.title || '', G.trans.card.sub || ''] : []) : 0,
       pf: G.poolFlash ? [R.pools.indexOf(G.poolFlash.p), r2(G.poolFlash.t)] : 0,
       u: G.sub ? [r1(G.sub.y), r1(G.sub.chain), r2(G.sub.prog), G.sub.jam == null ? -1 : G.sub.jam, G.sub.fixed, G.sub.done ? 1 : 0, r2(G.sub.t)] : 0,
-      sl: NetPlay.slow('sl', { gear: G.gear, dones: G.dones, doors: (R.doors || []).map(d => [d.open ? 1 : 0, d.reward || '']), kinds: G.kinds, ctrl: G.ctrl,
+      sl: NetPlay.slow('sl', { gear: G.gear, dones: G.dones, doors: (R.doors || []).map(d => [d.open ? 1 : 0, d.reward || '', d.to == null ? -1 : d.to, d.kind || '']), kinds: G.kinds, ctrl: G.ctrl,
+        ro: Torre.state(), path: G.floor.path, res: G.rescued || [],
         bo: G.boonOffer ? { cards: G.boonOffer.cards, order: G.boonOffer.order, step: G.boonOffer.step } : null }),
     };
   }
@@ -106,7 +107,10 @@ const NetGame = (() => {
     if (Array.isArray(sl.kinds) && sl.kinds.length === 2) G.kinds = sl.kinds;
     if (Array.isArray(sl.gear)) { G.gear = sl.gear; G.heroes.forEach((h, i) => { const k = JSON.stringify(G.gear[i] || {}); if (k !== gearKey[i]) { gearKey[i] = k; h.spr = Hero.get(h.kind, i, G.gear[i] || {}); } }); }
     if (Array.isArray(sl.dones)) G.dones = sl.dones;
-    if (Array.isArray(sl.doors) && G.room && G.room.doors) sl.doors.forEach((d, i) => { const D = G.room.doors[i]; if (D) { D.open = !!d[0]; D.reward = d[1] || null; } });
+    if (sl.ro) Torre.applyState(sl.ro); // lo usado en la sala (y la grieta rota: abre la puerta secreta)
+    if (Array.isArray(sl.path) && G.floor) G.floor.path = sl.path.slice(-60);
+    if (Array.isArray(sl.res)) G.rescued = sl.res;
+    if (Array.isArray(sl.doors) && G.room && G.room.doors) sl.doors.forEach((d, i) => { const D = G.room.doors[i]; if (D) { if (!D.open && d[0]) D.openT = G.time; D.open = !!d[0]; D.reward = d[1] || null; if (d[2] >= 0) D.to = d[2]; if (d[3]) D.kind = d[3]; } });
     if (sl.bo && Array.isArray(sl.bo.cards)) { const O = G.boonOffer, same = O && O.step === sl.bo.step && JSON.stringify(O.cards) === JSON.stringify(sl.bo.cards); G.boonOffer = same ? O : { cards: sl.bo.cards, order: sl.bo.order, step: sl.bo.step, t: 0, sel: 0 }; }
     else if ('bo' in sl) G.boonOffer = null;
   }
@@ -114,7 +118,7 @@ const NetGame = (() => {
     if (!B || !B.rm) return;
     const [fn, idx, rn] = B.rm;
     if (rn !== roomN) { // sala nueva: se arma igual que en el anfitrión (sin criaturas: llegan por la red)
-      roomN = rn; if (!G.floor || G.floor.n !== fn) G.floor = Game.floorPlan(fn);
+      roomN = rn; const seed = B.rm[3] || 0; if (!G.floor || G.floor.n !== fn || (seed && G.floor.seed !== seed)) G.floor = Game.floorPlan(fn, seed);
       Game.enterRoom(idx, null, false, true); fmap.clear(); smap.clear(); lmap.clear(); zmap.clear(); pred = null;
     }
     const same = A && A.rm && A.rm[2] === rn; if (!same) A = B;
@@ -150,7 +154,9 @@ const NetGame = (() => {
     const g = B.g; G.lazo = lerp(A.g[0], g[0], k); G.gold = g[1]; G.parts = g[2]; G.cleared = !!g[3]; G.shake = Math.max(G.shake * 0.9, g[4]); G.flash = g[5];
     for (const i of [0, 1]) G.hurtFlash[i] = NetPlay.local(i) >= 0 ? g[6 + i] : 0; G.slow = g[8]; G.wipe = g[9];
     G.asc = B.a ? { t: B.a[0], hit: !!B.a[1] } : null; G.ascReq = B.q ? { by: B.q[0], t: B.q[1] } : null;
-    G.banner = B.b ? { s: B.b[0], t: B.b[1], life: B.b[2] } : null; G.trans = B.tr ? { t: B.tr, done: B.tr > 0.4 } : null;
+    G.banner = B.b ? { s: B.b[0], t: B.b[1], life: B.b[2] } : null;
+    if (Array.isArray(B.tr)) { const tr = B.tr; G.trans = { ph: Torre.PH[tr[0]] || 'in', t: tr[1], di: tr[2], door: tr[2] >= 0 && G.room.doors ? G.room.doors[tr[2]] : null, card: tr.length > 3 ? { k: tr[3], title: tr[4], sub: tr[5] } : null }; } else G.trans = null;
+    G.rt = A.g[10] != null && g[10] >= A.g[10] ? lerp(A.g[10], g[10], k) : g[10] || 0; G.keys = g[11] || 0;
     G.poolFlash = B.pf && G.room.pools[B.pf[0]] ? { p: G.room.pools[B.pf[0]], t: B.pf[1] } : null;
     if (B.u && G.sub) { const u = B.u, S = G.sub; S.y = lerp(A.u ? A.u[0] : u[0], u[0], k); S.chain = lerp(A.u ? A.u[1] : u[1], u[1], k); S.prog = u[2]; S.jam = u[3] < 0 ? null : u[3]; S.fixed = u[4]; S.done = !!u[5]; S.t = u[6]; }
   }
@@ -183,6 +189,7 @@ const NetGame = (() => {
   function predict(dt) {
     const seat = NetPlay.mine[0], h = G.heroes[seat], Lt = NetPlay.latest(); if (seat == null || !h || !Lt || !Lt.d || !Lt.d.h || !G.room) return;
     const sv = Lt.d.h[seat]; if (!sv) return;
+    if (G.trans) { pred = null; return; } // cruzando una puerta: caminan solos (lo dice el anfitrión)
     const hard = () => { pred = { seat, x: sv[0], y: sv[1], vx: sv[16], vy: sv[17], face: sv[3], dash: 0, dashCd: sv[18], roll: 0, hist: [], lastN: Lt.n, acc: 0 }; };
     if (!pred || pred.seat !== seat || sv[7] || sv[15] || h.vault) { hard(); return; }
     if (Lt.n !== pred.lastN) { pred.lastN = Lt.n; const at = histAt(pred.hist, Lt.arr - NetPlay.rtt - 12);
