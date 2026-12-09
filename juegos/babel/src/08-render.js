@@ -16,6 +16,13 @@ const Render = (() => {
     spr.part = Pix.bake(9, 11, g => { g.fillStyle = '#b98cff'; g.beginPath(); g.moveTo(4.5, 0.5); g.lineTo(8.5, 5.5); g.lineTo(4.5, 10.5); g.lineTo(0.5, 5.5); g.closePath(); g.fill(); g.fillStyle = '#e8d8ff'; g.fillRect(3, 3, 2, 3); }, { pal: [[90, 50, 170], [150, 100, 240], [185, 140, 255], [232, 216, 255]], dither: 0, outline: true });
     spr.shadow = {};
     spr.ring = [0, 1].map(i => Pix.bake(40, 16, g => { g.strokeStyle = Col.str(Game.PCOL[i].ring); g.lineWidth = 1.2; g.beginPath(); g.ellipse(20, 8, 16, 6, 0, 0, TAU); g.stroke(); g.fillStyle = Col.str(Game.PCOL[i].ring); g.fillRect(i ? 3 : 35, 7, 2, 2); }, { dither: 0, outline: false, alpha: 90 }));
+    // ánfora que vuela (la Alquimista con ánforas) y el chakram que gira (4 cuadros)
+    spr.amph = Pix.bake(11, 14, g => { g.fillStyle = Pal.c('clay', 3); g.beginPath(); g.moveTo(4, 1); g.lineTo(7, 1); g.lineTo(7, 3); g.lineTo(10, 6); g.lineTo(9, 10); g.lineTo(6, 13); g.lineTo(5, 13); g.lineTo(2, 10); g.lineTo(1, 6); g.lineTo(4, 3); g.closePath(); g.fill();
+      g.fillStyle = Pal.c('clay', 4); g.fillRect(3, 5, 2, 4); g.fillStyle = Pal.c('clay', 1); g.fillRect(7, 6, 2, 4); g.fillStyle = Pal.c('hair', 1); g.fillRect(1, 8, 9, 1); g.fillStyle = '#8fffb0'; g.fillRect(4, 0, 3, 1); }, { pal: Pal.set('clay', 'hair').concat([[143, 255, 176]]), dither: 0, outline: true });
+    spr.ring = [0, 1, 2, 3].map(f => Pix.bake(15, 15, g => { g.translate(7.5, 7.5); g.rotate(f * PI / 8);
+      g.fillStyle = Pal.c('steel', 2); g.beginPath(); g.arc(0, 0, 6.4, 0, TAU); g.arc(0, 0, 3.6, 0, TAU, true); g.fill();
+      g.fillStyle = Pal.c('steel', 5); for (let k = 0; k < 8; k++) { g.save(); g.rotate(k * PI / 4); g.fillRect(4.6, -0.5, 2.6, 1); g.restore(); }
+      g.fillStyle = Pal.c('gold', 4); g.fillRect(-1, -6, 2, 2); }, { pal: Pal.set('steel', 'gold'), dither: 0, outline: true, rim: 0.4 }));
     spr.flask = ['jade', 'violet', 'cyan'].map(k => Pix.bake(7, 9, g => { const c = k === 'cyan' ? '#8fe8ff' : Pal.c(k, 3); g.fillStyle = '#e8dcc0'; g.fillRect(2, 0, 3, 3); g.fillStyle = c; g.beginPath(); g.ellipse(3.5, 5.5, 3, 3, 0, 0, TAU); g.fill(); g.fillStyle = '#ffffff'; g.fillRect(2, 4, 1, 2); }, { dither: 0, outline: true }));
     spr.caldron = Pix.bake(26, 22, g => { g.fillStyle = Pal.c('bronze', 1); g.beginPath(); g.ellipse(13, 13, 11, 8, 0, 0, TAU); g.fill(); g.fillStyle = Pal.c('bronze', 3); g.beginPath(); g.ellipse(13, 12, 10, 7, 0, PI, TAU); g.fill();
       g.fillStyle = Pal.c('jade', 3); g.beginPath(); g.ellipse(13, 7, 9, 3, 0, 0, TAU); g.fill(); g.fillStyle = Pal.c('jade', 5); g.fillRect(9, 6, 3, 1); g.fillStyle = Pal.c('bronze', 0); for (const x of [5, 13, 21]) g.fillRect(x - 1, 18, 2, 4); g.fillStyle = Pal.c('gold', 4); g.fillRect(3, 9, 20, 1); }, { pal: Pal.set('bronze', 'jade', 'gold'), dither: 0, outline: true, rim: 0.3 });
@@ -140,12 +147,18 @@ const Render = (() => {
     ctx.save(); ctx.setTransform(V.s, 0, 0, V.s, Math.round(-V.cx * V.s), Math.round(-V.cy * V.s));
     for (const r of G.shots) {
       if (r.k === 'arrow') { const l = Math.hypot(r.vx, r.vy), dx = r.vx / l, dy = r.vy / l, n = r.pierce ? 15 : 11;
-        for (let i = 0; i < n; i++) { ctx.fillStyle = i < 2 ? (r.pierce ? '#ffffff' : '#e6f4ff') : i > n - 3 ? '#e8e0cc' : r.pierce ? '#9fd8ff' : '#a07a4a'; ctx.fillRect(Math.round(r.x - dx * i), Math.round(r.y - dy * i), 1, 1); } }
+        for (let i = 0; i < n; i++) { ctx.fillStyle = i < 2 ? (r.pierce ? '#ffffff' : '#e6f4ff') : i > n - 3 ? '#e8e0cc' : r.pierce ? '#9fd8ff' : '#a07a4a'; ctx.fillRect(Math.round(r.x - dx * i), Math.round(r.y - dy * i), 1, r.bolt ? 2 : 1); }
+        if (r.bolt) { ctx.fillStyle = '#c8d4e0'; ctx.fillRect(Math.round(r.x - 1), Math.round(r.y - 1), 3, 3); } }
+      else if (r.k === 'dart') { const l = Math.hypot(r.vx, r.vy) || 1, dx = r.vx / l, dy = r.vy / l; for (let i = 0; i < 6; i++) { ctx.fillStyle = i < 2 ? '#d8ff9a' : i > 4 ? '#ff8a6a' : '#7a5a34'; ctx.fillRect(Math.round(r.x - dx * i), Math.round(r.y - dy * i), 1, 1); } }
+      else if (r.k === 'gust') { const f = Math.sign(r.vx) || 1, a = Math.min(1, (r.life || 0.4) / 0.2);
+        for (let k = 0; k < 3; k++) { ctx.globalAlpha = (0.85 - k * 0.25) * a; ctx.fillStyle = k ? '#cfe8ff' : '#ffffff'; const x = Math.round(r.x - f * k * 5);
+          for (let j = -6; j <= 6; j++) ctx.fillRect(x + Math.round(f * (36 - j * j) / 12), Math.round(r.y - 22 + j * 1.4), 1, 1); } ctx.globalAlpha = 1; }
       else if (r.k === 'rain') { ctx.fillStyle = '#e8e0cc'; for (let i = 0; i < 7; i++) ctx.fillRect(Math.round(r.x), Math.round(r.y - r.z - i), 1, 1); ctx.fillStyle = '#ffffff'; ctx.fillRect(Math.round(r.x), Math.round(r.y - r.z), 1, 1); }
     }
     ctx.restore();
-    for (const r of G.shots) if (r.k === 'flask' || r.k === 'crystal') { img(shadowSpr(3), r.x, r.y, 3, 2, 0.3); const f = spr.flask[r.k === 'crystal' ? 2 : 0];
-      ctx.save(); ctx.translate(sx(r.x), sy(r.y - r.z)); ctx.rotate(Math.round((r.rot || 0) / (PI / 2)) * PI / 2); ctx.drawImage(f, -3.5 * V.s, -4.5 * V.s, f.width * V.s, f.height * V.s); ctx.restore(); }
+    for (const r of G.shots) if (r.k === 'ring') { img(shadowSpr(6), r.x, r.y + 24, 6, 3, 0.3); img(spr.ring[Math.floor((r.rot || 0) * 1.3) % 4], r.x, r.y, 7.5, 7.5); }
+    for (const r of G.shots) if (r.k === 'flask' || r.k === 'crystal') { img(shadowSpr(r.amph ? 6 : 3), r.x, r.y, r.amph ? 6 : 3, 2, 0.3); const f = r.amph ? spr.amph : spr.flask[r.k === 'crystal' ? 2 : 0];
+      ctx.save(); ctx.translate(sx(r.x), sy(r.y - r.z)); ctx.rotate(Math.round((r.rot || 0) / (PI / 2)) * PI / 2); ctx.drawImage(f, -f.width / 2 * V.s, -f.height / 2 * V.s, f.width * V.s, f.height * V.s); ctx.restore(); }
     // encima (lienzo chico, mezcla normal): humo, vapor, esquirlas, pedazos, gotas
     low(pc, pg, g => { const n = FX.drawShapes(g, false), u = typeof Poderes !== 'undefined' && Poderes.drawOver(g, api); return n || u ? true : false; });
     FX.drawParts(ctx, V, false);
@@ -165,7 +178,7 @@ const Render = (() => {
       for (const [ex, ey] of eyes) glowAt((Game.FOE[e.kind] || Game.FOE.golem).eye, e.x + (e.face > 0 ? ex + 1 : -ex - 1), e.y + ey, 7, 0.8 * (e.alpha == null ? 1 : e.alpha)); }
     for (const l of G.loot) glowAt(l.kind === 'part' ? '#a070ff' : '#ffc850', l.x, l.y - l.z - 6, 10, 0.7);
     if (typeof Torre !== 'undefined') Torre.glow(glowAt);
-    for (const r of G.shots) { if (r.k === 'arrow') glowAt(r.pierce ? '#e0f6ff' : '#9fd8ff', r.x, r.y, r.pierce ? 10 : 6, 0.6); else if (r.k === 'flask') glowAt('#7fffb0', r.x, r.y - r.z, 8, 0.7); else if (r.k === 'crystal') glowAt('#9fe8ff', r.x, r.y - r.z, 9, 0.8); }
+    for (const r of G.shots) { if (r.k === 'arrow') glowAt(r.pierce ? '#e0f6ff' : '#9fd8ff', r.x, r.y, r.pierce ? 10 : 6, 0.6); else if (r.k === 'flask') glowAt('#7fffb0', r.x, r.y - r.z, 8, 0.7); else if (r.k === 'dart') glowAt('#b8ff80', r.x, r.y, 5, 0.5); else if (r.k === 'ring') glowAt('#ffe6a0', r.x, r.y, 9, 0.45); else if (r.k === 'gust') glowAt('#cfe8ff', r.x, r.y - 22, 12, 0.35); else if (r.k === 'crystal') glowAt('#9fe8ff', r.x, r.y - r.z, 9, 0.8); }
     for (const o of FX.fx) { if (o.k === 'bolt') for (const p of o.pts) glowAt('#6fb8ff', p.x, p.y, 40, 0.9 * (1 - o.t / o.life)); if (o.k === 'spark') glowAt('#fff0c0', o.x, o.y, 14, 1 - o.t / o.life); }
     FX.drawParts(ctx, V, true);
     // rayos de sol que entran en diagonal
@@ -265,7 +278,7 @@ const Render = (() => {
     if (G.poolFlash) { const p = G.poolFlash.p; L(p.x, p.y, 140, [120, 200, 255], G.poolFlash.t * 1.6); }
     if (G.sub) { Subida.lights(L); Subida.bands(lg, ox, oy, w, h); }
     if (typeof Sotano !== 'undefined') Sotano.lights(L);
-    for (const c of G.cauldrons) L(c.x, c.y - 8, 90, [120, 255, 160], 0.45); for (const p of G.pools) L(p.x, p.y, p.r * 2.4, [80, 220, 130], 0.25);
+    for (const c of G.cauldrons) L(c.x, c.y - 8, 90, [120, 255, 160], 0.45); for (const p of G.pools) if (p.k !== 'smoke') L(p.x, p.y, p.r * 2.4, [80, 220, 130], 0.25);
     FX.drawLights(L); if (typeof Poderes !== 'undefined') Poderes.lights(L); if (typeof AmaruJefe !== 'undefined') AmaruJefe.lights(L); if (typeof LoboJefe !== 'undefined') LoboJefe.lights(L); if (typeof SimurghJefe !== 'undefined') SimurghJefe.lights(L); if (typeof ArqJefe !== 'undefined') ArqJefe.lights(L);
   }
   function sunShafts(T) {

@@ -16,7 +16,7 @@
    ========================================================================= */
 const NetGame = (() => {
   const G = Game.G, ACT = ['ataque', 'especial', 'esquive', 'pareja'];
-  const ST = ['quemado', 'mojado', 'electrizado', 'enredado', 'congelado', 'resonante', 'maldito', 'cegado'];
+  const ST = ['quemado', 'mojado', 'electrizado', 'enredado', 'congelado', 'resonante', 'maldito', 'cegado', 'envenenado'];
   const NEUTRAL = { mx: 0, my: 0, c: null, h: false };
   const r1 = v => Math.round((+v || 0) * 10) / 10, r2 = v => Math.round((+v || 0) * 100) / 100;
   const on = () => NetPlay.on && !!G.net;
@@ -86,9 +86,9 @@ const NetGame = (() => {
       rm: [G.floor.n, G.floor.idx, G.roomN || 0, G.floor.seed || 0],
       h: G.heroes.map(h => [r1(h.x), r1(h.y), r1(h.z), h.face, h.anim, r2(h.at), r2(h.hp), h.down ? 1 : 0, r2(h.revive), r2(Math.max(0, h.hurt)), r2(Math.max(0, h.inv)), r2(Math.max(0, h.sp)), r2(Math.max(0, h.block)), r2(Math.max(0, h.crystal)), r2(Math.max(0, h.dash)), h.fly ? 1 : 0, Math.round(h.vx), Math.round(h.vy), r2(Math.max(0, h.dashCd)), r2(h.sink || 0), r2(Math.max(0, h.rooted || 0)), r2(h.cold || 0), r2(Math.max(0, h.frozen || 0)), r2(h.fall || 0)]),
       f: G.foes.map(e => [idOf(e), e.kind, e.boss ? 1 : 0, r1(e.x), r1(e.y), e.face, e.anim, r2(e.at), r2(e.t), Math.round(e.hp), Math.round(e.max), e.state, r2(e.alpha == null ? 1 : e.alpha), r2(Math.max(0, e.hurt)), r2(Math.max(0, e.mark || 0)), stMask(e), e.phase || 0, e.dir ? [r2(e.dir[0]), r2(e.dir[1])] : 0]),
-      s: G.shots.map(x => [idOf(x), x.k, r1(x.x), r1(x.y), r1(x.z || 0), Math.round(x.vx || 0), Math.round(x.vy || 0), r1(x.rot || 0), x.pierce ? 1 : 0]),
+      s: G.shots.map(x => [idOf(x), x.k, r1(x.x), r1(x.y), r1(x.z || 0), Math.round(x.vx || 0), Math.round(x.vy || 0), r1(x.rot || 0), (x.pierce ? 1 : 0) | (x.bolt ? 2 : 0) | (x.amph ? 4 : 0)]),
       l: G.loot.map(x => [idOf(x), x.kind === 'part' ? 1 : 0, r1(x.x), r1(x.y), r1(x.z)]),
-      p: G.pools.map(x => [r1(x.x), r1(x.y), r1(x.r), r2(x.t), r2(x.life)]),
+      p: G.pools.map(x => [r1(x.x), r1(x.y), r1(x.r), r2(x.t), r2(x.life), x.k === 'smoke' ? 1 : 0]),
       c: G.cauldrons.map(x => [r1(x.x), r1(x.y), r2(x.t), r2(x.life)]),
       z: (G.hazards || []).map(x => [idOf(x), x.k, r1(x.x), r1(x.y), r1(x.r || 0), r1(x.max || 0), Math.round(x.vx || 0), Math.round(x.vy || 0), r2(x.t || 0), r2(x.T || 0), x.boom === true ? 1 : x.boom || 0]),
       g: [r1(G.lazo), G.gold, G.parts, G.cleared ? 1 : 0, r2(G.shake), r2(Math.max(0, G.flash)), r2(Math.max(0, G.hurtFlash[0])), r2(Math.max(0, G.hurtFlash[1])), r2(Math.max(0, G.slow)), r2(G.wipe || 0), r2(G.rt || 0), G.keys || 0],
@@ -156,11 +156,11 @@ const NetGame = (() => {
     const lerpList = (Am, Bl, map, make, set) => { const sn = new Set(), out = []; const am = byId(Am);
       for (const b of Bl) { sn.add(b[0]); let o = map.get(b[0]); if (!o) map.set(b[0], (o = make(b))); set(o, am.get(b[0]) || b, b); out.push(o); }
       for (const id of [...map.keys()]) if (!sn.has(id)) map.delete(id); return out; };
-    G.shots = lerpList(A.s, B.s, smap, b => ({ nid: b[0], k: b[1] }), (o, a, b) => { const px = o.x, py = o.y; o.x = lerp(a[2], b[2], k); o.y = lerp(a[3], b[3], k); o.z = lerp(a[4], b[4], k); o.vx = b[5]; o.vy = b[6]; o.rot = b[7]; o.pierce = !!b[8];
+    G.shots = lerpList(A.s, B.s, smap, b => ({ nid: b[0], k: b[1] }), (o, a, b) => { const px = o.x, py = o.y; o.x = lerp(a[2], b[2], k); o.y = lerp(a[3], b[3], k); o.z = lerp(a[4], b[4], k); o.vx = b[5]; o.vy = b[6]; o.rot = b[7]; o.pierce = !!(b[8] & 1); o.bolt = !!(b[8] & 2); o.amph = !!(b[8] & 4);
       if (o.k === 'arrow' && px != null && Math.hypot(o.x - px, o.y - py) < 80) FX.cadd({ k: 'trail', x0: px, y0: py, x1: o.x, y1: o.y, life: o.pierce ? 0.25 : 0.12 }); });
     G.loot = lerpList(A.l, B.l, lmap, b => ({ nid: b[0], kind: b[1] ? 'part' : 'gold' }), (o, a, b) => { o.x = lerp(a[2], b[2], k); o.y = lerp(a[3], b[3], k); o.z = lerp(a[4], b[4], k); });
     G.hazards = lerpList(A.z, B.z, zmap, b => ({ nid: b[0], k: b[1] }), (o, a, b) => { o.x = lerp(a[2], b[2], k); o.y = lerp(a[3], b[3], k); o.r = lerp(a[4], b[4], k); o.max = b[5]; o.vx = b[6]; o.vy = b[7]; o.t = lerp(a[8], b[8], k); o.T = b[9]; o.boom = b[10] === 2 ? 2 : !!b[10]; });
-    G.pools = B.p.map(p => ({ x: p[0], y: p[1], r: p[2], t: p[3], life: p[4] }));
+    G.pools = B.p.map(p => ({ x: p[0], y: p[1], r: p[2], t: p[3], life: p[4], k: p[5] ? 'smoke' : undefined }));
     G.cauldrons = B.c.map(c => ({ x: c[0], y: c[1], t: c[2], life: c[3] }));
     // lo del juego
     const g = B.g; G.lazo = lerp(A.g[0], g[0], k); G.gold = g[1]; G.parts = g[2]; G.cleared = !!g[3]; G.shake = Math.max(G.shake * 0.9, g[4]); G.flash = g[5];

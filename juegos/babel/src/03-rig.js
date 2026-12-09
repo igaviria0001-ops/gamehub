@@ -69,17 +69,18 @@ const Hero = (() => {
   }
   /* ---------- piezas comunes ---------- */
   function boot(g, L, far, M, tier) {
-    const a = L.j, b = L.e, mat = tier === 2 ? 'mythic' : tier === 1 ? 'gold' : 'leather', base = tier === 0 ? 2 : 3;
+    if (M.at) M.at('feet'); const a = L.j, b = L.e, mat = tier === 2 ? 'mythic' : tier === 1 ? 'gold' : 'leather', base = tier === 0 ? 2 : 3;
     line(g, [mixp(a, b, 0.4), [b[0], b[1] - 1]], 5, M.c(mat, far ? base - 2 : base));
     line(g, [mixp(a, b, 0.4), [b[0], b[1] - 1]], 1.2, M.c(mat, far ? base - 1 : base + 2), [-1.4, 0]);
     poly(g, [[b[0] - 2.8, b[1] - 3], [b[0] + 3.2, b[1] - 2.4], [b[0] + 5.6, b[1] - 0.8], [b[0] + 4.8, b[1] + 0.5], [b[0] - 3, b[1] + 0.5]], M.c(mat, far ? base - 2 : base - 1));
     const cuff = mixp(a, b, 0.4); g.fillStyle = M.c(tier ? (tier === 2 ? 'violet' : 'lapis') : 'leather', far ? 2 : 4); g.fillRect(cuff[0] - 2.6, cuff[1] - 0.6, 5.2, 1.6);
     if (tier === 2 && !far) { g.fillStyle = M.c('violet', 4); g.fillRect(b[0] + 2, b[1] - 2, 1, 1); }
+    if (M.at) M.at(null);
   }
   function bracer(g, A, far, M, tier) {
-    const e = A.e, j = A.j, m = mixp(j, e, 0.62), mat = tier === 2 ? 'mythic' : tier === 1 ? 'gold' : 'leather';
+    if (M.at) M.at('hands'); const e = A.e, j = A.j, m = mixp(j, e, 0.62), mat = tier === 2 ? 'mythic' : tier === 1 ? 'gold' : 'leather';
     line(g, [mixp(j, e, 0.35), mixp(j, e, 0.9)], 4.2, M.c(mat, far ? 1 : 3)); g.fillStyle = M.c(mat, far ? 2 : 5); g.fillRect(m[0] - 1, m[1] - 1, 2, 1);
-    ell(g, e[0], e[1], 2, 2, M.c('skin', far ? 2 : 3));
+    if (M.at) M.at(null); ell(g, e[0], e[1], 2, 2, M.c('skin', far ? 2 : 3));
   }
   /* capa larga, con pliegues; el ribete cambia con el nivel de la capa */
   function cape(g, S, P, M, o = {}) {
@@ -91,7 +92,7 @@ const Hero = (() => {
     g.bezierCurveTo(ca[0] - 5 - c * 0.4, ca[1] + 10, bx + 2, by - 8 + Math.sin(w + 1) * 1.5, bx, by);
     g.quadraticCurveTo(bx + 6, by + 3 + Math.sin(w + 2), tip[0], tip[1]);
     g.quadraticCurveTo(S.hip[0] + 1, S.hip[1] - 4, cb[0], cb[1]); g.closePath();
-    const tier = M.tier('cape');
+    const tier = M.tier('cape'); if (M.at) M.at('cape');
     g.fillStyle = tier === 2 ? lin(g, 0, ca[1], 0, by, [M.c('star', 3), M.c('star', 1), M.c('star', 0)]) : lin(g, 0, ca[1], 0, by + 4, [M.c('cape', 4), M.c('cape', 2), M.c('cape', 1)]); g.fill();
     if (tier === 2) { g.save(); g.clip(); const q = mulberry(7); for (let i = 0; i < 14; i++) { g.fillStyle = i % 3 ? M.c('violet', 4) : '#ffffff'; g.fillRect(Math.round(lerp(bx, cb[0], q())), Math.round(lerp(ca[1], by + 6, q())), 1, 1); } g.restore(); }
     g.strokeStyle = tier === 2 ? M.c('star', 4) : M.c('cape', 5); g.lineWidth = 1;
@@ -99,21 +100,35 @@ const Hero = (() => {
     g.strokeStyle = tier === 2 ? M.c('violet', 3) : tier === 1 ? M.c('gold', 5) : M.c('cape', 6); g.lineWidth = tier ? 1.4 : 1;
     g.beginPath(); g.moveTo(bx, by); g.quadraticCurveTo(bx + 6, by + 3 + Math.sin(w + 2), tip[0], tip[1]); g.stroke();
     if (tier === 1) for (let k = 0.2; k < 1; k += 0.3) { const x = lerp(bx, tip[0], k), y = lerp(by, tip[1], k) - 1; g.fillStyle = M.c('lapis', 3); g.fillRect(Math.round(x), Math.round(y), 2, 1); }
+    if (M.at) M.at(null);
   }
   /* ojo: pixel exacto después del horneado */
   function eyeAt(mark, x, y) { mark.eye = [Math.round(x), Math.round(y)]; }
 
   /* ---------- materiales del héroe ---------- */
+  /* el aspecto de cada pieza según el mundo donde salió (pedido de Ignacio): mientras se dibuja una pieza (M.at(espacio)),
+     sus materiales «de nivel 1» se cambian por los del mundo — oro y loza del Nilo, jade de Angkor, plata y tejidos
+     andinos, hierro, escarcha y piel del Norte, oro y turquesa de Persia, metal de estrellas de la Cima */
+  const WL = {
+    egipto: { gold: 'gold', bronze: 'gold', lapis: 'faience', crimson: 'linen', red: 'faience', bone: 'linen', jade: 'faience', leather: 'linen' },
+    angkor: { gold: 'gold', bronze: 'gold', lapis: 'jade', crimson: 'silk', red: 'silk', bone: 'jade', jade: 'jade' },
+    andes: { gold: 'steel', bronze: 'steel', lapis: 'turq', crimson: 'weave', red: 'weave', bone: 'gold', jade: 'weave', leather: 'weave' },
+    norte: { gold: 'iron', bronze: 'iron', lapis: 'frost', crimson: 'cloak', red: 'cloak', bone: 'fur', jade: 'fur', leather: 'fur' },
+    persia: { gold: 'gold', bronze: 'gold', lapis: 'turq', crimson: 'turq', red: 'silk', bone: 'silk', jade: 'turq' },
+    cima: { gold: 'mythic', bronze: 'mythic', lapis: 'violet', crimson: 'violet', red: 'violet', bone: 'star', jade: 'star', leather: 'star' } };
+  const LOOK_PAL = ['faience', 'silk', 'turq', 'weave', 'iron', 'frost', 'cloak', 'fur'];
   function materials(player, gear) {
-    const map = { cape: player ? 'capeJ2' : 'capeJ1' };
-    return { c: (n, i) => Pal.c(map[n] || n, i), tier: s => (gear && gear[s]) || 0, player, gear };
+    const map = { cape: player ? 'capeJ2' : 'capeJ1' }, look = (gear && gear.look) || null; let cur = null;
+    const M = { tier: s => (gear && gear[s]) || 0, wt: (gear && gear.wt) || 0, player, gear, at: s => { cur = s; } };
+    M.c = (n, i) => { let k = map[n] || n; if (cur && look && look[cur] && M.tier(cur) === 1) { const R = WL[look[cur]]; if (R && R[n] && Pal.R[R[n]]) k = R[n]; } return Pal.c(k, i); };
+    return M;
   }
   const cache = new Map();
   function get(kind, player, gear) {
-    gear = Object.assign({ head: 0, chest: 0, cape: 0, hands: 0, feet: 0, weapon: 0 }, gear || {});
+    gear = Object.assign({ head: 0, chest: 0, cape: 0, hands: 0, feet: 0, weapon: 0 }, gear || {}); if (!gear.wt) delete gear.wt; if (gear.look && !Object.keys(gear.look).length) delete gear.look; // (tipo de arma y aspecto de cada pieza)
     const k = kind + player + JSON.stringify(gear); if (cache.has(k)) return cache.get(k);
     const O = OF[kind], M = materials(player, gear), out = {};
-    const pal = Pal.set(...O.pal, player ? 'capeJ2' : 'capeJ1', 'gold', 'lapis', 'leather', 'mythic', 'star', 'violet', 'skin', 'bone').concat([[255, 236, 190], [255, 255, 240], [200, 240, 255]], O.extra || []);
+    const pal = Pal.set(...O.pal, player ? 'capeJ2' : 'capeJ1', 'gold', 'lapis', 'leather', 'mythic', 'star', 'violet', 'skin', 'bone', 'steel', 'bronze', 'wood', 'clay', ...(gear.look ? LOOK_PAL.filter(n => Pal.R[n]) : [])).concat([[255, 236, 190], [255, 255, 240], [200, 240, 255]], O.extra || []);
     for (const name in O.anims) {
       const A = O.anims[name]; out[name] = [];
       for (let i = 0; i < A.n; i++) {

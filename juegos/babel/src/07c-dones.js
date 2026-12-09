@@ -61,6 +61,7 @@ const Dones = (() => {
     if (st === 'congelado') { e.st.congelado = 2.5; if (was.mojado > 0 && hasDuo(by.id, 'glaciar')) { e.st.congelado = 4; const o = G.heroes[1 - by.id]; const a = Math.atan2(o.y - e.y, o.x - e.x); e.vx += Math.cos(a) * 220; e.vy += Math.sin(a) * 120; FX.text(e.x, e.y - 64, '¡GLACIAR!', '#c4f2ff'); } }
     if (st === 'resonante') e.st.resonante = 4;
     if (st === 'maldito') e.st.maldito = 4;
+    if (st === 'envenenado') e.st.envenenado = 3.5; // (la cerbatana)
   }
   const hgt = e => (Game.FOE[e.kind] || {}).markY || (e.boss ? 86 : 50);
   // Vapor: el vapor quema a los de al lado y los deja ciegos (no atacan)
@@ -147,6 +148,7 @@ const Dones = (() => {
       if (s.enredado > 0 && hasDuo(0, 'pararrayos') && !e.boss) { e.rodT = (e.rodT || 0) + sim; if (e.rodT > 0.8) { e.rodT = 0; const by = G.heroes.find(h => hasPat(h.id, 'tormenta')) || G.heroes[0]; Game.damage(e, 10, by, 20, { noHook: true, tiny: true, col: '#bfe8ff' }); FX.play('rod', { x: e.x, y: e.y }); } }
       if (s.cegado > 0) { mul *= 0.5; e.noAtk = true; } else e.noAtk = false;
       if (s.quemado > 0) { e.burnT = (e.burnT || 0) + sim; if (e.burnT > 0.5) { e.burnT = 0; const by = G.heroes.find(h => has(h, 'ataque') && has(h, 'ataque').p === 'sol') || G.heroes[0]; Game.damage(e, 2, by, 0, { noHook: true, tiny: true, noCrit: true, col: '#ffb060' }); } }
+      if (s.envenenado > 0) { e.venT = (e.venT || 0) + sim; if (e.venT > 0.5) { e.venT = 0; const by = G.heroes.find(h => h.kind === 'alch') || G.heroes[0]; Game.damage(e, 2.5, by, 0, { noHook: true, tiny: true, noCrit: true, col: '#a8ff70' }); } }
       if (s.mojado > 0) mul *= 0.7;
       if (s.congelado > 0) mul *= 0.5;
       fxFoe(e);

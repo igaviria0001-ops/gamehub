@@ -83,6 +83,7 @@ const Util = (() => {
       else if (L.hold === 'dados') { g.fillStyle = C('bone', 5); g.fillRect(hx - 1, hy - 4, 4, 4); g.fillStyle = C('ink', 1); g.fillRect(hx, hy - 3, 1, 1); g.fillRect(hx + 2, hy - 1, 1, 1); }
       else if (L.hold === 'incienso') { g.fillStyle = C('bronze', 3); g.fillRect(hx - 2, hy, 6, 4); g.strokeStyle = 'rgba(220,220,230,0.8)'; g.lineWidth = 1; g.beginPath(); g.moveTo(hx + 1, hy - 1); g.quadraticCurveTo(hx + 4 - arm * 3, hy - 8, hx, hy - 14); g.stroke(); }
       else if (L.hold === 'balanza') { g.fillStyle = C('gold', 4); g.fillRect(hx, hy - 12, 1, 12); g.fillRect(hx - 6, hy - 12, 13, 1); g.fillRect(hx - 6, hy - 10 + arm, 4, 1); g.fillRect(hx + 4, hy - 10 - arm, 4, 1); }
+      else if (L.hold === 'quipu') { g.fillStyle = C('wool', 4); g.fillRect(hx - 4, hy - 2, 10, 2); for (let k = 0; k < 5; k++) { g.fillStyle = C(k % 2 ? 'weave' : 'weave2', 3); g.fillRect(hx - 3 + k * 2, hy, 1, 7 + (k % 3)); g.fillStyle = C('bone', 4); g.fillRect(hx - 3 + k * 2, hy + 2 + (k % 3), 1, 1); } }
       if (L.hold === 'cadenas') { g.fillStyle = C('steel', 3); for (let i = 0; i < 5; i++) g.fillRect(-11 + i * 5, -18 + br + (i % 2), 3, 2); }
       // cabeza
       g.fillStyle = C(L.skin, 3); g.beginPath(); g.ellipse(0, -43 + br, 6, 7, 0, 0, TAU); g.fill(); g.strokeStyle = C(L.skin, 0); g.stroke();
@@ -96,7 +97,16 @@ const Util = (() => {
       else if (L.hat === 'tiara') { g.fillStyle = C('gold', 4); for (let i = 0; i < 3; i++) g.fillRect(-6 + i, -49 - i * 3 + br, 12 - i * 2, 3); g.fillStyle = C('gold', 6); g.fillRect(-1, -58 + br, 2, 2); }
       else if (L.hat === 'velo') { g.fillStyle = C(hc, 4); g.beginPath(); g.moveTo(-8, -36 + br); g.quadraticCurveTo(-9, -52 + br, 0, -52 + br); g.quadraticCurveTo(9, -52 + br, 8, -36 + br); g.lineTo(5, -36 + br); g.lineTo(5, -46 + br); g.lineTo(-5, -46 + br); g.lineTo(-5, -36 + br); g.closePath(); g.fill(); }
       else if (L.hat === 'rapado') { g.fillStyle = C(L.skin, 4); g.fillRect(-4, -50 + br, 8, 2); }
-    }, { pal: Pal.set(look.robe, look.robe2 || look.robe, look.skin, look.beard || 'hair', look.hatCol || 'gold', 'gold', 'linen', 'wood', 'straw', 'bone', 'ink', 'bronze', 'steel', 'silk'), dither: 0.2, outline: true, rim: 0.32 }));
+      // los Andes: chullo de lana con orejeras y borla; llautu, la cinta inca con flecos
+      else if (L.hat === 'chullo') { g.fillStyle = C(hc, 3); g.beginPath(); g.arc(0, -46 + br, 7, PI, TAU); g.fill(); g.fillRect(-7, -46 + br, 3, 8); g.fillRect(4, -46 + br, 3, 8);
+        g.fillStyle = C(hc, 1); for (let x = -6; x < 7; x += 3) g.fillRect(x, -48 + br, 2, 1); g.fillStyle = C('weave', 3); g.fillRect(-6, -46 + br, 12, 2); g.fillStyle = C('bone', 4); g.fillRect(-1, -55 + br, 2, 2); g.fillRect(-7, -38 + br, 2, 2); g.fillRect(5, -38 + br, 2, 2); }
+      else if (L.hat === 'llauto') { g.fillStyle = C(hc, 3); g.fillRect(-7, -49 + br, 14, 3); g.fillStyle = C('gold', 5); for (let x = -6; x < 7; x += 3) g.fillRect(x, -48 + br, 1, 1); g.fillStyle = C('weave', 2); for (let x = -3; x < 4; x += 2) g.fillRect(x, -46 + br, 1, 3); }
+      // el Norte: capucha de lana y gorro de piel
+      else if (L.hat === 'capucha') { g.fillStyle = C(hc, 2); g.beginPath(); g.moveTo(-8, -34 + br); g.quadraticCurveTo(-10, -54 + br, 0, -55 + br); g.quadraticCurveTo(10, -54 + br, 8, -34 + br); g.lineTo(5, -34 + br); g.lineTo(5, -45 + br); g.quadraticCurveTo(0, -49 + br, -5, -45 + br); g.lineTo(-5, -34 + br); g.closePath(); g.fill(); g.fillStyle = C(hc, 4); g.fillRect(-6, -52 + br, 5, 2); }
+      else if (L.hat === 'piel') { g.fillStyle = C(hc, 2); g.fillRect(-7, -52 + br, 14, 7); g.fillStyle = C(hc, 4); for (let x = -7; x < 7; x += 2) g.fillRect(x, -53 + br + (x % 4 ? 1 : 0), 1, 2); g.fillStyle = C(hc, 1); g.fillRect(-7, -46 + br, 14, 1); }
+      // la Cima: diadema con una estrella de siete puntas
+      else if (L.hat === 'estrella') { g.fillStyle = C(hc, 4); g.fillRect(-6, -49 + br, 12, 2); g.fillStyle = C(hc, 5); g.beginPath(); for (let k = 0; k < 14; k++) { const a = k / 14 * TAU - PI / 2, r = k % 2 ? 1.6 : 4; g.lineTo(Math.cos(a) * r, -53 + br + Math.sin(a) * r); } g.closePath(); g.fill(); g.fillStyle = '#ffffff'; g.fillRect(-1, -54 + br, 1, 1); }
+    }, { pal: Pal.set(look.robe, look.robe2 || look.robe, look.skin, look.beard || 'hair', look.hatCol || 'gold', 'gold', 'linen', 'wood', 'straw', 'bone', 'ink', 'bronze', 'steel', 'silk', ...(look.hold === 'quipu' || look.hat === 'chullo' || look.hat === 'llauto' ? ['wool', 'weave', 'weave2'] : [])), dither: 0.2, outline: true, rim: 0.32 }));
   }
   /* los habitantes de cada mundo (nombre, aspecto, frases) */
   const PEOPLE = {
@@ -124,6 +134,38 @@ const Util = (() => {
       sacerdote: { name: 'Un monje del templo', look: { robe: 'gold', robe2: 'silk', skin: 'skin2', hat: 'rapado', hold: 'incienso' } },
       prisionero: { name: 'Una bailarina apsara', look: { robe: 'silk', robe2: 'gold', skin: 'skin2', hat: 'tiara', hold: 'cadenas' } },
       apostador: { name: 'Vibol, el de las conchas', look: { robe: 'straw', robe2: 'silk', skin: 'skin2', hat: 'turbante', hatCol: 'silk', hold: 'dados' } },
+    },
+    andes: {
+      mercader: { name: 'Quispe, mercader de la puna', look: { robe: 'weave', robe2: 'weave2', skin: 'skin2', hat: 'chullo', hatCol: 'weave2', hold: 'cesta' },
+        lines: ['Papa de mil colores, coca y plata de Potosí. ¡Para el frío y el apuro!', 'Mis llamas cargaron esto montaña arriba. Ustedes pagan la subida.', 'Lo que no se paga en oro, se paga en lana. Pero prefiero oro.'] },
+      escriba: { name: 'El quipucamayoc', look: { robe: 'wool', robe2: 'weave', skin: 'skin2', hat: 'llauto', hatCol: 'weave', hold: 'quipu' } },
+      sacerdote: { name: 'Sacerdotisa del Inti', look: { robe: 'gold', robe2: 'weave', skin: 'skin2', hat: 'tiara', hold: 'incienso' } },
+      prisionero: { name: 'Un chasqui perdido', look: { robe: 'weave2', robe2: 'weave', skin: 'skin2', hat: 'llauto', hatCol: 'weave2', hold: 'cadenas' } },
+      apostador: { name: 'Huamán, el de la pichca', look: { robe: 'weave', skin: 'skin2', hat: 'chullo', hatCol: 'gold', hold: 'dados' } },
+    },
+    norte: {
+      mercader: { name: 'Sigrun, mercader de ámbar', look: { robe: 'cloak', robe2: 'fur', skin: 'skin', hat: 'piel', hatCol: 'fur', hold: 'cesta' },
+        lines: ['Ámbar del Báltico, pieles de zorro, hierro de las minas. ¡Y hidromiel!', 'El invierno es largo y mis precios también.', 'Lo que el lobo no se comió, se lo vendo yo.'] },
+      escriba: { name: 'El maestro de runas', look: { robe: 'wool', robe2: 'cloak', skin: 'skin', hat: 'capucha', hatCol: 'cloak', beard: 'hair', hold: 'baston' } },
+      sacerdote: { name: 'La völva', look: { robe: 'cloak', robe2: 'fur', skin: 'skin', hat: 'capucha', hatCol: 'fur', hold: 'baston' } },
+      prisionero: { name: 'Un remero del drakkar', look: { robe: 'wool', skin: 'skin', beard: 'hair', hat: 'rapado', hold: 'cadenas' } },
+      apostador: { name: 'Bjarni, el de los dados de hueso', look: { robe: 'leather', robe2: 'fur', skin: 'skin', beard: 'hair', hat: 'piel', hatCol: 'fur', hold: 'dados' } },
+    },
+    persia: {
+      mercader: { name: 'Bahram, mercader de alfombras', look: { robe: 'silk', robe2: 'turq', skin: 'skin2', hat: 'turbante', hatCol: 'turq', beard: 'hair', hold: 'cesta' },
+        lines: ['Alfombras de Kashán, azafrán, granadas. Todo del jardín del Shah.', 'Esta alfombra no vuela. Esa otra… tampoco. Pero son preciosas.', 'Regatear es un arte. Pagar, también.'] },
+      escriba: { name: 'El calígrafo de la corte', look: { robe: 'turq', robe2: 'gold', skin: 'skin2', hat: 'turbante', hatCol: 'linen', beard: 'hair', hold: 'rollo' } },
+      sacerdote: { name: 'Guardiana del fuego sagrado', look: { robe: 'linen', robe2: 'gold', skin: 'skin2', hat: 'velo', hatCol: 'linen', hold: 'incienso' } },
+      prisionero: { name: 'Un jardinero del Shah', look: { robe: 'turq', skin: 'skin2', hat: 'turbante', hatCol: 'linen', hold: 'cadenas' } },
+      apostador: { name: 'Darío, el de las tablas', look: { robe: 'silk', robe2: 'gold', skin: 'skin2', hat: 'turbante', hatCol: 'gold', beard: 'hair', hold: 'dados' } },
+    },
+    cima: {
+      mercader: { name: 'El mercader de estrellas', look: { robe: 'star', robe2: 'violet', skin: 'skin2', hat: 'estrella', hatCol: 'gold', hold: 'cesta' },
+        lines: ['Polvo de estrellas, luz de luna en frasco. Lo último antes del cielo.', 'Aquí arriba el oro pesa menos. Por eso cobro más.', 'Si el Arquitecto pregunta, yo no les vendí nada.'] },
+      escriba: { name: 'El aprendiz del Arquitecto', look: { robe: 'wool', robe2: 'gold', skin: 'skin2', hat: 'cono', hatCol: 'wool', beard: 'hair', hold: 'rollo' } },
+      sacerdote: { name: 'La guardiana de la Cima', look: { robe: 'star', robe2: 'gold', skin: 'skin2', hat: 'estrella', hatCol: 'violet', hold: 'incienso' } },
+      prisionero: { name: 'Un constructor de la torre', look: { robe: 'clay', skin: 'skin2', hat: 'rapado', beard: 'hair', hold: 'cadenas' } },
+      apostador: { name: 'La que juega con la suerte', look: { robe: 'violet', robe2: 'star', skin: 'skin2', hat: 'velo', hatCol: 'star', hold: 'dados' } },
     },
   };
   /* ---------- objetos ---------- */
@@ -225,7 +267,7 @@ const Util = (() => {
     else for (const x of [-6, 3]) { g.fillStyle = C('bone', 5); g.fillRect(x, -15, 4, 4); g.fillStyle = C('ink', 1); g.fillRect(x + 1, -14, 1, 1); g.fillRect(x + 2, -12, 1, 1); }
   }, { pal: Pal.set('wood', 'faience', 'wool', 'ink', 'bone'), dither: 0.2, outline: true, rim: 0.3 }));
   // íconos de las salas (puertas y mapa del piso), 14×14
-  const SIGN_COL = { sotano: '#b8a8e8', fight: '#ffb070', shop: '#ffd24a', shrine: '#ff9ae0', treasure: '#ffd24a', traps: '#ff6a5a', meet: '#9fe0ff', rest: '#7fd8ff', secret: '#c9a0ff', camp: '#ff9a40', boss: '#ff6a40', subida: '#9fe0ff' };
+  const SIGN_COL = { fortuna: '#d07aff', sotano: '#b8a8e8', fight: '#ffb070', shop: '#ffd24a', shrine: '#ff9ae0', treasure: '#ffd24a', traps: '#ff6a5a', meet: '#9fe0ff', rest: '#7fd8ff', secret: '#c9a0ff', camp: '#ff9a40', boss: '#ff6a40', subida: '#9fe0ff' };
   const sign = k => get('sign' + k, () => Pix.bake(14, 14, g => {
     const c = SIGN_COL[k] || '#ffffff'; g.fillStyle = c; g.strokeStyle = c; g.lineCap = 'round';
     if (k === 'fight') { g.lineWidth = 1.6; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(7 - s * 5, 2); g.lineTo(7 + s * 4, 11); g.stroke(); g.fillRect(s < 0 ? 9 : 2, 9, 3, 1); } }
@@ -241,6 +283,7 @@ const Util = (() => {
     else if (k === 'sotano') { for (let i = 0; i < 4; i++) g.fillRect(2 + i * 2, 3 + i * 2.5, 10 - i * 2, 2); g.fillStyle = '#ffb040'; g.fillRect(11, 2, 2, 5); g.fillStyle = '#ffe080'; g.fillRect(11, 0, 2, 2); }
     else if (k === 'camp') { g.fillStyle = '#7a4a20'; g.fillRect(2, 11, 10, 2); g.fillStyle = c; g.beginPath(); g.moveTo(7, 2); g.quadraticCurveTo(12, 8, 7, 11); g.quadraticCurveTo(2, 8, 7, 2); g.fill(); g.fillStyle = '#ffe080'; g.fillRect(6, 7, 2, 3); }
     else if (k === 'boss') { g.fillStyle = '#e8dcc0'; g.beginPath(); g.ellipse(7, 7, 4.5, 4.5, 0, 0, TAU); g.fill(); g.fillRect(4, 9, 6, 3); g.fillStyle = '#ffd24a'; g.beginPath(); g.moveTo(3, 5); g.lineTo(0, 0); g.lineTo(5, 3); g.fill(); g.beginPath(); g.moveTo(11, 5); g.lineTo(14, 0); g.lineTo(9, 3); g.fill(); g.fillStyle = '#2a1010'; g.fillRect(4, 6, 2, 2); g.fillRect(8, 6, 2, 2); }
+    else if (k === 'fortuna') { g.lineWidth = 1.2; g.beginPath(); g.moveTo(7, 0.5); g.lineTo(13.5, 7); g.lineTo(7, 13.5); g.lineTo(0.5, 7); g.closePath(); g.stroke(); g.beginPath(); g.ellipse(7, 7, 4, 2.4, 0, 0, TAU); g.fill(); g.fillStyle = '#1a0420'; g.beginPath(); g.arc(7, 7, 1.4, 0, TAU); g.fill(); g.fillStyle = '#ffffff'; g.fillRect(6, 6, 1, 1); }
     else if (k === 'subida') { g.beginPath(); g.moveTo(7, 0); g.lineTo(13, 7); g.lineTo(9, 7); g.lineTo(9, 13); g.lineTo(5, 13); g.lineTo(5, 7); g.lineTo(1, 7); g.closePath(); g.fill(); }
   }, { dither: 0, outline: 'dark' }));
   // yunque del herrero con su fuego

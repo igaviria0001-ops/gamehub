@@ -180,6 +180,33 @@ const Poderes = (() => {
     const G = GG(), h = G.heroes.find(q => q.kind === 'guard' && Math.abs(q.x - x) < 40); if (h) h._ripple = G.time;
     FX.clight(x, y - 20, 90, [255, 220, 140], 0.7, 0.2); });
   R('volley', o => { decals.push({ k: 'volley', x: o.x, y: o.y, r: o.r || 40, t: 0, life: 1.5, p: o.p || null }); FX.clight(o.x, o.y, 140, o.p ? PRGB[o.p] : [140, 200, 255], 0.5, 1.4, { pulse: true }); });
+  // las armas nuevas (fusión de la forja): cada una con su golpe que se ve
+  R('wpn', o => {
+    const x = o.x, y = o.y, f = o.f || 1, big = !!o.b, k = o.k;
+    if (k === 'tridente') { const c = '#ffd890'; for (const dy of [-6, 0, 6]) { const L = (o.r || 58) - Math.abs(dy) * 0.6, yy = y - 24 + dy * 0.5;
+        FX.cadd({ k: 'arc', life: 0.18, draw: (g, p) => { g.globalAlpha = 0.9 * (1 - p); g.fillStyle = c; const x0 = x + f * 10, x1 = x + f * (10 + L * ease.out(Math.min(1, p * 3))); g.fillRect(Math.round(Math.min(x0, x1)), Math.round(yy + dy * 0.4), Math.round(Math.abs(x1 - x0)), 1); g.fillStyle = '#ffffff'; g.fillRect(Math.round(x1) - 1, Math.round(yy + dy * 0.4) - 1, 2, 3); } }); }
+      if (big) for (let i = 0; i < 8; i++) FX.cpart({ sh: 'spark', x: x + f * rr(30, 60), y: y + rr(-10, 10), z: rr(10, 30), vx: -f * rr(80, 160), vy: 0, vz: rr(-10, 20), g: 0, col: pick(['#ffd890', '#ffffff']), add: true, life: 0.3, floor: false }); }
+    else if (k === 'alabarda') { FX.cadd({ k: 'cres', x: x + f * 10, y: y - 26, r0: 24, r1: 40, a0: f > 0 ? -2.2 : -0.95 + PI, a1: f > 0 ? 0.9 : PI + 2.2, c: '#e8f0ff', a: 0.95, sq: 0.8, life: 0.22 });
+      for (let i = 0; i < (big ? 14 : 6); i++) FX.cpart({ sh: 'spark', x: x + f * rr(30, 56), y: y + rr(-6, 6), z: rr(4, 30), vx: f * rr(40, 140), vy: rr(-20, 20), vz: rr(20, 90), g: 300, col: pick(['#ffffff', '#ffe0a0']), add: true, life: 0.35 }); }
+    else if (k === 'guadana') { const r = o.r || 64;
+      if (big) { FX.cadd({ k: 'cres', x, y: y - 6, r0: r - 14, r1: r, a0: 0, a1: TAU, c: '#c8ffb0', a: 0.85, sq: 0.42, life: 0.32 }); FX.cadd({ k: 'ring', x, y, r0: 10, r1: r + 6, w: 2, col: 'rgba(200,255,176,A)', life: 0.3 });
+        for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; FX.cpart({ sh: 'leaf', x: x + Math.cos(a) * r * 0.8, y: y + Math.sin(a) * r * 0.35, z: rr(6, 20), vx: -Math.sin(a) * 90, vy: Math.cos(a) * 30, vz: rr(10, 40), g: 120, col: pick(['#4a3a50', '#8a7aa0', '#c8ffb0']), spin: rr(-12, 12), life: 0.6 }); } }
+      else FX.cadd({ k: 'cres', x: x - f * 6, y: y - 22, r0: 30, r1: 48, a0: f > 0 ? -1.9 : PI - 1.25, a1: f > 0 ? 1.25 : PI + 1.9, c: '#d8ffc8', a: 0.85, sq: 0.7, life: 0.22 }); }
+    else if (k === 'urumi') { const L = (o.r || 78) * (big ? 1 : 1), pts = [];
+      FX.cadd({ k: 'arc', life: 0.24, draw: (g, p) => { g.globalAlpha = 0.95 * (1 - p); const n = 26;
+        if (big) { for (let i = 0; i < 40; i++) { const a = i / 40 * TAU + p * 6, rr2 = L * (0.55 + 0.45 * Math.sin(i * 0.7 + p * 9) * 0.3 + 0.45); g.fillStyle = i % 3 ? '#e8f0ff' : '#ffffff'; g.fillRect(Math.round(x + Math.cos(a) * rr2 * 0.9), Math.round(y - 20 + Math.sin(a) * rr2 * 0.38), 1, 1); } return; }
+        for (let i = 0; i <= n; i++) { const u = i / n, w = Math.sin(u * 7 - p * 30) * 4 * u; g.fillStyle = u > 0.85 ? '#ffffff' : '#c8d8ec'; g.fillRect(Math.round(x + f * (8 + u * L * ease.out(Math.min(1, p * 3)))), Math.round(y - 26 + w), 2, 1); } } });
+      void pts; }
+    else if (k === 'abanicos') { for (let i = 0; i < 8; i++) FX.cpart({ sh: 'puff', x: x + f * rr(10, 30), y: y + rr(-6, 6), z: rr(12, 30), vx: f * rr(60, 140), vy: 0, vz: rr(-6, 6), g: 0, r: 1, r1: 3, col: '#e8f4ff', al: 0.6, life: 0.35, floor: false, drag: 1 }); }
+    else if (k === 'incensario') { for (let i = 0; i < (big ? 14 : 8); i++) FX.cpart({ sh: 'puff', x: x + f * rr(18, 40), y: y + rr(-8, 8), z: rr(4, 26), vx: rr(-20, 20), vy: 0, vz: rr(6, 20), g: 0, r: 2, r1: 7, col: '#8a80a0', hi: '#d8d0ec', al: 0.7, life: rr(0.6, 1.1), floor: false, drag: 1 }); }
+  });
+  // la alabarda parte el piso: una grieta que corre hacia adelante con polvo y piedras
+  R('quake', o => {
+    const x0 = o.x, y = o.y, f = o.f || 1;
+    decals.push({ k: 'crack', x0, y, f, t: 0, life: 1.6 });
+    for (let i = 0; i < 6; i++) { const x = x0 + f * i * 20; FX.cadd({ k: 'arc', life: 0.05 + i * 0.05, draw: (g, p, A) => { if (p > 0.95 && !A.done) { A.done = true; FX.cburst(x, y, 2, 6, ['#c8b8a0', '#8a7a68', '#e8dcc8'], 70, { g: 320 }); } } }); }
+    bloom(x0 + f * 50, y - 6, 60, '#ffe0a0', 0.6, 0.3);
+  });
   R('rainhit', o => { overs.push({ k: 'arrow', x: o.x, y: o.y, t: 0, life: 1.6, tilt: ri(-1, 1) }); FX.cburst(o.x, o.y, 0, 3, ['#e8dcc0', '#c8b890'], 30, { g: 200 });
     FX.cadd({ k: 'star', x: Math.round(o.x), y: Math.round(o.y - 2), s: 4, c: o.p ? PC[o.p] : '#cfeeff', life: 0.09 }); if (o.p) patronSpray(o.p, o.x, o.y, 2, 2); });
   R('splash', o => { const x = o.x, y = o.y, r = o.r || 24, n = Math.round((o.b ? 16 : 11) * (0.5 + FX.budget * 0.5)), p = o.p;
@@ -289,7 +316,8 @@ const Poderes = (() => {
     // caldero: vapor que sube
     for (const c of G.cauldrons) if (P(9)) FX.cpart({ sh: 'puff', x: c.x + rr(-5, 5), y: c.y, z: 16, vx: rr(-4, 4), vy: 0, vz: rr(14, 24), g: 0, r: 2, r1: 6, col: '#b8f0cc', hi: '#ffffff', al: 0.35, life: rr(0.9, 1.4), drag: 0.98, floor: false });
     // charcos: burbujas
-    for (const p of G.pools) if (P(6)) FX.cpart({ sh: 'puff', x: p.x + rr(-p.r * 0.6, p.r * 0.6), y: p.y + rr(-p.r * 0.2, p.r * 0.2), z: 0, vx: 0, vy: 0, vz: 8, g: 0, r: 1, r1: 2, col: '#8fffb8', al: 0.7, life: 0.4, drag: 1, floor: false });
+    for (const p of G.pools) if (p.k === 'smoke') { if (P(14)) FX.cpart({ sh: 'puff', x: p.x + rr(-p.r * 0.7, p.r * 0.7), y: p.y + rr(-p.r * 0.25, p.r * 0.25), z: rr(0, 10), vx: rr(-6, 6), vy: 0, vz: rr(6, 16), g: 0, r: 3, r1: 8, col: '#7a7090', hi: '#d0c8e4', al: 0.6, life: rr(0.8, 1.3), drag: 1, floor: false }); }
+      else if (P(6)) FX.cpart({ sh: 'puff', x: p.x + rr(-p.r * 0.6, p.r * 0.6), y: p.y + rr(-p.r * 0.2, p.r * 0.2), z: 0, vx: 0, vy: 0, vz: 8, g: 0, r: 1, r1: 2, col: '#8fffb8', al: 0.7, life: 0.4, drag: 1, floor: false });
     // botín: destellos
     for (const l of G.loot) if (P(3)) FX.cpart({ sh: 'star', x: l.x + rr(-3, 3), y: l.y, z: (l.z || 0) + rr(2, 8), vx: 0, vy: 0, vz: 4, g: 0, col: l.kind === 'part' ? '#e8d8ff' : '#fff2c0', add: true, life: 0.35, floor: false, ph: rnd() * 9 });
     // ecos de la Cima: polvo de estrellas que se les escapa
@@ -326,6 +354,7 @@ const Poderes = (() => {
     if (s.enredado > 0 && P(2)) FX.cpart({ sh: 'leaf', x: e.x + rr(-w, w), y: e.y, z: rr(4, 16), vx: rr(-10, 10), vy: 0, vz: rr(10, 30), g: 80, col: pick(['#7ccf5a', '#b8e070']), spin: rr(-10, 10), life: 0.8 });
     if (s.congelado > 0 && P(8)) FX.cpart({ sh: 'star', x: e.x + rr(-w, w), y: e.y, z: rr(4, H), vx: 0, vy: 0, vz: rr(-6, 6), g: 0, col: pick(['#ffffff', '#c4f2ff']), add: true, life: rr(0.3, 0.6), floor: false, ph: rnd() * 9 });
     if (s.maldito > 0 && P(9)) FX.cpart({ sh: 'puff', x: e.x + rr(-w, w), y: e.y, z: rr(H * 0.2, H * 0.9), vx: rr(-4, 4), vy: 0, vz: rr(14, 26), g: 0, r: 1, r1: 4, col: '#1e0e28', hi: '#6a3ab8', al: 0.75, life: rr(0.5, 0.8), floor: false, drag: 0.97 });
+    if (s.envenenado > 0 && P(8)) FX.cpart({ sh: 'puff', x: e.x + rr(-w, w), y: e.y, z: rr(H * 0.3, H * 0.9), vx: rr(-3, 3), vy: 0, vz: rr(14, 26), g: 0, r: 1, r1: 2, col: '#7ad040', hi: '#d8ff9a', al: 0.85, life: rr(0.4, 0.7), floor: false, drag: 1 });
     if (s.cegado > 0 && P(5)) FX.cpart({ sh: 'puff', x: e.x + rr(-w, w), y: e.y, z: rr(H * 0.6, H), vx: rr(-6, 6), vy: 0, vz: 8, g: 0, r: 2, r1: 5, col: '#eef4f6', al: 0.5, life: 0.7, floor: false, drag: 0.97 });
   }
 
@@ -336,7 +365,9 @@ const Poderes = (() => {
   function drawGround(g) {
     if (!ready) return false; const G = GG(), T = G.time; let used = false;
     // charcos venenosos de la Alquimista
-    for (const p of G.pools) { const a = Math.min(1, (p.life - p.t) / 0.5) * Math.min(1, p.t / 0.12), sc = 0.6 + 0.4 * Math.min(1, p.t / 0.18); used = true;
+    for (const p of G.pools) if (p.k === 'smoke') { const a = Math.min(1, (p.life - p.t) / 0.5) * Math.min(1, p.t / 0.15), sc = 0.7 + 0.3 * Math.min(1, p.t / 0.25); used = true;
+      g.globalAlpha = 0.35 * a; g.fillStyle = '#3a3448'; FX.disc(g, p.x, p.y, p.r * sc, 0.45); g.globalAlpha = 0.3 * a; g.fillStyle = '#8a80a0'; FX.disc(g, p.x - 2, p.y - 1, p.r * sc * 0.7, 0.4); }
+    for (const p of G.pools) { if (p.k === 'smoke') continue; const a = Math.min(1, (p.life - p.t) / 0.5) * Math.min(1, p.t / 0.12), sc = 0.6 + 0.4 * Math.min(1, p.t / 0.18); used = true;
       g.globalAlpha = 0.75 * a; g.fillStyle = '#1c5a3a'; FX.disc(g, p.x, p.y, p.r * sc, 0.45); g.fillStyle = '#2f8a58'; FX.disc(g, p.x, p.y - 1, p.r * sc - 2, 0.45);
       g.globalAlpha = 0.6 * a; g.fillStyle = '#5fd890'; FX.disc(g, p.x - p.r * 0.25, p.y - 2, p.r * sc * 0.4, 0.35);
       g.globalAlpha = a; g.fillStyle = '#b8ffd8'; for (let k = 0; k < 6; k++) { const ang = T * 0.7 + k * 1.3, r2 = p.r * sc * (0.25 + 0.11 * k); g.fillRect(Math.round(p.x + Math.cos(ang) * r2), Math.round(p.y + Math.sin(ang) * r2 * 0.42), (k % 2) + 1, 1); } }
@@ -353,6 +384,9 @@ const Poderes = (() => {
         g.globalAlpha = 0.85 * a; for (let k = 0; k <= n; k += 2) { const u = k / n; if ((k + Math.floor(T * 12)) % 4 === 0) continue; g.fillRect(Math.round(lerp(d.x0, d.x1, u)), Math.round(lerp(d.y0, d.y1, u)), 1, 1); } continue; }
       if (d.k === 'scorch') { g.globalAlpha = 0.55 * a; g.fillStyle = '#1a0c06'; FX.disc(g, d.x, d.y, d.r, 0.4); g.globalAlpha = 0.4 * a; g.fillStyle = '#3a1a0a'; FX.disc(g, d.x + 1, d.y - 1, d.r * 0.6, 0.4);
         const q = mulberry((d.x * 7 + d.y) | 0); g.globalAlpha = a * (0.5 + 0.5 * Math.sin(T * 9 + d.x)); g.fillStyle = '#ff8a30'; for (let k = 0; k < 5; k++) g.fillRect(Math.round(d.x + (q() - 0.5) * d.r * 1.4), Math.round(d.y + (q() - 0.5) * d.r * 0.5), 1, 1); }
+      else if (d.k === 'crack') { const L = Math.min(1, d.t / 0.3) * 120, q = mulberry((d.x0 | 0) * 3 + 7); let yy = d.y; g.globalAlpha = 0.85 * a; g.fillStyle = '#1a120c';
+        for (let i = 0; i < L; i += 2) { yy += (q() - 0.5) * 2.2; yy = clamp(yy, d.y - 4, d.y + 4); g.fillRect(Math.round(d.x0 + d.f * i), Math.round(yy), 2, 1 + (i % 7 === 0 ? 1 : 0)); if (q() < 0.12) g.fillRect(Math.round(d.x0 + d.f * i), Math.round(yy + (q() < 0.5 ? -2 : 2)), 1, 2); }
+        g.globalAlpha = 0.5 * a; g.fillStyle = '#e8c890'; for (let i = 0; i < L; i += 6) g.fillRect(Math.round(d.x0 + d.f * i), Math.round(d.y - 1), 1, 1); }
       else if (d.k === 'frost') { g.globalAlpha = 0.5 * a; g.fillStyle = '#c8eeff'; FX.disc(g, d.x, d.y, d.r, 0.4); g.globalAlpha = 0.6 * a; g.fillStyle = '#ffffff';
         const q = mulberry((d.x * 3 + d.y) | 0); for (let k = 0; k < 7; k++) { const an = q() * TAU, l = d.r * (0.4 + q() * 0.6); for (let i = 0; i < l; i += 2) g.fillRect(Math.round(d.x + Math.cos(an) * i), Math.round(d.y + Math.sin(an) * i * 0.4), 1, 1); } }
       else if (d.k === 'wet') { g.globalAlpha = 0.35 * a; g.fillStyle = '#2a6a9a'; FX.disc(g, d.x, d.y, d.r, 0.4); g.globalAlpha = 0.5 * a; g.fillStyle = '#9fe0ff'; g.fillRect(Math.round(d.x - d.r * 0.4), Math.round(d.y - 1), Math.round(d.r * 0.5), 1); }

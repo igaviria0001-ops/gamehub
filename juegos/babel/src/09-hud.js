@@ -83,6 +83,10 @@ const Hud = (() => {
     for (const S of L.sets) { const kk = 'st' + Math.round(S.Rs * k); if (!B[kk]) B[kk] = stickBase(Math.round(S.Rs * k)); S.base = kk; const nk = 'small' + Math.round(S.Rs * 0.42 * k); if (!B[nk]) B[nk] = disc(Math.round(S.Rs * 0.42 * k), 'small'); S.knob = nk; }
   }
   const ICON = { guard: ['ataque', 'especial', 'ATAQUE', 'ESCUDO'], arch: ['disparo', 'lluvia', 'DISPARO', 'LLUVIA'], alch: ['frasco', 'caldero', 'FRASCO', 'CALDERO'], dancer: ['espadas', 'torbellino', 'ESPADAS', 'TORBELLINO'] };
+  // el arma de otro tipo en el botón de ataque: su ícono del equipo, grande y nítido
+  function weaponIcon(kind, wt, r) { const k = 'w_' + kind + wt + r; if (B[k]) return B[k]; if (typeof Iconos === 'undefined') return null;
+    const src = Iconos.of({ slot: 'weapon', wt, w: 'babilonia', rar: 1 }, kind), S = Math.max(8, Math.round(r * 1.3)), c = Pix.canvas(S, S), g = c.getContext('2d'), sc = Math.max(1, Math.floor(S / src.width));
+    g.imageSmoothingEnabled = false; g.drawImage(src, Math.round((S - src.width * sc) / 2), Math.round((S - src.height * sc) / 2), src.width * sc, src.height * sc); return (B[k] = c); }
   function getIcon(name, r) { const k = 'i_' + name + r; return B[k] || (B[k] = icon(name, r)); }
   function portraitOf(h) { const k = 'p_' + h.kind + h.id; return B[k] || (B[k] = portrait(h));
   }
@@ -142,13 +146,14 @@ const Hud = (() => {
       for (const b of S.btn) {
         const hot = b.id === 'pareja' && (near || G.lazo >= 100), pr = (pressedT[S.who + b.id] || 0) > T || (b.id === 'ataque' && G.hold[S.who]);
         const use = b.id === 'ataque' && typeof Torre !== 'undefined' && Torre.nearInter(me);
-        const c = B[b.disc], ic = getIcon(use ? 'usar' : b.id === 'ataque' ? IC[0] : b.id === 'especial' ? IC[1] : b.id, Math.round(b.r * k));
+        const wt = (G.gear && G.gear[S.who] && G.gear[S.who].wt) | 0, wIc = b.id === 'ataque' && !use && wt ? weaponIcon(me.kind, wt, Math.round(b.r * k)) : null; // (otro tipo de arma: su dibujo en el botón)
+        const c = B[b.disc], ic = wIc || getIcon(use ? 'usar' : b.id === 'ataque' ? IC[0] : b.id === 'especial' ? IC[1] : b.id, Math.round(b.r * k));
         const x = b.x * k, y = b.y * k + (pr ? 1 : 0);
         if (hot) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'lighter'; const r = b.r * dpr * 1.9; ctx.globalAlpha = 0.5 + 0.3 * Math.sin(T * 6); ctx.drawImage(FX.glow(G.lazo >= 100 ? '#ffe0a0' : '#8fd8ff'), b.x * dpr - r, b.y * dpr - r, r * 2, r * 2); ctx.restore(); }
         ctx.globalAlpha = pr ? 0.8 : 0.92; P(x - c.width / 2, y - c.height / 2, c); P(x - ic.width / 2, y - ic.height / 2, ic); ctx.globalAlpha = 1;
         if (b.id === 'especial' && me.sp > 0) { const f = clamp(me.sp / Game.SPCD[me.kind], 0, 1); ctx.fillStyle = 'rgba(8,6,14,0.62)'; ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, b.r * k - 1, -PI / 2, -PI / 2 + TAU * f); ctx.closePath(); ctx.fill(); }
         if (use) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'lighter'; const r = b.r * dpr * 1.7; ctx.globalAlpha = 0.45 + 0.25 * Math.sin(T * 6); ctx.drawImage(FX.glow('#ffe0a0'), b.x * dpr - r, b.y * dpr - r, r * 2, r * 2); ctx.restore(); }
-        if (!split || b.big) { const lab = use ? 'USAR' : b.id === 'ataque' ? IC[2] : b.id === 'especial' ? IC[3] : b.id.toUpperCase();
+        if (!split || b.big) { const lab = use ? 'USAR' : b.id === 'ataque' ? (wt && typeof Equipo !== 'undefined' ? Equipo.WNAME[me.kind][wt].toUpperCase() : IC[2]) : b.id === 'especial' ? IC[3] : b.id.toUpperCase();
           Pix.text(ctx, lab, x, y + b.r * k + 3, { col: hot ? '#cdeeff' : '#e9dcc0', outline: '#140c14', align: 'center' }); }
       }
     }

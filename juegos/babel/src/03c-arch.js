@@ -17,7 +17,7 @@
     limb(g, [S.shB, S.armB.j, S.armB.e], 3, M.c('skin2', 2), M.c('skin2', 3), M.c('skin2', 0)); bracer(g, S.armB, 1, M, M.tier('hands'));
     limb(g, [S.hipB, S.legB.j, S.legB.e], 4, M.c('hair', 1), M.c('hair', 2), M.c('hair', 0)); boot(g, S.legB, 1, M, M.tier('feet'));
     // túnica
-    g.save(); g.translate(S.hip[0], S.hip[1]); g.rotate(S.lean);
+    M.at('chest'); g.save(); g.translate(S.hip[0], S.hip[1]); g.rotate(S.lean);
     const tun = tc === 2 ? 'mythic' : tc === 1 ? 'jade' : 'leather';
     poly(g, [[-6.2, 4], [6.4, 4], [7.2, -8], [6, -D.torso + 1], [0, -D.torso - 2], [-5.5, -D.torso + 1], [-7, -8]], lin(g, -5, -D.torso, 6, 4, [M.c(tun, 4), M.c(tun, 3), M.c(tun, 2)]), M.c(tun, 0));
     g.strokeStyle = M.c(tun, 1); g.lineWidth = 1; g.beginPath(); g.moveTo(0.5, -D.torso + 2); g.lineTo(1, 3); g.stroke();
@@ -26,9 +26,9 @@
     poly(g, [[-5, -D.torso + 1], [1, -D.torso + 4.5], [6, -D.torso + 1], [5.5, -D.torso - 1], [0, -D.torso + 1.5], [-4.5, -D.torso - 1]], M.c('linen', 3)); g.fillStyle = M.c('linen', 4); g.fillRect(-1, -D.torso + 1, 4, 1);
     g.restore();
     limb(g, [S.hipF, S.legF.j, S.legF.e], 4.2, M.c('hair', 2), M.c('hair', 3), M.c('hair', 0)); boot(g, S.legF, 0, M, M.tier('feet'));
-    head(g, S, P, mark, M);
+    M.at(null); M.at('head'); head(g, S, P, mark, M); M.at(null);
     limb(g, [S.shF, S.armF.j, S.armF.e], 3, M.c('skin2', 3), M.c('skin2', 4), M.c('skin2', 1)); bracer(g, S.armF, 0, M, M.tier('hands'));
-    if (!P.tuck) bow(g, S.armF.e, S.armB.e, P.draw || 0, P.arrow, tw, M, mark);
+    M.at('weapon'); if (!P.tuck) [bow, longbow, crossbow, recurve][M.wt % 4](g, S.armF.e, S.armB.e, P.draw || 0, P.arrow, tw, M, mark); M.at(null);
     if (P.point) { ell(g, S.armF.e[0] + 2, S.armF.e[1] - 1, 1.6, 1.6, M.c('skin2', 4)); }
   }
   function head(g, S, P, mark, M) {
@@ -52,6 +52,45 @@
     g.strokeStyle = t === 2 ? M.c('violet', 4) : M.c('linen', 4); g.lineWidth = 0.8; g.beginPath(); g.moveTo(top[0] - 3, top[1] - 1); g.lineTo(sx, sy); g.lineTo(bot[0] - 3, bot[1] + 1); g.stroke();
     if (arrow && draw > 0.05) { line(g, [[sx, sy], [h[0] + 10, h[1]]], 1.1, M.c('wood', 3)); poly(g, [[h[0] + 13, h[1]], [h[0] + 9, h[1] - 1.6], [h[0] + 9, h[1] + 1.6]], arrow === 'glow' ? '#e8f6ff' : M.c('steel', 4)); g.fillStyle = M.c('red', 3); g.fillRect(sx - 1, sy - 1.5, 3, 3);
       if (arrow === 'glow') mark.glow = (mark.glow || []).concat([[Math.round(h[0] + 12), Math.round(h[1]), [255, 255, 255]]]); }
+  }
+  // la flecha puesta (de la cuerda a la mano)
+  function nock(g, sx, sy, h, arrow, M, mark, len = 10) {
+    line(g, [[sx, sy], [h[0] + len, h[1]]], 1.1, M.c('wood', 3)); poly(g, [[h[0] + len + 3, h[1]], [h[0] + len - 1, h[1] - 1.6], [h[0] + len - 1, h[1] + 1.6]], arrow === 'glow' ? '#e8f6ff' : M.c('steel', 4));
+    g.fillStyle = M.c('red', 3); g.fillRect(Math.round(sx), Math.round(sy) - 1, 2, 2);
+    if (arrow === 'glow') mark.glow = (mark.glow || []).concat([[Math.round(h[0] + len + 2), Math.round(h[1]), [255, 255, 255]]]);
+  }
+  // arco largo: alto como ella, madera oscura con empuñadura de lino
+  function longbow(g, h, pull, draw, arrow, t, M, mark) {
+    const top = [h[0] - 2, h[1] - 20], bot = [h[0] - 2, h[1] + 20], wood = t === 2 ? 'violet' : t === 1 ? 'gold' : 'hair';
+    g.lineCap = 'round'; g.strokeStyle = M.c(wood, 0); g.lineWidth = 2.6; g.beginPath(); g.moveTo(top[0] - 4, top[1]); g.quadraticCurveTo(h[0] + 8, h[1] - 12, h[0] + 1.5, h[1]); g.quadraticCurveTo(h[0] + 8, h[1] + 12, bot[0] - 4, bot[1]); g.stroke();
+    g.strokeStyle = M.c(wood, 3); g.lineWidth = 1.2; g.stroke();
+    g.fillStyle = M.c('linen', 4); g.fillRect(h[0] - 0.5, h[1] - 3, 3, 6); g.fillStyle = M.c(t === 1 ? 'lapis' : 'gold', 5); g.fillRect(top[0] - 5, top[1] - 1, 2, 2); g.fillRect(bot[0] - 5, bot[1] - 1, 2, 2);
+    const sx = draw > 0.05 ? pull[0] - 2 : top[0] - 3.5, sy = draw > 0.05 ? pull[1] : h[1];
+    g.strokeStyle = t === 2 ? M.c('violet', 4) : M.c('linen', 4); g.lineWidth = 0.8; g.beginPath(); g.moveTo(top[0] - 4, top[1]); g.lineTo(sx, sy); g.lineTo(bot[0] - 4, bot[1]); g.stroke();
+    if (arrow && draw > 0.05) nock(g, sx, sy, h, arrow, M, mark, 13);
+  }
+  // ballesta: culata de madera, arco corto de metal adelante, cuerda que se tensa con la nuez
+  function crossbow(g, h, pull, draw, arrow, t, M, mark) {
+    const met = t === 2 ? 'violet' : t === 1 ? 'gold' : 'steel', y = h[1] - 1;
+    poly(g, [[h[0] - 9, y + 1], [h[0] - 9, y - 2.5], [h[0] + 12, y - 1.5], [h[0] + 12, y + 1]], lin(g, 0, y - 2, 0, y + 1, [M.c('wood', 3), M.c('wood', 1)]), M.c('wood', 0));
+    poly(g, [[h[0] - 9, y + 1], [h[0] - 12, y + 5], [h[0] - 7, y + 5], [h[0] - 5, y + 1]], M.c('wood', 2), M.c('wood', 0));
+    g.lineCap = 'round'; g.strokeStyle = M.c(met, 0); g.lineWidth = 2.4; g.beginPath(); g.moveTo(h[0] + 7, y - 9); g.quadraticCurveTo(h[0] + 13, y, h[0] + 7, y + 9); g.stroke(); g.strokeStyle = M.c(met, 4); g.lineWidth = 1.1; g.stroke();
+    const nx = draw > 0.05 || arrow ? h[0] + 1 : h[0] + 8;
+    g.strokeStyle = M.c('linen', 4); g.lineWidth = 0.8; g.beginPath(); g.moveTo(h[0] + 7, y - 9); g.lineTo(nx, y - 1); g.lineTo(h[0] + 7, y + 9); g.stroke();
+    g.fillStyle = M.c(t === 1 ? 'lapis' : 'gold', 4); g.fillRect(h[0] - 1, y - 2.5, 3, 2); g.fillRect(h[0] + 11, y - 2, 2, 3);
+    if (arrow) { line(g, [[nx, y - 2], [h[0] + 15, y - 2]], 1.4, M.c('wood', 3)); poly(g, [[h[0] + 18, y - 2], [h[0] + 14, y - 4], [h[0] + 14, y]], arrow === 'glow' ? '#e8f6ff' : M.c('steel', 4));
+      if (arrow === 'glow') mark.glow = (mark.glow || []).concat([[Math.round(h[0] + 17), Math.round(y - 2), [255, 255, 255]]]); }
+    void pull;
+  }
+  // arco escita: corto, de cuerno, con las puntas vueltas hacia adelante y bandas rojas
+  function recurve(g, h, pull, draw, arrow, t, M, mark) {
+    const top = [h[0] - 1, h[1] - 11], bot = [h[0] - 1, h[1] + 11], horn = t === 2 ? 'violet' : t === 1 ? 'gold' : 'bone';
+    g.lineCap = 'round'; g.strokeStyle = M.c(horn, 0); g.lineWidth = 2.8; g.beginPath(); g.moveTo(top[0] + 2, top[1] - 3); g.quadraticCurveTo(top[0] - 4, top[1] + 1, h[0] + 4, h[1] - 5); g.lineTo(h[0] + 1.5, h[1]); g.lineTo(h[0] + 4, h[1] + 5); g.quadraticCurveTo(bot[0] - 4, bot[1] - 1, bot[0] + 2, bot[1] + 3); g.stroke();
+    g.strokeStyle = M.c(horn, 3); g.lineWidth = 1.3; g.stroke();
+    g.fillStyle = M.c('red', 3); g.fillRect(h[0] + 1, h[1] - 6, 2, 2); g.fillRect(h[0] + 1, h[1] + 4, 2, 2); g.fillStyle = M.c('leather', 1); g.fillRect(h[0] - 0.5, h[1] - 2, 3, 4);
+    const sx = draw > 0.05 ? pull[0] + 2 : top[0] - 2, sy = draw > 0.05 ? pull[1] : h[1];
+    g.strokeStyle = t === 2 ? M.c('violet', 4) : M.c('linen', 4); g.lineWidth = 0.8; g.beginPath(); g.moveTo(top[0] - 1.5, top[1] - 1); g.lineTo(sx, sy); g.lineTo(bot[0] - 1.5, bot[1] + 1); g.stroke();
+    if (arrow && draw > 0.05) { nock(g, sx, sy - 1.5, h, arrow, M, mark, 9); nock(g, sx, sy + 1.5, h, false, M, mark, 9); }
   }
   const base = { lean: 0.02, fF: [4, 0], fB: [-4, 0], hB: [-1, -24], hF: [7, -27], cape: 0.5 };
   Hero.OF.arch = { name: 'Arquera', pal: ['skin2', 'hair', 'linen', 'wood', 'red', 'steel', 'jade'], draw, anims: {

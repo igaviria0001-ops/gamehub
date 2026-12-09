@@ -16,8 +16,8 @@
    ========================================================================= */
 const Torre = (() => {
   const G = Game.G, RW = 672, RH = 416, WALL = 118, FRONT = 398;
-  const KN = { camp: 'CAMPAMENTO', fight: 'COMBATE', shop: 'MERCADER', shrine: 'SANTUARIO', treasure: 'TESORO', traps: 'TRAMPAS', meet: 'ENCUENTRO', rest: 'DESCANSO', secret: 'SALA SECRETA', sotano: 'EL SÓTANO', boss: 'JEFE', subida: 'LA SUBIDA' };
-  const LUGAR = { camp: 'Campamento', fight: 'Combate', shop: 'Mercader', shrine: 'Santuario', treasure: 'Tesoro', traps: 'Trampas', meet: 'Encuentro', rest: 'Descanso', secret: 'Sala secreta', sotano: 'Sótano', boss: 'Sala del jefe', subida: 'La Subida' };
+  const KN = { camp: 'CAMPAMENTO', fight: 'COMBATE', shop: 'MERCADER', shrine: 'SANTUARIO', treasure: 'TESORO', traps: 'TRAMPAS', meet: 'ENCUENTRO', rest: 'DESCANSO', secret: 'SALA SECRETA', sotano: 'EL SÓTANO', boss: 'JEFE', subida: 'LA SUBIDA', fortuna: 'LA VIAJERA' };
+  const LUGAR = { camp: 'Campamento', fight: 'Combate', shop: 'Mercader', shrine: 'Santuario', treasure: 'Tesoro', traps: 'Trampas', meet: 'Encuentro', rest: 'Descanso', secret: 'Sala secreta', sotano: 'Sótano', boss: 'Sala del jefe', subida: 'La Subida', fortuna: 'La Viajera' };
   const HIDDEN = { secret: 1, sotano: 1 };
   const WORLD_NAME = { babilonia: 'Babilonia', egipto: 'Egipto', angkor: 'Angkor', andes: 'Los Andes', norte: 'Escandinavia', persia: 'Persia', cima: 'La Cima' };
   const OUT = 0.75, DARK = 1.0, IN = 1.05;
@@ -57,6 +57,11 @@ const Torre = (() => {
       if (!shops) { const i = ks.findIndex(k => k !== 'fight'); ks[i] = 'shop'; }
       content.push(ks.map(k => (k === 'fight' ? fight(2, pk(['don', 'equipo'])) : special(k, 4)))); }
     content.push(sh([{ kind: 'rest' }, shops ? fight(3, pk(['equipo', 'don'])) : special('shop', 5)]));
+    // la Viajera (la suerte, ocasional): dos pisos por partida —uno del 2 o 3, otro del 4 al 6— toma el lugar de una sala especial
+    // de la fila 4 (o de la 2). Sale de la semilla aparte, así el resto del mapa queda igual.
+    const hf = Math.imul((seed ^ 0x2545f491) >>> 0, 2654435761) >>> 0, fa = 2 + (hf % 2), fb = 4 + ((hf >>> 4) % 3);
+    if (n === fa || n === fb) { const offer = ['cofre', 'trato', 'rueda'][((hf >>> 8) + n) % 3];
+      for (const r of [3, 1]) { const i = content[r].findIndex(o => o.kind !== 'fight' && o.kind !== 'shop' && !(o.kind === 'meet' && o.role === 'prisionero')); if (i >= 0) { content[r][i] = { kind: 'fortuna', offer }; break; } } }
     void prisoner;
     content.forEach((list, r) => rows.push(list.map((o, c) => add(Object.assign(o, { row: r + 1, col: c })))));
     const boss = add({ kind: 'boss', row: 6, col: 0 }), sub = add({ kind: 'subida', row: 7, col: 0 });
@@ -124,7 +129,7 @@ const Torre = (() => {
   const price = (base, F) => Math.round(base * (1 + 0.3 * (F.n - 1)) / 5) * 5;
   function furnish(R, sp, F) {
     if (sp.kind !== 'camp') mapT = 0;
-    RS = { u: [], say: null }; R.inter = []; R.npcs = []; R.solids = []; R.traps = null; R.crack = null; R.node = sp;
+    RS = { u: [], say: null }; fort = null; R.inter = []; R.npcs = []; R.solids = []; R.traps = null; R.crack = null; R.node = sp;
     const q = mulberry((F.seed + sp.id * 7919) | 0);
     if (sp.kind === 'shop') shop(R, sp, F, q);
     else if (sp.kind === 'shrine') shrine(R, sp, F, q);
@@ -132,6 +137,7 @@ const Torre = (() => {
     else if (sp.kind === 'treasure') treasure(R, sp, F, q);
     else if (sp.kind === 'traps') traps(R, sp, F, q);
     else if (sp.kind === 'meet') meet(R, sp, F, q);
+    else if (sp.kind === 'fortuna') fortuna(R, sp, F, q);
     else if (sp.kind === 'secret') secret(R, sp, F, q);
     else if (sp.kind === 'sotano' && typeof Sotano !== 'undefined') Sotano.furnish(R, sp, F, q);
     else if (sp.kind === 'camp') camp(R, sp, F, q);
@@ -444,17 +450,135 @@ const Torre = (() => {
   }
 
   /* =====================================================================
+     LA VIAJERA DE LAS MIL PUERTAS (pedido de Ignacio: «la suerte, ocasional»)
+     Casi todo es habilidad; dos veces por partida aparece esta sala morada con
+     UNA decisión que puede salir muy bien… o traer una consecuencia. Siempre
+     se puede no aceptar (y seguir). Hay que tocar dos veces: la primera ella
+     explica, la segunda acepta.
+     · el cofre maldito: 55 % una pieza legendaria y oro · 45 % la maldición —
+       se cierran las puertas y salen criaturas; si sobreviven, paga una pieza.
+     · el trato: media vida de los dos → una pieza legendaria a cada uno (y a
+       veces mítica).
+     · la rueda: seis casillas a la vista (oro doble, legendaria, vida, un don,
+       emboscada, nada); gira tres segundos y cae donde cae.
+     ===================================================================== */
+  const VIAJERA = { name: 'La Viajera de las Mil Puertas', look: { robe: 'violet', robe2: 'star', skin: 'skin2', hat: 'velo', hatCol: 'star', hold: 'incienso' } };
+  const OFFER = {
+    cofre: { label: 'ABRIR EL COFRE MALDITO', sub: 'Tesoro… o maldición', say: 'Este cofre vino de muy lejos. A veces da tesoros. A veces muerde.' },
+    trato: { label: 'ACEPTAR EL TRATO', sub: 'Media vida de los dos por una pieza legendaria a cada uno', say: 'Denme la mitad de su vida y les daré algo que no se compra.' },
+    rueda: { label: 'GIRAR LA RUEDA', sub: 'Oro doble, una pieza, vida, un don… o una emboscada', say: 'La rueda no tiene memoria. Ni piedad. ¿Giran?' } };
+  const WHEEL = [{ k: 'oro', n: 'ORO ×2', c: '#ffd24a' }, { k: 'pieza', n: 'LEGENDARIA', c: '#ff9a3a' }, { k: 'vida', n: 'VIDA', c: '#ff7a98' }, { k: 'don', n: 'UN DON', c: '#b080ff' }, { k: 'emboscada', n: 'EMBOSCADA', c: '#c03a2a' }, { k: 'nada', n: 'NADA', c: '#6a6478' }];
+  let fort = null, wheelArt = null, standArt = null, pactArt = null;
+  function fortunaArt() {
+    if (wheelArt) return;
+    wheelArt = Pix.bake(60, 60, g => { g.translate(30, 30); const C2 = (n, i) => Pal.c(n, i);
+      WHEEL.forEach((w, i) => { const a0 = i * TAU / 6 - PI / 2, a1 = a0 + TAU / 6; g.fillStyle = w.c; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 26, a0, a1); g.closePath(); g.fill();
+        g.fillStyle = 'rgba(255,255,255,0.25)'; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 26, a0, a0 + 0.12); g.closePath(); g.fill();
+        const am = (a0 + a1) / 2, x = Math.cos(am) * 17, y = Math.sin(am) * 17; g.fillStyle = '#140c14';
+        if (w.k === 'oro') { g.beginPath(); g.arc(x, y, 3.2, 0, TAU); g.fill(); g.fillStyle = '#fff2b0'; g.fillRect(x - 1, y - 1, 2, 2); }
+        else if (w.k === 'pieza') { g.beginPath(); g.moveTo(x - 3, y + 3); g.lineTo(x + 3, y - 3); g.lineWidth = 1.6; g.strokeStyle = '#140c14'; g.stroke(); g.fillRect(x - 3.5, y + 2, 2, 2); }
+        else if (w.k === 'vida') { g.beginPath(); g.arc(x - 1.4, y - 1, 1.8, 0, TAU); g.arc(x + 1.4, y - 1, 1.8, 0, TAU); g.fill(); g.beginPath(); g.moveTo(x - 3.2, y - 0.4); g.lineTo(x, y + 3); g.lineTo(x + 3.2, y - 0.4); g.fill(); }
+        else if (w.k === 'don') { for (let k = 0; k < 4; k++) { const b = k * PI / 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(b) * 3.6, y + Math.sin(b) * 3.6); g.lineWidth = 1.2; g.strokeStyle = '#140c14'; g.stroke(); } }
+        else if (w.k === 'emboscada') { g.beginPath(); g.arc(x, y - 0.5, 3, 0, TAU); g.fill(); g.fillRect(x - 2, y + 1.5, 4, 2); g.fillStyle = w.c; g.fillRect(x - 1.6, y - 1, 1, 1); g.fillRect(x + 0.6, y - 1, 1, 1); }
+        else { g.fillRect(x - 3, y - 0.5, 6, 1); } });
+      g.strokeStyle = C2('gold', 4); g.lineWidth = 2.4; g.beginPath(); g.arc(0, 0, 26.5, 0, TAU); g.stroke(); g.strokeStyle = C2('gold', 2); g.lineWidth = 1; g.beginPath(); g.arc(0, 0, 28.4, 0, TAU); g.stroke();
+      for (let i = 0; i < 6; i++) { const a = i * TAU / 6 - PI / 2; g.strokeStyle = C2('gold', 5); g.lineWidth = 1; g.beginPath(); g.moveTo(Math.cos(a) * 5, Math.sin(a) * 5); g.lineTo(Math.cos(a) * 26, Math.sin(a) * 26); g.stroke(); g.fillStyle = C2('gold', 6); g.fillRect(Math.round(Math.cos(a) * 28) - 1, Math.round(Math.sin(a) * 28) - 1, 2, 2); }
+      g.fillStyle = C2('gold', 3); g.beginPath(); g.arc(0, 0, 5, 0, TAU); g.fill(); g.fillStyle = '#b080ff'; g.beginPath(); g.arc(0, 0, 2.4, 0, TAU); g.fill();
+    }, { pal: Pal.set('gold').concat(WHEEL.map(w => Col.hex(w.c)), [[20, 12, 20], [255, 242, 176], [255, 255, 255], [176, 128, 255]]), dither: 0, outline: true, rim: 0.3 });
+    standArt = Pix.bake(40, 56, g => { g.translate(20, 54); const C2 = (n, i) => Pal.c(n, i);
+      g.fillStyle = C2('wood', 1); g.fillRect(-16, -6, 32, 6); g.fillStyle = C2('wood', 3); g.fillRect(-16, -7, 32, 2);
+      for (const s of [-1, 1]) { g.fillStyle = C2('wood', 2); g.beginPath(); g.moveTo(s * 13, -6); g.lineTo(s * 3, -40); g.lineTo(s * 6, -40); g.lineTo(s * 16, -6); g.closePath(); g.fill(); }
+      g.fillStyle = C2('gold', 4); g.fillRect(-3, -44, 6, 6); g.fillStyle = C2('gold', 6); g.fillRect(-2, -43, 2, 2);
+      // la flecha que marca (arriba)
+    }, { pal: Pal.set('wood', 'gold'), dither: 0.2, outline: true, rim: 0.3 });
+    pactArt = Pix.bake(48, 40, g => { g.translate(24, 38); const C2 = (n, i) => Pal.c(n, i);
+      g.fillStyle = C2('stone', 1); g.fillRect(-20, -14, 40, 14); g.fillStyle = C2('stone', 3); g.fillRect(-20, -16, 40, 3); g.fillStyle = C2('stone', 2); for (const x of [-14, 0, 14]) g.fillRect(x - 1, -12, 2, 10);
+      g.fillStyle = '#5a1030'; g.fillRect(-20, -15, 40, 1);
+      g.fillStyle = C2('gold', 3); g.beginPath(); g.moveTo(-10, -26); g.lineTo(-2, -26); g.lineTo(-4, -19); g.lineTo(-8, -19); g.closePath(); g.fill(); g.fillRect(-7, -19, 2, 3); g.fillRect(-9, -16, 6, 1); g.fillStyle = '#a0103a'; g.fillRect(-9, -26, 6, 2);
+      g.fillStyle = C2('steel', 4); g.beginPath(); g.moveTo(4, -17); g.lineTo(18, -20); g.lineTo(5, -18.5); g.closePath(); g.fill(); g.fillStyle = C2('gold', 4); g.fillRect(1, -19, 4, 3);
+      g.fillStyle = C2('linen', 4); g.fillRect(-4, -18, 6, 2); g.fillStyle = '#a0103a'; g.fillRect(-2, -18, 1, 1);
+    }, { pal: Pal.set('stone', 'gold', 'steel', 'linen').concat([[90, 16, 48], [160, 16, 58]]), dither: 0.2, outline: true, rim: 0.3 });
+  }
+  function fortuna(R, sp, F, q) {
+    fortunaArt(); const cx = R.RW / 2, offer = OFFER[sp.offer] ? sp.offer : 'cofre', O = OFFER[offer], vx = cx - 76, ox = cx + 36, oy = 250;
+    rug(R, cx - 20, 268, 230, 56, F.world);
+    R.ambient = R.ambient.map((c, i) => Math.round(c * (i === 2 ? 0.72 : 0.6))); R.grade = { tint: [190, 120, 255], amt: 0.1, vig: 0.85 }; // la sala se pone morada y en penumbra
+    const v = npc(R, F.world, 'escriba', vx, 226, { name: VIAJERA.name, look: VIAJERA.look, greet: true, lines: [O.say, 'Mil puertas, mil pisos. Esta lleva a una sola decisión.', 'Nadie está obligado. Pero nadie olvida.'] });
+    R.lights.push({ x: vx, y: 196, r: 160, c: [190, 110, 255], a: 0.75, flick: true }, { x: ox, y: oy - 30, r: 140, c: [210, 140, 255], a: 0.6, flick: true });
+    for (const s of [-1, 1]) { R.props.push({ x: ox + s * 52, y: oy - 2, img: Util.bowl('oro'), ox: 15, oy: 28, fire: true, fireY: 22, shadow: 8 }); R.lights.push({ x: ox + s * 52, y: oy - 26, r: 110, c: [255, 170, 90], a: 0.6, flick: true }); }
+    const o = slot({ k: 'fortuna' }), oR = slot({ k: 'rueda' }); fort = { o, oR, armT: 0, spin: null, offer, ox, oy, v, sp };
+    if (offer === 'rueda') { R.props.push({ x: ox, y: oy, shadow: 20, draw: img => drawWheel(img) }); solid(R, ox - 16, oy - 8, ox + 16, oy + 2); }
+    else if (offer === 'cofre') { R.props.push({ x: ox, y: oy, shadow: 18, draw: img => drawCursed(img) }); solid(R, ox - 18, oy - 10, ox + 18, oy + 2); }
+    else { R.props.push({ x: ox, y: oy, img: pactArt, ox: 24, oy: 38, shadow: 20 }); solid(R, ox - 20, oy - 12, ox + 20, oy + 2); }
+    inter(R, { x: ox, y: oy + 10, r: 36, o, label: () => (RS.u[o.slot] === 1 ? null : RS.u[o.slot] === 2 ? '¿SEGURO? · OTRA VEZ PARA SÍ' : O.label), sub: () => O.sub, use: h => {
+      if (RS.u[o.slot] === 1) return;
+      if (RS.u[o.slot] !== 2) { RS.u[o.slot] = 2; fort.armT = G.rt; say(v, O.say); FX.add({ k: 'ring', x: ox, y: oy, r0: 6, r1: 44, w: 2, col: 'rgba(200,140,255,A)', life: 0.4 }); return; }
+      RS.u[o.slot] = 1; decide(h); } });
+  }
+  // la pieza que da la Viajera (del mundo; el arma, del tipo que ya usa quien la recibe)
+  function viajeraPiece(i, rar) { if (typeof Equipo === 'undefined') return; const F = G.floor, set = Equipo.WORLD_SET[F.world] || 'jardines', s = pick2(Equipo.SLOTS), cur = G.eq[i] && G.eq[i].weapon;
+    Game.giftFrom(fort.ox, fort.oy - 26); Equipo.give(i, Equipo.make(set, s, rar, s === 'weapon' && cur ? cur.wt | 0 : 0), 'viajera'); }
+  function ambush(reward) { const F = G.floor; G.cleared = false; for (const d of G.room.doors) d.open = false; G.roomWaves = Game.wavesFor(F.n >= 4 ? 3 : 2).slice(0, 2); G.wave = 0; Game.nextWave(0.9); G.reward = reward; }
+  function decide(h) {
+    const f = fort, v = f.v, ox = f.ox, oy = f.oy; G.shake = 8;
+    FX.burst(ox, oy - 10, 20, 30, ['#c070ff', '#ffffff', '#ffd24a'], 150, { add: true, g: 60 }); FX.add({ k: 'ring', x: ox, y: oy, r0: 6, r1: 80, w: 3, col: 'rgba(200,120,255,A)', life: 0.5 });
+    if (f.offer === 'cofre') {
+      if (Math.random() < 0.55) { G.banner = { s: '¡TESORO!', t: 0, life: 2.6 }; say(v, 'La suerte los quiere. Por hoy.'); viajeraPiece(h.id, 3); coins(ox, oy + 4, 14); FX.light && FX.light(ox, oy - 20, 200, [255, 220, 120], 1, 0.6); }
+      else { G.banner = { s: '¡MALDICIÓN!', t: 0, life: 2.6 }; say(v, 'Ah… mordió. Sobrevivan y el cofre pagará.'); G.flash = 0.25; FX.burst(ox, oy, 30, 40, ['#3a0a4a', '#8a2ac0', '#140014'], 160, { g: 0 }); ambush('equipo'); } }
+    else if (f.offer === 'trato') {
+      for (const hh of G.heroes) if (!hh.down) { hh.hp = Math.max(0.08, hh.hp * 0.5); FX.burst(hh.x, hh.y, 30, 18, ['#8a1a3a', '#ff4a6a', '#2a0a1a'], 90, { g: 120 }); FX.text(hh.x, hh.y - 70, '−½ VIDA', '#ff6a8a', true); }
+      G.banner = { s: 'EL TRATO ESTÁ HECHO', t: 0, life: 2.6 }; say(v, 'Lo prometido es deuda. Y ustedes ya pagaron.'); for (const i of [0, 1]) Game.later(0.4 + i * 0.5, () => viajeraPiece(i, Math.random() < 0.35 ? 4 : 3)); }
+    else { const r = Math.floor(Math.random() * WHEEL.length), sp = f.sp; RS.u[f.oR.slot] = r + 1; say(v, '¡Gira, gira…!');
+      Game.later(3.5, () => { if (!fort || fort.sp !== sp) return; wheelResult(r, h); }); }
+  }
+  function wheelResult(r, h) {
+    const f = fort, v = f.v, ox = f.ox, oy = f.oy, W = WHEEL[r]; G.banner = { s: W.n, t: 0, life: 2.4 }; G.shake = 6;
+    FX.burst(ox, oy - 34, 20, 26, [W.c, '#ffffff'], 140, { add: true, g: 60 });
+    if (W.k === 'oro') { const add = Math.min(200, Math.max(20, G.gold)); G.gold += add; coins(ox, oy + 4, 16); for (const hh of G.heroes) if (!hh.down) FX.play('gift', { x: Math.round(hh.x), y: Math.round(hh.y), x0: ox, y0: oy - 34, k: 'gold' }); FX.text(ox, oy - 70, '+' + add + ' ORO', '#ffd767', true); say(v, 'El oro llama al oro.'); }
+    else if (W.k === 'pieza') { viajeraPiece(h.id, 3); say(v, 'Una pieza digna de la Cima.'); }
+    else if (W.k === 'vida') { for (const hh of G.heroes) { hh.down = false; hh.hp = 1; FX.play('gift', { x: Math.round(hh.x), y: Math.round(hh.y), x0: ox, y0: oy - 34, k: 'heal' }); } FX.text(ox, oy - 70, '¡VIDA LLENA!', '#ff9ab0', true); say(v, 'Como nuevos. Por ahora.'); }
+    else if (W.k === 'don') { if (Game.offerBoon) Game.offerBoon(); say(v, 'Un regalo de los Patronos.'); }
+    else if (W.k === 'emboscada') { G.flash = 0.25; say(v, 'La rueda tenía hambre.'); ambush('oro'); }
+    else { FX.text(ox, oy - 70, 'NADA…', '#b8b0c8', true); say(v, 'La rueda no tiene memoria. Ni piedad.'); }
+  }
+  // la rueda: gira tres segundos y frena justo en su casilla (anfitrión y remoto la ven igual)
+  function wheelAngle() {
+    const f = fort, r = RS.u[f.oR.slot]; if (!r) return Math.sin((G.rt || 0) * 0.6) * 0.06;
+    if (!f.spin || f.spin.r !== r) f.spin = { r, t0: G.rt || 0 };
+    const p = clamp(((G.rt || 0) - f.spin.t0) / 3.3, 0, 1), e = 1 - Math.pow(1 - p, 3), end = -((r - 1) + 0.5) * TAU / 6 + TAU * 5;
+    return e * end;
+  }
+  function drawWheel(img) {
+    const f = fort; if (!f) return; const V = Render.V, ctx = Render.ctx, s = V.s, x = f.ox, y = f.oy;
+    img(standArt, x, y, 20, 54);
+    ctx.save(); ctx.translate(Math.round((x - V.cx) * s), Math.round((y - 46 - V.cy) * s)); ctx.rotate(wheelAngle()); ctx.drawImage(wheelArt, -30 * s, -30 * s, 60 * s, 60 * s); ctx.restore();
+    // la flecha arriba
+    ctx.save(); ctx.setTransform(s, 0, 0, s, Math.round((x - V.cx) * s), Math.round((y - 80 - V.cy) * s)); ctx.fillStyle = '#140c14'; ctx.beginPath(); ctx.moveTo(-5, -2); ctx.lineTo(5, -2); ctx.lineTo(0, 7); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = Pal.c('gold', 5); ctx.beginPath(); ctx.moveTo(-3.5, -1); ctx.lineTo(3.5, -1); ctx.lineTo(0, 5); ctx.closePath(); ctx.fill(); ctx.restore();
+  }
+  // el cofre maldito: cadenas moradas, un ojo que mira; abierto, brilla (o humea)
+  function drawCursed(img) {
+    const f = fort; if (!f) return; const used = RS.u[f.o.slot] === 1, V = Render.V, ctx = Render.ctx, s = V.s, x = f.ox, y = f.oy, T = G.rt || 0;
+    img(Util.chest(!used, used), x, y, 24, 38);
+    if (used) return;
+    ctx.save(); ctx.setTransform(s, 0, 0, s, Math.round(-V.cx * s), Math.round(-V.cy * s));
+    for (const [a, b] of [[[x - 19, y - 20], [x + 19, y - 4]], [[x + 19, y - 20], [x - 19, y - 4]]]) for (let k = 0; k <= 8; k++) { const u = k / 8; ctx.fillStyle = k % 2 ? '#5a2a80' : '#9a5ad0'; ctx.fillRect(Math.round(lerp(a[0], b[0], u)) - 1, Math.round(lerp(a[1], b[1], u)) - 1, 3, 2); }
+    const op = 0.6 + 0.4 * Math.sin(T * 3); ctx.fillStyle = '#1a0420'; ctx.fillRect(x - 4, y - 18, 8, 5); ctx.fillStyle = `rgba(220,120,255,${op})`; ctx.fillRect(x - 3, y - 17, 6, 3); ctx.fillStyle = '#140014'; ctx.fillRect(x - 1, y - 17, 2, 3);
+    ctx.restore();
+  }
+  /* =====================================================================
      EMPEZAR UNA SALA ESPECIAL (anfitrión) · cada cuadro · adornos
      ===================================================================== */
   function start(sp) {
     if (sp.kind === 'meet' && sp.role === 'prisionero') { G.roomWaves = Game.wavesFor(sp.lvl || 2); Game.nextWave(1.2); G.banner = { s: 'UN PRISIONERO', t: 0, life: 2 }; return true; }
     if (sp.kind === 'sotano' && typeof Sotano !== 'undefined') { Sotano.start(sp); return true; }
-    const title = { shop: 'EL MERCADER', shrine: 'SANTUARIO ' + ((Dones.PAT[sp.pat] || {}).de || '').toUpperCase(), rest: 'UN LUGAR PARA DESCANSAR', treasure: 'LA SALA DEL TESORO', traps: 'SALA DE TRAMPAS', meet: 'UN ENCUENTRO', secret: 'LA SALA SECRETA' }[sp.kind];
+    const title = { fortuna: 'LA VIAJERA DE LAS MIL PUERTAS', shop: 'EL MERCADER', shrine: 'SANTUARIO ' + ((Dones.PAT[sp.pat] || {}).de || '').toUpperCase(), rest: 'UN LUGAR PARA DESCANSAR', treasure: 'LA SALA DEL TESORO', traps: 'SALA DE TRAMPAS', meet: 'UN ENCUENTRO', secret: 'LA SALA SECRETA' }[sp.kind];
     if (!title) return false;
     G.banner = { s: title, t: 0, life: 2.2 }; Game.roomCleared(true); return true;
   }
   function step(sim) {
     G.rt = (G.rt || 0) + sim; const Rm = R(); if (!Rm || !Rm.npcs) return;
+    if (fort && RS.u[fort.o.slot] === 2 && G.rt - fort.armT > 4) RS.u[fort.o.slot] = 0; // (el «¿seguro?» se apaga solo)
     // saludos: cuando alguien se acerca, el habitante habla (no más de una vez cada 12 s)
     for (const n of Rm.npcs) { if (!n.lines) continue; const near = G.heroes.some(h => !h.down && dist(h, n) < 110);
       if (near && G.rt - n.last > (n.said ? 14 : 0.6) && (!RS.say || G.rt - RS.say[2] > 4)) { n.said = (n.said || 0) + 1; say(n, n.lines[(n.said - 1) % n.lines.length]); } }
@@ -467,6 +591,9 @@ const Torre = (() => {
   }
   function cosmetic(real) {
     const Rm = R(); if (!Rm || !Rm.node) return; const t = G.rt || 0;
+    if (fort && Rm.node === fort.sp) { const v = fort.v; // la Viajera: estrellitas moradas que la rodean; el cofre maldito humea
+      if (Math.random() < 0.45) { const a = t * 1.6 + Math.random() * TAU, r = 14 + Math.random() * 8; FX.cpart({ sh: 'star', x: v.x + Math.cos(a) * r, y: v.y + Math.sin(a) * 4, z: 20 + Math.sin(a) * 18 + 16, vx: 0, vy: 0, vz: rr(-4, 8), g: 0, life: rr(0.4, 0.8), col: pick(['#d07aff', '#ffffff', '#ffd890']), add: true, floor: false, ph: Math.random() * 9 }); }
+      if (fort.offer === 'cofre' && RS.u[fort.o.slot] !== 1 && Math.random() < 0.3) FX.cpart({ sh: 'puff', x: fort.ox + rr(-14, 14), y: fort.oy, z: rr(10, 24), vx: rr(-4, 4), vy: 0, vz: rr(8, 18), g: 0, r: 1, r1: 4, col: '#3a1050', hi: '#a060e0', al: 0.6, life: rr(0.6, 1), floor: false, drag: 1 }); }
     if (Rm.crack && RS.u[Rm.crack.slot] < 2 && Math.random() < 0.06) FX.cpart({ x: Rm.crack.x + rr(-6, 6), y: WALL + 2, z: rr(30, 50), vx: 0, vy: 0, vz: -rr(10, 20), g: 60, life: 1, col: pick(['#c8b890', '#8a8070']), size: 1, floor: true, drag: 1 });
     if (Rm.shrineCol && Math.random() < 0.35) FX.cpart({ x: RW / 2 + rr(-80, 80), y: 236 + rr(-20, 26), z: 2, vx: 0, vy: 0, vz: rr(14, 34), g: 0, life: rr(1.2, 2.2), col: Rm.shrineCol, add: true, size: 1, floor: false, drag: 1 });
     if (Rm.node.kind === 'rest' && Math.random() < 0.3) FX.cpart({ x: RW / 2 + rr(-18, 18), y: 244, z: rr(24, 40), vx: rr(-14, 14), vy: rr(-3, 3), vz: rr(10, 30), g: 90, life: 0.8, col: pick(['#bfefff', '#ffffff', '#7fd0ff']), add: true, size: 1, floor: false, drag: 1 });
@@ -502,6 +629,7 @@ const Torre = (() => {
     else if (sp.kind === 'secret') sub = 'Detrás de la grieta';
     else if (sp.kind === 'sotano') sub = sp.step === 1 ? (typeof Sotano !== 'undefined' ? Sotano.NAME[F.world] : '') : 'Más abajo, el tesoro';
     else if (sp.kind === 'treasure') sub = 'Algunos cofres no son lo que parecen';
+    else if (sp.kind === 'fortuna') sub = 'Una decisión: ' + ({ cofre: 'el cofre maldito', trato: 'un trato', rueda: 'la rueda de la fortuna' }[sp.offer] || 'la suerte');
     else if (sp.kind === 'traps') sub = 'Miren el suelo antes de pisar';
     else if (sp.kind === 'rest') sub = 'Una fuente y un poco de calma';
     return { k: sp.kind, title: KN[sp.kind], sub };

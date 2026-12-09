@@ -16,15 +16,42 @@
     g.fillStyle = M.c('linen', 3); g.fillRect(Math.round(x - 1), Math.round(y - 3.5 * s), 2, 2.5 * s); g.fillStyle = M.c('wood', 2); g.fillRect(Math.round(x - 1), Math.round(y - 4.5 * s), 2, 1.2);
     if (mark) mark.glow = (mark.glow || []).concat([[Math.round(x + 1), Math.round(y + 1), t === 2 ? [240, 220, 255] : t === 1 ? [190, 220, 255] : [200, 255, 220]]]);
   }
+  // incensario de bronce colgado de tres eslabones, con brasas que se ven por los calados
+  function censer(g, x, y, t, M, mark) {
+    const met = t === 2 ? 'mythic' : t === 1 ? 'gold' : 'bronze';
+    for (let i = 0; i < 3; i++) { g.fillStyle = M.c('steel', i % 2 ? 2 : 4); g.fillRect(Math.round(x - 0.5 + i * 0.6), Math.round(y + 1 + i * 2.4), 1.4, 2); }
+    const cx = x + 2, cy = y + 11;
+    ell(g, cx, cy, 4.4, 3.8, M.c(met, 0)); ell(g, cx, cy, 3.8, 3.2, M.c(met, 3)); ell(g, cx - 1, cy - 1, 1.6, 1.2, M.c(met, 5));
+    poly(g, [[cx - 3, cy - 2.6], [cx, cy - 5.5], [cx + 3, cy - 2.6]], M.c(met, 2)); g.fillStyle = M.c(met, 5); g.fillRect(Math.round(cx - 0.5), Math.round(cy - 6.5), 1, 1);
+    g.fillStyle = '#ffb040'; for (const [dx, dy] of [[-2, 0], [1, 1], [-0.5, 2]]) g.fillRect(Math.round(cx + dx), Math.round(cy + dy), 1, 1);
+    if (mark) mark.glow = (mark.glow || []).concat([[Math.round(cx + 1), Math.round(cy + 1), [255, 200, 120]]]);
+  }
+  // cerbatana: caña larga con anillos (apunta adelante)
+  function blowgun(g, x, y, t, M, mark) {
+    const a = [x - 6, y + 4], b = [x + 15, y - 3], ring = t === 2 ? 'violet' : t === 1 ? 'gold' : 'jade';
+    line(g, [a, b], 2.6, M.c('wood', 0)); line(g, [a, b], 1.6, M.c('wood', 3)); line(g, [a, b], 0.6, M.c('wood', 4), [-0.3, -0.5]);
+    for (const k of [0.15, 0.55, 0.92]) { const p = mixp(a, b, k); g.fillStyle = M.c(ring, 3); g.fillRect(Math.round(p[0]) - 1, Math.round(p[1]) - 1, 2, 3); }
+    g.fillStyle = M.c('red', 3); g.fillRect(Math.round(a[0]) - 1, Math.round(a[1]) - 1, 2, 2);
+    void mark;
+  }
+  // ánfora de barro con asas y banda pintada (más grande que un frasco)
+  function amphora(g, x, y, t, M, mark) {
+    const c = t === 2 ? 'star' : 'clay', band = t === 2 ? 'violet' : t === 1 ? 'gold' : 'hair';
+    poly(g, [[x - 1.5, y - 6], [x + 1.5, y - 6], [x + 1.5, y - 4], [x + 4.5, y - 1], [x + 4, y + 4], [x + 1, y + 7], [x - 1, y + 7], [x - 4, y + 4], [x - 4.5, y - 1], [x - 1.5, y - 4]],
+      lin(g, x - 4, 0, x + 4, 0, [M.c(c, 4), M.c(c, 3), M.c(c, 1)]), M.c(c, 0));
+    g.strokeStyle = M.c(c, 1); g.lineWidth = 1; g.beginPath(); g.moveTo(x - 1.5, y - 5); g.quadraticCurveTo(x - 5, y - 5, x - 3.5, y - 1.5); g.moveTo(x + 1.5, y - 5); g.quadraticCurveTo(x + 5, y - 5, x + 3.5, y - 1.5); g.stroke();
+    g.fillStyle = M.c(band, 3); g.fillRect(Math.round(x - 4), Math.round(y + 1), 8, 1); g.fillStyle = M.c(LIQ(t), 4); g.fillRect(Math.round(x - 1), Math.round(y - 7), 2, 1);
+    if (mark) mark.glow = (mark.glow || []).concat([[Math.round(x), Math.round(y - 7), t === 2 ? [240, 220, 255] : [200, 255, 220]]]);
+  }
   function draw(g, P, mark, M) {
     const S = skeleton(P, D), tc = M.tier('chest'), tw = M.tier('weapon');
     cape(g, S, P, M, { torso: D.torso, len: 3 });
     limb(g, [S.shB, S.armB.j, S.armB.e], 3.2, M.c('cloth', 1), M.c('cloth', 2), M.c('cloth', 0)); bracer(g, S.armB, 1, M, M.tier('hands'));
-    if (P.flaskB && !P.tuck) flask(g, S.armB.e[0], S.armB.e[1] - 3, tw, M, null);
+    if (P.flaskB && !P.tuck && M.wt % 4 !== 2) [flask, flask, flask, amphora][M.wt % 4](g, S.armB.e[0], S.armB.e[1] - 3, tw, M, null);
     if (P.ladle) { line(g, [S.armB.e, Hero.add(S.armB.e, [10, 9])], 1.4, M.c('wood', 2)); ell(g, S.armB.e[0] + 10, S.armB.e[1] + 9, 2, 1.2, M.c('bronze', 3)); }
     limb(g, [S.hipB, S.legB.j, S.legB.e], 4, M.c('cloth', 0), M.c('cloth', 1), M.c('hair', 0)); boot(g, S.legB, 1, M, M.tier('feet'));
     // abrigo: faldones de adelante y atrás
-    g.save(); g.translate(S.hip[0], S.hip[1]); g.rotate(S.lean);
+    M.at('chest'); g.save(); g.translate(S.hip[0], S.hip[1]); g.rotate(S.lean);
     const sw = Math.sin((P.wave || 0) * 0.7) * 1 + (P.coat || 0), coat = tc === 2 ? 'star' : 'cloth';
     poly(g, [[-7, -3], [6, -3], [7 + sw, 13], [1 + sw, 14], [-8 + sw * 1.4, 12]], lin(g, 0, -3, 0, 14, [M.c(coat, 3), M.c(coat, 2), M.c(coat, 1)]), M.c(coat, 0));
     g.strokeStyle = M.c('cape', 3); g.lineWidth = 1; g.beginPath(); g.moveTo(-8 + sw * 1.4, 12); g.lineTo(7 + sw, 13); g.stroke();
@@ -40,9 +67,9 @@
     poly(g, [[3, -2], [8.5, -2], [9, 4], [3.5, 4.5]], M.c('leather', 2), M.c('leather', 0)); g.fillStyle = M.c('gold', 5); g.fillRect(5, -1, 2, 1);
     g.restore();
     limb(g, [S.hipF, S.legF.j, S.legF.e], 4.2, M.c('cloth', 1), M.c('cloth', 2), M.c('hair', 0)); boot(g, S.legF, 0, M, M.tier('feet'));
-    head(g, S, P, mark, M);
+    M.at(null); M.at('head'); head(g, S, P, mark, M); M.at(null);
     limb(g, [S.shF, S.armF.j, S.armF.e], 3.2, M.c('cloth', 2), M.c('cloth', 3), M.c('cloth', 0)); bracer(g, S.armF, 0, M, M.tier('hands'));
-    if (P.flaskF !== false && !P.tuck) flask(g, S.armF.e[0] + 1, S.armF.e[1] - 3, tw, M, mark);
+    if (P.flaskF !== false && !P.tuck) [flask, censer, blowgun, amphora][M.wt % 4](g, S.armF.e[0] + 1, S.armF.e[1] - 3, tw, M, mark);
     if (P.smear) smear(g, S.armF.e, Object.assign({ col: M.tier('weapon') === 2 ? [220, 190, 255] : [190, 255, 210] }, P.smear));
   }
   function head(g, S, P, mark, M) {

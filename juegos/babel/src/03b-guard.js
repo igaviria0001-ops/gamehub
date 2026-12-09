@@ -13,11 +13,12 @@
     // brazo de atrás (lanza)
     limb(g, [S.shB, S.armB.j, S.armB.e], 3.4, M.c('skin', 2), M.c('skin', 3), M.c('skin', 0));
     limb(g, [S.shB, mixp(S.shB, S.armB.j, 0.6)], 4, M.c('crimson', 1), M.c('crimson', 2), M.c('crimson', 0));
-    if (!P.tuck) spear(g, S.armB.e, P.spear != null ? P.spear : -1.15, tw, M);
-    bracer(g, S.armB, 1, M, M.tier('hands'));
+    M.at('weapon'); if (!P.tuck) [spear, trident, halberd, scythe][M.wt % 4](g, S.armB.e, P.spear != null ? P.spear : -1.15, tw, M);
+    M.at(null); bracer(g, S.armB, 1, M, M.tier('hands'));
     // pierna de atrás
     limb(g, [S.hipB, S.legB.j, S.legB.e], 4.2, M.c('skin', 1), M.c('skin', 2), M.c('skin', 0)); boot(g, S.legB, 1, M, M.tier('feet'));
     // túnica, faldellín y coraza
+    M.at('chest');
     g.save(); g.translate(S.hip[0], S.hip[1]); g.rotate(S.lean);
     const sk = P.skirt || 0;
     poly(g, [[-7, -2], [7, -2], [8.5 + sk, 11], [0, 12.5], [-8 + sk, 11]], lin(g, 0, -2, 0, 11, [M.c('crimson', 3), M.c('crimson', 2), M.c('crimson', 1)]), M.c('crimson', 0));
@@ -31,20 +32,20 @@
     else { g.strokeStyle = M.c('violet', 3); g.lineWidth = 1; g.beginPath(); g.moveTo(-3, -14); g.lineTo(1, -10); g.lineTo(-2, -6); g.moveTo(3, -13); g.lineTo(5, -8); g.stroke(); mark.glow = [[Math.round(S.hip[0] + 1), Math.round(S.hip[1] - 10), [214, 180, 255]]]; }
     g.fillStyle = M.c(m, 6); g.beginPath(); g.ellipse(3.5, -D.torso + 5, 2.6, 2, 0, 0, TAU); g.fill();
     g.fillStyle = M.c('leather', 1); g.fillRect(-7, -3, 14, 3); g.fillStyle = M.c('gold', 4); g.fillRect(1, -3.5, 4, 4); g.fillStyle = M.c('gold', 6); g.fillRect(2, -3, 1, 1);
-    g.restore();
+    g.restore(); M.at(null);
     // pierna de adelante
     limb(g, [S.hipF, S.legF.j, S.legF.e], 4.4, M.c('skin', 2), M.c('skin', 3), M.c('skin', 0)); boot(g, S.legF, 0, M, M.tier('feet'));
-    head(g, S, P, mark, M);
+    M.at('head'); head(g, S, P, mark, M);
     // hombrera
-    g.save(); g.translate(S.shF[0], S.shF[1]); g.rotate(S.lean + 0.2);
+    M.at('chest'); g.save(); g.translate(S.shF[0], S.shF[1]); g.rotate(S.lean + 0.2);
     g.fillStyle = lin(g, 0, -4, 0, 4, [M.c(m, 6), M.c(m, 4), M.c(m, 1)]); g.beginPath(); g.ellipse(0, 0.5, 5.2, 4, 0, PI * 0.95, PI * 2.05); g.closePath(); g.fill(); g.strokeStyle = M.c(m, 0); g.lineWidth = 1; g.stroke();
     if (tc === 1) { g.fillStyle = M.c('gold', 6); poly(g, [[-1, -3], [7, -7], [3, -2]], M.c('gold', 5)); }
-    g.restore();
+    g.restore(); M.at(null);
     // brazo de adelante + escudo
     limb(g, [S.shF, S.armF.j, S.armF.e], 3.4, M.c('skin', 3), M.c('skin', 4), M.c('skin', 1));
     limb(g, [S.shF, mixp(S.shF, S.armF.j, 0.6)], 4.2, M.c('crimson', 2), M.c('crimson', 3), M.c('crimson', 0));
     bracer(g, S.armF, 0, M, M.tier('hands'));
-    if (!P.tuck) shield(g, S.armF.e, P.shieldOut || 0, S.lean, tw, M); else shield(g, Hero.add(S.hip, [6, -6]), 0, 0.6, tw, M);
+    M.at('weapon'); if (!P.tuck) shield(g, S.armF.e, P.shieldOut || 0, S.lean, tw, M); else shield(g, Hero.add(S.hip, [6, -6]), 0, 0.6, tw, M); M.at(null);
     ell(g, S.shF[0] - 1, S.shF[1] - 1.5, 1.8, 1.8, M.c('gold', 5));
     if (P.smear) smear(g, P.smear.k === 'thrust' ? S.armB.e : S.armB.e, Object.assign({ a: P.spear }, P.smear));
   }
@@ -78,6 +79,45 @@
     g.fillStyle = M.c('gold', 2); g.fillRect(-2.5, -1.6, 2.5, 3.2); g.fillStyle = M.c(t === 2 ? 'violet' : 'red', 3); g.fillRect(-4, -1.2, 1.5, 2.4);
     g.restore();
     g.fillStyle = M.c(t === 2 ? 'mythic' : 'bronze', 2); g.beginPath(); g.arc(a[0], a[1], 1.4, 0, TAU); g.fill();
+  }
+  // el asta de las armas largas (madera, o metal de estrellas si es mítica)
+  function shaft(g, a, b, t, M) {
+    const sh = t === 2 ? 'mythic' : 'wood';
+    line(g, [a, b], 2.8, M.c(sh, 0)); line(g, [a, b], 1.6, M.c(sh, t === 2 ? 3 : 2)); line(g, [a, b], 0.7, M.c(sh, 4), [-0.4, -0.6]);
+    g.fillStyle = M.c(t === 2 ? 'mythic' : 'bronze', 2); g.beginPath(); g.arc(a[0], a[1], 1.4, 0, TAU); g.fill();
+  }
+  const ends = (h, ang, L1, L0) => { const cx = Math.cos(ang), sy = Math.sin(ang); return [[h[0] - cx * L0, h[1] - sy * L0], [h[0] + cx * L1, h[1] + sy * L1]]; };
+  // tridente: tres puntas de bronce con púas, travesaño y borla
+  function trident(g, h, ang, t, M) {
+    const [a, b] = ends(h, ang, 32, 13), met = t === 2 ? 'violet' : t === 1 ? 'gold' : 'bronze'; shaft(g, a, b, t, M);
+    g.save(); g.translate(b[0], b[1]); g.rotate(ang);
+    g.fillStyle = M.c(met, 1); g.fillRect(-1, -5.5, 3, 11); g.fillStyle = M.c(met, 4); g.fillRect(-1, -5.5, 1, 11);
+    for (const [y, L] of [[-5, 9], [0, 13], [5, 9]]) { poly(g, [[1, y - 1], [L - 2, y - 1], [L + 1, y], [L - 2, y + 1], [1, y + 1]], lin(g, 0, y - 1, 0, y + 1, [M.c(met, 5), M.c(met, 2)]));
+      poly(g, [[L - 3, y - 1], [L - 5, y + (y < 0 ? -3 : y > 0 ? 3 : -2.5)], [L - 6, y - 0.5]], M.c(met, 3)); }
+    g.fillStyle = M.c(met, 6); g.fillRect(3, -1, 8, 1);
+    g.fillStyle = M.c(t === 2 ? 'violet' : 'red', 3); g.fillRect(-4, -1.3, 2.5, 2.6); g.fillStyle = M.c(t === 2 ? 'violet' : 'red', 2); g.fillRect(-5, 1, 2, 3);
+    g.restore();
+  }
+  // alabarda: hoja de hacha en media luna, punta y gancho atrás
+  function halberd(g, h, ang, t, M) {
+    const [a, b] = ends(h, ang, 36, 14), met = t === 2 ? 'violet' : t === 1 ? 'gold' : 'steel'; shaft(g, a, b, t, M);
+    g.save(); g.translate(b[0], b[1]); g.rotate(ang);
+    poly(g, [[-1, -2], [7, -1.4], [12, 0], [7, 1.4], [-1, 2]], lin(g, 0, -2, 0, 2, [M.c(met, 5), M.c(met, 2)]));
+    // la hoja: ancha, recta del lado del asta y con el filo curvo afuera
+    poly(g, [[-8, -1.6], [-10, -6], [-11.5, -12], [-6, -13.6], [0, -13.4], [3, -12], [1.5, -6], [1, -1.6]], lin(g, 0, -14, 0, -1, [M.c(met, 5), M.c(met, 3), M.c(met, 2)]), M.c(met, 0));
+    g.fillStyle = M.c(met, 1); g.fillRect(-7, -4, 7, 2); g.fillStyle = M.c(met, 6); g.beginPath(); g.moveTo(-11, -11.8); g.lineTo(-6, -13.2); g.lineTo(2.4, -11.8); g.lineTo(2.4, -11); g.lineTo(-6, -12.3); g.lineTo(-10.6, -11); g.closePath(); g.fill();
+    poly(g, [[-3, 1.5], [-6, 6], [-2.5, 4], [0, 1.5]], M.c(met, 2));
+    g.fillStyle = M.c(t === 1 ? 'lapis' : 'gold', 4); g.fillRect(-2, -3, 3, 6); if (t >= 1) { g.fillStyle = M.c(t === 2 ? 'violet' : 'lapis', 3); g.fillRect(-4, -8, 2, 2); }
+    g.restore();
+  }
+  // guadaña: hoja larga y curva al costado de la punta, con su anilla
+  function scythe(g, h, ang, t, M) {
+    const [a, b] = ends(h, ang, 34, 12), met = t === 2 ? 'violet' : t === 1 ? 'gold' : 'steel'; shaft(g, a, b, t, M);
+    g.save(); g.translate(b[0], b[1]); g.rotate(ang);
+    poly(g, [[0, -2], [0, 2.5], [-4, 8], [-10, 14], [-17, 17], [-11, 12.5], [-5.5, 6], [-2.4, 1.5]], lin(g, 0, 0, -16, 16, [M.c(met, 5), M.c(met, 3), M.c(met, 1)]), M.c(met, 0));
+    g.strokeStyle = M.c(met, 6); g.lineWidth = 1; g.beginPath(); g.moveTo(0.4, 2.4); g.quadraticCurveTo(-4, 9.5, -15.5, 16.4); g.stroke();
+    g.fillStyle = M.c(t === 1 ? 'lapis' : t === 2 ? 'violet' : 'bronze', 3); g.fillRect(-2, -2.5, 4, 5); g.fillStyle = M.c('gold', 5); g.fillRect(-1, -2.5, 1, 5);
+    g.restore();
   }
   function shield(g, h, out, lean, t, M) {
     const x = h[0] + 2 + out * 3, y = h[1] - 2, face = t === 2 ? 'star' : t === 1 ? 'gold' : 'lapis', rim = t === 2 ? 'mythic' : 'gold';

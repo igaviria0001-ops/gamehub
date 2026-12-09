@@ -32,8 +32,29 @@ const Equipo = (() => {
     jardines: { n: 'de los jardines', bono: '+8 % de velocidad', names: {} },
     nilo: { n: 'del Nilo', bono: '−10 % de daño recibido', names: {} },
     selva: { n: 'de la selva', bono: 'Se recupera vida poco a poco', names: {} },
+    puna: { n: 'de la puna', bono: 'La rodada llega 12 % más lejos', names: {} },
+    fiordo: { n: 'del fiordo', bono: '+15 % de daño a los congelados y mojados', names: {} },
+    paraiso: { n: 'del paraíso', bono: 'Tus críticos pegan 10 % más', names: {} },
+    astral: { n: 'astral', bono: '+5 % de daño y −5 % de daño recibido', names: {} },
   };
-  const WORLD_SET = { babilonia: 'jardines', egipto: 'nilo', angkor: 'selva' };
+  const WORLD_SET = { babilonia: 'jardines', egipto: 'nilo', angkor: 'selva', andes: 'puna', norte: 'fiordo', persia: 'paraiso', cima: 'astral' };
+  // de qué mundo es cada juego (su aspecto y su rasgo)
+  const SET_WORLD = { lamassu: 'babilonia', jardines: 'babilonia', esfinge: 'egipto', nilo: 'egipto', naga: 'angkor', selva: 'angkor', amaru: 'andes', puna: 'andes', lobo: 'norte', fiordo: 'norte', simurgh: 'persia', paraiso: 'persia', arquitecto: 'cima', astral: 'cima' };
+  /* los tipos de arma de cada oficio (07-game: Game.WT) y cómo se juega cada uno */
+  const WNAME = { guard: ['Lanza', 'Tridente', 'Alabarda', 'Guadaña'], arch: ['Arco', 'Arco largo', 'Ballesta', 'Arco escita'], alch: ['Frascos', 'Incensario', 'Cerbatana', 'Ánforas'], dancer: ['Espadas', 'Chakrams', 'Abanicos', 'Urumi'] };
+  const WHOW = {
+    guard: ['Estocada larga y recta', 'Pega más ancho; el golpe fuerte arrastra y frena', 'Lenta y pesada; el golpe fuerte parte el piso', 'Barre a los lados y atrás; cada muerte te cura'],
+    arch: ['Rápido; si cargas, atraviesa', 'Más lento y más fuerte; cada flecha atraviesa a uno', 'Virotes que empujan; recarga cada tres; no carga', 'Tres flechas en abanico (cargado, cinco)'],
+    alch: ['Frascos de veneno en arco', 'De cerca: deja humo que frena y ciega', 'Dardos rápidos que envenenan', 'Ánforas lentas: golpe y charco grandes'],
+    dancer: ['Combos rápidos; el fuerte, en círculo', 'Aros que van y vuelven (el fuerte lanza dos)', 'Ráfagas que empujan; el fuerte, en círculo', 'Hoja látigo de gran alcance; el fuerte, en círculo'] };
+  /* el rasgo de cada mundo: toda pieza trae el de donde salió (las fundidas, hasta dos) */
+  const TRAIT = {
+    babilonia: { n: 'Fuego de Ishtar', t: '1 de cada 8 golpes quema' }, egipto: { n: 'Arena del desierto', t: 'Al rodar, ciegas a los de al lado' },
+    angkor: { n: 'Raíz de la selva', t: '1 de cada 8 golpes enreda' }, andes: { n: 'Viento de la puna', t: 'La rodada llega 15 % más lejos' },
+    norte: { n: 'Escarcha del norte', t: '1 de cada 8 golpes congela' }, persia: { n: 'Luz del jardín', t: '+12 % de daño en los críticos' },
+    cima: { n: 'Estrellas de la Cima', t: '+6 % de daño, −4 % de daño recibido' } };
+  const worldOf = it => (it && (it.w || SET_WORLD[it.set])) || 'babilonia';
+  const traitsOf = it => (it && Array.isArray(it.tr) && it.tr.length ? it.tr : [worldOf(it)]).filter(k => TRAIT[k]);
   // efecto de cada espacio: valor base (rareza común, sin mejoras) y cómo se lee
   const FX_ = {
     weapon: { b: 0.06, t: v => `+${pc(v)} % de daño` },
@@ -48,13 +69,15 @@ const Equipo = (() => {
   const val = it => (it ? FX_[it.slot].b * (1 + 0.5 * it.rar) * (1 + 0.25 * (it.lvl || 0)) : 0);
   let seq = 0;
   const newId = () => 'e' + Date.now().toString(36).slice(-5) + (seq++).toString(36);
-  function name(it, kind) { const S = SET[it.set] || SET.jardines; if (it.slot === 'weapon') return (WEAPON[kind] || 'Arma') + ' ' + S.n; return S.names[it.slot] || NOUN[it.slot] + ' ' + S.n; }
-  function make(set, slot, rar) { return { id: newId(), slot, set, rar: clamp(rar | 0, 0, 4), lvl: 0 }; }
+  function name(it, kind) { const S = SET[it.set] || SET.jardines; if (it.slot === 'weapon') return ((WNAME[kind] || [])[it.wt | 0] || WEAPON[kind] || 'Arma') + ' ' + S.n; return S.names[it.slot] || NOUN[it.slot] + ' ' + S.n; }
+  function make(set, slot, rar, wt) { const w = SET_WORLD[set] || (G.floor && G.floor.world) || 'babilonia', it = { id: newId(), slot, set, rar: clamp(rar | 0, 0, 4), lvl: 0, w, tr: [w] }; if (slot === 'weapon') it.wt = wt | 0; return it; }
+  const howOf = (it, kind) => (it && it.slot === 'weapon' ? (WHOW[kind] || [])[it.wt | 0] || '' : '');
   const desc = it => FX_[it.slot].t(val(it));
   /* ---------- estado ---------- */
   function ensure() { for (const k of ['eq', 'bag', 'baul']) if (!Array.isArray(G[k]) || G[k].length !== 2) G[k] = k === 'eq' ? [{}, {}] : [[], []]; }
   function sync(i) { // lo puesto → lo que se dibuja
-    ensure(); const eq = G.eq[i], g = {}; for (const s of DRAWN) if (eq[s]) g[s] = eq[s].rar >= 4 ? 2 : 1;
+    ensure(); const eq = G.eq[i], g = {}, look = {}; for (const s of DRAWN) if (eq[s]) { g[s] = eq[s].rar >= 4 ? 2 : 1; const w = worldOf(eq[s]); if (g[s] === 1 && w !== 'babilonia') look[s] = w; }
+    if (eq.weapon && eq.weapon.wt) g.wt = eq.weapon.wt | 0; if (Object.keys(look).length) g.look = look; // (el aspecto del mundo de cada pieza)
     G.gear[i] = g; const h = G.heroes[i]; if (h) h.spr = Hero.get(h.kind, i, g);
   }
   // partidas de antes de la fase 8: cada nivel de G.gear se vuelve una pieza
@@ -76,7 +99,7 @@ const Equipo = (() => {
   Game.giftFrom = (x, y) => { G.giftFrom = { x, y, t: G.time }; };
   function give(i, it, from) {
     ensure(); const h = G.heroes[i], cur = G.eq[i][it.slot];
-    let put = !cur || it.rar > cur.rar || (it.rar === cur.rar && (it.lvl || 0) > (cur.lvl || 0));
+    let put = !cur || ((it.slot !== 'weapon' || (it.wt | 0) === (cur.wt | 0)) && (it.rar > cur.rar || (it.rar === cur.rar && (it.lvl || 0) > (cur.lvl || 0))));
     if (put) { G.eq[i] = Object.assign({}, G.eq[i], { [it.slot]: it }); if (cur) stash(i, cur); sync(i); }
     else stash(i, it);
     G.itemCard = { it, who: i, t: 0, put, kind: h ? h.kind : 'guard' };
@@ -94,14 +117,14 @@ const Equipo = (() => {
   function drop(i, src, set, slot) {
     const world = G.floor ? G.floor.world : 'babilonia'; set = set || WORLD_SET[world] || 'jardines';
     if (!slot) { const empty = SLOTS.filter(s => !G.eq[i][s]); slot = empty.length && rnd() < 0.55 ? pick(empty) : pick(SLOTS); }
-    return give(i, make(set, slot, roll(src)), src);
+    return give(i, make(set, slot, roll(src), slot === 'weapon' && rnd() < 0.3 ? 1 + Math.floor(rnd() * 3) : 0), src);
   }
   // los jefes: una pieza de su juego a cada uno; si nadie cayó, la mejor
   function bossDrop(set) {
     const src = G.foes.find(e => e.boss && !e.inert) || G.foes.find(e => e.boss); if (src) Game.giftFrom(src.x, src.y - 60); // las piezas salen del jefe vencido
     const clean = !G.bossFall; G.vencidos = Array.from(new Set((G.vencidos || []).concat([set])));
     for (const i of [0, 1]) { const have = SLOTS.filter(s => G.eq[i][s] && G.eq[i][s].set === set), free = SLOTS.filter(s => !have.includes(s)), slot = pick(free.length ? free : SLOTS);
-      const rar = clean ? (rnd() < 0.25 ? 4 : 3) : rnd() < 0.5 ? 1 : 2; give(i, make(set, slot, rar), 'jefe'); }
+      const rar = clean ? (rnd() < 0.25 ? 4 : 3) : rnd() < 0.5 ? 1 : 2; give(i, make(set, slot, rar, slot === 'weapon' && G.eq[i].weapon ? G.eq[i].weapon.wt | 0 : 0), 'jefe'); }
     if (clean) G.banner = { s: '¡SIN CAER NI UNA VEZ! · PIEZAS DE GRAN RAREZA', t: 0, life: 2.6 };
   }
   /* ---------- efectos ---------- */
@@ -119,7 +142,24 @@ const Equipo = (() => {
   const prevCrit = Game.critMul; // (solo se pide en un crítico: ahí cura el juego de la Esfinge)
   Game.critMul = h => { if (hasSet(h, 'esfinge') && !h.down) h.hp = Math.min(1, h.hp + 0.012); return (prevCrit ? prevCrit(h) : 1) * (1 + v(h, 'head')) * (hasSet(h, 'simurgh') ? 1.25 : 1); };
   Game.hurtMod = (h, amt) => { const o = G.heroes[1 - h.id]; return amt * (1 - v(h, 'chest')) * (hasSet(h, 'nilo') ? 0.9 : 1) * (hasSet(h, 'lobo') && o && !o.down && dist(h, o) < 60 ? 0.85 : 1) * (hasSet(h, 'arquitecto') ? 0.9 : 1); };
-  Game.dodgeMod = h => 1 + v(h, 'cape');
+  // los rasgos de los mundos (cuántas piezas puestas lo traen)
+  const tcount = (h, w) => { let n = 0; for (const s of SLOTS) { const it = eqOf(h)[s]; if (it && traitsOf(it).includes(w)) n++; } return n; };
+  const prevHit2 = Game.onHit;
+  Game.onHit = (e, from, opts, amt) => { if (prevHit2) prevHit2(e, from, opts, amt);
+    if (!e || e.state === 'die' || e.inert || typeof Dones === 'undefined' || (from.id !== 0 && from.id !== 1) || opts.noHook || opts.tiny) return;
+    for (const [w, st] of [['babilonia', 'quemado'], ['angkor', 'enredado'], ['norte', 'congelado']]) { const n = tcount(from, w); if (n && rnd() < n / 8) { Dones.apply(e, st, from); break; } } };
+  const prevEv = Game.onEvent;
+  Game.onEvent = (k, h) => { if (prevEv) prevEv(k, h);
+    if (k === 'esquive' && h && tcount(h, 'egipto')) { let hit = 0; for (const e of Game.crowd(h.x, h.y, 46)) if (!e.boss) { e.st = e.st || {}; e.st.cegado = Math.max(e.st.cegado || 0, 1); hit++; }
+      FX.burst(h.x, h.y, 4, 10, ['#e8c890', '#f4e0b0', '#c8a060'], 70, { g: 120 }); if (hit) FX.text(h.x, h.y - 66, '¡ARENA!', '#f4e0b0'); } };
+  const prevDmg2 = Game.dmgMod;
+  Game.dmgMod = (e, from, amt, opts) => { amt = prevDmg2 ? prevDmg2(e, from, amt, opts) : amt; if (from.id !== 0 && from.id !== 1) return amt;
+    let m = 1 + 0.06 * tcount(from, 'cima') + (hasSet(from, 'astral') ? 0.05 : 0); if (hasSet(from, 'fiordo') && e.st && (e.st.congelado > 0 || e.st.mojado > 0)) m += 0.15; return amt * m; };
+  const prevCrit2 = Game.critMul;
+  Game.critMul = h => (prevCrit2 ? prevCrit2(h) : 1) * (1 + 0.12 * tcount(h, 'persia')) * (hasSet(h, 'paraiso') ? 1.1 : 1);
+  const prevHurt2 = Game.hurtMod;
+  Game.hurtMod = (h, amt) => (prevHurt2 ? prevHurt2(h, amt) : amt) * (1 - 0.04 * tcount(h, 'cima')) * (hasSet(h, 'astral') ? 0.95 : 1);
+  Game.dodgeMod = h => (1 + v(h, 'cape')) * (1 + 0.15 * tcount(h, 'andes')) * (hasSet(h, 'puna') ? 1.12 : 1);
   Game.spcdMod = h => 1 / (1 + v(h, 'hands'));
   const prevSpd = Game.heroSpd;
   Game.heroSpd = h => (prevSpd ? prevSpd(h) : 1) * (1 + v(h, 'feet')) * (hasSet(h, 'jardines') ? 1.08 : 1);
@@ -136,13 +176,14 @@ const Equipo = (() => {
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = clamp(a, 0, 1);
     ctx.fillStyle = 'rgba(12,8,20,0.92)'; ctx.beginPath(); ctx.roundRect(x, y, w, h, 10 * d); ctx.fill(); ctx.lineWidth = 2 * d; const gr = ctx.createLinearGradient(x, 0, x + w, 0); gr.addColorStop(0, R.c); gr.addColorStop(1, R.c2); ctx.strokeStyle = gr; ctx.stroke();
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha *= 0.35; ctx.drawImage(FX.glow(R.c), x + 6 * d, y + h / 2 - 34 * d, 68 * d, 68 * d); ctx.restore();
-    const ic = icon(it.slot), sc = Math.max(2, Math.round(2.4 * d)); ctx.imageSmoothingEnabled = false; ctx.drawImage(ic, Math.round(x + 40 * d - 8 * sc), Math.round(y + h / 2 - 8 * sc), 16 * sc, 16 * sc);
+    const ic = iconOf(it, C.kind), sc = Math.max(2, Math.round(2.4 * d * 16 / ic.width)); ctx.imageSmoothingEnabled = false; ctx.drawImage(ic, Math.round(x + 40 * d - ic.width / 2 * sc), Math.round(y + h / 2 - ic.height / 2 * sc), ic.width * sc, ic.height * sc);
     ctx.textAlign = 'left'; ctx.font = `800 ${13 * d}px Cinzel, serif`; ctx.fillStyle = R.c; ctx.fillText(name(it, C.kind) + (it.lvl ? ' +' + it.lvl : ''), x + 70 * d, y + 22 * d);
     ctx.font = `800 ${10 * d}px Nunito, sans-serif`; ctx.fillStyle = '#e8dcc0'; ctx.fillText(desc(it), x + 70 * d, y + 37 * d);
-    ctx.fillStyle = '#a89878'; ctx.fillText(`${R.n} · ${Game.PCOL[C.who].name} · ${C.put ? 'puesta' : 'a la mochila'}`, x + 70 * d, y + 50 * d);
+    ctx.fillStyle = '#a89878'; ctx.fillText(`${R.n} · ${Game.PCOL[C.who].name} · ${C.put ? 'puesta' : 'a la mochila'} · ✦ ${traitsOf(it).map(k => TRAIT[k].n).join(' + ')}`, x + 70 * d, y + 50 * d);
     ctx.restore();
   }
-  // íconos de los espacios (16×16)
+  // íconos: el de cada pieza (Iconos: por tipo de arma y por mundo) y el genérico de cada espacio (16×16)
+  const iconOf = (it, kind) => (typeof Iconos !== 'undefined' && Iconos.of(it, kind)) || icon(it.slot);
   const icons = {};
   function icon(slot) {
     if (icons[slot]) return icons[slot]; const C = (n, i) => Pal.c(n, i);
@@ -176,6 +217,7 @@ const Equipo = (() => {
     else if (op === 'quitar') { const it = eq[k]; if (!it) return; const e2 = Object.assign({}, eq); delete e2[k]; G.eq[i] = e2; if (G.bag[i].length < 8) G.bag[i].push(it); else G.baul[i].push(it); }
     else if (op === 'forjar') { const c = forgeCost(); if (!SET[k] || !(G.vencidos || []).includes(k) || !SLOTS.includes(idx) || G.parts < c.p || G.gold < c.o) return; G.parts -= c.p; G.gold -= c.o; give(i, make(k, idx, 2), 'forja'); forgeFx(i); return; }
     else if (op === 'mejorar') { const it = eq[k]; if (!it || (it.lvl || 0) >= 2) return; const c = upCost(it); if (G.parts < c.p || G.gold < c.o) return; G.parts -= c.p; G.gold -= c.o; it.lvl = (it.lvl || 0) + 1; G.eq[i] = Object.assign({}, eq); forgeFx(i); }
+    else if (op === 'fundir') { fuse(i, k, idx); return; }
     else if (op === 'mover') { const from = listOf(i, k), to = k === 'bag' ? G.baul[i] : G.bag[i]; const it = from && from[idx]; if (!it || (k === 'baul' && to.length >= 8)) return; from.splice(idx, 1); to.push(it); }
     sync(i);
   }
@@ -242,9 +284,8 @@ const Equipo = (() => {
     ctx.fillStyle = it ? 'rgba(24,18,36,0.95)' : 'rgba(16,12,24,0.75)'; ctx.beginPath(); ctx.roundRect(x, y, w, h, 7 * d); ctx.fill();
     ctx.lineWidth = (on ? 3 : 1.5) * d; ctx.strokeStyle = on ? '#fff2c0' : R ? R.c : 'rgba(232,181,77,0.35)'; ctx.stroke();
     if (it) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.3; ctx.drawImage(FX.glow(R.c), x, y, w, h); ctx.restore();
-      const ic = icon(it.slot), sc = Math.max(1, Math.floor(w * 0.62 / 16)); ctx.imageSmoothingEnabled = false; ctx.drawImage(ic, Math.round(x + w / 2 - 8 * sc), Math.round(y + h / 2 - 8 * sc), 16 * sc, 16 * sc);
+      const ic = iconOf(it, kind), sc = Math.max(1, Math.floor(w * 0.78 / ic.width)); ctx.imageSmoothingEnabled = false; ctx.drawImage(ic, Math.round(x + w / 2 - ic.width / 2 * sc), Math.round(y + h / 2 - ic.height / 2 * sc), ic.width * sc, ic.height * sc);
       if (it.lvl) { ctx.font = `800 ${9 * d}px Nunito, sans-serif`; ctx.fillStyle = '#ffe9a8'; ctx.textAlign = 'right'; ctx.fillText('+' + it.lvl, x + w - 4 * d, y + 11 * d); } }
-    void kind;
   }
   function draw(ctx) {
     if (!UI) return; UI.t += 1 / 60; const L = lay(), d = Render.V.dpr, i = UI.who, h = G.heroes[i], W = L.W * d, H = L.H * d, m = L.m, fd = d * clamp(m, 1, 1.6);
@@ -252,7 +293,9 @@ const Equipo = (() => {
     ctx.fillStyle = 'rgba(6,4,12,0.92)'; ctx.fillRect(0, 0, W, H);
     ctx.textAlign = 'center'; ctx.font = `800 ${Math.min(22 * d, H * 0.06)}px Cinzel, serif`; ctx.fillStyle = Game.PCOL[i].hex; ctx.fillText(`Equipo · ${Game.PCOL[i].name} · ${h.name}`, L.midX * d, L.topY * d - 14 * d);
     // el héroe grande (con la pieza elegida puesta para comparar)
-    const it = selected(), prev = it && UI.sel.k !== 'eq' ? Object.assign({}, G.gear[i], { [it.slot]: it.slot === 'amulet' ? undefined : it.rar >= 4 ? 2 : 1 }) : G.gear[i];
+    const it = selected(); let prev = G.gear[i];
+    if (it && UI.sel.k !== 'eq') { prev = Object.assign({}, G.gear[i], { [it.slot]: it.slot === 'amulet' ? undefined : it.rar >= 4 ? 2 : 1 }, it.slot === 'weapon' ? { wt: it.wt | 0 } : {});
+      const lk = Object.assign({}, prev.look || {}), w = worldOf(it); delete lk[it.slot]; if (it.slot !== 'amulet' && it.rar < 4 && w !== 'babilonia') lk[it.slot] = w; if (Object.keys(lk).length) prev.look = lk; else delete prev.look; }
     if (prev && prev.amulet === undefined) delete prev.amulet;
     const set = Hero.get(h.kind, i, prev), fr = set.idle[Math.floor(G.time * 6) % set.idle.length].r, sc = Math.max(2, Math.floor(L.heroH * d / 72));
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.35; const gw = L.heroH * d * 0.5; ctx.drawImage(FX.glow(Game.PCOL[i].hex), L.midX * d - gw, (L.topY + L.heroH * 0.55) * d - gw, gw * 2, gw * 2); ctx.restore();
@@ -300,10 +343,14 @@ const Equipo = (() => {
     const I = UI.tab === 'tal' ? { x: -9999, y: 0, w: 0, h: 0 } : L.info; ctx.fillStyle = 'rgba(16,12,26,0.92)'; ctx.beginPath(); ctx.roundRect(I.x * d, I.y * d, I.w * d, I.h * d, 10 * d); ctx.fill();
     ctx.textAlign = 'left';
     if (it) { const R = RAR[it.rar], cur = G.eq[i][it.slot]; ctx.strokeStyle = R.c; ctx.lineWidth = 1.5 * d; ctx.stroke();
-      ctx.font = `800 ${12.5 * fd}px Cinzel, serif`; ctx.fillStyle = R.c; ctx.fillText(name(it, h.kind) + (it.lvl ? ' +' + it.lvl : ''), (I.x + 10 * m) * d, (I.y + 20 * m) * d);
-      ctx.font = `800 ${9.5 * fd}px Nunito, sans-serif`; ctx.fillStyle = '#a89878'; ctx.fillText(`${R.n} · juego ${SET[it.set].n}`, (I.x + 10 * m) * d, (I.y + 34 * m) * d);
-      ctx.fillStyle = '#efe4c8'; ctx.font = `800 ${10.5 * fd}px Nunito, sans-serif`; ctx.fillText(desc(it), (I.x + 10 * m) * d, (I.y + 50 * m) * d);
-      if (UI.sel.k !== 'eq') { const dv = val(it) - val(cur); ctx.fillStyle = dv > 0 ? '#9fe89a' : dv < 0 ? '#ff9a8a' : '#a89878'; ctx.fillText(cur ? (dv > 0 ? 'Mejor que la puesta' : dv < 0 ? 'Peor que la puesta' : 'Igual que la puesta') + ` (${name(cur, h.kind)})` : 'Ese espacio está vacío', (I.x + 10 * m) * d, (I.y + 64 * m) * d); }
+      const fit = (t, size, maxW) => { let fs = size; ctx.font = `800 ${fs * fd}px Nunito, sans-serif`; while (ctx.measureText(t).width > maxW && fs > 7) { fs -= 0.5; ctx.font = `800 ${fs * fd}px Nunito, sans-serif`; } }, MW = (I.w - 20 * m) * d, X = (I.x + 10 * m) * d;
+      ctx.font = `800 ${12.5 * fd}px Cinzel, serif`; ctx.fillStyle = R.c; ctx.fillText(name(it, h.kind) + (it.lvl ? ' +' + it.lvl : '') + (it.fus ? ' ✦' : ''), X, (I.y + 18 * m) * d);
+      let t2 = `${R.n} · juego ${SET[it.set].n}`; fit(t2, 9.5, MW); ctx.fillStyle = '#a89878'; ctx.fillText(t2, X, (I.y + 31 * m) * d);
+      let t3 = desc(it) + (it.slot === 'weapon' ? ' · ' + howOf(it, h.kind) : ''); fit(t3, 10.5, MW); ctx.fillStyle = '#efe4c8'; ctx.fillText(t3, X, (I.y + 44 * m) * d);
+      const t4 = traitsOf(it).map(k => '✦ ' + TRAIT[k].n + ': ' + TRAIT[k].t).join('   '); fit(t4, 9.5, MW); ctx.fillStyle = '#ffd890'; ctx.fillText(t4, X, (I.y + 57 * m) * d);
+      if (UI.sel.k !== 'eq') { const dv = val(it) - val(cur), other = it.slot === 'weapon' && cur && (it.wt | 0) !== (cur.wt | 0);
+        const t5 = other ? `Otro tipo de arma: se juega distinto (ahora: ${name(cur, h.kind)})` : cur ? (dv > 0 ? 'Mejor que la puesta' : dv < 0 ? 'Peor que la puesta' : 'Igual que la puesta') + ` (${name(cur, h.kind)})` : 'Ese espacio está vacío';
+        fit(t5, 10, MW); ctx.fillStyle = other ? '#9fd8ff' : dv > 0 ? '#9fe89a' : dv < 0 ? '#ff9a8a' : '#a89878'; ctx.fillText(t5, X, (I.y + 70 * m) * d); }
       const labs = UI.sel.k === 'eq' ? ['QUITAR', ''] : ['PONER', UI.sel.k === 'bag' ? 'AL BAÚL' : 'A LA MOCHILA'];
       L.btns.forEach((b, k) => { if (!labs[k]) return; ctx.fillStyle = k ? 'rgba(20,14,30,0.95)' : 'rgba(120,70,20,0.95)'; ctx.beginPath(); ctx.roundRect(b.x * d, b.y * d, b.w * d, b.h * d, b.h * d / 2); ctx.fill(); ctx.strokeStyle = '#e8b54d'; ctx.lineWidth = 1.5 * d; ctx.stroke();
         ctx.textAlign = 'center'; ctx.font = `800 ${11 * fd}px Nunito, sans-serif`; ctx.fillStyle = '#ffe9a8'; ctx.fillText(labs[k], (b.x + b.w / 2) * d, (b.y + b.h / 2 + 4 * m) * d); ctx.textAlign = 'left'; }); }
@@ -315,68 +362,161 @@ const Equipo = (() => {
     ctx.restore();
   }
   /* =====================================================================
-     LA FORJA — el herrero hace piezas del juego de cada jefe vencido (épicas)
-     y mejora las piezas puestas (dos veces). Partes y oro son de los dos.
+     LA FORJA — tres mesas (pedido de Ignacio):
+     · FUNDIR: dos piezas se vuelven una NUEVA. Dos armas → un arma de OTRO
+       tipo (no se sabe cuál de los que quedan: esa es la suerte); dos piezas
+       del mismo espacio → una con los dos rasgos y el juego de una de las dos.
+       La rareza sí se sabe: la mejor de las dos (si son iguales, sube una).
+     · MEJORAR: lo puesto, pagando; el resultado se ve antes (+25 % cada vez).
+     · FORJAR: piezas épicas del juego de cada jefe vencido.
+     Partes y oro son de los dos. En línea lo hace el anfitrión.
      ===================================================================== */
-  let FUI = null; // { who, sel: {k:'forjar', set, slot} | {k:'mejorar', slot} }
-  function openForge(who) { ensure(); if (typeof Torre !== 'undefined') { Torre.toggleMap(false); Torre.showMap(0); } G.itemCard = null; FUI = { who, sel: null }; }
+  let FUI = null; // { who, tab: 'fundir'|'mejorar'|'forjar', sel, pick: [ref, ref], reveal: { it, t }, seen }
+  function openForge(who) { ensure(); if (typeof Torre !== 'undefined') { Torre.toggleMap(false); Torre.showMap(0); } G.itemCard = null; FUI = { who, tab: 'fundir', sel: null, pick: [], reveal: null, seen: null }; }
   const forgeOpen = () => !!FUI;
+  const fuseCost = () => ({ p: 4, o: 25 + 10 * ((G.floor ? G.floor.n : 1) - 1) });
+  // una pieza por su lugar: 'eq:weapon', 'bag:3', 'baul:0'
+  const refGet = (i, r) => { const [k, x] = String(r || '').split(':'); if (k === 'eq') return { k, x, it: SLOTS.includes(x) ? G.eq[i][x] : null }; const L = listOf(i, k), n = x | 0; return { k, x: n, it: L ? L[n] || null : null }; };
+  const fuseTypes = (a, b) => [0, 1, 2, 3].filter(t => t !== (a.wt | 0) && t !== (b.wt | 0));
+  const fuseRar = (a, b) => (a.rar === b.rar ? Math.min(4, a.rar + 1) : Math.max(a.rar, b.rar));
+  function fuse(i, ra, rb) {
+    if (String(ra) === String(rb)) return; const A = refGet(i, ra), B = refGet(i, rb), a = A.it, b = B.it;
+    if (!a || !b || a.slot !== b.slot) return; const c = fuseCost(); if (G.parts < c.p || G.gold < c.o) return; G.parts -= c.p; G.gold -= c.o;
+    const it = make(pick([a.set, b.set]), a.slot, fuseRar(a, b), a.slot === 'weapon' ? pick(fuseTypes(a, b)) : 0);
+    it.w = pick([worldOf(a), worldOf(b)]); it.tr = Array.from(new Set(traitsOf(a).concat(traitsOf(b)))).slice(0, 2); it.fus = 1;
+    // fuera las dos (de la misma lista, primero la de más atrás) y la nueva va puesta si una de las dos lo estaba
+    const wasEq = A.k === 'eq' || B.k === 'eq';
+    for (const R of [A, B].sort((p, q) => (p.k === q.k ? q.x - p.x : 0))) { if (R.k === 'eq') { const e2 = Object.assign({}, G.eq[i]); delete e2[R.x]; G.eq[i] = e2; } else listOf(i, R.k).splice(R.x, 1); }
+    if (wasEq) G.eq[i] = Object.assign({}, G.eq[i], { [it.slot]: it }); else stash(i, it);
+    const h = G.heroes[i]; G.itemCard = { it, who: i, t: 0, put: wasEq, kind: h ? h.kind : 'guard' };
+    if (h) { G.shake = 6; FX.burst(h.x, h.y - 20, 24, 30, ['#ff8a3a', '#ffe080', '#ffffff', RAR[it.rar].c], 140, { add: true, g: 60 }); FX.play('gift', { x: Math.round(h.x), y: Math.round(h.y), k: 'item', r: it.rar }); FX.text(h.x, h.y - 92, '¡FUNDIDO!', RAR[it.rar].c, true); }
+    sync(i);
+  }
   function flay() {
-    const W = innerWidth, H = innerHeight, m = Math.min(W / 844, H / 390), cell = Math.round(36 * m), gap = Math.round(5 * m), x0 = W * 0.06, y0 = H * 0.2;
-    const sets = (G.vencidos || []).map((set, r) => ({ set, y: y0 + 18 * m + r * (cell + 22 * m), slots: SLOTS.map((sl, c) => ({ slot: sl, x: x0 + c * (cell + gap), y: y0 + 18 * m + r * (cell + 22 * m) + 14 * m, w: cell, h: cell })) }));
-    const ux = W * 0.56, ups = SLOTS.map((sl, c) => ({ slot: sl, x: ux + (c % 4) * (cell + gap), y: y0 + 18 * m + Math.floor(c / 4) * (cell + 18 * m), w: cell, h: cell }));
-    const info = { x: W * 0.06, y: H * 0.68, w: W * 0.88, h: H * 0.24 }, btn = { x: info.x + info.w - 150 * m, y: info.y + info.h / 2 - 16 * m, w: 140 * m, h: 32 * m }, done = { x: W - 96 * m - 10, y: 10, w: 96 * m, h: 30 * m };
-    return { W, H, m, cell, x0, y0, ux, sets, ups, info, btn, done };
+    const W = innerWidth, H = innerHeight, m = Math.min(W / 844, H / 390), cell = Math.round(38 * m), gap = Math.round(5 * m), x0 = W * 0.06, y0 = H * 0.2;
+    const tabs = ['fundir', 'mejorar', 'forjar'].map((id, k) => ({ id, x: x0 + k * 112 * m, y: y0 - 2 * m, w: 104 * m, h: 24 * m }));
+    const cy = y0 + 40 * m;
+    // fundir: lo puesto (7) y la mochila (8); a la derecha, el resultado con «?»
+    const eqC = SLOTS.map((sl, c) => ({ ref: 'eq:' + sl, x: x0 + c * (cell + gap), y: cy + 12 * m, w: cell, h: cell }));
+    const bagC = [0, 1, 2, 3, 4, 5, 6, 7].map(k => ({ ref: 'bag:' + k, x: x0 + k * (cell + gap), y: cy + 12 * m + cell + 24 * m, w: cell, h: cell }));
+    const fx = x0 + 8 * (cell + gap) + 18 * m, fuseBox = { a: { x: fx, y: cy + 30 * m, w: cell, h: cell }, b: { x: fx + cell + 26 * m, y: cy + 30 * m, w: cell, h: cell }, r: { x: fx + 2 * cell + 52 * m, y: cy + 22 * m, w: cell * 1.4, h: cell * 1.4 } };
+    // forjar: una fila por jefe vencido; mejorar: lo puesto
+    const sets = (G.vencidos || []).map((set, r) => ({ set, y: cy + r * (cell + 22 * m), slots: SLOTS.map((sl, c) => ({ slot: sl, x: x0 + c * (cell + gap), y: cy + r * (cell + 22 * m) + 14 * m, w: cell, h: cell })) }));
+    const ups = SLOTS.map((sl, c) => ({ slot: sl, x: x0 + c * (cell + gap), y: cy + 14 * m, w: cell, h: cell }));
+    const info = { x: W * 0.06, y: H * 0.7, w: W * 0.88, h: H * 0.24 }, btn = { x: info.x + info.w - 150 * m, y: info.y + info.h / 2 - 16 * m, w: 140 * m, h: 32 * m }, done = { x: W - 96 * m - 10, y: 10, w: 96 * m, h: 30 * m };
+    return { W, H, m, cell, x0, y0, cy, tabs, eqC, bagC, fuseBox, sets, ups, info, btn, done };
+  }
+  function pickRef(ref) { // elegir o soltar una pieza para fundir (la segunda tiene que ser del mismo espacio)
+    const P = FUI.pick, i = FUI.who, it = refGet(i, ref).it; if (!it) return;
+    const at = P.indexOf(ref); if (at >= 0) { P.splice(at, 1); return; }
+    if (P.length === 2) P.shift();
+    if (P.length === 1) { const a = refGet(i, P[0]).it; if (a && a.slot !== it.slot) P.length = 0; }
+    P.push(ref);
   }
   function forgeTap(x, y) {
     if (!FUI) return false; const L = flay();
+    if (FUI.reveal) { if (FUI.reveal.t > 0.6) FUI.reveal = null; return true; }
     if (inR(x, y, L.done)) { FUI = null; return true; }
-    for (const r of L.sets) for (const c of r.slots) if (inR(x, y, c)) FUI.sel = { k: 'forjar', set: r.set, slot: c.slot };
-    for (const c of L.ups) if (inR(x, y, c) && G.eq[FUI.who][c.slot]) FUI.sel = { k: 'mejorar', slot: c.slot };
-    if (FUI.sel && inR(x, y, L.btn)) forgeDo();
+    for (const t of L.tabs) if (inR(x, y, t)) { FUI.tab = t.id; FUI.sel = null; return true; }
+    if (FUI.tab === 'fundir') { for (const c of L.eqC.concat(L.bagC)) if (inR(x, y, c)) pickRef(c.ref); }
+    else if (FUI.tab === 'forjar') { for (const r of L.sets) for (const c of r.slots) if (inR(x, y, c)) FUI.sel = { k: 'forjar', set: r.set, slot: c.slot }; }
+    else for (const c of L.ups) if (inR(x, y, c) && G.eq[FUI.who][c.slot]) FUI.sel = { k: 'mejorar', slot: c.slot };
+    if (inR(x, y, L.btn)) forgeDo();
     return true;
   }
-  function forgeDo() { const S = FUI.sel; if (!S) return; if (S.k === 'forjar') request('forjar', S.set, S.slot); else request('mejorar', S.slot); }
+  function forgeDo() {
+    if (FUI.tab === 'fundir') { if (FUI.pick.length === 2 && fuseOk().can) { request('fundir', FUI.pick[0], FUI.pick[1]); FUI.pick = []; } return; }
+    const S = FUI.sel; if (!S) return; if (S.k === 'forjar') request('forjar', S.set, S.slot); else request('mejorar', S.slot);
+  }
+  function fuseOk() { const i = FUI.who, P = FUI.pick, a = P[0] && refGet(i, P[0]).it, b = P[1] && refGet(i, P[1]).it, c = fuseCost();
+    return { a, b, c, can: !!(a && b && a.slot === b.slot && G.parts >= c.p && G.gold >= c.o) }; }
   function forgeKey(e) {
     if (!FUI) return false; const k = e.key.toLowerCase(), c = e.code;
+    if (FUI.reveal) { FUI.reveal = null; return true; }
     if (c === 'Escape' || k === 'l' || c === 'Numpad3') { FUI = null; return true; }
-    const opts = []; for (const set of G.vencidos || []) for (const sl of SLOTS) opts.push({ k: 'forjar', set, slot: sl }); for (const sl of SLOTS) if (G.eq[FUI.who][sl]) opts.push({ k: 'mejorar', slot: sl });
-    if (!opts.length) return true; let i = FUI.sel ? opts.findIndex(o => o.k === FUI.sel.k && o.slot === FUI.sel.slot && o.set === FUI.sel.set) : -1;
-    if (k === 'd' || c === 'ArrowRight' || k === 's' || c === 'ArrowDown') i = (i + 1) % opts.length; else if (k === 'a' || c === 'ArrowLeft' || k === 'w' || c === 'ArrowUp') i = (i - 1 + opts.length) % opts.length;
-    else if (k === 'j' || k === 'enter' || k === ' ' || c === 'Numpad1' || c === 'Comma') { forgeDo(); return true; }
-    FUI.sel = opts[Math.max(0, i)]; return true;
+    if (k === 'k' || c === 'Numpad2' || c === 'Period') { const T = ['fundir', 'mejorar', 'forjar']; FUI.tab = T[(T.indexOf(FUI.tab) + 1) % 3]; FUI.sel = null; FUI.cur = 0; return true; }
+    const i = FUI.who, opts = [];
+    if (FUI.tab === 'fundir') { for (const sl of SLOTS) if (G.eq[i][sl]) opts.push({ ref: 'eq:' + sl }); G.bag[i].forEach((_, n) => opts.push({ ref: 'bag:' + n })); opts.push({ btn: true }); }
+    else if (FUI.tab === 'forjar') for (const set of G.vencidos || []) for (const sl of SLOTS) opts.push({ k: 'forjar', set, slot: sl });
+    else for (const sl of SLOTS) if (G.eq[i][sl]) opts.push({ k: 'mejorar', slot: sl });
+    if (!opts.length) return true; let n = FUI.cur | 0;
+    if (k === 'd' || c === 'ArrowRight' || k === 's' || c === 'ArrowDown') n = (n + 1) % opts.length; else if (k === 'a' || c === 'ArrowLeft' || k === 'w' || c === 'ArrowUp') n = (n - 1 + opts.length) % opts.length;
+    else if (k === 'j' || k === 'enter' || k === ' ' || c === 'Numpad1' || c === 'Comma') { const o = opts[Math.min(n, opts.length - 1)]; if (o.ref) pickRef(o.ref); else forgeDo(); return true; }
+    FUI.cur = Math.min(n, opts.length - 1); const o = opts[FUI.cur]; if (!o.ref && !o.btn) FUI.sel = o; return true;
   }
   function forgeDraw(ctx) {
-    if (!FUI) return; const L = flay(), d = Render.V.dpr, W = L.W * d, H = L.H * d, m = L.m, fd = d * clamp(m, 1, 1.6), i = FUI.who, h = G.heroes[i];
+    if (!FUI) return; const L = flay(), d = Render.V.dpr, W = L.W * d, H = L.H * d, m = L.m, fd = d * clamp(m, 1, 1.6), i = FUI.who, h = G.heroes[i], T = G.time;
+    // llegó el resultado de una fusión (aquí o desde el anfitrión): se revela
+    if (G.itemCard && G.itemCard.it && G.itemCard.it.fus && G.itemCard.who === i && G.itemCard.it.id !== FUI.seen) { FUI.seen = G.itemCard.it.id; FUI.reveal = { it: G.itemCard.it, t: 0 }; }
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = 'rgba(14,6,4,0.93)'; ctx.fillRect(0, 0, W, H);
-    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.25; ctx.drawImage(FX.glow('#ff8a3a'), W * 0.2, H * 0.5, W * 0.6, H * 0.8); ctx.restore();
-    ctx.textAlign = 'left'; ctx.font = `800 ${Math.min(22 * d, H * 0.06)}px Cinzel, serif`; ctx.fillStyle = '#ffb060'; ctx.fillText('La forja de Gimil', L.x0 * d, (L.y0 - 22 * m) * d);
-    ctx.font = `800 ${10.5 * fd}px Nunito, sans-serif`; ctx.fillStyle = '#e8d39a'; ctx.fillText(`Partes ${G.parts} · Oro ${G.gold} · para ${Game.PCOL[i].name} · ${h.name}`, L.x0 * d, (L.y0 - 6 * m) * d);
-    ctx.fillStyle = '#c9a070'; ctx.fillText('FORJAR (piezas épicas del juego de cada jefe vencido)', L.x0 * d, (L.y0 + 10 * m) * d);
-    if (!L.sets.length) { ctx.fillStyle = '#a89878'; ctx.fillText('Vence a un jefe y tráeme sus partes.', L.x0 * d, (L.y0 + 36 * m) * d); }
-    for (const r of L.sets) { ctx.fillStyle = '#e8dcc0'; ctx.font = `800 ${10 * fd}px Nunito, sans-serif`; ctx.fillText(`Juego ${SET[r.set].n} · ${SET[r.set].bono}`, L.x0 * d, (r.y + 10 * m) * d);
-      for (const c of r.slots) slotBox(ctx, c, make(r.set, c.slot, 2), FUI.sel && FUI.sel.k === 'forjar' && FUI.sel.set === r.set && FUI.sel.slot === c.slot, d, h.kind); }
-    ctx.fillStyle = '#c9a070'; ctx.font = `800 ${10.5 * fd}px Nunito, sans-serif`; ctx.fillText('MEJORAR LO PUESTO (dos veces cada pieza)', L.ux * d, (L.y0 + 10 * m) * d);
-    for (const c of L.ups) { slotBox(ctx, c, G.eq[i][c.slot], FUI.sel && FUI.sel.k === 'mejorar' && FUI.sel.slot === c.slot, d, h.kind); }
-    // detalle y botón
-    const I = L.info, S = FUI.sel; ctx.fillStyle = 'rgba(20,10,8,0.94)'; ctx.beginPath(); ctx.roundRect(I.x * d, I.y * d, I.w * d, I.h * d, 10 * d); ctx.fill(); ctx.strokeStyle = 'rgba(255,160,80,0.6)'; ctx.lineWidth = 1.5 * d; ctx.stroke();
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.22 + 0.05 * Math.sin(T * 3); ctx.drawImage(FX.glow('#ff8a3a'), W * 0.2, H * 0.5, W * 0.6, H * 0.8); ctx.restore();
+    ctx.textAlign = 'left'; ctx.font = `800 ${Math.min(22 * d, H * 0.06)}px Cinzel, serif`; ctx.fillStyle = '#ffb060'; ctx.fillText('La forja', L.x0 * d, (L.y0 - 22 * m) * d);
+    ctx.font = `800 ${10.5 * fd}px Nunito, sans-serif`; ctx.fillStyle = '#e8d39a'; ctx.fillText(`Partes ${G.parts} · Oro ${G.gold} · para ${Game.PCOL[i].name} · ${h.name}`, (L.x0 + 110 * m) * d, (L.y0 - 22 * m) * d);
+    for (const t of L.tabs) { const on = FUI.tab === t.id; ctx.fillStyle = on ? 'rgba(130,60,16,0.96)' : 'rgba(30,14,10,0.9)'; ctx.beginPath(); ctx.roundRect(t.x * d, t.y * d, t.w * d, t.h * d, 6 * d); ctx.fill(); ctx.strokeStyle = on ? '#ffd890' : 'rgba(232,181,77,0.5)'; ctx.lineWidth = d; ctx.stroke();
+      ctx.textAlign = 'center'; ctx.font = `800 ${10.5 * fd}px Nunito, sans-serif`; ctx.fillStyle = on ? '#ffe9a8' : '#a89878'; ctx.fillText({ fundir: 'FUNDIR', mejorar: 'MEJORAR', forjar: 'FORJAR' }[t.id], (t.x + t.w / 2) * d, (t.y + t.h / 2 + 4 * m) * d); }
     ctx.textAlign = 'left';
-    if (S) { let it, cost, title, line, can;
-      if (S.k === 'forjar') { it = make(S.set, S.slot, 2); cost = forgeCost(); title = 'Forjar: ' + name(it, h.kind); line = desc(it) + ' · ' + RAR[2].n; }
-      else { const cur = G.eq[i][S.slot]; it = Object.assign({}, cur, { lvl: Math.min(2, (cur.lvl || 0) + 1) }); cost = upCost(cur); title = (cur.lvl || 0) >= 2 ? name(cur, h.kind) + ' +2 (ya no se mejora más)' : 'Mejorar: ' + name(cur, h.kind) + ' a +' + it.lvl; line = desc(cur) + '  →  ' + desc(it); }
-      can = G.parts >= cost.p && G.gold >= cost.o && !(S.k === 'mejorar' && (G.eq[i][S.slot].lvl || 0) >= 2);
-      ctx.font = `800 ${12.5 * fd}px Cinzel, serif`; ctx.fillStyle = RAR[it.rar].c; ctx.fillText(title, (I.x + 12 * m) * d, (I.y + 22 * m) * d);
-      ctx.font = `800 ${10.5 * fd}px Nunito, sans-serif`; ctx.fillStyle = '#efe4c8'; ctx.fillText(line, (I.x + 12 * m) * d, (I.y + 40 * m) * d);
-      ctx.fillStyle = can ? '#9fe89a' : '#ff9a8a'; ctx.fillText(`Cuesta ${cost.p} partes y ${cost.o} de oro`, (I.x + 12 * m) * d, (I.y + 56 * m) * d);
+    const I = L.info; let title = '', line = '', line2 = '', cost = null, can = false, label = '';
+    if (FUI.tab === 'fundir') {
+      ctx.font = `800 ${9.5 * fd}px Nunito, sans-serif`; ctx.fillStyle = '#c9a070'; ctx.fillText('PUESTO', L.x0 * d, (L.cy + 8 * m) * d); ctx.fillText('MOCHILA', L.x0 * d, (L.bagC[0].y - 4 * m) * d);
+      const P = FUI.pick, mark = (c, it) => { const n = P.indexOf(c.ref); slotBox(ctx, c, it, n >= 0, d, h.kind); if (n >= 0) { ctx.fillStyle = n ? '#7fd8ff' : '#ffb060'; ctx.beginPath(); ctx.arc((c.x + c.w - 4 * m) * d, (c.y + 4 * m) * d, 6 * m * d, 0, TAU); ctx.fill(); ctx.fillStyle = '#140c14'; ctx.textAlign = 'center'; ctx.font = `800 ${9 * fd}px Nunito, sans-serif`; ctx.fillText(n ? 'B' : 'A', (c.x + c.w - 4 * m) * d, (c.y + 7 * m) * d); ctx.textAlign = 'left'; } };
+      const first = P[0] && refGet(i, P[0]).it;
+      for (const c of L.eqC) { const it = G.eq[i][c.ref.slice(3)]; ctx.globalAlpha = first && it && it.slot !== first.slot && !P.includes(c.ref) ? 0.35 : 1; mark(c, it); }
+      for (const c of L.bagC) { const it = G.bag[i][c.ref.slice(4) | 0]; ctx.globalAlpha = first && it && it.slot !== first.slot && !P.includes(c.ref) ? 0.35 : 1; mark(c, it); }
+      ctx.globalAlpha = 1;
+      // A + B = ?
+      const F = fuseOk(), B = L.fuseBox; slotBox(ctx, B.a, F.a, false, d, h.kind); slotBox(ctx, B.b, F.b, false, d, h.kind);
+      ctx.font = `800 ${18 * fd}px Cinzel, serif`; ctx.fillStyle = '#ffd890'; ctx.textAlign = 'center'; ctx.fillText('+', (B.a.x + B.a.w + 13 * m) * d, (B.a.y + B.a.h / 2 + 6 * m) * d); ctx.fillText('=', (B.b.x + B.b.w + 13 * m) * d, (B.a.y + B.a.h / 2 + 6 * m) * d);
+      const R = B.r, glow = F.a && F.b ? RAR[fuseRar(F.a, F.b)].c : 'rgba(232,181,77,0.4)';
+      ctx.fillStyle = 'rgba(30,14,10,0.95)'; ctx.beginPath(); ctx.roundRect(R.x * d, R.y * d, R.w * d, R.h * d, 9 * d); ctx.fill(); ctx.strokeStyle = glow; ctx.lineWidth = 2 * d; ctx.stroke();
+      if (F.a && F.b) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.45 + 0.2 * Math.sin(T * 5); ctx.drawImage(FX.glow(glow), R.x * d, R.y * d, R.w * d, R.h * d); ctx.restore(); }
+      ctx.font = `800 ${28 * fd}px Cinzel, serif`; ctx.fillStyle = '#ffe9a8'; ctx.fillText('?', (R.x + R.w / 2) * d, (R.y + R.h / 2 + 10 * m) * d); ctx.textAlign = 'left';
+      cost = fuseCost(); can = F.can; label = 'FUNDIR';
+      if (!F.a) { title = 'Elige dos piezas para fundir'; line = 'Dos armas → un arma de OTRO tipo · dos piezas del mismo espacio → una nueva con los dos rasgos'; line2 = 'La rareza se sabe; lo que sale, no: esa es la suerte.'; }
+      else if (!F.b) { title = 'Ahora otra pieza: ' + (F.a.slot === 'weapon' ? 'otra arma' : 'del mismo espacio'); line = 'Elegiste ' + name(F.a, h.kind); }
+      else { const rr2 = fuseRar(F.a, F.b); title = 'Saldrá: ' + (F.a.slot === 'weapon' ? 'un arma nueva · ' + RAR[rr2].n : NOUN[F.a.slot] + ' · ' + RAR[rr2].n);
+        line = F.a.slot === 'weapon' ? 'Puede ser: ' + fuseTypes(F.a, F.b).map(t => WNAME[h.kind][t]).join(', ') + ' (no se sabe cuál)' : 'Con los rasgos ' + Array.from(new Set(traitsOf(F.a).concat(traitsOf(F.b)))).slice(0, 2).map(k => TRAIT[k].n).join(' y ') + '; el juego, uno de los dos';
+        line2 = 'Se pierden las dos piezas.'; }
+    } else if (FUI.tab === 'forjar') {
+      ctx.font = `800 ${10 * fd}px Nunito, sans-serif`; ctx.fillStyle = '#c9a070';
+      if (!L.sets.length) { ctx.fillStyle = '#a89878'; ctx.fillText('Vence a un jefe y tráeme sus partes: forjo piezas de su juego.', L.x0 * d, (L.cy + 14 * m) * d); }
+      for (const r of L.sets) { ctx.fillStyle = '#e8dcc0'; ctx.font = `800 ${10 * fd}px Nunito, sans-serif`; ctx.fillText(`Juego ${SET[r.set].n} · ${SET[r.set].bono}`, L.x0 * d, (r.y + 10 * m) * d);
+        for (const c of r.slots) slotBox(ctx, c, make(r.set, c.slot, 2), FUI.sel && FUI.sel.k === 'forjar' && FUI.sel.set === r.set && FUI.sel.slot === c.slot, d, h.kind); }
+      const S = FUI.sel; if (S && S.k === 'forjar') { const it = make(S.set, S.slot, 2); cost = forgeCost(); title = 'Forjar: ' + name(it, h.kind); line = desc(it) + ' · ' + RAR[2].n + ' · ✦ ' + TRAIT[worldOf(it)].n; can = G.parts >= cost.p && G.gold >= cost.o; label = 'FORJAR'; }
+      else { title = 'Toca una pieza del juego de un jefe para forjarla.'; }
+    } else {
+      ctx.font = `800 ${10 * fd}px Nunito, sans-serif`; ctx.fillStyle = '#c9a070'; ctx.fillText('LO QUE LLEVAS PUESTO (dos mejoras por pieza, +25 % cada una)', L.x0 * d, (L.cy + 8 * m) * d);
+      for (const c of L.ups) slotBox(ctx, c, G.eq[i][c.slot], FUI.sel && FUI.sel.k === 'mejorar' && FUI.sel.slot === c.slot, d, h.kind);
+      const S = FUI.sel, cur = S && S.k === 'mejorar' ? G.eq[i][S.slot] : null;
+      if (cur) { const nx = Object.assign({}, cur, { lvl: Math.min(2, (cur.lvl || 0) + 1) }), maxd = (cur.lvl || 0) >= 2; cost = upCost(cur);
+        title = maxd ? name(cur, h.kind) + ' +2 (ya no se mejora más)' : 'Mejorar: ' + name(cur, h.kind) + ' +' + nx.lvl; line = maxd ? desc(cur) : desc(cur) + '  →  ' + desc(nx); can = !maxd && G.parts >= cost.p && G.gold >= cost.o; label = 'MEJORAR'; }
+      else title = 'Toca una de tus piezas: se ve antes cómo queda.';
+    }
+    // detalle y botón
+    ctx.fillStyle = 'rgba(20,10,8,0.94)'; ctx.beginPath(); ctx.roundRect(I.x * d, I.y * d, I.w * d, I.h * d, 10 * d); ctx.fill(); ctx.strokeStyle = 'rgba(255,160,80,0.6)'; ctx.lineWidth = 1.5 * d; ctx.stroke();
+    const MW = (I.w - 180 * m) * d, fit = (t, size, font) => { let fs = size; ctx.font = `800 ${fs * fd}px ${font}`; while (ctx.measureText(t).width > MW && fs > 7) { fs -= 0.5; ctx.font = `800 ${fs * fd}px ${font}`; } };
+    ctx.textAlign = 'left'; fit(title, 12.5, 'Cinzel, serif'); ctx.fillStyle = '#ffe0a8'; ctx.fillText(title, (I.x + 12 * m) * d, (I.y + 20 * m) * d);
+    if (line) { fit(line, 10.5, 'Nunito, sans-serif'); ctx.fillStyle = '#efe4c8'; ctx.fillText(line, (I.x + 12 * m) * d, (I.y + 36 * m) * d); }
+    if (line2) { fit(line2, 10, 'Nunito, sans-serif'); ctx.fillStyle = '#c9a070'; ctx.fillText(line2, (I.x + 12 * m) * d, (I.y + 50 * m) * d); }
+    if (cost) { ctx.font = `800 ${10.5 * fd}px Nunito, sans-serif`; ctx.fillStyle = can ? '#9fe89a' : G.parts < cost.p || G.gold < cost.o ? '#ff9a8a' : '#c9a070'; ctx.fillText(`Cuesta ${cost.p} partes y ${cost.o} de oro`, (I.x + 12 * m) * d, (I.y + (line2 ? 64 : 54) * m) * d);
       const B = L.btn; ctx.fillStyle = can ? 'rgba(150,70,20,0.95)' : 'rgba(40,30,30,0.9)'; ctx.beginPath(); ctx.roundRect(B.x * d, B.y * d, B.w * d, B.h * d, B.h * d / 2); ctx.fill(); ctx.strokeStyle = '#e8b54d'; ctx.lineWidth = 1.5 * d; ctx.stroke();
-      ctx.textAlign = 'center'; ctx.font = `800 ${12 * fd}px Nunito, sans-serif`; ctx.fillStyle = can ? '#ffe9a8' : '#8a7a60'; ctx.fillText(S.k === 'forjar' ? 'FORJAR' : 'MEJORAR', (B.x + B.w / 2) * d, (B.y + B.h / 2 + 4 * m) * d); }
-    else { ctx.font = `800 ${10.5 * fd}px Nunito, sans-serif`; ctx.fillStyle = '#a89878'; ctx.fillText('Toca una pieza para forjarla o una de las tuyas para mejorarla.', (I.x + 12 * m) * d, (I.y + 24 * m) * d); }
-    const B = L.done; ctx.fillStyle = 'rgba(120,70,20,0.95)'; ctx.beginPath(); ctx.roundRect(B.x * d, B.y * d, B.w * d, B.h * d, B.h * d / 2); ctx.fill(); ctx.strokeStyle = '#e8b54d'; ctx.lineWidth = 1.5 * d; ctx.stroke();
-    ctx.textAlign = 'center'; ctx.font = `800 ${12 * fd}px Nunito, sans-serif`; ctx.fillStyle = '#ffe9a8'; ctx.fillText('Listo', (B.x + B.w / 2) * d, (B.y + B.h / 2 + 4 * m) * d);
+      ctx.textAlign = 'center'; ctx.font = `800 ${12 * fd}px Nunito, sans-serif`; ctx.fillStyle = can ? '#ffe9a8' : '#8a7a60'; ctx.fillText(label, (B.x + B.w / 2) * d, (B.y + B.h / 2 + 4 * m) * d); }
+    const Bd = L.done; ctx.fillStyle = 'rgba(120,70,20,0.95)'; ctx.beginPath(); ctx.roundRect(Bd.x * d, Bd.y * d, Bd.w * d, Bd.h * d, Bd.h * d / 2); ctx.fill(); ctx.strokeStyle = '#e8b54d'; ctx.lineWidth = 1.5 * d; ctx.stroke();
+    ctx.textAlign = 'center'; ctx.font = `800 ${12 * fd}px Nunito, sans-serif`; ctx.fillStyle = '#ffe9a8'; ctx.fillText('Listo', (Bd.x + Bd.w / 2) * d, (Bd.y + Bd.h / 2 + 4 * m) * d);
+    if (!Hud.touch) { ctx.font = `800 ${9 * fd}px Nunito, sans-serif`; ctx.fillStyle = '#8a7a60'; ctx.fillText(i ? 'flechas: elegir · 1: tomar / usar · 2: otra mesa · 3: cerrar' : 'WASD: elegir · J: tomar / usar · K: otra mesa · L: cerrar', W / 2, H - 8 * d); }
+    // la revelación: lo que salió de la fusión, grande y con luz
+    const RV = FUI.reveal; if (RV) { RV.t += 1 / 60; const it = RV.it, Rr = RAR[it.rar], p = clamp(RV.t / 0.5, 0, 1), cx = W / 2, cy2 = H * 0.42;
+      ctx.fillStyle = `rgba(8,4,2,${0.75 * p})`; ctx.fillRect(0, 0, W, H);
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = p * (0.8 + 0.2 * Math.sin(T * 6)); const gr = H * 0.55 * (0.6 + 0.4 * ease.out(p)); ctx.drawImage(FX.glow(Rr.c), cx - gr, cy2 - gr, gr * 2, gr * 2);
+      for (let k = 0; k < 12; k++) { const an = k / 12 * TAU + T * 0.6, L2 = gr * 0.95; ctx.globalAlpha = 0.25 * p; ctx.strokeStyle = Rr.c; ctx.lineWidth = 3 * d; ctx.beginPath(); ctx.moveTo(cx + Math.cos(an) * gr * 0.3, cy2 + Math.sin(an) * gr * 0.3); ctx.lineTo(cx + Math.cos(an) * L2, cy2 + Math.sin(an) * L2); ctx.stroke(); } ctx.restore();
+      const ic = iconOf(it, h.kind), sc = Math.max(3, Math.round(H * 0.2 / ic.height * ease.back(p))); ctx.imageSmoothingEnabled = false; ctx.drawImage(ic, Math.round(cx - ic.width * sc / 2), Math.round(cy2 - ic.height * sc / 2), ic.width * sc, ic.height * sc);
+      ctx.globalAlpha = clamp((RV.t - 0.3) / 0.3, 0, 1); ctx.textAlign = 'center'; ctx.font = `800 ${Math.min(26 * d, H * 0.07)}px Cinzel, serif`; ctx.fillStyle = Rr.c; ctx.fillText(name(it, h.kind), cx, cy2 + H * 0.2);
+      ctx.font = `800 ${11 * fd}px Nunito, sans-serif`; ctx.fillStyle = '#efe4c8'; ctx.fillText(`${Rr.n} · ${desc(it)}${it.slot === 'weapon' ? ' · ' + howOf(it, h.kind) : ''}`, cx, cy2 + H * 0.2 + 18 * d);
+      ctx.fillStyle = '#ffd890'; ctx.fillText(traitsOf(it).map(k => '✦ ' + TRAIT[k].n + ': ' + TRAIT[k].t).join('   '), cx, cy2 + H * 0.2 + 34 * d);
+      ctx.fillStyle = '#a89878'; ctx.fillText(Hud.touch ? 'toca para seguir' : 'cualquier tecla para seguir', cx, cy2 + H * 0.2 + 52 * d); ctx.globalAlpha = 1; }
     ctx.restore();
   }
   // en línea: el anfitrión hace lo que pide el otro
-  if (typeof NetPlay !== 'undefined') NetPlay.onMsg(dm => { if (dm && dm.t === 'equip' && NetPlay.isHost && G.net && (dm.who === 0 || dm.who === 1) && NetPlay.local(dm.who) < 0) act(dm.who, String(dm.op), dm.k, dm.op === 'forjar' ? String(dm.idx) : dm.idx | 0); });
-  return { SLOTS, RAR, SET, WORLD_SET, make, give, drop, bossDrop, load, saveData, sync, name, desc, val, icon, tick, drawCard, hasSet, setCount, fromGear, ensure, open, close, isOpen: () => !!UI || !!FUI, draw: ctx => { draw(ctx); forgeDraw(ctx); },
+  if (typeof NetPlay !== 'undefined') NetPlay.onMsg(dm => { if (dm && dm.t === 'equip' && NetPlay.isHost && G.net && (dm.who === 0 || dm.who === 1) && NetPlay.local(dm.who) < 0) act(dm.who, String(dm.op), dm.k, dm.op === 'forjar' || dm.op === 'fundir' ? String(dm.idx) : dm.idx | 0); });
+  return { WNAME, TRAIT, traitsOf, SLOTS, RAR, SET, WORLD_SET, make, give, drop, bossDrop, load, saveData, sync, name, desc, val, icon, tick, drawCard, hasSet, setCount, fromGear, ensure, open, close, isOpen: () => !!UI || !!FUI, draw: ctx => { draw(ctx); forgeDraw(ctx); },
     tap: (x, y) => (FUI ? forgeTap(x, y) : tap(x, y)), key: e => (FUI ? forgeKey(e) : key(e)), act, openForge, forgeOpen, forgeCost, upCost };
 })();
