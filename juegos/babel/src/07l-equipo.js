@@ -25,6 +25,7 @@ const Equipo = (() => {
     lamassu: { n: 'del Lamassu', bono: '+15 % de daño', names: { head: 'Yelmo coronado', chest: 'Coraza de bronce alado', cape: 'Capa de alas de bronce', hands: 'Brazales del toro', feet: 'Botas de pezuña', amulet: 'Sello de Lagash' } },
     esfinge: { n: 'de la Esfinge', bono: 'Los críticos curan un poco', names: { head: 'Tocado de la Esfinge', chest: 'Pechera de la Esfinge', cape: 'Manto de arena', hands: 'Garras de la Esfinge', feet: 'Sandalias del desierto', amulet: 'Ojo de Horus' } },
     naga: { n: 'de la Naga', bono: '+20 % de daño a los jefes', names: { head: 'Capucha de cobra', chest: 'Escamas de jade', cape: 'Capa de escamas', hands: 'Brazales de la Naga', feet: 'Botas de la serpiente', amulet: 'Perla del cenote' } },
+    amaru: { n: 'del Amaru', bono: 'Cada cinco golpes, uno quema o congela', names: { head: 'Corona de plumas del Amaru', chest: 'Escamas de fuego', cape: 'Manto de escamas de hielo', hands: 'Garras del Amaru', feet: 'Botas de la quebrada', amulet: 'Escama del arcoíris' } },
     jardines: { n: 'de los jardines', bono: '+8 % de velocidad', names: {} },
     nilo: { n: 'del Nilo', bono: '−10 % de daño recibido', names: {} },
     selva: { n: 'de la selva', bono: 'Se recupera vida poco a poco', names: {} },
@@ -105,6 +106,10 @@ const Equipo = (() => {
   const prevDmg = Game.dmgMod;
   Game.dmgMod = (e, from, amt, opts) => { amt = prevDmg ? prevDmg(e, from, amt, opts) : amt; if (from.id !== 0 && from.id !== 1) return amt;
     let m = 1 + v(from, 'weapon'); if (hasSet(from, 'lamassu')) m += 0.15; if (e.boss && hasSet(from, 'naga')) m += 0.2; return amt * m; };
+  // el juego del Amaru: cada cinco golpes, uno quema (o congela, uno sí y uno no)
+  const prevOnHit = Game.onHit;
+  Game.onHit = (e, from, opts, amt) => { if (prevOnHit) prevOnHit(e, from, opts, amt);
+    if (e && e.state !== 'die' && !e.inert && typeof Dones !== 'undefined' && hasSet(from, 'amaru')) { from.amaruN = (from.amaruN || 0) + 1; if (from.amaruN % 5 === 0) Dones.apply(e, from.amaruN % 10 ? 'quemado' : 'congelado', from); } };
   const prevCrit = Game.critMul; // (solo se pide en un crítico: ahí cura el juego de la Esfinge)
   Game.critMul = h => { if (hasSet(h, 'esfinge') && !h.down) h.hp = Math.min(1, h.hp + 0.012); return (prevCrit ? prevCrit(h) : 1) * (1 + v(h, 'head')); };
   Game.hurtMod = (h, amt) => amt * (1 - v(h, 'chest')) * (hasSet(h, 'nilo') ? 0.9 : 1);

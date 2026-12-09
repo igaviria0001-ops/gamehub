@@ -114,7 +114,7 @@ const Reglas = (() => {
   const hint = (s, col) => { const m = Game.mid(); FX.text(m.x, Math.min(G.heroes[0].y, G.heroes[1].y) - 92, s, col, true); };
   /* ---------- Andes: el viento ---------- */
   function windStep(R, sim) {
-    if (R.id !== 'andes') { G.wind = null; return; }
+    if (R.id !== 'andes' || R.gorge) { G.wind = null; return; } // en la quebrada del Amaru no sopla: la pelea ya tiene bastante
     if (!G.wind) { if (!fighting()) return; G.windT = (G.windT == null ? 5 : G.windT) - sim; if (G.windT <= 0) G.wind = { dir: rnd() < 0.5 ? -1 : 1, t: 0, warn: 1.1, T: 3.2 }; return; }
     const W = G.wind; W.t += sim; const on = W.t > W.warn && W.t < W.warn + W.T, f = W.dir;
     if (on) {
@@ -127,7 +127,10 @@ const Reglas = (() => {
   }
   /* ---------- Norte: el frío ---------- */
   function coldStep(R, sim) {
-    if (R.id !== 'norte') { for (const h of G.heroes) { h.cold = 0; h.frozen = 0; } return; }
+    if (R.id !== 'norte') { // fuera del norte no hay frío, pero el aliento del Amaru también congela: se derrite solo o rodando
+      for (const h of G.heroes) { h.cold = 0; if (!(h.frozen > 0)) continue; if (h.down) { h.frozen = 0; continue; } h.frozen -= sim;
+        if (h.dash > 0) { h.frozen = 0; FX.play('shatter', { x: h.x, y: h.y }); } else if (G.ctrl[h.id] === 'ai' && h.frozen > 0.2 && h.dashCd <= 0) Game.dodge(h, rr(-1, 1), rr(-1, 1)); }
+      return; }
     const fires = R.props.filter(p => p.fire);
     for (const h of G.heroes) { if (h.down) { h.cold = 0; h.frozen = 0; continue; }
       const warm = fires.some(p => Math.hypot(p.x - h.x, (p.y - h.y) * 1.4) < (p.fire === 'camp' ? 70 : 50)), still = Math.hypot(h.vx, h.vy) < 35 && h.dash <= 0;

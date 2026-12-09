@@ -84,7 +84,7 @@ const NetGame = (() => {
     if (!on() || !G.floor || !G.room || G.demo) return null; const R = G.room;
     return {
       rm: [G.floor.n, G.floor.idx, G.roomN || 0, G.floor.seed || 0],
-      h: G.heroes.map(h => [r1(h.x), r1(h.y), r1(h.z), h.face, h.anim, r2(h.at), r2(h.hp), h.down ? 1 : 0, r2(h.revive), r2(Math.max(0, h.hurt)), r2(Math.max(0, h.inv)), r2(Math.max(0, h.sp)), r2(Math.max(0, h.block)), r2(Math.max(0, h.crystal)), r2(Math.max(0, h.dash)), h.fly ? 1 : 0, Math.round(h.vx), Math.round(h.vy), r2(Math.max(0, h.dashCd)), r2(h.sink || 0), r2(Math.max(0, h.rooted || 0)), r2(h.cold || 0), r2(Math.max(0, h.frozen || 0))]),
+      h: G.heroes.map(h => [r1(h.x), r1(h.y), r1(h.z), h.face, h.anim, r2(h.at), r2(h.hp), h.down ? 1 : 0, r2(h.revive), r2(Math.max(0, h.hurt)), r2(Math.max(0, h.inv)), r2(Math.max(0, h.sp)), r2(Math.max(0, h.block)), r2(Math.max(0, h.crystal)), r2(Math.max(0, h.dash)), h.fly ? 1 : 0, Math.round(h.vx), Math.round(h.vy), r2(Math.max(0, h.dashCd)), r2(h.sink || 0), r2(Math.max(0, h.rooted || 0)), r2(h.cold || 0), r2(Math.max(0, h.frozen || 0)), r2(h.fall || 0)]),
       f: G.foes.map(e => [idOf(e), e.kind, e.boss ? 1 : 0, r1(e.x), r1(e.y), e.face, e.anim, r2(e.at), r2(e.t), Math.round(e.hp), Math.round(e.max), e.state, r2(e.alpha == null ? 1 : e.alpha), r2(Math.max(0, e.hurt)), r2(Math.max(0, e.mark || 0)), stMask(e), e.phase || 0, e.dir ? [r2(e.dir[0]), r2(e.dir[1])] : 0]),
       s: G.shots.map(x => [idOf(x), x.k, r1(x.x), r1(x.y), r1(x.z || 0), Math.round(x.vx || 0), Math.round(x.vy || 0), r1(x.rot || 0), x.pierce ? 1 : 0]),
       l: G.loot.map(x => [idOf(x), x.kind === 'part' ? 1 : 0, r1(x.x), r1(x.y), r1(x.z)]),
@@ -140,7 +140,7 @@ const NetGame = (() => {
       const near = Math.abs(a[0] - b[0]) < 120 && Math.abs(a[1] - b[1]) < 120;
       h.x = near ? lerp(a[0], b[0], k) : b[0]; h.y = near ? lerp(a[1], b[1], k) : b[1]; h.z = near ? lerp(a[2], b[2], k) : b[2];
       h.face = b[3]; h.at = a[4] === b[4] && b[5] >= a[5] ? lerp(a[5], b[5], k) : b[5]; h.anim = b[4];
-      h.hp = b[6]; h.down = !!b[7]; h.revive = b[8]; h.hurt = b[9]; h.inv = b[10]; h.sp = b[11]; h.block = b[12]; h.crystal = b[13]; h.dash = b[14]; h.fly = b[15] ? h.fly || {} : null; h.vx = b[16]; h.vy = b[17]; h.dashCd = b[18]; h.sink = b[19] || 0; h.rooted = b[20] || 0; h.cold = b[21] || 0; h.frozen = b[22] || 0; });
+      h.hp = b[6]; h.down = !!b[7]; h.revive = b[8]; h.hurt = b[9]; h.inv = b[10]; h.sp = b[11]; h.block = b[12]; h.crystal = b[13]; h.dash = b[14]; h.fly = b[15] ? h.fly || {} : null; h.vx = b[16]; h.vy = b[17]; h.dashCd = b[18]; h.sink = b[19] || 0; h.rooted = b[20] || 0; h.cold = b[21] || 0; h.frozen = b[22] || 0; h.fall = b[23] || 0; });
     // criaturas y jefe
     const fa = byId(A.f), seen = new Set(), list = [];
     for (const b of B.f) { const id = b[0]; seen.add(id); let e = fmap.get(id);

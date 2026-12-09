@@ -10,6 +10,12 @@
 const Andes = (() => {
   const RW = 672, RH = 416, CAP = 18, WALL = 118, FRONT = 398, SIDE = 22;
   const C = (n, i) => Pal.c(n, i);
+  // la sala del jefe (el Amaru): una quebrada cruza la sala de lado a lado; tres puentes de soga la cruzan
+  const GORGE = { y0: 200, y1: 278, br: [168, 336, 504], hw: 14 };
+  // lo que no se pisa: la quebrada, menos los puentes que estén arriba (up[i])
+  function gorgeSolids(up) { const out = [], Z = GORGE; let x = 0;
+    Z.br.forEach((bx, i) => { if (up && !up[i]) return; out.push({ x0: x, y0: Z.y0, x1: bx - Z.hw, y1: Z.y1, gorge: true }); x = bx + Z.hw; });
+    out.push({ x0: x, y0: Z.y0, x1: RW, y1: Z.y1, gorge: true }); return out; }
   Object.assign(Pal.R, { sky: Col.ramp('#6fa8d8', 5, { lo: 0.35, hi: 0.92, shift: 6 }), snow: Col.ramp('#e8eef6', 4, { lo: 0.6, hi: 0.99 }),
     ichu: Col.ramp('#c8a850', 5, { lo: 0.2, hi: 0.84 }), andwater: Col.ramp('#3a8ab8', 5, { lo: 0.12, hi: 0.8 }),
     andfloor: Col.ramp('#a88c70', 7, { lo: 0.12, hi: 0.86, shift: 14 }), puna: Col.ramp('#6a8a3a', 5, { lo: 0.1, hi: 0.66 }) });
@@ -114,6 +120,7 @@ const Andes = (() => {
       for (let y = WALL; y < FRONT; y += 14) { g.fillStyle = C('andstone', 1); g.fillRect(ex, y, 6, 1); }
       g.fillStyle = lin(g, x0 ? x0 - 16 : w, 0, x0 ? x0 : w + 16, 0, x0 ? ['rgba(20,24,40,0)', 'rgba(20,24,40,0.32)'] : ['rgba(20,24,40,0.32)', 'rgba(20,24,40,0)']); g.fillRect(x0 ? x0 - 16 : w, WALL, 16, FRONT - WALL);
     }
+    if (spec.kind === 'boss') gorge(g, rr, ri, q);
     // adelante: el borde de la terraza y las nubes por debajo
     g.fillStyle = lin(g, 0, FRONT, 0, RH, [C('sky', 3), C('snow', 1), C('snow', 2)]); g.fillRect(0, FRONT, RW, RH - FRONT);
     for (let x = -10; x < RW + 10; x += 22) { g.fillStyle = 'rgba(255,255,255,0.9)'; g.beginPath(); g.ellipse(x + rr(-6, 6), FRONT + 12 + rr(-2, 3), rr(14, 22), rr(5, 8), 0, 0, TAU); g.fill(); }
@@ -121,12 +128,48 @@ const Andes = (() => {
     for (let x = 6; x < RW; x += 16) { g.fillStyle = C('andstone', 2); g.fillRect(x, FRONT - 1, 1, 4); }
     Room.stairs(g, 'andstone', 'gold');
   }
+  /* la quebrada del Amaru: la cara de la terraza del fondo (muro inca y roca viva) que baja hasta un mar de
+     nubes, dos cascadas, paja y lianas que cuelgan, el filo de roca de este lado y las losas de los puentes */
+  function gorge(g, rr, ri, q) {
+    const { y0: Y0, y1: Y1, br } = GORGE, FH = 30;
+    g.fillStyle = lin(g, 0, Y0, 0, Y1, [C('ink', 0), C('ink', 1), C('sky', 1), C('sky', 3)]); g.fillRect(0, Y0, RW, Y1 - Y0);
+    // el muro de contención inca, piedra sobre piedra, cada vez más en sombra
+    for (let y = Y0, row = 0; y < Y0 + FH; y += 8, row++) for (let x = -ri(0, 12); x < RW; ) { const w = rr(12, 22), h = rr(7, 9.4), dk = (y - Y0) / FH, base = clamp(Math.round(4.4 - dk * 3.2 + rr(-0.6, 0.6)), 1, 5);
+      g.fillStyle = C('andstone', base); g.beginPath(); g.moveTo(x + 1, y + rr(0, 1.4)); g.lineTo(x + w - 1, y + rr(0, 1.4)); g.lineTo(x + w - rr(0, 2), y + h); g.lineTo(x + rr(0, 2), y + h); g.closePath(); g.fill();
+      g.fillStyle = C('andstone', Math.min(6, base + 2)); g.fillRect(Math.round(x + 2), y + 1, Math.max(1, Math.round(w - 5)), 1);
+      if (q() < 0.16) { g.fillStyle = C('puna', ri(1, 3)); g.fillRect(Math.round(x + w - 2), y + 6, 3, 2); } x += w; }
+    // la roca viva: vetas
+    for (let y = Y0 + FH; y < Y0 + FH + 24; y += 3) for (let x = -10; x < RW; x += ri(8, 20)) { g.fillStyle = C('andstone', ri(0, 2)); g.fillRect(x, y + ri(-1, 1), ri(5, 18), 2); }
+    g.fillStyle = lin(g, 0, Y0, 0, Y0 + 60, ['rgba(10,10,22,0)', 'rgba(10,10,22,0.6)']); g.fillRect(0, Y0, RW, 60);
+    // el mar de nubes allá abajo
+    for (let i = 0; i < 46; i++) { const x = rr(-30, RW + 30), y = rr(Y0 + 44, Y1 + 6), a = 0.25 + 0.6 * clamp((y - Y0 - 40) / 40, 0, 1);
+      g.fillStyle = `rgba(214,226,242,${a.toFixed(2)})`; g.beginPath(); g.ellipse(x, y, rr(18, 38), rr(4, 8), 0, 0, TAU); g.fill();
+      g.fillStyle = `rgba(250,252,255,${(a * 0.7).toFixed(2)})`; g.beginPath(); g.ellipse(x - 4, y - 3, rr(8, 16), rr(2, 3.5), 0, 0, TAU); g.fill(); }
+    // dos cascadas que salen de canales del borde
+    for (const wx of [252, 420]) { g.fillStyle = C('andwater', 1); g.fillRect(wx - 3, Y0 - 6, 6, 6); g.fillStyle = lin(g, 0, Y0, 0, Y0 + 56, [C('andwater', 3), C('andwater', 4), 'rgba(232,240,250,0.2)']); g.fillRect(wx - 2, Y0, 5, 56);
+      g.fillStyle = 'rgba(255,255,255,0.85)'; for (let k = 0; k < 9; k++) g.fillRect(wx - 2 + ri(0, 4), Y0 + ri(2, 50), 1, ri(4, 9));
+      g.fillStyle = 'rgba(255,255,255,0.7)'; g.beginPath(); g.ellipse(wx, Y0 + 54, 12, 4, 0, 0, TAU); g.fill(); g.fillStyle = C('andwater', 4); g.fillRect(wx - 2, Y0 - 5, 5, 1); }
+    // paja y lianas que cuelgan del filo del fondo
+    for (let i = 0; i < 40; i++) { const x = ri(0, RW), l = ri(3, 12); g.fillStyle = C(q() < 0.5 ? 'puna' : 'ichu', ri(1, 3)); g.fillRect(x, Y0, 1, l); if (l > 7) g.fillRect(x + 1, Y0 + l - 2, 1, 2); }
+    // el filo de la terraza del fondo
+    g.fillStyle = C('andstone', 5); g.fillRect(0, Y0 - 3, RW, 3); g.fillStyle = C('andstone', 6); g.fillRect(0, Y0 - 3, RW, 1);
+    for (let x = ri(4, 14); x < RW; x += ri(14, 26)) { g.fillStyle = C('andstone', 3); g.fillRect(x, Y0 - 3, 1, 3); }
+    // el filo de este lado: sombra hacia adentro, piedras del borde, matas de ichu que asoman
+    g.fillStyle = lin(g, 0, Y1 - 10, 0, Y1, ['rgba(10,10,22,0)', 'rgba(10,10,22,0.55)']); g.fillRect(0, Y1 - 10, RW, 10);
+    for (let x = -4; x < RW; ) { const w = rr(8, 18), h = rr(3, 6), y = Y1 - rr(0, 1.5);
+      g.fillStyle = C('andstone', 3); g.beginPath(); g.moveTo(x, y + 1); g.lineTo(x + 2, y - 1); g.lineTo(x + w - 2, y - 1); g.lineTo(x + w, y + h); g.lineTo(x, y + h); g.closePath(); g.fill();
+      g.fillStyle = C('andstone', 5); g.fillRect(Math.round(x + 2), Math.round(y - 1), Math.round(w - 4), 1); g.fillStyle = C('andstone', 1); g.fillRect(Math.round(x), Math.round(y + h - 1), Math.round(w), 1); x += w; }
+    for (let i = 0; i < 22; i++) { const x = ri(10, RW - 10); for (let k = 0; k < 5; k++) { g.fillStyle = C('ichu', ri(2, 4)); const a = -PI / 2 + rr(-0.9, 0.9), l = rr(3, 7); for (let t = 0; t < l; t++) g.fillRect(Math.round(x + Math.cos(a) * t), Math.round(Y1 + 2 + Math.sin(a) * t), 1, 1); } }
+    // las losas donde arrancan los puentes, con una chakana tallada
+    for (const bx of br) for (const yy of [Y0 - 16, Y1 + 3]) { g.fillStyle = C('andstone', 2); g.fillRect(bx - 21, yy - 1, 42, 14); g.fillStyle = C('andstone', 4); g.fillRect(bx - 20, yy, 40, 12); g.fillStyle = C('andstone', 6); g.fillRect(bx - 20, yy, 40, 1);
+      g.fillStyle = C('andstone', 2); g.fillRect(bx - 20, yy + 11, 40, 1); chakana(g, bx, yy + 6, 1, C('andstone', 2)); }
+  }
   function makeSpec(kind, seed, nDoors) {
     const q = mulberry(seed + 2400); const r = (a, b) => a + (b - a) * q();
     const doors = Room.doorsFor(kind, nDoors);
     const pools = []; if (kind === 'fight') { const n = q() < 0.5 ? 2 : 3; for (let i = 0; i < n; i++) pools.push({ x: Math.round(r(110, RW - 110)), y: Math.round(r(WALL + 70, FRONT - 50)), rx: Math.round(r(26, 40)), ry: Math.round(r(11, 16)) });
       pools.forEach(p => { if (Math.abs(p.x - RW / 2) < 110) p.x += p.x < RW / 2 ? -115 : 115; }); }
-    const medals = kind === 'boss' ? [[RW / 2, 270, true]] : [];
+    const medals = kind === 'boss' ? [[RW / 2, 336, true]] : [];
     return { kind, seed, doors, pools, medals };
   }
   let statics = null;
@@ -141,7 +184,10 @@ const Andes = (() => {
     const ichu = (x, y, k) => props.push({ x, y, img: S.ichu[k % 3], ox: 15, oy: 24, shadow: 9 });
     ichu(44, WALL + 30, 0); ichu(RW - 44, WALL + 30, 1); ichu(42, FRONT - 6, 2); ichu(RW - 42, FRONT - 6, 0); ichu(70, FRONT - 14, 1); ichu(RW - 70, FRONT - 12, 2);
     if (spec.doors.length === 1 && kind !== 'boss') props.push({ x: RW / 2 - 92, y: WALL + 20, img: S.huanca, ox: 20, oy: 44, shadow: 16 }, { x: RW / 2 + 92, y: WALL + 20, img: Pix.flip(S.huanca), ox: 20, oy: 44, shadow: 16 });
-    if (kind === 'boss') { brazier(124, WALL + 34); brazier(RW - 124, WALL + 34); brazier(112, FRONT - 34); brazier(RW - 112, FRONT - 34); }
+    if (kind === 'boss') { brazier(124, WALL + 34); brazier(RW - 124, WALL + 34); brazier(112, FRONT - 34); brazier(RW - 112, FRONT - 34);
+      // las estacas de piedra donde se amarran las sogas de cada puente (dos en cada orilla)
+      const st = Amaru.init().stake; for (const bx of GORGE.br) for (const y of [GORGE.y0 - 4, GORGE.y1 + 7]) for (const s of [-1, 1]) props.push({ x: bx + s * 19, y, img: st, ox: 7, oy: 24, shadow: 6, stake: true });
+      lights.push({ x: RW / 2, y: GORGE.y1 - 10, r: 300, c: [190, 210, 255], a: 0.22 }); }
     else if (spec.doors.length === 2) { brazier(RW / 2 - 64, WALL + 28); brazier(RW / 2 + 64, WALL + 28); brazier(150, 358); brazier(RW - 150, 358); }
     else if (spec.doors.length === 3) { brazier(RW / 2 - 102, WALL + 28); brazier(RW / 2 + 102, WALL + 28); brazier(150, 358); brazier(RW - 150, 358); }
     else { brazier(RW / 2 - 140, WALL + 28); brazier(RW / 2 + 140, WALL + 28); brazier(150, 358); brazier(RW - 150, 358); }
@@ -151,7 +197,8 @@ const Andes = (() => {
     for (const D of spec.doors) lights.push({ x: D.x, y: WALL - 20, r: 90, c: [255, 200, 130], a: 0.22 });
     return { id: 'andes', kind, name: 'Andes', n: 4, RW, RH, bg, props, lights, pools: spec.pools, fire: S.fire, doors: spec.doors.map(d => Object.assign({ open: kind === 'camp', reward: null }, d)),
       bounds: [SIDE + 14, RW - SIDE - 14, WALL + 14, FRONT - 6], ambient: kind === 'boss' ? [170, 176, 196] : [196, 200, 214], sun: true,
-      grade: { tint: [190, 220, 255], amt: 0.05, vig: 0.56 }, spawn: { x: RW / 2, y: WALL + 10 } };
+      grade: { tint: [190, 220, 255], amt: 0.05, vig: 0.56 }, spawn: { x: RW / 2, y: WALL + 10 },
+      gorge: kind === 'boss' ? GORGE : null, solids: kind === 'boss' ? gorgeSolids() : undefined };
   }
-  return { build };
+  return { build, GORGE, gorgeSolids };
 })();

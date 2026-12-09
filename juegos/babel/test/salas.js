@@ -140,8 +140,8 @@ const ok = (c, m) => { if (!c) { console.log('FALLA: ' + m); process.exitCode = 
   const nh = await p.evaluate(() => __babel.Game.G.foes.filter(e => e.kind === 'nhead').length); ok(nh === 7, 'la Naga con sus siete cabezas');
   await p.evaluate(() => { const G = __babel.Game.G; for (const e of G.foes) if (e.kind === 'nhead') { e.hp = 1; __babel.Game.damage(e, 50, G.heroes[0], 0, { noCrit: true }); } });
   for (let i = 0; i < 30 && !(await p.evaluate(() => __babel.Game.G.cleared)); i++) await p.waitForTimeout(500);
-  const nd = await p.evaluate(() => ({ st: __babel.Game.G.foes.map(e => e.kind + ':' + e.state).join(' '), cl: __babel.Game.G.cleared, door: __babel.Game.G.room.doors.map(d => d.reward).join(','), cape: __babel.Game.G.gear[0].cape || __babel.Game.G.gear[0].hands || 0 }));
-  ok(nd.cl && /subida/.test(nd.door) && nd.cape >= 1, 'sin cabezas la Naga cae: La Subida y su capa o brazales (' + JSON.stringify(nd) + ')');
+  const nd = await p.evaluate(() => ({ st: __babel.Game.G.foes.map(e => e.kind + ':' + e.state).join(' '), cl: __babel.Game.G.cleared, door: __babel.Game.G.room.doors.map(d => d.reward).join(','), cape: JSON.stringify([__babel.Game.G.eq, __babel.Game.G.bag]).includes('"naga"') ? 1 : 0 }));
+  ok(nd.cl && /subida/.test(nd.door) && nd.cape >= 1, 'sin cabezas la Naga cae: La Subida y una pieza de su juego (' + JSON.stringify(nd) + ')');
   ok(!errs.length, errs.length ? 'errores: ' + errs.join(' | ') : 'sin errores');
   await b.close();
 })();

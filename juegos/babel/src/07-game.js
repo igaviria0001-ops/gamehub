@@ -99,7 +99,7 @@ const Game = (() => {
     if (!opts.tiny || crit) FX.text(e.x + rr(-6, 6), e.y - 44, Math.round(amt), crit ? '#ffd23a' : opts.col || '#fff6e0', opts.big || crit);
     if (Game.onHit && !opts.noHook && (from.id === 0 || from.id === 1)) Game.onHit(e, from, opts, amt);
     // el golpe se ve (fase 9): destello, chispas con estela, pedazos; el color del Patrono del don con que se pegó
-    const pat = opts.slot && Game.patOf ? Game.patOf(from, opts.slot) : null, hh = e.boss ? (e.kind === 'nhead' ? 20 + (e.z || 0) : 46) : Math.min(34, ((FOE[e.kind] || FOE.golem).markY || 50) * 0.5);
+    const pat = opts.slot && Game.patOf ? Game.patOf(from, opts.slot) : null, hh = e.boss ? (e.kind === 'nhead' || e.kind === 'ahead' ? 20 + (e.z || 0) : 46) : Math.min(34, ((FOE[e.kind] || FOE.golem).markY || 50) * 0.5);
     FX.play('hit', { x: e.x, y: e.y, h: hh, a: Math.atan2(e.y - from.y, e.x - from.x), f: e.kind, b: opts.big ? 1 : 0, c: crit ? 1 : 0, t: opts.tiny && !crit ? 1 : 0, p: pat || '' });
     if (e.boss) { if (e.hp <= 0 && Game.onBossHit) Game.onBossHit(e); return; }
     if (e.hp <= 0) { e.state = 'die'; e.t = 0; removeTele(e); G.kills++; e._kd = Math.sign(e.x - from.x) || 1; // se deshace en pixeles (Poderes, en cada aparato)
@@ -225,7 +225,7 @@ const Game = (() => {
   /* ---------- botones: quién = 0 J1, 1 J2 ---------- */
   function press(id, who) {
     if (G.asc && G.ctrl[who] === 'human' && G.asc.t > 0.25 && G.asc.t < 1.1) { G.asc.t = 1.1; return; } // la Ascensión se puede saltar
-    const h = G.heroes[who]; if (!h || G.asc || h.down || G.ctrl[who] !== 'human' || (G.trans && G.trans.ph)) return;
+    const h = G.heroes[who]; if (!h || G.asc || h.down || h.fall || G.ctrl[who] !== 'human' || (G.trans && G.trans.ph)) return;
     const inp = Input.p[who];
     if (id === 'ataque' && Game.interact && Game.interact(h)) return; // cerca de algo que se usa (comprar, abrir, liberar…)
     if (id === 'ataque') attack(h); else if (id === 'especial') special(h); else if (id === 'esquive') dodge(h, inp.mx, inp.my); else if (id === 'pareja') pareja(h);
@@ -239,6 +239,7 @@ const Game = (() => {
   function ai(h, sim) {
     const o = G.heroes[1 - h.id], R = G.room, [, , , y1] = R.bounds;
     if (h.goTo) { let ax = h.goTo.x - h.x, ay = h.goTo.y - h.y; const l = Math.hypot(ax, ay); h.goTo.t -= sim; if (l < 8 || h.goTo.t < 0) h.goTo = null; return l > 6 ? [ax / l, ay / l] : [0, 0]; }
+    if (Game.aiNav) { const w = Game.aiNav(h, o, sim); if (w) return w; } // salas con reglas propias (la quebrada del Amaru: puentes, sogas, orillas)
     if (o.down) { const l = dist(h, o); return l > 14 ? [(o.x - h.x) / l, (o.y - h.y) / l] : [0, 0]; }
     const e = nearestFoe(h);
     if (!e && Game.aiIdle) { const w = Game.aiIdle(h, o); if (w) return w; }
@@ -276,7 +277,7 @@ const Game = (() => {
       if (A.t > 1.15 && !A.hit) { A.hit = true; G.shake = 10; const c = mid();
         for (const e of G.foes) if (e.state !== 'die' && !e.inert) { if (e.boss) { damage(e, e.max * 0.15, c, 0, { big: true, noCrit: true, col: '#ffe9a8' }); if (e.hp > 0 && e.state !== 'enter') { e.state = 'stun'; e.t = 0; e.at = 0; e.stunT = 2.2; } } else { e.hp = 1; damage(e, 99, c, 260, { big: true, col: '#ffe9a8' }); } }
         for (const h of G.heroes) if (h.down) { h.down = false; h.hp = 0.5; h.anim = 'idle'; }
-        if (G.hazards) G.hazards = G.hazards.filter(z => !['plate', 'ask', 'cone', 'aim', 'seal'].includes(z.k));
+        if (G.hazards) G.hazards = G.hazards.filter(z => !['plate', 'ask', 'cone', 'aim', 'seal', 'abr', 'alunge', 'aball', 'aspk'].includes(z.k));
         FX.add({ k: 'ring', x: c.x, y: c.y, r0: 10, r1: 300, w: 10, col: 'rgba(255,240,200,A)', life: 0.7 });
         FX.burst(c.x, c.y, 30, 50, ['#fff2c0', '#ffd27a', '#9fd8ff'], 220, { add: true, g: 60 }); }
       if (A.t > 2.7) { G.asc = null; G.lazo = 0; } }
@@ -296,6 +297,7 @@ const Game = (() => {
       let ix = 0, iy = 0;
       if (G.trans && G.trans.ph && Game.transWalk) { [ix, iy] = Game.transWalk(h) || [0, 0]; }
       else if (G.ctrl[h.id] === 'human') { const p = Input.p[h.id]; ix = p.mx; iy = p.my; } else if (!G.asc) [ix, iy] = ai(h, sim);
+      if (h.fall) ix = iy = 0; // cayendo al abismo
       if (h.vault) { h.vault.t += sim; const p = h.vault.t / 0.8; h.z = Math.sin(Math.min(1, p) * PI) * 46; ix = iy = 0;
         if (h.vault.t > 0.32 && !h.vault.done) { h.vault.done = true; aerial(h); }
         if (p >= 1) { h.vault = null; h.z = 0; FX.play('slam', { x: h.x, y: h.y, r: 30 }); } }
@@ -312,7 +314,7 @@ const Game = (() => {
     const [g, a] = G.heroes;
     const dh = dist(g, a); if (dh > 300 && !g.down && !a.down && !G.trans) { const k = (dh - 300) * 0.03; a.x += (g.x - a.x) / dh * k; a.y += (g.y - a.y) / dh * k; }
     // cosas sólidas de la sala (puesto del mercader, altar, fuente, cofres…): nadie las atraviesa
-    if (R.solids && R.solids.length) for (const b of G.heroes.concat(G.foes)) { if (b.down || b.fly || b.boss || b.state === 'die') continue;
+    if (R.solids && R.solids.length) for (const b of G.heroes.concat(G.foes)) { if (b.down || b.fly || b.fall || b.boss || b.state === 'die') continue;
       for (const S of R.solids) if (b.x > S.x0 && b.x < S.x1 && b.y > S.y0 && b.y < S.y1) { const l = b.x - S.x0, r2 = S.x1 - b.x, t = b.y - S.y0, d2 = S.y1 - b.y, m = Math.min(l, r2, t * 1.6, d2 * 1.6);
         if (m === l) b.x = S.x0; else if (m === r2) b.x = S.x1; else if (m === t * 1.6) b.y = S.y0; else b.y = S.y1; } }
     for (const h of G.heroes) { const tb = G.trans && G.trans.ph && Game.transBounds ? Game.transBounds(h) : null;
@@ -330,7 +332,7 @@ const Game = (() => {
     for (let i = 0; i < bodies.length; i++) for (let j = i + 1; j < bodies.length; j++) { const p = bodies[i], q = bodies[j], m = p.r + q.r;
       const dx = q.x - p.x, dy = (q.y - p.y) * 1.8, d = Math.hypot(dx, dy); if (d > 0 && d < m) { const k = (m - d) / d * 0.5; p.x -= dx * k * 0.5; q.x += dx * k * 0.5; p.y -= dy * k * 0.25; q.y += dy * k * 0.25; } }
     G.foes = G.foes.filter(e => !(e.state === 'die' && e.t > (e.boss ? 3.2 : 0.45)));
-    shotsStep(sim); if (G.hazards) { Boss.update(sim); EsfingeJefe.update(sim); NagaJefe.update(sim); } if (G.sub) Subida.update(sim, real); if (G.floor && Game.roomStep) Game.roomStep(sim, real);
+    shotsStep(sim); if (G.hazards) { Boss.update(sim); EsfingeJefe.update(sim); NagaJefe.update(sim); AmaruJefe.update(sim); } if (G.sub) Subida.update(sim, real); if (G.floor && Game.roomStep) Game.roomStep(sim, real);
     // charcos y caldero
     for (const p of G.pools) { p.t += sim; if (Math.floor(p.t / 0.4) !== Math.floor((p.t - sim) / 0.4)) for (const e of crowd(p.x, p.y, p.r)) { damage(e, 3, p.by, 0, { tiny: true, noCrit: true, col: '#b8ffcf' }); e.slow = 0.5; } }
     G.pools = G.pools.filter(p => p.t < p.life);
@@ -365,6 +367,7 @@ const Game = (() => {
     if (typeof Torre !== 'undefined') { Torre.cosmetic(real); Torre.mapTick(real); }
     if (typeof EsfingeJefe !== 'undefined') EsfingeJefe.cosmetic();
     if (typeof NagaJefe !== 'undefined') NagaJefe.cosmetic();
+    if (typeof AmaruJefe !== 'undefined') AmaruJefe.cosmetic();
   }
   /* golpe desde el aire tras el salto del escudo, según el oficio del que salta */
   function aerial(h) {
@@ -421,7 +424,7 @@ const Game = (() => {
   function foeStep(e, sim, real) {
     const F = FOE[e.kind];
     if (Game.onFoeStep && e.state !== 'die') Game.onFoeStep(e, sim);
-    if (e.boss) { (e.kind === 'sphinx' ? EsfingeJefe : e.kind === 'naga' || e.kind === 'nhead' ? NagaJefe : Boss).step(e, sim, real); return; }
+    if (e.boss) { (e.kind === 'sphinx' ? EsfingeJefe : e.kind === 'naga' || e.kind === 'nhead' ? NagaJefe : e.kind === 'amaru' || e.kind === 'ahead' ? AmaruJefe : Boss).step(e, sim, real); return; }
     e.t += sim; if (e.hurt > 0) e.hurt -= real; e.at += sim; if (e.mark > 0) e.mark -= sim; if (e.slow > 0) e.slow -= sim;
     e.x += e.vx * sim; e.y += e.vy * sim; const k = Math.pow(0.002, sim); e.vx *= k; e.vy *= k;
     if (e.state === 'enter') { e.alpha = clamp(e.t / 0.5, 0, 1); e.anim = 'walk'; if (e.y < G.room.bounds[2] + 30) e.y += 30 * sim; if (e.t > 0.5) { e.state = 'walk'; e.t = 0; } return; }
@@ -493,6 +496,7 @@ const Game = (() => {
     else if (sp.kind === 'boss' && F.world === 'babilonia') { G.roomWaves = null; G.hazards = []; if (Game.startBoss) Game.startBoss(); }
     else if (sp.kind === 'boss' && F.world === 'egipto') { G.roomWaves = null; G.hazards = []; if (Game.startSphinx) Game.startSphinx(); }
     else if (sp.kind === 'boss' && F.world === 'angkor') { G.roomWaves = null; G.hazards = []; if (Game.startNaga) Game.startNaga(); }
+    else if (sp.kind === 'boss' && F.world === 'andes' && room.gorge) { G.roomWaves = null; G.hazards = []; if (Game.startAmaru) Game.startAmaru(); }
     else if (sp.kind === 'boss') { // pisos sin jefe propio todavía (los mundos de la fase 10): los guardianes del piso
       const [A, B] = foesOf(); G.roomWaves = wavesFor(3).concat([[[A, 3], [B, B === 'scarab' ? 8 : 4]]]); nextWave(1); G.banner = { s: 'LOS GUARDIANES DEL PISO', t: 0, life: 2.4 }; }
     else if (sp.kind === 'subida') { G.roomWaves = null; if (Game.startSubida) Game.startSubida(); }
