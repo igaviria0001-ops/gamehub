@@ -87,7 +87,9 @@ const Dones = (() => {
     let from = e, n = wet ? 99 : 2, range = wet ? (tmp ? 140 : 90) : 70;
     for (let k = 0; k < n; k++) { let best = null, bd = range; for (const o of Game.live()) { if (used.has(o)) continue; if (wet && !tint && !(o.st && o.st.mojado > 0)) continue; const d = dist(o, from); if (d < bd) { bd = d; best = o; } }
       if (!best) break; used.add(best); pts.push({ x: best.x, y: best.y - 24 }); from = best; }
-    if (pts.length < 2 && !wet) return;
+    if (pts.length < 2 && !wet) { // sola: un rayo baja del cielo sobre ella (y queda chispeando un momento)
+      FX.play('zap', { pts: [{ x: e.x + rr(-8, 8), y: e.y - 110 }, { x: e.x, y: e.y - 24 }], d: 0, c: tint || '' }); e.st = e.st || {}; e.st.electrizado = 0.6;
+      Game.damage(e, 6 * boost, by, 20, { noHook: true, tiny: true, col: '#bfe8ff' }); return; }
     FX.play('zap', { pts, d: tmp ? 1 : 0, c: tint || '' }); G.flash = Math.max(G.flash || 0, 0.06);
     const dmg = (wet ? 10 : 8) * (tmp ? 1.5 : 1) * boost;
     for (const o of used) if (o !== e || wet) Game.damage(o, dmg, by, 30, { noHook: true, tiny: true, col: tint ? '#e0b8ff' : '#bfe8ff' });
@@ -120,15 +122,24 @@ const Dones = (() => {
   };
   Game.onEvent = (type, h) => {
     const d = has(h, type); if (!d || d.duo) return;
-    const P = PAT[d.p], target = type === 'pareja' ? G.heroes[1 - h.id] : h, r = type === 'esquive' ? 28 : 46;
+    // el Paso: la rodada deja un rastro del elemento (2,3 s) que afecta a las criaturas que lo pisan (ver onFoeStep)
+    if (type === 'esquive') { const sp = Math.hypot(h.vx, h.vy) || 1, L = sp * (h.dash || 0.17) * 0.95, B = G.room.bounds, x1 = clamp(h.x + h.vx / sp * L, B[0], B[1]), y1 = clamp(h.y + h.vy / sp * L * 0.8, B[2], B[3]);
+      G.dtrails = (G.dtrails || []).filter(t => G.time - t.t0 < 2.3); G.dtrails.push({ x0: h.x, y0: h.y, x1, y1, p: d.p, by: h.id, t0: G.time, hit: new Set() });
+      FX.play('dtrail', { x0: Math.round(h.x), y0: Math.round(h.y), x1: Math.round(x1), y1: Math.round(y1), p: d.p }); }
+    const P = PAT[d.p], target = type === 'pareja' ? G.heroes[1 - h.id] : h, r = type === 'esquive' ? 34 : 46;
     for (const e of Game.crowd(target.x, target.y, r)) { Game.damage(e, type === 'esquive' ? 4 : 7, h, 50, { noHook: true, tiny: true, col: P.col }); apply(e, P.st, h); }
-    FX.play('nova', { x: target.x, y: target.y, r, p: d.p });
+    if (type !== 'esquive') FX.play('nova', { x: target.x, y: target.y, r, p: d.p });
   };
   const hexA = c => { const [r, g, b] = Col.hex(c); return `rgba(${r},${g},${b},A)`; };
   Game.patOf = (h, slot) => { if (!h || (h.id !== 0 && h.id !== 1)) return null; const d = has(h, slot); return d && !d.duo ? d.p : null; };
   Game.heroSpd = h => (pasivo(h, 'marea') ? 1.12 : 1);
   Game.critMul = h => (pasivo(h, 'sombra') ? 1.4 : 1);
+  // el rastro del Paso: quien lo pisa recibe el estado (una vez por rastro) y un golpecito
+  function trailStep(e) { if (!G.dtrails || !G.dtrails.length || e.state === 'die' || e.inert) return;
+    for (const t of G.dtrails) { if (G.time - t.t0 > 2.3 || t.hit.has(e)) continue; const ax = t.x1 - t.x0, ay = t.y1 - t.y0, L2 = ax * ax + ay * ay || 1, u = clamp(((e.x - t.x0) * ax + (e.y - t.y0) * ay) / L2, 0, 1);
+      if (Math.hypot(e.x - (t.x0 + ax * u), (e.y - (t.y0 + ay * u)) * 1.4) < (e.r || 12) + 10) { t.hit.add(e); const by = G.heroes[t.by]; Game.damage(e, 5, by, 30, { noHook: true, tiny: true, col: PAT[t.p].col }); apply(e, PAT[t.p].st, by); } } }
   Game.onFoeStep = (e, sim) => {
+    trailStep(e);
     const s = e.st; let mul = 1;
     if (s) {
       for (const k in s) if (s[k] > 0) s[k] -= sim;
@@ -168,13 +179,14 @@ const Dones = (() => {
     const h = G.heroes[i], pats = Object.keys(PAT).sort(() => rnd() - 0.5);
     const slots = SLOTS.slice().sort(() => rnd() - 0.5).sort((a, b) => (has(h, a) ? 1 : 0) - (has(h, b) ? 1 : 0));
     const cards = [0, 1, 2].map(k => ({ p: p || pats[k], slot: slots[k] }));
-    G.boonOffer = { cards, order: [i], step: 0, t: 0, sel: 0 };
+    const gf = G.giftFrom && G.time - G.giftFrom.t < 1.5 ? G.giftFrom : null;
+    G.boonOffer = { cards, order: [i], step: 0, t: 0, sel: 0, from: gf };
   }
   function take(c, net) {
     const O = G.boonOffer; if (!O) return; if (!net && Game.netTake && Game.netTake(c)) return; const i = O.order[O.step], h = G.heroes[i];
     G.dones[i] = (G.dones[i] || []).filter(d => c.duo || d.slot !== c.slot || d.duo); G.dones[i].push(c);
     const col = c.duo ? '#ffe9a8' : PAT[c.p].col;
-    FX.text(h.x, h.y - 78, '+' + nameOf(c).toUpperCase(), col, true); FX.play('nova', { x: h.x, y: h.y, r: 36, p: c.duo ? c.duo.a : c.p }); if (c.duo) FX.play('nova', { x: h.x, y: h.y, r: 46, p: c.duo.b });
+    FX.text(h.x, h.y - 78, '+' + nameOf(c).toUpperCase(), col, true); FX.play('gift', { x: Math.round(h.x), y: Math.round(h.y), x0: O.from ? Math.round(O.from.x) : null, y0: O.from ? Math.round(O.from.y) : null, k: 'boon', p: c.duo ? c.duo.a : c.p }); if (c.duo) FX.play('nova', { x: h.x, y: h.y, r: 46, p: c.duo.b });
     if (c.duo) Game.addLazo(20);
     O.cards = O.cards.filter(x => x !== c); O.step++; O.t = 0; O.sel = 0;
     if (O.step >= O.order.length || !O.cards.length) G.boonOffer = null;

@@ -27,7 +27,7 @@ canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: blo
    BABEL — núcleo: datos del juego, guardado, matemáticas y colores.
    ========================================================================= */
 'use strict';
-const GAME_META = { id: 'babel', name: 'BABEL', version: '0.17', storagePrefix: 'bab_' };
+const GAME_META = { id: 'babel', name: 'BABEL', version: '0.18', storagePrefix: 'bab_' };
 
 const Store = {
   get(k, d) { try { const v = localStorage.getItem(GAME_META.storagePrefix + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -5306,6 +5306,14 @@ const Poderes = (() => {
     }
   }
   // nova de un Patrono (don de especial, esquive o pareja): x,y,r,p
+  // el Paso de un Patrono (don de esquive): la rodada deja un rastro de su elemento que dura un rato (x0,y0 → x1,y1; p)
+  R('dtrail', o => {
+    const p = o.p, L = Math.hypot(o.x1 - o.x0, o.y1 - o.y0), n = Math.max(3, Math.ceil(L / 10));
+    decals.push({ k: 'path', x0: o.x0, y0: o.y0, x1: o.x1, y1: o.y1, p, t: 0, life: 2.3 });
+    for (let k = 0; k <= n; k++) { const u = k / n, x = lerp(o.x0, o.x1, u), y = lerp(o.y0, o.y1, u); patronSpray(p, x, y, 2, 2);
+      if (p === 'sol') decals.push({ k: 'scorch', x, y, r: 9, t: 0, life: 2.3 }); else if (p === 'escarcha') decals.push({ k: 'frost', x, y, r: 10, t: 0, life: 2.3 }); else if (p === 'marea') decals.push({ k: 'wet', x, y, r: 11, t: 0, life: 2.3 }); }
+    FX.cadd({ k: 'ring', x: o.x0, y: o.y0, r0: 4, r1: 30, w: 2, col: Col.str(PRGB[p] || [255, 255, 255], 'A'), life: 0.3 });
+  });
   R('nova', o => {
     const p = o.p, c = PC[p] || '#ffffff', r = o.r || 40, x = o.x, y = o.y;
     FX.cadd({ k: 'ring', x, y, r0: 4, r1: r, w: 3, col: Col.str(PRGB[p] || [255, 255, 255], 'A'), life: 0.38 });
@@ -5405,6 +5413,28 @@ const Poderes = (() => {
     FX.clight(o.x, o.y - 30, 220, [255, 230, 160], 1, 1, { pulse: true }); });
   // rayo de rareza (pieza de equipo nueva): r = rareza 0..4
   const RARC = ['#b4c3d8', '#53b0ff', '#c574ff', '#ffc53d', '#ff6fd8'];
+  // un regalo: una luz sale del que da (sacerdotisa, mercader, cofre, fuente, altar… o el cielo) y vuela en arco hasta el héroe;
+  // al llegar: columna de luz, anillo, estrellas y el sello de lo que es (pieza: color de su rareza; don: su Patrono; vida, llave, lazo)
+  R('gift', o => {
+    const k = o.k || 'item', r = clamp(o.r | 0, 0, 4), c = k === 'item' ? RARC[r] : k === 'boon' ? (PC[o.p] || '#ffe9a8') : k === 'heal' ? '#ff9ab0' : k === 'key' ? '#ffd24a' : '#ffe9a8';
+    const x0 = o.x0 == null ? o.x : o.x0, y0 = o.y0 == null ? o.y - 170 : o.y0, cc = Col.hex(c), trail = [];
+    FX.cburst(x0, y0, 10, 10, [c, '#ffffff'], 70, { add: true, g: 0, floor: false }); FX.clight(x0, y0, 70, cc, 0.8, 0.4);
+    FX.cadd({ k: 'arc', life: 0.55, draw: (g, p, A) => { const u = ease.io(Math.min(1, p / 0.92)), x = lerp(x0, o.x, u), y = lerp(y0, o.y - 30, u) - Math.sin(u * PI) * 46;
+      trail.push([x, y]); if (trail.length > 9) trail.shift();
+      trail.forEach(([tx, ty], i) => { g.globalAlpha = (i + 1) / trail.length * 0.7; g.fillStyle = c; g.fillRect(Math.round(tx) - 1, Math.round(ty) - 1, 2, 2); });
+      const X = Math.round(x), Y = Math.round(y), sp = 7 + Math.round(Math.sin(p * 40) * 2);
+      g.globalAlpha = 0.35; g.fillStyle = c; g.fillRect(X - 6, Y - 6, 13, 13); g.globalAlpha = 0.7; g.fillRect(X - 4, Y - 4, 9, 9); g.fillRect(X - sp, Y, sp * 2 + 1, 1); g.fillRect(X, Y - sp, 1, sp * 2 + 1);
+      g.globalAlpha = 1; g.fillStyle = '#ffffff'; g.fillRect(X - 2, Y - 2, 5, 5); FX.clight(x, y, 60, cc, 0.9, 0.06);
+      if (Math.random() < 0.6) FX.cpart({ sh: 'star', x, y: o.y, z: o.y - y, vx: 0, vy: 0, vz: rr(-10, 10), g: 0, col: pick([c, '#ffffff']), add: true, life: 0.35, floor: false, ph: rnd() * 9 });
+      if (p >= 0.92 && !A.done) { A.done = true; arrive(); } } });
+    function arrive() { const x = o.x, y = o.y;
+      decals.push({ k: 'beam', x, y, r: 9 + r * 3, t: 0, life: 1.1 + r * 0.25, c, myth: k === 'item' && r === 4 });
+      FX.cadd({ k: 'ring', x, y, r0: 4, r1: 46, w: 3, col: Col.str(cc, 'A'), life: 0.5 }); FX.cadd({ k: 'ring', x, y, r0: 2, r1: 26, w: 2, col: 'rgba(255,255,255,A)', life: 0.3 });
+      FX.cadd({ k: 'star', x: Math.round(x), y: Math.round(y - 34), s: 16, c: '#ffffff', life: 0.22 });
+      for (let i = 0; i < 14 + r * 5; i++) FX.cpart({ sh: 'star', x: x + rr(-12, 12), y, z: rr(0, 40), vx: 0, vy: 0, vz: rr(30, 90), g: 0, col: k === 'item' && r === 4 ? pick(MYTH) : pick([c, '#ffffff']), add: true, life: rr(0.5, 1.1), floor: false, ph: rnd() * 9 });
+      if (k === 'boon') patronSpray(o.p, x, y, 20, 14); if (k === 'heal') FX.cburst(x, y, 20, 16, ['#ff8a9a', '#ffd0d8', '#ffffff'], 60, { add: true, g: -20, floor: false });
+      FX.clight(x, y - 30, 130 + r * 30, cc, 1, 1.1, { pulse: true }); }
+  });
   R('beam', o => { const r = clamp(o.r | 0, 0, 4), c = RARC[r]; decals.push({ k: 'beam', x: o.x, y: o.y, r: 8 + r * 3, t: 0, life: 1.2 + r * 0.25, c, myth: r === 4 });
     for (let i = 0; i < 10 + r * 6; i++) FX.cpart({ sh: 'star', x: o.x + rr(-10, 10), y: o.y, z: rr(0, 30), vx: 0, vy: 0, vz: rr(30, 90), g: 0, col: r === 4 ? pick(MYTH) : pick([c, '#ffffff']), add: true, life: rr(0.6, 1.3), floor: false, ph: rnd() * 9 });
     FX.clight(o.x, o.y - 30, 120 + r * 30, Col.hex(c), 0.8, 1.2, { pulse: true }); });
@@ -5443,6 +5473,9 @@ const Poderes = (() => {
   function cosmetic(real) {
     const G = GG(); dt = real; if (!ready) return;
     for (const d of decals) d.t += real; decals = decals.filter(d => d.t < d.life);
+    // los rastros del Paso siguen vivos: llamas, gotas, chispas, hojas, escarcha, ecos o sombra a lo largo de la rodada
+    for (const d of decals) if (d.k === 'path' && d.t < d.life - 0.3 && P(0.55)) { const u = rnd(), x = lerp(d.x0, d.x1, u) + rr(-3, 3), y = lerp(d.y0, d.y1, u) + rr(-2, 2);
+      if (d.p === 'sol') FX.cpart({ sh: 'flame', x, y, z: 1, vx: rr(-6, 6), vy: 0, vz: rr(18, 40), g: -20, size: ri(1, 2), add: true, life: rr(0.35, 0.6), drag: 0.92, floor: false }); else patronSpray(d.p, x, y, 1, 1); }
     for (const o of overs) o.t += real; overs = overs.filter(o => o.t < o.life);
     for (const o of blooms) o.t += real; blooms = blooms.filter(o => o.t < o.life);
     if (!G.room) return; const B = FX.budget, P = (rate) => Math.random() < rate * real * B;
@@ -5528,6 +5561,9 @@ const Poderes = (() => {
       g.globalAlpha = 0.9 * a; g.fillStyle = col; for (let k = 0; k < 12; k++) { const an = rot * 0.5 + k / 12 * TAU; g.fillRect(Math.round(c.x + Math.cos(an) * (r - 2.5)), Math.round(c.y + Math.sin(an) * (r - 2.5) * 0.42), k % 3 ? 1 : 2, 1); }
       if (c.t < 0.35) { const k = c.t / 0.35; g.globalAlpha = 0.8 * (1 - k); g.strokeStyle = '#c8ffd8'; g.lineWidth = 2; ell(g, c.x, c.y, 10 + k * 40, (10 + k * 40) * 0.42); g.stroke(); } }
     for (const d of decals) { const p = d.t / d.life, a = Math.min(1, d.t / 0.1) * (1 - p * p); used = true;
+      if (d.k === 'path') { const c = PC[d.p] || '#ffffff', L = Math.hypot(d.x1 - d.x0, d.y1 - d.y0), n = Math.max(2, Math.ceil(L / 2)); g.globalAlpha = 0.35 * a; g.fillStyle = c;
+        for (let k = 0; k <= n; k++) { const u = k / n, x = lerp(d.x0, d.x1, u), y = lerp(d.y0, d.y1, u), w = 4 + Math.sin(u * PI) * 3; g.fillRect(Math.round(x - w), Math.round(y - 1), Math.round(w * 2), 3); }
+        g.globalAlpha = 0.85 * a; for (let k = 0; k <= n; k += 2) { const u = k / n; if ((k + Math.floor(T * 12)) % 4 === 0) continue; g.fillRect(Math.round(lerp(d.x0, d.x1, u)), Math.round(lerp(d.y0, d.y1, u)), 1, 1); } continue; }
       if (d.k === 'scorch') { g.globalAlpha = 0.55 * a; g.fillStyle = '#1a0c06'; FX.disc(g, d.x, d.y, d.r, 0.4); g.globalAlpha = 0.4 * a; g.fillStyle = '#3a1a0a'; FX.disc(g, d.x + 1, d.y - 1, d.r * 0.6, 0.4);
         const q = mulberry((d.x * 7 + d.y) | 0); g.globalAlpha = a * (0.5 + 0.5 * Math.sin(T * 9 + d.x)); g.fillStyle = '#ff8a30'; for (let k = 0; k < 5; k++) g.fillRect(Math.round(d.x + (q() - 0.5) * d.r * 1.4), Math.round(d.y + (q() - 0.5) * d.r * 0.5), 1, 1); }
       else if (d.k === 'frost') { g.globalAlpha = 0.5 * a; g.fillStyle = '#c8eeff'; FX.disc(g, d.x, d.y, d.r, 0.4); g.globalAlpha = 0.6 * a; g.fillStyle = '#ffffff';
@@ -6552,7 +6588,9 @@ const Dones = (() => {
     let from = e, n = wet ? 99 : 2, range = wet ? (tmp ? 140 : 90) : 70;
     for (let k = 0; k < n; k++) { let best = null, bd = range; for (const o of Game.live()) { if (used.has(o)) continue; if (wet && !tint && !(o.st && o.st.mojado > 0)) continue; const d = dist(o, from); if (d < bd) { bd = d; best = o; } }
       if (!best) break; used.add(best); pts.push({ x: best.x, y: best.y - 24 }); from = best; }
-    if (pts.length < 2 && !wet) return;
+    if (pts.length < 2 && !wet) { // sola: un rayo baja del cielo sobre ella (y queda chispeando un momento)
+      FX.play('zap', { pts: [{ x: e.x + rr(-8, 8), y: e.y - 110 }, { x: e.x, y: e.y - 24 }], d: 0, c: tint || '' }); e.st = e.st || {}; e.st.electrizado = 0.6;
+      Game.damage(e, 6 * boost, by, 20, { noHook: true, tiny: true, col: '#bfe8ff' }); return; }
     FX.play('zap', { pts, d: tmp ? 1 : 0, c: tint || '' }); G.flash = Math.max(G.flash || 0, 0.06);
     const dmg = (wet ? 10 : 8) * (tmp ? 1.5 : 1) * boost;
     for (const o of used) if (o !== e || wet) Game.damage(o, dmg, by, 30, { noHook: true, tiny: true, col: tint ? '#e0b8ff' : '#bfe8ff' });
@@ -6585,15 +6623,24 @@ const Dones = (() => {
   };
   Game.onEvent = (type, h) => {
     const d = has(h, type); if (!d || d.duo) return;
-    const P = PAT[d.p], target = type === 'pareja' ? G.heroes[1 - h.id] : h, r = type === 'esquive' ? 28 : 46;
+    // el Paso: la rodada deja un rastro del elemento (2,3 s) que afecta a las criaturas que lo pisan (ver onFoeStep)
+    if (type === 'esquive') { const sp = Math.hypot(h.vx, h.vy) || 1, L = sp * (h.dash || 0.17) * 0.95, B = G.room.bounds, x1 = clamp(h.x + h.vx / sp * L, B[0], B[1]), y1 = clamp(h.y + h.vy / sp * L * 0.8, B[2], B[3]);
+      G.dtrails = (G.dtrails || []).filter(t => G.time - t.t0 < 2.3); G.dtrails.push({ x0: h.x, y0: h.y, x1, y1, p: d.p, by: h.id, t0: G.time, hit: new Set() });
+      FX.play('dtrail', { x0: Math.round(h.x), y0: Math.round(h.y), x1: Math.round(x1), y1: Math.round(y1), p: d.p }); }
+    const P = PAT[d.p], target = type === 'pareja' ? G.heroes[1 - h.id] : h, r = type === 'esquive' ? 34 : 46;
     for (const e of Game.crowd(target.x, target.y, r)) { Game.damage(e, type === 'esquive' ? 4 : 7, h, 50, { noHook: true, tiny: true, col: P.col }); apply(e, P.st, h); }
-    FX.play('nova', { x: target.x, y: target.y, r, p: d.p });
+    if (type !== 'esquive') FX.play('nova', { x: target.x, y: target.y, r, p: d.p });
   };
   const hexA = c => { const [r, g, b] = Col.hex(c); return `rgba(${r},${g},${b},A)`; };
   Game.patOf = (h, slot) => { if (!h || (h.id !== 0 && h.id !== 1)) return null; const d = has(h, slot); return d && !d.duo ? d.p : null; };
   Game.heroSpd = h => (pasivo(h, 'marea') ? 1.12 : 1);
   Game.critMul = h => (pasivo(h, 'sombra') ? 1.4 : 1);
+  // el rastro del Paso: quien lo pisa recibe el estado (una vez por rastro) y un golpecito
+  function trailStep(e) { if (!G.dtrails || !G.dtrails.length || e.state === 'die' || e.inert) return;
+    for (const t of G.dtrails) { if (G.time - t.t0 > 2.3 || t.hit.has(e)) continue; const ax = t.x1 - t.x0, ay = t.y1 - t.y0, L2 = ax * ax + ay * ay || 1, u = clamp(((e.x - t.x0) * ax + (e.y - t.y0) * ay) / L2, 0, 1);
+      if (Math.hypot(e.x - (t.x0 + ax * u), (e.y - (t.y0 + ay * u)) * 1.4) < (e.r || 12) + 10) { t.hit.add(e); const by = G.heroes[t.by]; Game.damage(e, 5, by, 30, { noHook: true, tiny: true, col: PAT[t.p].col }); apply(e, PAT[t.p].st, by); } } }
   Game.onFoeStep = (e, sim) => {
+    trailStep(e);
     const s = e.st; let mul = 1;
     if (s) {
       for (const k in s) if (s[k] > 0) s[k] -= sim;
@@ -6633,13 +6680,14 @@ const Dones = (() => {
     const h = G.heroes[i], pats = Object.keys(PAT).sort(() => rnd() - 0.5);
     const slots = SLOTS.slice().sort(() => rnd() - 0.5).sort((a, b) => (has(h, a) ? 1 : 0) - (has(h, b) ? 1 : 0));
     const cards = [0, 1, 2].map(k => ({ p: p || pats[k], slot: slots[k] }));
-    G.boonOffer = { cards, order: [i], step: 0, t: 0, sel: 0 };
+    const gf = G.giftFrom && G.time - G.giftFrom.t < 1.5 ? G.giftFrom : null;
+    G.boonOffer = { cards, order: [i], step: 0, t: 0, sel: 0, from: gf };
   }
   function take(c, net) {
     const O = G.boonOffer; if (!O) return; if (!net && Game.netTake && Game.netTake(c)) return; const i = O.order[O.step], h = G.heroes[i];
     G.dones[i] = (G.dones[i] || []).filter(d => c.duo || d.slot !== c.slot || d.duo); G.dones[i].push(c);
     const col = c.duo ? '#ffe9a8' : PAT[c.p].col;
-    FX.text(h.x, h.y - 78, '+' + nameOf(c).toUpperCase(), col, true); FX.play('nova', { x: h.x, y: h.y, r: 36, p: c.duo ? c.duo.a : c.p }); if (c.duo) FX.play('nova', { x: h.x, y: h.y, r: 46, p: c.duo.b });
+    FX.text(h.x, h.y - 78, '+' + nameOf(c).toUpperCase(), col, true); FX.play('gift', { x: Math.round(h.x), y: Math.round(h.y), x0: O.from ? Math.round(O.from.x) : null, y0: O.from ? Math.round(O.from.y) : null, k: 'boon', p: c.duo ? c.duo.a : c.p }); if (c.duo) FX.play('nova', { x: h.x, y: h.y, r: 46, p: c.duo.b });
     if (c.duo) Game.addLazo(20);
     O.cards = O.cards.filter(x => x !== c); O.step++; O.t = 0; O.sel = 0;
     if (O.step >= O.order.length || !O.cards.length) G.boonOffer = null;
@@ -7538,13 +7586,13 @@ const Torre = (() => {
   function buy(o, h) {
     const m = o.by; if (RS.u[o.slot]) return;
     if (G.gold < o.cost) { say(m, pick2(LINES.shopPoor)); FX.text(o.x, o.y - 40, 'FALTA ORO', '#ff9a8a'); return; }
-    G.gold -= o.cost; RS.u[o.slot] = 1; Game.play(h, 'a1');
+    G.gold -= o.cost; RS.u[o.slot] = 1; Game.play(h, 'a1'); Game.giftFrom(m.x, m.y - 34);
     FX.burst(o.x, o.y - 24, 20, 16, ['#ffd767', '#ffffff'], 70, { add: true, g: 30 }); FX.add({ k: 'ring', x: o.x, y: o.y, r0: 3, r1: 26, w: 2, col: 'rgba(255,220,150,A)', life: 0.35 });
-    if (o.k === 'elixir') { for (const x of G.heroes) { x.down = false; x.hp = Math.min(1, x.hp + 0.5); FX.burst(x.x, x.y, 20, 14, ['#ff8a8a', '#ffd0d0'], 60, { add: true, g: 40 }); } FX.text(h.x, h.y - 76, '+50 VIDA A LOS DOS', '#ff9a9a', true); }
+    if (o.k === 'elixir') { for (const x of G.heroes) { x.down = false; x.hp = Math.min(1, x.hp + 0.5); FX.play('gift', { x: Math.round(x.x), y: Math.round(x.y), x0: Math.round(m.x), y0: Math.round(m.y - 34), k: 'heal' }); } FX.text(h.x, h.y - 76, '+50 VIDA A LOS DOS', '#ff9a9a', true); }
     else if (o.k === 'equipo') Game.grant('equipo', h.id, 'mercader');
     else if (o.k === 'don') Dones.offerFor(h.id);
-    else if (o.k === 'llave') { G.keys = (G.keys || 0) + 1; FX.text(h.x, h.y - 76, '+1 LLAVE', '#ffd24a', true); }
-    else if (o.k === 'incienso') { Game.addLazo(50); FX.text(h.x, h.y - 76, '+LAZO', '#ffe9a8', true); }
+    else if (o.k === 'llave') { G.keys = (G.keys || 0) + 1; FX.text(h.x, h.y - 76, '+1 LLAVE', '#ffd24a', true); FX.play('gift', { x: Math.round(h.x), y: Math.round(h.y), x0: Math.round(m.x), y0: Math.round(m.y - 34), k: 'key' }); }
+    else if (o.k === 'incienso') { Game.addLazo(50); FX.text(h.x, h.y - 76, '+LAZO', '#ffe9a8', true); for (const x of G.heroes) FX.play('gift', { x: Math.round(x.x), y: Math.round(x.y), x0: Math.round(m.x), y0: Math.round(m.y - 34), k: 'lazo' }); }
     say(m, R().items.every(i => RS.u[i.slot]) ? LINES.shopEmpty[0] : pick2(LINES.shopBuy));
   }
   const R = () => G.room;
@@ -7575,7 +7623,7 @@ const Torre = (() => {
     const col = Dones.PAT[o.pat].col; FX.add({ k: 'ring', x: RW / 2, y: 242, r0: 6, r1: 110, w: 4, col: Col.str(Col.hex(col)).replace('rgb', 'rgba').replace(')', ',A)'), life: 0.6 });
     FX.burst(RW / 2, 230, 40, 30, [col, '#ffffff'], 120, { add: true, g: 20 }); G.shake = 4;
     say(pr, type === 'oro' ? 'La ofrenda fue aceptada.' : 'La sangre de los que suben vale más que el oro.');
-    Dones.offerFor(h.id, o.pat);
+    Game.giftFrom(RW / 2, 200); Dones.offerFor(h.id, o.pat);
   }
 
   /* ---------- el descanso: una fuente ---------- */
@@ -7585,7 +7633,7 @@ const Torre = (() => {
     const o = slot({ k: 'fount' });
     inter(R, { x: cx, y: fy + 8, r: 40, o, label: () => (RS.u[o.slot] ? null : 'BEBER DE LA FUENTE'), sub: () => 'Cura a los dos del todo', use: h => {
       if (RS.u[o.slot]) return; RS.u[o.slot] = 1; Game.play(h, 'a1');
-      for (const x of G.heroes) { x.down = false; x.hp = 1; FX.burst(x.x, x.y, 20, 16, ['#9fe8ff', '#ffffff'], 70, { add: true, g: 30 }); }
+      for (const x of G.heroes) { x.down = false; x.hp = 1; FX.play('gift', { x: Math.round(x.x), y: Math.round(x.y), x0: Math.round(cx), y0: Math.round(fy - 30), k: 'heal' }); }
       Game.addLazo(20); FX.text(cx, fy - 60, 'VIDA LLENA', '#9fe8ff', true); FX.add({ k: 'ring', x: cx, y: fy, r0: 6, r1: 70, w: 3, col: 'rgba(160,230,255,A)', life: 0.5 }); } });
     const e = npc(R, F.world, 'escriba', cx - 120, fy - 10, { greet: true, lines: HINT[F.world] || HINT.babilonia });
     inter(R, { x: e.x, y: e.y + 8, r: 30, o: e, label: () => 'HABLAR', sub: () => e.name, use: () => say(e, (HINT[F.world] || HINT.babilonia)[(e.k = ((e.k || 0) + 1) % 3)]) });
@@ -7619,7 +7667,7 @@ const Torre = (() => {
     if (o.trap) { // ¡era una trampa!
       G.banner = { s: '¡ERA UNA TRAMPA!', t: 0, life: 2 }; FX.burst(o.x, o.y - 10, 10, 30, ['#6a4a8a', '#2a1a3a', '#b08ae0'], 120, { g: 80 });
       G.cleared = false; for (const d of G.room.doors) d.open = false; G.roomWaves = Game.wavesFor(Math.max(1, sp.lvl || 1)).slice(0, 2); G.wave = 0; Game.nextWave(0.6); coins(o.x, o.y, 6); return; }
-    if (o.locked) { coins(o.x, o.y, 10, 1); Game.grant('equipo', h.id, 'llave'); }
+    if (o.locked) { coins(o.x, o.y, 10, 1); Game.giftFrom(o.x, o.y - 12); Game.grant('equipo', h.id, 'llave'); }
     else coins(o.x, o.y, 9 + Math.floor(Math.random() * 6), Math.random() < 0.6 ? 1 : 0);
   }
 
@@ -7689,9 +7737,9 @@ const Torre = (() => {
       const o = slot({ k: 'bless' });
       inter(R, { x: cx, y: 236, r: 32, o, label: () => (RS.u[o.slot] ? null : 'RECIBIR LA BENDICIÓN'), sub: () => p.name, use: h => {
         if (RS.u[o.slot]) return; RS.u[o.slot] = 1; Game.play(h, 'a1'); const r = Math.random();
-        if (r < 0.34) { for (const x of G.heroes) { x.down = false; x.hp = 1; } FX.text(cx, 180, 'VIDA LLENA', '#9fe8ff', true); say(p, 'Que sus heridas se cierren.'); }
-        else if (r < 0.67) { G.lazo = 100; FX.text(cx, 180, 'LAZO LLENO', '#ffe9a8', true); say(p, 'Que suban como uno solo.'); }
-        else { Dones.offerFor(h.id); say(p, 'Los Patronos te dan a elegir.'); }
+        if (r < 0.34) { for (const x of G.heroes) { x.down = false; x.hp = 1; FX.play('gift', { x: Math.round(x.x), y: Math.round(x.y), x0: Math.round(p.x), y0: Math.round(p.y - 36), k: 'heal' }); } FX.text(cx, 180, 'VIDA LLENA', '#9fe8ff', true); say(p, 'Que sus heridas se cierren.'); }
+        else if (r < 0.67) { G.lazo = 100; for (const x of G.heroes) FX.play('gift', { x: Math.round(x.x), y: Math.round(x.y), x0: Math.round(p.x), y0: Math.round(p.y - 36), k: 'lazo' }); FX.text(cx, 180, 'LAZO LLENO', '#ffe9a8', true); say(p, 'Que suban como uno solo.'); }
+        else { Game.giftFrom(p.x, p.y - 36); Dones.offerFor(h.id); say(p, 'Los Patronos te dan a elegir.'); }
         FX.burst(cx, 200, 30, 26, ['#ffe9a8', '#ffffff'], 90, { add: true, g: 20 }); } });
       return;
     }
@@ -7700,7 +7748,7 @@ const Torre = (() => {
     const o = slot({ k: 'trade' });
     inter(R, { x: cx, y: 256, r: 30, o, label: () => (RS.u[o.slot] ? null : 'CAMBIAR 4 PARTES POR EQUIPO'), sub: () => 'Partes: ' + G.parts, use: h => {
       if (RS.u[o.slot]) return; if (G.parts < 4) { say(e, LINES.sPoor[0]); FX.text(h.x, h.y - 70, 'FALTAN PARTES', '#ff9a8a'); return; }
-      G.parts -= 4; RS.u[o.slot] = 1; Game.play(h, 'a1'); Game.grant('equipo', h.id, 'escriba'); say(e, LINES.sTrade[0]); } });
+      G.parts -= 4; RS.u[o.slot] = 1; Game.play(h, 'a1'); Game.giftFrom(e.x, e.y - 34); Game.grant('equipo', h.id, 'escriba'); say(e, LINES.sTrade[0]); } });
   }
 
   /* ---------- la grieta y la sala secreta ---------- */
@@ -7766,12 +7814,12 @@ const Torre = (() => {
       R.props.push({ x: cx, y: y + 1, shadow: 0, draw: img => img(Dones.sigil(sp.pat), cx, y - 86 + Math.sin((G.rt || 0) * 2) * 2.5, 9, 9) }); R.sigilY = y - 86;
       const o = slot({ k: 'shrine', pat: sp.pat });
       inter(R, { x: cx, y: y + 12, r: 34, o, label: h => (RS.u[o.slot] & (1 << h.id) ? null : 'TOMAR EL DON ESCONDIDO'), sub: () => `Un don ${P.de}, sin ofrenda`, use: h => {
-        if (RS.u[o.slot] & (1 << h.id)) return; RS.u[o.slot] |= 1 << h.id; Game.play(h, 'a1'); FX.burst(cx, y - 30, 30, 26, [col, '#ffffff'], 100, { add: true, g: 20 }); Dones.offerFor(h.id, sp.pat); } });
+        if (RS.u[o.slot] & (1 << h.id)) return; RS.u[o.slot] |= 1 << h.id; Game.play(h, 'a1'); FX.burst(cx, y - 30, 30, 26, [col, '#ffffff'], 100, { add: true, g: 20 }); Game.giftFrom(cx, y - 30); Dones.offerFor(h.id, sp.pat); } });
       R.lights.push({ x: cx, y: y - 40, r: 200, c: Col.hex(col), a: 0.9 }); R.shrineCol = col;
     } else {
       R.props.push({ x: cx, y, shadow: 9, draw: img => { img(Util.pedestal(), cx, y, 12, 31); if (!RS.u[o2.slot]) img(Util.item('equipo'), cx, y - 36 + Math.sin((G.rt || 0) * 2) * 1.6, 8, 8); } });
       const o2 = slot({ k: 'item', x: cx, y }); solid(R, cx - 9, y - 6, cx + 9, y + 1); R.items = [o2];
-      inter(R, { x: cx, y: y + 8, r: 30, o: o2, label: () => (RS.u[o2.slot] ? null : 'TOMAR LA RELIQUIA'), sub: () => 'Una pieza de equipo', use: h => { if (RS.u[o2.slot]) return; RS.u[o2.slot] = 1; Game.play(h, 'a1'); Game.grant('equipo', h.id, 'reliquia'); } });
+      inter(R, { x: cx, y: y + 8, r: 30, o: o2, label: () => (RS.u[o2.slot] ? null : 'TOMAR LA RELIQUIA'), sub: () => 'Una pieza de equipo', use: h => { if (RS.u[o2.slot]) return; RS.u[o2.slot] = 1; Game.play(h, 'a1'); Game.giftFrom(cx, y - 36); Game.grant('equipo', h.id, 'reliquia'); } });
       R.lights.push({ x: cx, y: y - 30, r: 150, c: [220, 190, 255], a: 0.9 });
     }
   }
@@ -8495,6 +8543,8 @@ const Equipo = (() => {
   const saveData = () => ({ eq: G.eq, mochila: G.bag, baul: G.baul, vencidos: G.vencidos || [] });
   /* ---------- dar una pieza ---------- */
   // se pone sola si el espacio está vacío o la nueva es mejor; lo que sale va a la mochila (llena: al baúl)
+  // de dónde sale el próximo regalo (el que da: mercader, cofre, escriba…), para que la luz vuele de ahí al héroe
+  Game.giftFrom = (x, y) => { G.giftFrom = { x, y, t: G.time }; };
   function give(i, it, from) {
     ensure(); const h = G.heroes[i], cur = G.eq[i][it.slot];
     let put = !cur || it.rar > cur.rar || (it.rar === cur.rar && (it.lvl || 0) > (cur.lvl || 0));
@@ -8502,7 +8552,7 @@ const Equipo = (() => {
     else stash(i, it);
     G.itemCard = { it, who: i, t: 0, put, kind: h ? h.kind : 'guard' };
     if (h) { const col = RAR[it.rar].c; FX.text(h.x, h.y - 80, put ? '¡NUEVA PIEZA!' : '+1 A LA MOCHILA', col, true);
-      FX.play('beam', { x: h.x, y: h.y, r: it.rar }); FX.add({ k: 'ring', x: h.x, y: h.y, r0: 4, r1: 44, w: 3, col: 'rgba(255,255,255,A)', life: 0.5 }); }
+      const gf = G.giftFrom && G.time - G.giftFrom.t < 1.5 ? G.giftFrom : null; FX.play('gift', { x: Math.round(h.x), y: Math.round(h.y), x0: gf ? Math.round(gf.x) : null, y0: gf ? Math.round(gf.y) : null, k: 'item', r: it.rar }); }
     void from; return put;
   }
   function stash(i, it) { if (G.bag[i].length < 8) G.bag[i].push(it); else G.baul[i].push(it); }
@@ -8519,6 +8569,7 @@ const Equipo = (() => {
   }
   // los jefes: una pieza de su juego a cada uno; si nadie cayó, la mejor
   function bossDrop(set) {
+    const src = G.foes.find(e => e.boss && !e.inert) || G.foes.find(e => e.boss); if (src) Game.giftFrom(src.x, src.y - 60); // las piezas salen del jefe vencido
     const clean = !G.bossFall; G.vencidos = Array.from(new Set((G.vencidos || []).concat([set])));
     for (const i of [0, 1]) { const have = SLOTS.filter(s => G.eq[i][s] && G.eq[i][s].set === set), free = SLOTS.filter(s => !have.includes(s)), slot = pick(free.length ? free : SLOTS);
       const rar = clean ? (rnd() < 0.25 ? 4 : 3) : rnd() < 0.5 ? 1 : 2; give(i, make(set, slot, rar), 'jefe'); }
@@ -10490,11 +10541,11 @@ const Hud = (() => {
       Pix.text(ctx, e.title || Game.BOSS_TITLE[e.kind] || 'EL LAMASSU · GUARDIÁN DE LA PUERTA', hw / 2, by - 10, { col: '#ffe2a0', outline: '#140c14', align: 'center' }); }
     if (!touchUI) {
       if (API.net) { // en línea: solo los de este aparato, bajo su lado de la pantalla
-        const KT = ['WASD · J K L I', 'FLECHAS · 1 2 3 0'];
+        const KT = ['WASD · J K L I · B MOCHILA', 'FLECHAS · 1 2 3 0 · N MOCHILA'];
         for (const li of [0, 1]) { const s = API.seatOf(li); if (s < 0) continue; Pix.text(ctx, (li ? 'TÚ (J2 DEL TECLADO): ' : 'TÚ: ') + KT[li], s ? hw * 0.75 : hw * 0.25, hh - 12, { col: s ? 'rgba(160,214,255,0.8)' : 'rgba(255,214,140,0.8)', outline: '#140c14', align: 'center' }); }
         return; }
-      Pix.text(ctx, 'J1: WASD · J K L I', hw * 0.25, hh - 12, { col: 'rgba(255,214,140,0.8)', outline: '#140c14', align: 'center' });
-      Pix.text(ctx, G.ctrl[1] === 'human' ? 'J2: FLECHAS · 1 2 3 0' : 'J2: TOCA LAS FLECHAS PARA ENTRAR', hw * 0.75, hh - 12, { col: 'rgba(160,214,255,0.8)', outline: '#140c14', align: 'center' }); return; }
+      Pix.text(ctx, 'J1: WASD · J K L I · B MOCHILA', hw * 0.25, hh - 12, { col: 'rgba(255,214,140,0.8)', outline: '#140c14', align: 'center' });
+      Pix.text(ctx, G.ctrl[1] === 'human' ? 'J2: FLECHAS · 1 2 3 0 · N MOCHILA' : 'J2: TOCA LAS FLECHAS PARA ENTRAR', hw * 0.75, hh - 12, { col: 'rgba(160,214,255,0.8)', outline: '#140c14', align: 'center' }); return; }
     if (split) { ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(Math.round(hw / 2), Math.round(hh * 0.55), 1, Math.round(hh * 0.4)); }
     const near = dist(G.heroes[0], G.heroes[1]) < 90;
     for (const S of L.sets) {
@@ -10917,6 +10968,11 @@ const Main = (() => {
     return { items, vis, all: items.slice(lscroll, lscroll + vis).map((it, i) => ({ it, i: lscroll + i, x: innerWidth / 2 - w / 2, y: y0 + i * (h + gap), w, h })), more: items.length > vis }; };
   const listBtns = () => { const y = innerHeight * 0.9, R = rows(); const b = [stage === 5 ? { id: 'sala', x: innerWidth / 2, y, w: 180, h: 36, s: 'Volver a la sala' } : { id: 'volver', x: innerWidth / 2, y, w: 150, h: 36, s: 'Volver' }];
     if (R.more) { b.push({ id: 'arriba', x: innerWidth / 2 - 130, y, w: 60, h: 36, s: '▲' }); b.push({ id: 'abajo', x: innerWidth / 2 + 130, y, w: 60, h: 36, s: '▼' }); } return b; };
+  // la mochila: se abre en cualquier momento (botón junto a la pausa en el celular, B / N en el teclado); sin conexión pausa el juego
+  const bagBtn = () => { const b = pauseBtn(), V = Render.V, half = Math.min(150, V.LW * 0.3) / 2 * V.s / V.dpr; return { x: innerWidth / 2 - half - 24, y: b.y, r: b.r }; };
+  function canBag() { const G = Game.G; return !stage && !G.asc && !G.boonOffer && !(G.trans && G.trans.ph) && !Equipo.isOpen(); }
+  function openBag(li) { const G = Game.G, s = li == null ? [0, 1].find(i => G.ctrl[i] === 'human' && (!G.net || typeof NetPlay === 'undefined' || NetPlay.local(i) >= 0)) : Hud.seatOf(li);
+    if (s == null || s < 0 || G.ctrl[s] !== 'human' || !canBag()) return false; Equipo.open(s); return true; }
   const pauseBtn = () => { const V = Render.V, half = Math.min(150, V.LW * 0.3) / 2 * V.s / V.dpr; return { x: innerWidth / 2 + half + 24, y: 16 + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 0), r: 13 }; };
   const pausePills = () => { const w = Math.min(220, innerWidth * 0.3), y = innerHeight * 0.55; return [{ id: 'seguir', x: innerWidth / 2 - w * 0.56, y, w, h: 42, s: 'Seguir' }, { id: 'salir', x: innerWidth / 2 + w * 0.56, y, w, h: 42, s: online ? 'Volver a la sala' : 'Guardar y salir' }]; };
   const hubBtn = () => ({ x: 62, y: 24 + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 0), w: 104, h: 30, s: '⌂ GameHub' });
@@ -10926,7 +10982,7 @@ const Main = (() => {
   function onTap(e) {
     if (!stage && Equipo.isOpen()) { e.stopImmediatePropagation(); Equipo.tap(e.clientX, e.clientY); return; }
     if (!stage && Game.G.boonOffer) { e.stopImmediatePropagation(); Dones.tap(e.clientX, e.clientY); return; }
-    if (!stage) { const b = pauseBtn(); if (Hud.touch && Math.hypot(e.clientX - b.x, e.clientY - b.y) < b.r + 8) { e.stopImmediatePropagation(); stage = 4; } return; }
+    if (!stage) { const b = pauseBtn(), m2 = bagBtn(); if (Hud.touch && Math.hypot(e.clientX - b.x, e.clientY - b.y) < b.r + 8) { e.stopImmediatePropagation(); stage = 4; } else if (Hud.touch && Math.hypot(e.clientX - m2.x, e.clientY - m2.y) < m2.r + 8 && openBag()) e.stopImmediatePropagation(); return; }
     e.stopImmediatePropagation(); goFull(); Hud.setTouch(true);
     if (stage === 1 && embedded && !online && inside(e, hubBtn())) { Hub.exit(); return; }
     if (stage === 6) return;
@@ -10943,9 +10999,9 @@ const Main = (() => {
     if (stage === 4) for (const p of pausePills()) if (inside(e, p)) { if (p.id === 'seguir') stage = 0; else salir(); return; }
   }
   function onKey(e) {
-    if (!stage && Equipo.isOpen()) { if (Equipo.key(e)) { e.stopImmediatePropagation(); e.preventDefault(); } return; }
+    if (!stage && Equipo.isOpen()) { if (['KeyB', 'KeyN'].includes(e.code)) { Equipo.close(); e.stopImmediatePropagation(); e.preventDefault(); return; } if (Equipo.key(e)) { e.stopImmediatePropagation(); e.preventDefault(); } return; }
     if (!stage && Game.G.boonOffer) { if (Dones.key(e)) { e.stopImmediatePropagation(); e.preventDefault(); } return; }
-    if (!stage) { if (e.code === 'Escape' || e.code === 'KeyP') { stage = 4; e.preventDefault(); e.stopImmediatePropagation(); } return; }
+    if (!stage) { if (e.code === 'Escape' || e.code === 'KeyP') { stage = 4; e.preventDefault(); e.stopImmediatePropagation(); } else if ((e.code === 'KeyB' && openBag(0)) || (e.code === 'KeyN' && openBag(1))) { e.preventDefault(); e.stopImmediatePropagation(); } return; }
     const k = e.key.toLowerCase(); e.stopImmediatePropagation();
     if (stage === 6) return;
     if (stage === 1 && embedded && !online && e.code === 'Escape') { Hub.exit(); return; }
@@ -11003,9 +11059,9 @@ const Main = (() => {
   }
   function step(now) {
     const real = Math.min(0.05, (now - last) / 1000); last = now; FX.frameTime(real);
-    Render.quiet = (stage !== 0 && !(online && stage === 4)) || Equipo.isOpen(); Hud.update(); if ((stage !== 4 || online) && !(window.__babel && window.__babel.hold)) { Game.update(real); Dones.tick(real); Equipo.tick(real); Partidas.tick(); } Render.draw(real);
+    Render.quiet = (stage !== 0 && !(online && stage === 4)) || Equipo.isOpen(); Hud.update(); if ((stage !== 4 || online) && !(window.__babel && window.__babel.hold) && !(Equipo.isOpen() && !online)) { Game.update(real); Dones.tick(real); Equipo.tick(real); Partidas.tick(); } Render.draw(real);
     const ctx = cv.getContext('2d');
-    if (stage === 4) { Hud.draw(ctx); drawMenu(ctx); } else if (stage) drawMenu(ctx); else { if (!Game.G.asc) Hud.draw(ctx); Equipo.drawCard(ctx); Dones.draw(ctx); Torre.drawMap(ctx); Torre.drawTrans(ctx); Equipo.draw(ctx); if (Hud.touch) drawPauseBtn(ctx); if (fade > 0) { fade -= real; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = `rgba(6,4,12,${fade * 1.4})`; ctx.fillRect(0, 0, cv.width, cv.height); } }
+    if (stage === 4) { Hud.draw(ctx); drawMenu(ctx); } else if (stage) drawMenu(ctx); else { if (!Game.G.asc) Hud.draw(ctx); Equipo.drawCard(ctx); Dones.draw(ctx); Torre.drawMap(ctx); Torre.drawTrans(ctx); Equipo.draw(ctx); if (Hud.touch) { drawPauseBtn(ctx); if (!Equipo.isOpen()) drawBagBtn(ctx); } if (fade > 0) { fade -= real; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = `rgba(6,4,12,${fade * 1.4})`; ctx.fillRect(0, 0, cv.width, cv.height); } }
   }
   function rrect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
   function drawMenu(ctx) {
@@ -11078,6 +11134,11 @@ const Main = (() => {
     if (stage === 5 && rows().items.length < 2) { ctx.font = `800 ${11 * d}px Nunito, sans-serif`; ctx.fillStyle = '#c9b48a'; ctx.textAlign = 'center'; ctx.fillText('En este aparato no hay partidas en línea guardadas todavía.', W / 2, H * 0.5); }
     ctx.textAlign = 'center';
   }
+  function drawBagBtn(ctx) { const b = bagBtn(), d = Render.V.dpr, x = b.x * d, y = b.y * d, r = b.r * d;
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 0.8; ctx.fillStyle = 'rgba(16,12,26,0.85)'; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); ctx.strokeStyle = '#c9a45a'; ctx.lineWidth = 1.5 * d; ctx.stroke();
+    // una mochila de cuero con hebilla de oro
+    ctx.fillStyle = '#8a5a32'; ctx.fillRect(x - 5 * d, y - 3 * d, 10 * d, 8 * d); ctx.fillStyle = '#b07a44'; ctx.fillRect(x - 5 * d, y - 4 * d, 10 * d, 3 * d); ctx.strokeStyle = '#6a4024'; ctx.lineWidth = 1.4 * d; ctx.beginPath(); ctx.arc(x, y - 4 * d, 3 * d, PI, TAU); ctx.stroke();
+    ctx.fillStyle = '#ffd45a'; ctx.fillRect(x - 1 * d, y - 1 * d, 2 * d, 2 * d); ctx.globalAlpha = 1; }
   function drawPauseBtn(ctx) { const b = pauseBtn(), d = Render.V.dpr, x = b.x * d, y = b.y * d, r = b.r * d;
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 0.75; ctx.fillStyle = 'rgba(16,12,26,0.85)'; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); ctx.strokeStyle = '#c9a45a'; ctx.lineWidth = 1.5 * d; ctx.stroke();
     ctx.fillStyle = '#ffe9a8'; ctx.fillRect(x - 4 * d, y - 5 * d, 3 * d, 10 * d); ctx.fillRect(x + 1 * d, y - 5 * d, 3 * d, 10 * d); ctx.globalAlpha = 1; }

@@ -38,6 +38,11 @@ const Main = (() => {
     return { items, vis, all: items.slice(lscroll, lscroll + vis).map((it, i) => ({ it, i: lscroll + i, x: innerWidth / 2 - w / 2, y: y0 + i * (h + gap), w, h })), more: items.length > vis }; };
   const listBtns = () => { const y = innerHeight * 0.9, R = rows(); const b = [stage === 5 ? { id: 'sala', x: innerWidth / 2, y, w: 180, h: 36, s: 'Volver a la sala' } : { id: 'volver', x: innerWidth / 2, y, w: 150, h: 36, s: 'Volver' }];
     if (R.more) { b.push({ id: 'arriba', x: innerWidth / 2 - 130, y, w: 60, h: 36, s: '▲' }); b.push({ id: 'abajo', x: innerWidth / 2 + 130, y, w: 60, h: 36, s: '▼' }); } return b; };
+  // la mochila: se abre en cualquier momento (botón junto a la pausa en el celular, B / N en el teclado); sin conexión pausa el juego
+  const bagBtn = () => { const b = pauseBtn(), V = Render.V, half = Math.min(150, V.LW * 0.3) / 2 * V.s / V.dpr; return { x: innerWidth / 2 - half - 24, y: b.y, r: b.r }; };
+  function canBag() { const G = Game.G; return !stage && !G.asc && !G.boonOffer && !(G.trans && G.trans.ph) && !Equipo.isOpen(); }
+  function openBag(li) { const G = Game.G, s = li == null ? [0, 1].find(i => G.ctrl[i] === 'human' && (!G.net || typeof NetPlay === 'undefined' || NetPlay.local(i) >= 0)) : Hud.seatOf(li);
+    if (s == null || s < 0 || G.ctrl[s] !== 'human' || !canBag()) return false; Equipo.open(s); return true; }
   const pauseBtn = () => { const V = Render.V, half = Math.min(150, V.LW * 0.3) / 2 * V.s / V.dpr; return { x: innerWidth / 2 + half + 24, y: 16 + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 0), r: 13 }; };
   const pausePills = () => { const w = Math.min(220, innerWidth * 0.3), y = innerHeight * 0.55; return [{ id: 'seguir', x: innerWidth / 2 - w * 0.56, y, w, h: 42, s: 'Seguir' }, { id: 'salir', x: innerWidth / 2 + w * 0.56, y, w, h: 42, s: online ? 'Volver a la sala' : 'Guardar y salir' }]; };
   const hubBtn = () => ({ x: 62, y: 24 + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 0), w: 104, h: 30, s: '⌂ GameHub' });
@@ -47,7 +52,7 @@ const Main = (() => {
   function onTap(e) {
     if (!stage && Equipo.isOpen()) { e.stopImmediatePropagation(); Equipo.tap(e.clientX, e.clientY); return; }
     if (!stage && Game.G.boonOffer) { e.stopImmediatePropagation(); Dones.tap(e.clientX, e.clientY); return; }
-    if (!stage) { const b = pauseBtn(); if (Hud.touch && Math.hypot(e.clientX - b.x, e.clientY - b.y) < b.r + 8) { e.stopImmediatePropagation(); stage = 4; } return; }
+    if (!stage) { const b = pauseBtn(), m2 = bagBtn(); if (Hud.touch && Math.hypot(e.clientX - b.x, e.clientY - b.y) < b.r + 8) { e.stopImmediatePropagation(); stage = 4; } else if (Hud.touch && Math.hypot(e.clientX - m2.x, e.clientY - m2.y) < m2.r + 8 && openBag()) e.stopImmediatePropagation(); return; }
     e.stopImmediatePropagation(); goFull(); Hud.setTouch(true);
     if (stage === 1 && embedded && !online && inside(e, hubBtn())) { Hub.exit(); return; }
     if (stage === 6) return;
@@ -64,9 +69,9 @@ const Main = (() => {
     if (stage === 4) for (const p of pausePills()) if (inside(e, p)) { if (p.id === 'seguir') stage = 0; else salir(); return; }
   }
   function onKey(e) {
-    if (!stage && Equipo.isOpen()) { if (Equipo.key(e)) { e.stopImmediatePropagation(); e.preventDefault(); } return; }
+    if (!stage && Equipo.isOpen()) { if (['KeyB', 'KeyN'].includes(e.code)) { Equipo.close(); e.stopImmediatePropagation(); e.preventDefault(); return; } if (Equipo.key(e)) { e.stopImmediatePropagation(); e.preventDefault(); } return; }
     if (!stage && Game.G.boonOffer) { if (Dones.key(e)) { e.stopImmediatePropagation(); e.preventDefault(); } return; }
-    if (!stage) { if (e.code === 'Escape' || e.code === 'KeyP') { stage = 4; e.preventDefault(); e.stopImmediatePropagation(); } return; }
+    if (!stage) { if (e.code === 'Escape' || e.code === 'KeyP') { stage = 4; e.preventDefault(); e.stopImmediatePropagation(); } else if ((e.code === 'KeyB' && openBag(0)) || (e.code === 'KeyN' && openBag(1))) { e.preventDefault(); e.stopImmediatePropagation(); } return; }
     const k = e.key.toLowerCase(); e.stopImmediatePropagation();
     if (stage === 6) return;
     if (stage === 1 && embedded && !online && e.code === 'Escape') { Hub.exit(); return; }
@@ -124,9 +129,9 @@ const Main = (() => {
   }
   function step(now) {
     const real = Math.min(0.05, (now - last) / 1000); last = now; FX.frameTime(real);
-    Render.quiet = (stage !== 0 && !(online && stage === 4)) || Equipo.isOpen(); Hud.update(); if ((stage !== 4 || online) && !(window.__babel && window.__babel.hold)) { Game.update(real); Dones.tick(real); Equipo.tick(real); Partidas.tick(); } Render.draw(real);
+    Render.quiet = (stage !== 0 && !(online && stage === 4)) || Equipo.isOpen(); Hud.update(); if ((stage !== 4 || online) && !(window.__babel && window.__babel.hold) && !(Equipo.isOpen() && !online)) { Game.update(real); Dones.tick(real); Equipo.tick(real); Partidas.tick(); } Render.draw(real);
     const ctx = cv.getContext('2d');
-    if (stage === 4) { Hud.draw(ctx); drawMenu(ctx); } else if (stage) drawMenu(ctx); else { if (!Game.G.asc) Hud.draw(ctx); Equipo.drawCard(ctx); Dones.draw(ctx); Torre.drawMap(ctx); Torre.drawTrans(ctx); Equipo.draw(ctx); if (Hud.touch) drawPauseBtn(ctx); if (fade > 0) { fade -= real; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = `rgba(6,4,12,${fade * 1.4})`; ctx.fillRect(0, 0, cv.width, cv.height); } }
+    if (stage === 4) { Hud.draw(ctx); drawMenu(ctx); } else if (stage) drawMenu(ctx); else { if (!Game.G.asc) Hud.draw(ctx); Equipo.drawCard(ctx); Dones.draw(ctx); Torre.drawMap(ctx); Torre.drawTrans(ctx); Equipo.draw(ctx); if (Hud.touch) { drawPauseBtn(ctx); if (!Equipo.isOpen()) drawBagBtn(ctx); } if (fade > 0) { fade -= real; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = `rgba(6,4,12,${fade * 1.4})`; ctx.fillRect(0, 0, cv.width, cv.height); } }
   }
   function rrect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
   function drawMenu(ctx) {
@@ -199,6 +204,11 @@ const Main = (() => {
     if (stage === 5 && rows().items.length < 2) { ctx.font = `800 ${11 * d}px Nunito, sans-serif`; ctx.fillStyle = '#c9b48a'; ctx.textAlign = 'center'; ctx.fillText('En este aparato no hay partidas en línea guardadas todavía.', W / 2, H * 0.5); }
     ctx.textAlign = 'center';
   }
+  function drawBagBtn(ctx) { const b = bagBtn(), d = Render.V.dpr, x = b.x * d, y = b.y * d, r = b.r * d;
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 0.8; ctx.fillStyle = 'rgba(16,12,26,0.85)'; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); ctx.strokeStyle = '#c9a45a'; ctx.lineWidth = 1.5 * d; ctx.stroke();
+    // una mochila de cuero con hebilla de oro
+    ctx.fillStyle = '#8a5a32'; ctx.fillRect(x - 5 * d, y - 3 * d, 10 * d, 8 * d); ctx.fillStyle = '#b07a44'; ctx.fillRect(x - 5 * d, y - 4 * d, 10 * d, 3 * d); ctx.strokeStyle = '#6a4024'; ctx.lineWidth = 1.4 * d; ctx.beginPath(); ctx.arc(x, y - 4 * d, 3 * d, PI, TAU); ctx.stroke();
+    ctx.fillStyle = '#ffd45a'; ctx.fillRect(x - 1 * d, y - 1 * d, 2 * d, 2 * d); ctx.globalAlpha = 1; }
   function drawPauseBtn(ctx) { const b = pauseBtn(), d = Render.V.dpr, x = b.x * d, y = b.y * d, r = b.r * d;
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 0.75; ctx.fillStyle = 'rgba(16,12,26,0.85)'; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); ctx.strokeStyle = '#c9a45a'; ctx.lineWidth = 1.5 * d; ctx.stroke();
     ctx.fillStyle = '#ffe9a8'; ctx.fillRect(x - 4 * d, y - 5 * d, 3 * d, 10 * d); ctx.fillRect(x + 1 * d, y - 5 * d, 3 * d, 10 * d); ctx.globalAlpha = 1; }

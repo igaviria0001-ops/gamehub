@@ -93,6 +93,14 @@ const Poderes = (() => {
     }
   }
   // nova de un Patrono (don de especial, esquive o pareja): x,y,r,p
+  // el Paso de un Patrono (don de esquive): la rodada deja un rastro de su elemento que dura un rato (x0,y0 → x1,y1; p)
+  R('dtrail', o => {
+    const p = o.p, L = Math.hypot(o.x1 - o.x0, o.y1 - o.y0), n = Math.max(3, Math.ceil(L / 10));
+    decals.push({ k: 'path', x0: o.x0, y0: o.y0, x1: o.x1, y1: o.y1, p, t: 0, life: 2.3 });
+    for (let k = 0; k <= n; k++) { const u = k / n, x = lerp(o.x0, o.x1, u), y = lerp(o.y0, o.y1, u); patronSpray(p, x, y, 2, 2);
+      if (p === 'sol') decals.push({ k: 'scorch', x, y, r: 9, t: 0, life: 2.3 }); else if (p === 'escarcha') decals.push({ k: 'frost', x, y, r: 10, t: 0, life: 2.3 }); else if (p === 'marea') decals.push({ k: 'wet', x, y, r: 11, t: 0, life: 2.3 }); }
+    FX.cadd({ k: 'ring', x: o.x0, y: o.y0, r0: 4, r1: 30, w: 2, col: Col.str(PRGB[p] || [255, 255, 255], 'A'), life: 0.3 });
+  });
   R('nova', o => {
     const p = o.p, c = PC[p] || '#ffffff', r = o.r || 40, x = o.x, y = o.y;
     FX.cadd({ k: 'ring', x, y, r0: 4, r1: r, w: 3, col: Col.str(PRGB[p] || [255, 255, 255], 'A'), life: 0.38 });
@@ -192,6 +200,28 @@ const Poderes = (() => {
     FX.clight(o.x, o.y - 30, 220, [255, 230, 160], 1, 1, { pulse: true }); });
   // rayo de rareza (pieza de equipo nueva): r = rareza 0..4
   const RARC = ['#b4c3d8', '#53b0ff', '#c574ff', '#ffc53d', '#ff6fd8'];
+  // un regalo: una luz sale del que da (sacerdotisa, mercader, cofre, fuente, altar… o el cielo) y vuela en arco hasta el héroe;
+  // al llegar: columna de luz, anillo, estrellas y el sello de lo que es (pieza: color de su rareza; don: su Patrono; vida, llave, lazo)
+  R('gift', o => {
+    const k = o.k || 'item', r = clamp(o.r | 0, 0, 4), c = k === 'item' ? RARC[r] : k === 'boon' ? (PC[o.p] || '#ffe9a8') : k === 'heal' ? '#ff9ab0' : k === 'key' ? '#ffd24a' : '#ffe9a8';
+    const x0 = o.x0 == null ? o.x : o.x0, y0 = o.y0 == null ? o.y - 170 : o.y0, cc = Col.hex(c), trail = [];
+    FX.cburst(x0, y0, 10, 10, [c, '#ffffff'], 70, { add: true, g: 0, floor: false }); FX.clight(x0, y0, 70, cc, 0.8, 0.4);
+    FX.cadd({ k: 'arc', life: 0.55, draw: (g, p, A) => { const u = ease.io(Math.min(1, p / 0.92)), x = lerp(x0, o.x, u), y = lerp(y0, o.y - 30, u) - Math.sin(u * PI) * 46;
+      trail.push([x, y]); if (trail.length > 9) trail.shift();
+      trail.forEach(([tx, ty], i) => { g.globalAlpha = (i + 1) / trail.length * 0.7; g.fillStyle = c; g.fillRect(Math.round(tx) - 1, Math.round(ty) - 1, 2, 2); });
+      const X = Math.round(x), Y = Math.round(y), sp = 7 + Math.round(Math.sin(p * 40) * 2);
+      g.globalAlpha = 0.35; g.fillStyle = c; g.fillRect(X - 6, Y - 6, 13, 13); g.globalAlpha = 0.7; g.fillRect(X - 4, Y - 4, 9, 9); g.fillRect(X - sp, Y, sp * 2 + 1, 1); g.fillRect(X, Y - sp, 1, sp * 2 + 1);
+      g.globalAlpha = 1; g.fillStyle = '#ffffff'; g.fillRect(X - 2, Y - 2, 5, 5); FX.clight(x, y, 60, cc, 0.9, 0.06);
+      if (Math.random() < 0.6) FX.cpart({ sh: 'star', x, y: o.y, z: o.y - y, vx: 0, vy: 0, vz: rr(-10, 10), g: 0, col: pick([c, '#ffffff']), add: true, life: 0.35, floor: false, ph: rnd() * 9 });
+      if (p >= 0.92 && !A.done) { A.done = true; arrive(); } } });
+    function arrive() { const x = o.x, y = o.y;
+      decals.push({ k: 'beam', x, y, r: 9 + r * 3, t: 0, life: 1.1 + r * 0.25, c, myth: k === 'item' && r === 4 });
+      FX.cadd({ k: 'ring', x, y, r0: 4, r1: 46, w: 3, col: Col.str(cc, 'A'), life: 0.5 }); FX.cadd({ k: 'ring', x, y, r0: 2, r1: 26, w: 2, col: 'rgba(255,255,255,A)', life: 0.3 });
+      FX.cadd({ k: 'star', x: Math.round(x), y: Math.round(y - 34), s: 16, c: '#ffffff', life: 0.22 });
+      for (let i = 0; i < 14 + r * 5; i++) FX.cpart({ sh: 'star', x: x + rr(-12, 12), y, z: rr(0, 40), vx: 0, vy: 0, vz: rr(30, 90), g: 0, col: k === 'item' && r === 4 ? pick(MYTH) : pick([c, '#ffffff']), add: true, life: rr(0.5, 1.1), floor: false, ph: rnd() * 9 });
+      if (k === 'boon') patronSpray(o.p, x, y, 20, 14); if (k === 'heal') FX.cburst(x, y, 20, 16, ['#ff8a9a', '#ffd0d8', '#ffffff'], 60, { add: true, g: -20, floor: false });
+      FX.clight(x, y - 30, 130 + r * 30, cc, 1, 1.1, { pulse: true }); }
+  });
   R('beam', o => { const r = clamp(o.r | 0, 0, 4), c = RARC[r]; decals.push({ k: 'beam', x: o.x, y: o.y, r: 8 + r * 3, t: 0, life: 1.2 + r * 0.25, c, myth: r === 4 });
     for (let i = 0; i < 10 + r * 6; i++) FX.cpart({ sh: 'star', x: o.x + rr(-10, 10), y: o.y, z: rr(0, 30), vx: 0, vy: 0, vz: rr(30, 90), g: 0, col: r === 4 ? pick(MYTH) : pick([c, '#ffffff']), add: true, life: rr(0.6, 1.3), floor: false, ph: rnd() * 9 });
     FX.clight(o.x, o.y - 30, 120 + r * 30, Col.hex(c), 0.8, 1.2, { pulse: true }); });
@@ -230,6 +260,9 @@ const Poderes = (() => {
   function cosmetic(real) {
     const G = GG(); dt = real; if (!ready) return;
     for (const d of decals) d.t += real; decals = decals.filter(d => d.t < d.life);
+    // los rastros del Paso siguen vivos: llamas, gotas, chispas, hojas, escarcha, ecos o sombra a lo largo de la rodada
+    for (const d of decals) if (d.k === 'path' && d.t < d.life - 0.3 && P(0.55)) { const u = rnd(), x = lerp(d.x0, d.x1, u) + rr(-3, 3), y = lerp(d.y0, d.y1, u) + rr(-2, 2);
+      if (d.p === 'sol') FX.cpart({ sh: 'flame', x, y, z: 1, vx: rr(-6, 6), vy: 0, vz: rr(18, 40), g: -20, size: ri(1, 2), add: true, life: rr(0.35, 0.6), drag: 0.92, floor: false }); else patronSpray(d.p, x, y, 1, 1); }
     for (const o of overs) o.t += real; overs = overs.filter(o => o.t < o.life);
     for (const o of blooms) o.t += real; blooms = blooms.filter(o => o.t < o.life);
     if (!G.room) return; const B = FX.budget, P = (rate) => Math.random() < rate * real * B;
@@ -315,6 +348,9 @@ const Poderes = (() => {
       g.globalAlpha = 0.9 * a; g.fillStyle = col; for (let k = 0; k < 12; k++) { const an = rot * 0.5 + k / 12 * TAU; g.fillRect(Math.round(c.x + Math.cos(an) * (r - 2.5)), Math.round(c.y + Math.sin(an) * (r - 2.5) * 0.42), k % 3 ? 1 : 2, 1); }
       if (c.t < 0.35) { const k = c.t / 0.35; g.globalAlpha = 0.8 * (1 - k); g.strokeStyle = '#c8ffd8'; g.lineWidth = 2; ell(g, c.x, c.y, 10 + k * 40, (10 + k * 40) * 0.42); g.stroke(); } }
     for (const d of decals) { const p = d.t / d.life, a = Math.min(1, d.t / 0.1) * (1 - p * p); used = true;
+      if (d.k === 'path') { const c = PC[d.p] || '#ffffff', L = Math.hypot(d.x1 - d.x0, d.y1 - d.y0), n = Math.max(2, Math.ceil(L / 2)); g.globalAlpha = 0.35 * a; g.fillStyle = c;
+        for (let k = 0; k <= n; k++) { const u = k / n, x = lerp(d.x0, d.x1, u), y = lerp(d.y0, d.y1, u), w = 4 + Math.sin(u * PI) * 3; g.fillRect(Math.round(x - w), Math.round(y - 1), Math.round(w * 2), 3); }
+        g.globalAlpha = 0.85 * a; for (let k = 0; k <= n; k += 2) { const u = k / n; if ((k + Math.floor(T * 12)) % 4 === 0) continue; g.fillRect(Math.round(lerp(d.x0, d.x1, u)), Math.round(lerp(d.y0, d.y1, u)), 1, 1); } continue; }
       if (d.k === 'scorch') { g.globalAlpha = 0.55 * a; g.fillStyle = '#1a0c06'; FX.disc(g, d.x, d.y, d.r, 0.4); g.globalAlpha = 0.4 * a; g.fillStyle = '#3a1a0a'; FX.disc(g, d.x + 1, d.y - 1, d.r * 0.6, 0.4);
         const q = mulberry((d.x * 7 + d.y) | 0); g.globalAlpha = a * (0.5 + 0.5 * Math.sin(T * 9 + d.x)); g.fillStyle = '#ff8a30'; for (let k = 0; k < 5; k++) g.fillRect(Math.round(d.x + (q() - 0.5) * d.r * 1.4), Math.round(d.y + (q() - 0.5) * d.r * 0.5), 1, 1); }
       else if (d.k === 'frost') { g.globalAlpha = 0.5 * a; g.fillStyle = '#c8eeff'; FX.disc(g, d.x, d.y, d.r, 0.4); g.globalAlpha = 0.6 * a; g.fillStyle = '#ffffff';

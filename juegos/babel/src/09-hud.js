@@ -126,11 +126,11 @@ const Hud = (() => {
       Pix.text(ctx, e.title || Game.BOSS_TITLE[e.kind] || 'EL LAMASSU · GUARDIÁN DE LA PUERTA', hw / 2, by - 10, { col: '#ffe2a0', outline: '#140c14', align: 'center' }); }
     if (!touchUI) {
       if (API.net) { // en línea: solo los de este aparato, bajo su lado de la pantalla
-        const KT = ['WASD · J K L I', 'FLECHAS · 1 2 3 0'];
+        const KT = ['WASD · J K L I · B MOCHILA', 'FLECHAS · 1 2 3 0 · N MOCHILA'];
         for (const li of [0, 1]) { const s = API.seatOf(li); if (s < 0) continue; Pix.text(ctx, (li ? 'TÚ (J2 DEL TECLADO): ' : 'TÚ: ') + KT[li], s ? hw * 0.75 : hw * 0.25, hh - 12, { col: s ? 'rgba(160,214,255,0.8)' : 'rgba(255,214,140,0.8)', outline: '#140c14', align: 'center' }); }
         return; }
-      Pix.text(ctx, 'J1: WASD · J K L I', hw * 0.25, hh - 12, { col: 'rgba(255,214,140,0.8)', outline: '#140c14', align: 'center' });
-      Pix.text(ctx, G.ctrl[1] === 'human' ? 'J2: FLECHAS · 1 2 3 0' : 'J2: TOCA LAS FLECHAS PARA ENTRAR', hw * 0.75, hh - 12, { col: 'rgba(160,214,255,0.8)', outline: '#140c14', align: 'center' }); return; }
+      Pix.text(ctx, 'J1: WASD · J K L I · B MOCHILA', hw * 0.25, hh - 12, { col: 'rgba(255,214,140,0.8)', outline: '#140c14', align: 'center' });
+      Pix.text(ctx, G.ctrl[1] === 'human' ? 'J2: FLECHAS · 1 2 3 0 · N MOCHILA' : 'J2: TOCA LAS FLECHAS PARA ENTRAR', hw * 0.75, hh - 12, { col: 'rgba(160,214,255,0.8)', outline: '#140c14', align: 'center' }); return; }
     if (split) { ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(Math.round(hw / 2), Math.round(hh * 0.55), 1, Math.round(hh * 0.4)); }
     const near = dist(G.heroes[0], G.heroes[1]) < 90;
     for (const S of L.sets) {

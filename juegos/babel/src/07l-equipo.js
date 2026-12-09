@@ -72,6 +72,8 @@ const Equipo = (() => {
   const saveData = () => ({ eq: G.eq, mochila: G.bag, baul: G.baul, vencidos: G.vencidos || [] });
   /* ---------- dar una pieza ---------- */
   // se pone sola si el espacio está vacío o la nueva es mejor; lo que sale va a la mochila (llena: al baúl)
+  // de dónde sale el próximo regalo (el que da: mercader, cofre, escriba…), para que la luz vuele de ahí al héroe
+  Game.giftFrom = (x, y) => { G.giftFrom = { x, y, t: G.time }; };
   function give(i, it, from) {
     ensure(); const h = G.heroes[i], cur = G.eq[i][it.slot];
     let put = !cur || it.rar > cur.rar || (it.rar === cur.rar && (it.lvl || 0) > (cur.lvl || 0));
@@ -79,7 +81,7 @@ const Equipo = (() => {
     else stash(i, it);
     G.itemCard = { it, who: i, t: 0, put, kind: h ? h.kind : 'guard' };
     if (h) { const col = RAR[it.rar].c; FX.text(h.x, h.y - 80, put ? '¡NUEVA PIEZA!' : '+1 A LA MOCHILA', col, true);
-      FX.play('beam', { x: h.x, y: h.y, r: it.rar }); FX.add({ k: 'ring', x: h.x, y: h.y, r0: 4, r1: 44, w: 3, col: 'rgba(255,255,255,A)', life: 0.5 }); }
+      const gf = G.giftFrom && G.time - G.giftFrom.t < 1.5 ? G.giftFrom : null; FX.play('gift', { x: Math.round(h.x), y: Math.round(h.y), x0: gf ? Math.round(gf.x) : null, y0: gf ? Math.round(gf.y) : null, k: 'item', r: it.rar }); }
     void from; return put;
   }
   function stash(i, it) { if (G.bag[i].length < 8) G.bag[i].push(it); else G.baul[i].push(it); }
@@ -96,6 +98,7 @@ const Equipo = (() => {
   }
   // los jefes: una pieza de su juego a cada uno; si nadie cayó, la mejor
   function bossDrop(set) {
+    const src = G.foes.find(e => e.boss && !e.inert) || G.foes.find(e => e.boss); if (src) Game.giftFrom(src.x, src.y - 60); // las piezas salen del jefe vencido
     const clean = !G.bossFall; G.vencidos = Array.from(new Set((G.vencidos || []).concat([set])));
     for (const i of [0, 1]) { const have = SLOTS.filter(s => G.eq[i][s] && G.eq[i][s].set === set), free = SLOTS.filter(s => !have.includes(s)), slot = pick(free.length ? free : SLOTS);
       const rar = clean ? (rnd() < 0.25 ? 4 : 3) : rnd() < 0.5 ? 1 : 2; give(i, make(set, slot, rar), 'jefe'); }

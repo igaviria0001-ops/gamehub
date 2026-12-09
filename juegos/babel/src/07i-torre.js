@@ -188,13 +188,13 @@ const Torre = (() => {
   function buy(o, h) {
     const m = o.by; if (RS.u[o.slot]) return;
     if (G.gold < o.cost) { say(m, pick2(LINES.shopPoor)); FX.text(o.x, o.y - 40, 'FALTA ORO', '#ff9a8a'); return; }
-    G.gold -= o.cost; RS.u[o.slot] = 1; Game.play(h, 'a1');
+    G.gold -= o.cost; RS.u[o.slot] = 1; Game.play(h, 'a1'); Game.giftFrom(m.x, m.y - 34);
     FX.burst(o.x, o.y - 24, 20, 16, ['#ffd767', '#ffffff'], 70, { add: true, g: 30 }); FX.add({ k: 'ring', x: o.x, y: o.y, r0: 3, r1: 26, w: 2, col: 'rgba(255,220,150,A)', life: 0.35 });
-    if (o.k === 'elixir') { for (const x of G.heroes) { x.down = false; x.hp = Math.min(1, x.hp + 0.5); FX.burst(x.x, x.y, 20, 14, ['#ff8a8a', '#ffd0d0'], 60, { add: true, g: 40 }); } FX.text(h.x, h.y - 76, '+50 VIDA A LOS DOS', '#ff9a9a', true); }
+    if (o.k === 'elixir') { for (const x of G.heroes) { x.down = false; x.hp = Math.min(1, x.hp + 0.5); FX.play('gift', { x: Math.round(x.x), y: Math.round(x.y), x0: Math.round(m.x), y0: Math.round(m.y - 34), k: 'heal' }); } FX.text(h.x, h.y - 76, '+50 VIDA A LOS DOS', '#ff9a9a', true); }
     else if (o.k === 'equipo') Game.grant('equipo', h.id, 'mercader');
     else if (o.k === 'don') Dones.offerFor(h.id);
-    else if (o.k === 'llave') { G.keys = (G.keys || 0) + 1; FX.text(h.x, h.y - 76, '+1 LLAVE', '#ffd24a', true); }
-    else if (o.k === 'incienso') { Game.addLazo(50); FX.text(h.x, h.y - 76, '+LAZO', '#ffe9a8', true); }
+    else if (o.k === 'llave') { G.keys = (G.keys || 0) + 1; FX.text(h.x, h.y - 76, '+1 LLAVE', '#ffd24a', true); FX.play('gift', { x: Math.round(h.x), y: Math.round(h.y), x0: Math.round(m.x), y0: Math.round(m.y - 34), k: 'key' }); }
+    else if (o.k === 'incienso') { Game.addLazo(50); FX.text(h.x, h.y - 76, '+LAZO', '#ffe9a8', true); for (const x of G.heroes) FX.play('gift', { x: Math.round(x.x), y: Math.round(x.y), x0: Math.round(m.x), y0: Math.round(m.y - 34), k: 'lazo' }); }
     say(m, R().items.every(i => RS.u[i.slot]) ? LINES.shopEmpty[0] : pick2(LINES.shopBuy));
   }
   const R = () => G.room;
@@ -225,7 +225,7 @@ const Torre = (() => {
     const col = Dones.PAT[o.pat].col; FX.add({ k: 'ring', x: RW / 2, y: 242, r0: 6, r1: 110, w: 4, col: Col.str(Col.hex(col)).replace('rgb', 'rgba').replace(')', ',A)'), life: 0.6 });
     FX.burst(RW / 2, 230, 40, 30, [col, '#ffffff'], 120, { add: true, g: 20 }); G.shake = 4;
     say(pr, type === 'oro' ? 'La ofrenda fue aceptada.' : 'La sangre de los que suben vale más que el oro.');
-    Dones.offerFor(h.id, o.pat);
+    Game.giftFrom(RW / 2, 200); Dones.offerFor(h.id, o.pat);
   }
 
   /* ---------- el descanso: una fuente ---------- */
@@ -235,7 +235,7 @@ const Torre = (() => {
     const o = slot({ k: 'fount' });
     inter(R, { x: cx, y: fy + 8, r: 40, o, label: () => (RS.u[o.slot] ? null : 'BEBER DE LA FUENTE'), sub: () => 'Cura a los dos del todo', use: h => {
       if (RS.u[o.slot]) return; RS.u[o.slot] = 1; Game.play(h, 'a1');
-      for (const x of G.heroes) { x.down = false; x.hp = 1; FX.burst(x.x, x.y, 20, 16, ['#9fe8ff', '#ffffff'], 70, { add: true, g: 30 }); }
+      for (const x of G.heroes) { x.down = false; x.hp = 1; FX.play('gift', { x: Math.round(x.x), y: Math.round(x.y), x0: Math.round(cx), y0: Math.round(fy - 30), k: 'heal' }); }
       Game.addLazo(20); FX.text(cx, fy - 60, 'VIDA LLENA', '#9fe8ff', true); FX.add({ k: 'ring', x: cx, y: fy, r0: 6, r1: 70, w: 3, col: 'rgba(160,230,255,A)', life: 0.5 }); } });
     const e = npc(R, F.world, 'escriba', cx - 120, fy - 10, { greet: true, lines: HINT[F.world] || HINT.babilonia });
     inter(R, { x: e.x, y: e.y + 8, r: 30, o: e, label: () => 'HABLAR', sub: () => e.name, use: () => say(e, (HINT[F.world] || HINT.babilonia)[(e.k = ((e.k || 0) + 1) % 3)]) });
@@ -269,7 +269,7 @@ const Torre = (() => {
     if (o.trap) { // ¡era una trampa!
       G.banner = { s: '¡ERA UNA TRAMPA!', t: 0, life: 2 }; FX.burst(o.x, o.y - 10, 10, 30, ['#6a4a8a', '#2a1a3a', '#b08ae0'], 120, { g: 80 });
       G.cleared = false; for (const d of G.room.doors) d.open = false; G.roomWaves = Game.wavesFor(Math.max(1, sp.lvl || 1)).slice(0, 2); G.wave = 0; Game.nextWave(0.6); coins(o.x, o.y, 6); return; }
-    if (o.locked) { coins(o.x, o.y, 10, 1); Game.grant('equipo', h.id, 'llave'); }
+    if (o.locked) { coins(o.x, o.y, 10, 1); Game.giftFrom(o.x, o.y - 12); Game.grant('equipo', h.id, 'llave'); }
     else coins(o.x, o.y, 9 + Math.floor(Math.random() * 6), Math.random() < 0.6 ? 1 : 0);
   }
 
@@ -339,9 +339,9 @@ const Torre = (() => {
       const o = slot({ k: 'bless' });
       inter(R, { x: cx, y: 236, r: 32, o, label: () => (RS.u[o.slot] ? null : 'RECIBIR LA BENDICIÓN'), sub: () => p.name, use: h => {
         if (RS.u[o.slot]) return; RS.u[o.slot] = 1; Game.play(h, 'a1'); const r = Math.random();
-        if (r < 0.34) { for (const x of G.heroes) { x.down = false; x.hp = 1; } FX.text(cx, 180, 'VIDA LLENA', '#9fe8ff', true); say(p, 'Que sus heridas se cierren.'); }
-        else if (r < 0.67) { G.lazo = 100; FX.text(cx, 180, 'LAZO LLENO', '#ffe9a8', true); say(p, 'Que suban como uno solo.'); }
-        else { Dones.offerFor(h.id); say(p, 'Los Patronos te dan a elegir.'); }
+        if (r < 0.34) { for (const x of G.heroes) { x.down = false; x.hp = 1; FX.play('gift', { x: Math.round(x.x), y: Math.round(x.y), x0: Math.round(p.x), y0: Math.round(p.y - 36), k: 'heal' }); } FX.text(cx, 180, 'VIDA LLENA', '#9fe8ff', true); say(p, 'Que sus heridas se cierren.'); }
+        else if (r < 0.67) { G.lazo = 100; for (const x of G.heroes) FX.play('gift', { x: Math.round(x.x), y: Math.round(x.y), x0: Math.round(p.x), y0: Math.round(p.y - 36), k: 'lazo' }); FX.text(cx, 180, 'LAZO LLENO', '#ffe9a8', true); say(p, 'Que suban como uno solo.'); }
+        else { Game.giftFrom(p.x, p.y - 36); Dones.offerFor(h.id); say(p, 'Los Patronos te dan a elegir.'); }
         FX.burst(cx, 200, 30, 26, ['#ffe9a8', '#ffffff'], 90, { add: true, g: 20 }); } });
       return;
     }
@@ -350,7 +350,7 @@ const Torre = (() => {
     const o = slot({ k: 'trade' });
     inter(R, { x: cx, y: 256, r: 30, o, label: () => (RS.u[o.slot] ? null : 'CAMBIAR 4 PARTES POR EQUIPO'), sub: () => 'Partes: ' + G.parts, use: h => {
       if (RS.u[o.slot]) return; if (G.parts < 4) { say(e, LINES.sPoor[0]); FX.text(h.x, h.y - 70, 'FALTAN PARTES', '#ff9a8a'); return; }
-      G.parts -= 4; RS.u[o.slot] = 1; Game.play(h, 'a1'); Game.grant('equipo', h.id, 'escriba'); say(e, LINES.sTrade[0]); } });
+      G.parts -= 4; RS.u[o.slot] = 1; Game.play(h, 'a1'); Game.giftFrom(e.x, e.y - 34); Game.grant('equipo', h.id, 'escriba'); say(e, LINES.sTrade[0]); } });
   }
 
   /* ---------- la grieta y la sala secreta ---------- */
@@ -416,12 +416,12 @@ const Torre = (() => {
       R.props.push({ x: cx, y: y + 1, shadow: 0, draw: img => img(Dones.sigil(sp.pat), cx, y - 86 + Math.sin((G.rt || 0) * 2) * 2.5, 9, 9) }); R.sigilY = y - 86;
       const o = slot({ k: 'shrine', pat: sp.pat });
       inter(R, { x: cx, y: y + 12, r: 34, o, label: h => (RS.u[o.slot] & (1 << h.id) ? null : 'TOMAR EL DON ESCONDIDO'), sub: () => `Un don ${P.de}, sin ofrenda`, use: h => {
-        if (RS.u[o.slot] & (1 << h.id)) return; RS.u[o.slot] |= 1 << h.id; Game.play(h, 'a1'); FX.burst(cx, y - 30, 30, 26, [col, '#ffffff'], 100, { add: true, g: 20 }); Dones.offerFor(h.id, sp.pat); } });
+        if (RS.u[o.slot] & (1 << h.id)) return; RS.u[o.slot] |= 1 << h.id; Game.play(h, 'a1'); FX.burst(cx, y - 30, 30, 26, [col, '#ffffff'], 100, { add: true, g: 20 }); Game.giftFrom(cx, y - 30); Dones.offerFor(h.id, sp.pat); } });
       R.lights.push({ x: cx, y: y - 40, r: 200, c: Col.hex(col), a: 0.9 }); R.shrineCol = col;
     } else {
       R.props.push({ x: cx, y, shadow: 9, draw: img => { img(Util.pedestal(), cx, y, 12, 31); if (!RS.u[o2.slot]) img(Util.item('equipo'), cx, y - 36 + Math.sin((G.rt || 0) * 2) * 1.6, 8, 8); } });
       const o2 = slot({ k: 'item', x: cx, y }); solid(R, cx - 9, y - 6, cx + 9, y + 1); R.items = [o2];
-      inter(R, { x: cx, y: y + 8, r: 30, o: o2, label: () => (RS.u[o2.slot] ? null : 'TOMAR LA RELIQUIA'), sub: () => 'Una pieza de equipo', use: h => { if (RS.u[o2.slot]) return; RS.u[o2.slot] = 1; Game.play(h, 'a1'); Game.grant('equipo', h.id, 'reliquia'); } });
+      inter(R, { x: cx, y: y + 8, r: 30, o: o2, label: () => (RS.u[o2.slot] ? null : 'TOMAR LA RELIQUIA'), sub: () => 'Una pieza de equipo', use: h => { if (RS.u[o2.slot]) return; RS.u[o2.slot] = 1; Game.play(h, 'a1'); Game.giftFrom(cx, y - 36); Game.grant('equipo', h.id, 'reliquia'); } });
       R.lights.push({ x: cx, y: y - 30, r: 150, c: [220, 190, 255], a: 0.9 });
     }
   }
