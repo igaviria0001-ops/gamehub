@@ -74,7 +74,7 @@ const Game = (() => {
   }
   function start(room, kinds) {
     G.room = room; G.foes = []; G.shots = []; G.loot = []; G.ghosts = []; G.pools = []; G.cauldrons = []; G.lazo = 0; G.asc = null; G.banner = null; FX.clear();
-    kinds = kinds || G.kinds || ['guard', 'arch']; G.kinds = kinds; G.floor = null; G.roomWaves = null; G.cleared = false; G.trans = null; G.sub = null;
+    kinds = kinds || G.kinds || ['guard', 'arch']; G.kinds = kinds; G.floor = null; G.roomWaves = null; G.cleared = false; G.trans = null; G.sub = null; G.fin = null;
     const cx = room.RW / 2, cy = room.bounds[3] - 80;
     G.heroes = [hero(kinds[0], cx - 30, cy, 0), hero(kinds[1], cx + 34, cy + 12, 1)];
     G.wave = 0; G.clearT = 0; G.wipe = 0; nextWave(1.2);
@@ -129,7 +129,7 @@ const Game = (() => {
     if (h.crystal > 0) { h.crystal = 0; h.inv = 0.4; FX.burst(h.x, h.y, 30, 14, ['#bfefff', '#ffffff', '#9fd8ff'], 90, { add: true, g: 60 }); FX.text(h.x, h.y - 70, '¡CRISTAL!', '#bfefff'); return true; }
     const lost = Math.min(amt, h.hp); h.hp = Math.max(0, h.hp - amt); h.hurt = 0.35; h.inv = 0.45; G.shake = Math.max(G.shake, 4); G.hurtFlash[h.id] = 0.35;
     h.vx += Math.sign(h.x - from.x || 1) * 120; FX.text(h.x, h.y - 66, '-' + Math.round(lost * 100), '#ff8a7a');
-    if (h.hp <= 0) { h.down = true; h.revive = 0; if (G.boss) G.bossFall = true; h.anim = 'hurt'; h.at = 1; FX.text(h.x, h.y - 76, '¡CAÍDO!', '#ff9a8a', true); FX.burst(h.x, h.y, 10, 12, ['#e8d8b0', '#c8a878'], 60, { g: 200 }); }
+    if (h.hp <= 0) { h.down = true; h.revive = 0; G.caidas = (G.caidas || 0) + 1; if (G.boss) G.bossFall = true; h.anim = 'hurt'; h.at = 1; FX.text(h.x, h.y - 76, '¡CAÍDO!', '#ff9a8a', true); FX.burst(h.x, h.y, 10, 12, ['#e8d8b0', '#c8a878'], 60, { g: 200 }); }
     else if (!busy(h) || ['shoot', 'charge', 'rain', 'brew', 'mark'].includes(h.anim)) play(h, 'hurt');
     return true;
   }
@@ -279,6 +279,7 @@ const Game = (() => {
   /* ---------- botones: quién = 0 J1, 1 J2 ---------- */
   function press(id, who) {
     if (G.asc && G.ctrl[who] === 'human' && G.asc.t > 0.25 && G.asc.t < 1.1) { G.asc.t = 1.1; return; } // la Ascensión se puede saltar
+    if (G.fin) { if (id === 'ataque' && typeof Final !== 'undefined') Final.tap(); return; } // el final: solo saltar y volver
     const h = G.heroes[who]; if (!h || G.asc || h.down || h.fall || G.ctrl[who] !== 'human' || (G.trans && G.trans.ph)) return;
     const inp = Input.p[who];
     if (id === 'ataque' && Game.interact && Game.interact(h)) return; // cerca de algo que se usa (comprar, abrir, liberar…)
@@ -325,7 +326,7 @@ const Game = (() => {
 
   /* ---------- actualización ---------- */
   function update(real) {
-    G.time += real;
+    G.time += real; if (G.floor && !G.demo && !G.fin) G.playT = (G.playT || 0) + real; // (el tiempo de juego de la partida: lo dicen los créditos)
     let dt = real;
     if (G.asc) { const A = G.asc; A.t += real;
       if (A.t > 1.15 && !A.hit) { A.hit = true; G.shake = 10; const c = mid();
@@ -418,6 +419,7 @@ const Game = (() => {
     }
     if (typeof Poderes !== 'undefined') Poderes.cosmetic(real);
     if (G.sub && Subida.cosmetic) Subida.cosmetic(real, sim);
+    if (G.fin && typeof Final !== 'undefined') Final.tick(real);
     if (typeof Torre !== 'undefined') { Torre.cosmetic(real); Torre.mapTick(real); }
     if (typeof EsfingeJefe !== 'undefined') EsfingeJefe.cosmetic();
     if (typeof NagaJefe !== 'undefined') NagaJefe.cosmetic();
@@ -538,8 +540,8 @@ const Game = (() => {
     return t[clamp(lvl - 1, 0, 2)];
   }
   function startRun(kinds, save, puppet) {
-    G.kinds = kinds; G.floor = floorPlan(save && save.piso || 1, save && save.semilla); G.gold = 0; G.parts = 0; G.gear = [{}, {}]; G.dones = [[], []]; G.trans = null; G.roomN = 0;
-    if (save) { G.floor.idx = save.idx || 0; G.gold = save.oro || 0; G.parts = save.partes || 0; G.gear = save.gear || [{}, {}]; G.dones = save.dones || [[], []]; G.lazo = save.lazo || 0; }
+    G.kinds = kinds; G.floor = floorPlan(save && save.piso || 1, save && save.semilla); G.playT = 0; G.caidas = 0; G.gold = 0; G.parts = 0; G.gear = [{}, {}]; G.dones = [[], []]; G.trans = null; G.roomN = 0;
+    if (save) { G.floor.idx = save.idx || 0; G.gold = save.oro || 0; G.parts = save.partes || 0; G.gear = save.gear || [{}, {}]; G.dones = save.dones || [[], []]; G.lazo = save.lazo || 0; G.playT = save.tiempo || 0; G.caidas = save.caidas || 0; }
     if (typeof Torre !== 'undefined') Torre.load(save, G.floor); // (partidas de antes del mapa: a la sala que corresponde)
     G.heroes = [hero(kinds[0], 0, 0, 0), hero(kinds[1], 0, 0, 1)];
     G.heroes.forEach((h, i) => { h.spr = Hero.get(h.kind, i, G.gear[i]); if (save && save.hp) h.hp = save.hp[i]; });
@@ -553,15 +555,15 @@ const Game = (() => {
   function enterRoom(idx, reward, done, puppet) {
     G.dmg = [0, 0]; G.roomN = (G.roomN || 0) + 1;
     const F = G.floor, sp = F.seq[idx]; F.idx = idx; if (F.path && F.path[F.path.length - 1] !== idx) F.path.push(idx);
-    const pk = sp.kind === 'subida' || sp.kind === 'boss' ? 'boss' : sp.kind === 'camp' || sp.kind === 'fight' ? sp.kind : 'hall';
-    const room = Room.build(pk, 100 + F.n * 37 + idx * 11 + ((F.seed || 0) % 997), sp.next ? sp.next.length : sp.doors || 2, F.world, sp.kind === 'subida' ? { plain: true } : undefined); room.n = F.n; G.room = room; G.hazards = [];
+    const pk = sp.kind === 'subida' || sp.kind === 'boss' || sp.kind === 'final' ? 'boss' : sp.kind === 'camp' || sp.kind === 'fight' ? sp.kind : 'hall';
+    const room = Room.build(pk, 100 + F.n * 37 + idx * 11 + ((F.seed || 0) % 997), sp.next ? sp.next.length : sp.doors || 2, F.world, sp.kind === 'subida' || sp.kind === 'final' ? { plain: true } : undefined); room.n = F.n; G.room = room; G.hazards = [];
     G.foes = []; G.shots = []; G.loot = []; G.ghosts = []; G.pools = []; G.cauldrons = []; G.asc = null; timers = []; G.rt = 0; if (typeof Poderes !== 'undefined') Poderes.clear();
-    G.reward = reward || null; G.cleared = false; G.clearT = 0; G.wave = 0; G.queue = []; G.boss = null; G.sub = null; G.roomWaves = null; G.bossFall = false;
+    G.reward = reward || null; G.cleared = false; G.clearT = 0; G.wave = 0; G.queue = []; G.boss = null; G.sub = null; G.fin = null; G.roomWaves = null; G.bossFall = false;
     const cx = room.RW / 2, cy = room.bounds[3] - 24;
     G.heroes.forEach((h, i) => { h.x = cx + (i ? 22 : -22); h.y = cy; h.vx = 0; h.vy = -60; h.face = i ? -1 : 1; h.anim = 'run'; h.down = false; h.z = 0; h.vault = null; h.fly = null; if (sp.kind === 'camp') h.hp = 1; });
     if (G.trans && G.trans.ph && Torre.place) Torre.place(); // llegan por la escalera del frente
     if (typeof Torre !== 'undefined') Torre.furnish(room, sp, F);
-    if (puppet) { if (sp.kind === 'subida' && Game.startSubida) Game.startSubida(true); return; } // en línea, el remoto: la sala igual, sin criaturas (llegan de la red)
+    if (puppet) { if (sp.kind === 'subida' && Game.startSubida) Game.startSubida(true); if (sp.kind === 'final' && Game.startFinal) Game.startFinal(true); return; } // en línea, el remoto: la sala igual, sin criaturas (llegan de la red)
     if (done && sp.kind !== 'camp') { G.roomWaves = null; G.banner = { s: 'PISO ' + F.n + ' · ' + (typeof Torre !== 'undefined' ? Torre.KN[sp.kind] : 'SALA ' + idx), t: 0, life: 2 }; roomCleared(true); }
     else if (sp.kind === 'fight') { G.roomWaves = wavesFor(sp.lvl); nextWave(1); }
     else if (sp.kind === 'camp') { G.roomWaves = null; G.banner = { s: 'CAMPAMENTO · PISO ' + F.n, t: 0, life: 2.2 }; roomCleared(true); }
@@ -575,6 +577,7 @@ const Game = (() => {
     else if (sp.kind === 'boss') { // pisos sin jefe propio todavía (los mundos de la fase 10): los guardianes del piso
       const [A, B] = foesOf(); G.roomWaves = wavesFor(3).concat([[[A, 3], [B, B === 'scarab' ? 8 : 4]]]); nextWave(1); G.banner = { s: 'LOS GUARDIANES DEL PISO', t: 0, life: 2.4 }; }
     else if (sp.kind === 'subida') { G.roomWaves = null; if (Game.startSubida) Game.startSubida(); }
+    else if (sp.kind === 'final') { G.roomWaves = null; if (Game.startFinal) Game.startFinal(); }
     else if (Game.startSpecial) Game.startSpecial(sp);
     if (Game.onRoom) Game.onRoom(idx);
   }

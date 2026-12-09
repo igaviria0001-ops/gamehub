@@ -9,13 +9,16 @@
    Dos cuartos: el primero lleva al segundo, donde está el tesoro (una pieza
    mejor de lo que hay arriba). De ahí se sube a las salas que siguen.
    Cada mundo, su sótano: la cisterna bajo los jardines (Babilonia), la tumba
-   pintada (Egipto) y el cenote turquesa (Angkor).
+   pintada (Egipto), el cenote turquesa (Angkor), la mina de plata con el Tío
+   (los Andes), la cueva de hielo con el guerrero congelado (el Norte), el
+   qanat con sus pozos de luz —a su luz no entran las sombras— (Persia) y la
+   bóveda de las estrellas (la Cima).
    En línea: la antorcha va en la instantánea (tc); los soportes encendidos y
    el tesoro, en lo usado de la sala.
    ========================================================================= */
 const Sotano = (() => {
   const G = Game.G, RW = 672, WALL = 118, TORCH = 180;
-  const NAME = { babilonia: 'LA CISTERNA BAJO LOS JARDINES', egipto: 'LA TUMBA PINTADA', angkor: 'EL CENOTE TURQUESA' };
+  const NAME = { babilonia: 'LA CISTERNA BAJO LOS JARDINES', egipto: 'LA TUMBA PINTADA', angkor: 'EL CENOTE TURQUESA', andes: 'LA MINA DE PLATA', norte: 'LA CUEVA DE HIELO', persia: 'EL QANAT', cima: 'LA BÓVEDA DE LAS ESTRELLAS' };
   Game.FOE.sombra = { hp: 74, r: 11, spd: 86, reach: 44, wind: 0.36, dmg: 0.15, atk: 0.26, wait: 0.5, type: 'lunger', shadow: 10, eye: '#c8f4ff', markY: 52, wa: 0.4, cols: ['#3a2a5a', '#7a5ab0', '#c8f4ff', '#120a1e'] };
   const C = (n, i) => Pal.c(n, i);
   let art = null;
@@ -35,7 +38,30 @@ const Sotano = (() => {
       g.fillStyle = C('stone', 1); g.fillRect(-32, -12, 64, 12); g.fillStyle = C('gold', 3); g.beginPath(); g.moveTo(-30, -12); g.quadraticCurveTo(-34, -22, -24, -26); g.lineTo(24, -26); g.quadraticCurveTo(34, -22, 30, -12); g.closePath(); g.fill();
       g.fillStyle = C('gold', 5); g.fillRect(-22, -25, 44, 2); g.fillStyle = C('faience', 3); for (let x = -18; x < 20; x += 6) g.fillRect(x, -22, 3, 8); g.fillStyle = C('ink', 1); g.beginPath(); g.ellipse(-26, -19, 5, 6, 0, 0, TAU); g.fill();
       g.fillStyle = C('gold', 4); g.beginPath(); g.ellipse(-26, -19, 4, 5, 0, 0, TAU); g.fill(); g.fillStyle = C('ink', 0); g.fillRect(-28, -21, 1, 1); g.fillRect(-25, -21, 1, 1); }, { pal: Pal.set('stone', 'gold', 'faience', 'ink'), dither: 0.2, outline: true, rim: 0.3 });
-    art = { sconce: [sconce(0), sconce(1)], torch, column: {}, sarco };
+    // los Andes: el Tío de la mina (dueño del cerro: cuernos, ojos de vidrio, ofrendas de coca a sus pies) y la vagoneta en sus rieles
+    const tio = Pix.bake(34, 44, g => { g.translate(17, 42);
+      g.fillStyle = C('clay', 1); g.fillRect(-12, -8, 24, 8); g.fillStyle = C('clay', 3); g.fillRect(-12, -9, 24, 2);
+      g.fillStyle = C('clay', 2); g.beginPath(); g.ellipse(0, -18, 9, 11, 0, 0, TAU); g.fill(); g.fillStyle = C('clay', 3); g.fillRect(-6, -26, 5, 12);
+      g.fillStyle = C('clay', 3); g.beginPath(); g.ellipse(0, -32, 7, 7, 0, 0, TAU); g.fill();
+      for (const sx of [-1, 1]) { g.fillStyle = C('bone', 4); g.beginPath(); g.moveTo(sx * 4, -37); g.lineTo(sx * 9, -44); g.lineTo(sx * 6, -36); g.closePath(); g.fill(); }
+      g.fillStyle = '#ffe080'; g.fillRect(-4, -34, 2, 2); g.fillRect(2, -34, 2, 2); g.fillStyle = C('crimson', 3); g.fillRect(-3, -29, 6, 1);
+      g.fillStyle = C('weave', 3); g.fillRect(-9, -12, 18, 3); g.fillStyle = C('weave2', 3); for (let x = -8; x < 9; x += 3) g.fillRect(x, -12, 1, 3);
+      g.fillStyle = C('leaf', 3); for (const [x, y] of [[-9, -3], [-5, -2], [6, -3], [9, -2]]) g.fillRect(x, y, 3, 2); g.fillStyle = C('bone', 4); g.fillRect(2, -4, 1, 3);
+    }, { pal: Pal.set('clay', 'bone', 'crimson', 'weave', 'weave2', 'leaf').concat([[255, 224, 128]]), dither: 0.2, outline: true, rim: 0.3 });
+    const cart = Pix.bake(40, 30, g => { g.translate(20, 28);
+      g.fillStyle = C('wood', 1); g.beginPath(); g.moveTo(-16, -20); g.lineTo(16, -20); g.lineTo(13, -6); g.lineTo(-13, -6); g.closePath(); g.fill();
+      g.fillStyle = C('wood', 3); g.fillRect(-16, -20, 32, 2); g.fillStyle = C('steel', 2); g.fillRect(-15, -14, 30, 2); g.fillRect(-15, -9, 30, 1);
+      g.fillStyle = C('steel', 4); for (let x = -12; x < 14; x += 5) { g.beginPath(); g.arc(x, -21, 2.4, PI, TAU); g.fill(); } g.fillStyle = '#e8eef8'; g.fillRect(-6, -23, 2, 1); g.fillRect(4, -22, 2, 1);
+      for (const x of [-9, 9]) { g.fillStyle = C('steel', 1); g.beginPath(); g.arc(x, -4, 4, 0, TAU); g.fill(); g.fillStyle = C('steel', 3); g.beginPath(); g.arc(x, -4, 1.6, 0, TAU); g.fill(); }
+    }, { pal: Pal.set('wood', 'steel').concat([[232, 238, 248]]), dither: 0.2, outline: true, rim: 0.3 });
+    // el Norte: un guerrero congelado dentro de un bloque de hielo
+    const frozen = Pix.bake(36, 52, g => { g.translate(18, 50);
+      g.fillStyle = 'rgba(150,210,240,0.85)'; g.beginPath(); g.moveTo(-15, 0); g.lineTo(-16, -38); g.lineTo(-8, -48); g.lineTo(10, -46); g.lineTo(16, -34); g.lineTo(15, 0); g.closePath(); g.fill();
+      g.fillStyle = 'rgba(40,70,110,0.9)'; g.beginPath(); g.ellipse(0, -30, 5, 6, 0, 0, TAU); g.fill(); g.fillRect(-6, -24, 12, 18); g.fillRect(-5, -6, 4, 5); g.fillRect(1, -6, 4, 5);
+      g.fillStyle = 'rgba(90,110,140,0.95)'; g.fillRect(-6, -37, 12, 4); g.fillRect(-1, -37, 2, 9); g.fillStyle = 'rgba(160,140,90,0.9)'; g.fillRect(7, -26, 2, 20); g.fillRect(5, -30, 6, 5);
+      g.fillStyle = 'rgba(235,250,255,0.95)'; g.fillRect(-13, -36, 2, 26); g.fillRect(-9, -44, 6, 2); g.fillRect(10, -30, 2, 12);
+    }, { pal: Pal.set('frost', 'iron', 'cloak', 'gold').concat([[235, 250, 255], [40, 70, 110]]), dither: 0.1, outline: true, rim: 0.4, alpha: 1 });
+    art = { sconce: [sconce(0), sconce(1)], torch, column: {}, sarco, tio, cart, frozen };
     for (const w of ['babilonia', 'egipto', 'angkor', 'andes', 'norte', 'persia', 'cima']) art.column[w] = column(w);
     return art;
   }
@@ -47,6 +73,7 @@ const Sotano = (() => {
     const R = G.room; if (!R || !R.dark) return true;
     const p = torchPos(), r = torchR(); if (p && r && Math.hypot(x - p.x, (y - p.y) * 1.3) < r * 0.62) return true;
     for (const s of R.sconces || []) if (G.room && s.slot != null && Torre.RS.u[s.slot] && Math.hypot(x - s.x, (y - (WALL + 40)) * 1.3) < 130) return true;
+    for (const w of R.wells || []) if (Math.hypot(x - w.x, (y - w.y) * 1.8) < 44) return true;
     return false;
   }
   function lights(L) {
@@ -54,6 +81,7 @@ const Sotano = (() => {
     const p = torchPos(), r = torchR(); if (p && r) { const f = 0.9 + 0.1 * Math.sin(T * 13) + 0.05 * Math.sin(T * 31); L(p.x, p.y - 26, r * 2 * f, [255, 160, 80], 1); L(p.x, p.y - 26, r * 0.9, [255, 220, 160], 0.6); }
     for (const s of R.sconces || []) if (Torre.RS.u[s.slot]) L(s.x, WALL - 10, 280 * (0.94 + 0.06 * Math.sin(T * 11 + s.x)), [255, 150, 70], 1);
     if (R.shaft) L(R.shaft.x, R.shaft.y, 220, [140, 230, 220], 0.55);
+    for (const w of R.wells || []) L(w.x, w.y - 10, 130 * (0.95 + 0.05 * Math.sin(T * 2 + w.x)), G.floor && G.floor.world === 'cima' ? [200, 170, 255] : [255, 236, 190], 0.6);
   }
 
   /* ---------- amueblar ---------- */
@@ -72,6 +100,40 @@ const Sotano = (() => {
         g.fillStyle = '#e8d8b0'; g.fillRect(x - 9, y - 2, 18, 44); g.fillStyle = col; g.fillRect(x - 3, y + 12, 6, 18); g.fillStyle = '#5a3a20'; g.beginPath(); g.arc(x, y + 8, 3.5, 0, TAU); g.fill(); g.fillStyle = '#1a1a2a'; g.fillRect(x - 4, y + 4, 8, 3);
         g.fillStyle = '#5a3a20'; g.fillRect(x - 2, y + 30, 1, 8); g.fillRect(x + 1, y + 30, 1, 8); g.fillStyle = '#e8b84a'; g.fillRect(x - 9, y - 2, 18, 2); g.fillRect(x - 9, y + 40, 18, 2); if (k % 3 === 0) { g.fillStyle = '#c84a2e'; g.fillRect(x + 4, y + 10, 4, 2); } }
       if (sp.step === 2) { R.props.push({ x: RW / 2 - 130, y: 200, img: A.sarco, ox: 35, oy: 38, shadow: 26 }, { x: RW / 2 + 130, y: 200, img: Pix.flip(A.sarco), ox: 35, oy: 38, shadow: 26 }); }
+    } else if (F.world === 'andes') { // la mina de plata: vigas de madera, vetas que brillan, rieles, la vagoneta y el Tío
+      const vein = (x, y, L) => { let a = q() * TAU; g.strokeStyle = '#b8c4d8'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < L; k += 6) { a += (q() - 0.5) * 1.2; x += Math.cos(a) * 6; y += Math.sin(a) * 3; g.lineTo(x, y); } g.stroke(); g.strokeStyle = '#eef4ff'; g.lineWidth = 1; g.stroke(); };
+      for (let i = 0; i < 14; i++) vein(30 + q() * (RW - 60), 20 + q() * 90, 30 + q() * 50);
+      for (let i = 0; i < 8; i++) vein(40 + q() * (RW - 80), 150 + q() * 220, 20 + q() * 30);
+      // rieles de lado a lado
+      for (const y of [306, 318]) { g.fillStyle = '#2a2030'; g.fillRect(0, y, RW, 3); g.fillStyle = '#9aa6ba'; g.fillRect(0, y, RW, 1); }
+      for (let x = 6; x < RW; x += 16) { g.fillStyle = '#4a3020'; g.fillRect(x, 302, 8, 22); g.fillStyle = '#6a4a30'; g.fillRect(x, 302, 8, 2); }
+      // vigas
+      for (const x of [60, 200, 472, 612]) { g.fillStyle = '#3a2414'; g.fillRect(x - 5, 10, 10, WALL - 6); g.fillStyle = '#6a4424'; g.fillRect(x - 5, 10, 3, WALL - 6); }
+      g.fillStyle = '#4a2e18'; g.fillRect(0, 10, RW, 8); g.fillStyle = '#7a5030'; g.fillRect(0, 10, RW, 2);
+      R.props.push({ x: 150, y: 312, img: A.cart, ox: 20, oy: 28, shadow: 16 }, { x: RW - 96, y: 196, img: A.tio, ox: 17, oy: 42, shadow: 14 });
+      R.solids.push({ x0: 134, y0: 304, x1: 166, y1: 316 }, { x0: RW - 110, y0: 186, x1: RW - 82, y1: 198 });
+      R.glints = [[RW - 100, 162], [RW - 92, 162]];
+    } else if (F.world === 'norte') { // la cueva de hielo: piso de hielo con grietas, carámbanos arriba, cristales y un guerrero en el hielo
+      const gr = g.createLinearGradient(0, WALL, 0, 416); gr.addColorStop(0, 'rgba(120,180,220,0.35)'); gr.addColorStop(1, 'rgba(60,110,160,0.25)'); g.fillStyle = gr; g.fillRect(0, WALL, RW, 416 - WALL);
+      for (let i = 0; i < 26; i++) { let x = q() * RW, y = WALL + 20 + q() * 260; g.strokeStyle = 'rgba(220,245,255,0.55)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 5; k++) { x += (q() - 0.5) * 30; y += (q() - 0.5) * 12; g.lineTo(x, y); } g.stroke(); }
+      for (let x = 4; x < RW; x += 9 + q() * 8) { const L = 10 + q() * 34; g.fillStyle = 'rgba(200,240,255,0.9)'; g.beginPath(); g.moveTo(x - 3, 8); g.lineTo(x + 3, 8); g.lineTo(x, 8 + L); g.closePath(); g.fill(); g.fillStyle = 'rgba(255,255,255,0.9)'; g.fillRect(x - 1, 9, 1, L * 0.6); }
+      for (let i = 0; i < 9; i++) { const x = 30 + q() * (RW - 60), y = WALL - 4 - q() * 40, h = 14 + q() * 20; g.fillStyle = 'rgba(120,200,240,0.9)'; g.beginPath(); g.moveTo(x - 5, y); g.lineTo(x, y - h); g.lineTo(x + 5, y); g.closePath(); g.fill(); g.fillStyle = 'rgba(230,250,255,0.95)'; g.fillRect(x - 1, y - h + 4, 1, h - 6); }
+      R.props.push({ x: 120, y: 200, img: A.frozen, ox: 18, oy: 50, shadow: 14 }); R.solids.push({ x0: 104, y0: 190, x1: 136, y1: 202 });
+      R.lights.push({ x: 120, y: 170, r: 90, c: [120, 200, 255], a: 0.35 });
+    } else if (F.world === 'persia') { // el qanat: el canal de agua cruza la sala bajo bóvedas de ladrillo; los pozos de luz alumbran desde arriba
+      for (let x = 0; x < RW; x += 84) { g.strokeStyle = '#5a3a24'; g.lineWidth = 4; g.beginPath(); g.arc(x + 42, WALL - 6, 40, PI, TAU); g.stroke(); g.strokeStyle = '#8a5a34'; g.lineWidth = 1; g.stroke(); }
+      const cy = 262; g.fillStyle = '#3a2a1c'; g.fillRect(0, cy - 16, RW, 32); g.fillStyle = '#0e2a34'; g.fillRect(0, cy - 12, RW, 24);
+      const wg = g.createLinearGradient(0, cy - 12, 0, cy + 12); wg.addColorStop(0, '#1a6a7a'); wg.addColorStop(1, '#0a3440'); g.fillStyle = wg; g.fillRect(0, cy - 10, RW, 20);
+      for (let x = 0; x < RW; x += 12) { g.fillStyle = '#8a6a4a'; g.fillRect(x, cy - 16, 10, 3); g.fillRect(x + 6, cy + 13, 10, 3); }
+      R.pools = [{ x: RW / 2, y: cy, rx: RW / 2, ry: 9 }]; R.solids.push({ x0: 0, y0: cy - 9, x1: 150, y1: cy + 9 }, { x0: 214, y0: cy - 9, x1: 458, y1: cy + 9 }, { x0: 522, y0: cy - 9, x1: RW, y1: cy + 9 });
+      for (const x of [182, 490]) { g.fillStyle = '#6a4a30'; g.fillRect(x - 32, cy - 14, 64, 28); g.fillStyle = '#9a7a52'; for (let k = 0; k < 64; k += 8) g.fillRect(x - 32 + k, cy - 14, 6, 28); } // dos puentecitos
+      R.wells = [{ x: 120, y: 330 }, { x: RW / 2, y: 196 }, { x: RW - 120, y: 330 }];
+      for (const w of R.wells) { const gw = g.createRadialGradient(w.x, w.y, 2, w.x, w.y, 40); gw.addColorStop(0, 'rgba(255,240,200,0.4)'); gw.addColorStop(1, 'rgba(255,240,200,0)'); g.fillStyle = gw; g.beginPath(); g.ellipse(w.x, w.y, 40, 17, 0, 0, TAU); g.fill(); }
+    } else if (F.world === 'cima') { // la bóveda de las estrellas: piso oscuro con estrellas y piedras que flotan
+      g.fillStyle = 'rgba(14,8,30,0.6)'; g.fillRect(0, 0, RW, 416);
+      for (let i = 0; i < 260; i++) { g.fillStyle = q() < 0.2 ? '#ffffff' : q() < 0.5 ? '#c8b8ff' : '#8a7ac8'; g.fillRect(Math.round(q() * RW), Math.round(q() * 416), 1, 1); }
+      g.strokeStyle = 'rgba(200,170,255,0.35)'; g.lineWidth = 1; for (let k = 0; k < 3; k++) { g.beginPath(); g.ellipse(RW / 2, 262, 90 + k * 60, 36 + k * 24, 0, 0, TAU); g.stroke(); }
+      R.wells = [{ x: RW / 2, y: 262 }];
     } else { // el cenote: agua turquesa en un pozo de roca, raíces que cuelgan y un hilo de luz desde arriba
       R.pools = [{ x: RW / 2, y: 262, rx: 150, ry: 50 }]; const p = R.pools[0];
       g.fillStyle = '#2a3a2a'; g.beginPath(); g.ellipse(p.x, p.y + 4, p.rx + 10, p.ry + 8, 0, 0, TAU); g.fill();

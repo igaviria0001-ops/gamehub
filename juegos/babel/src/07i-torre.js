@@ -16,8 +16,8 @@
    ========================================================================= */
 const Torre = (() => {
   const G = Game.G, RW = 672, RH = 416, WALL = 118, FRONT = 398;
-  const KN = { camp: 'CAMPAMENTO', fight: 'COMBATE', shop: 'MERCADER', shrine: 'SANTUARIO', treasure: 'TESORO', traps: 'TRAMPAS', meet: 'ENCUENTRO', rest: 'DESCANSO', secret: 'SALA SECRETA', sotano: 'EL SÓTANO', boss: 'JEFE', subida: 'LA SUBIDA', fortuna: 'LA VIAJERA' };
-  const LUGAR = { camp: 'Campamento', fight: 'Combate', shop: 'Mercader', shrine: 'Santuario', treasure: 'Tesoro', traps: 'Trampas', meet: 'Encuentro', rest: 'Descanso', secret: 'Sala secreta', sotano: 'Sótano', boss: 'Sala del jefe', subida: 'La Subida', fortuna: 'La Viajera' };
+  const KN = { camp: 'CAMPAMENTO', fight: 'COMBATE', shop: 'MERCADER', shrine: 'SANTUARIO', treasure: 'TESORO', traps: 'TRAMPAS', meet: 'ENCUENTRO', rest: 'DESCANSO', secret: 'SALA SECRETA', sotano: 'EL SÓTANO', boss: 'JEFE', subida: 'LA SUBIDA', fortuna: 'LA VIAJERA', final: 'LA CIMA' };
+  const LUGAR = { camp: 'Campamento', fight: 'Combate', shop: 'Mercader', shrine: 'Santuario', treasure: 'Tesoro', traps: 'Trampas', meet: 'Encuentro', rest: 'Descanso', secret: 'Sala secreta', sotano: 'Sótano', boss: 'Sala del jefe', subida: 'La Subida', fortuna: 'La Viajera', final: 'La cima de la torre' };
   const HIDDEN = { secret: 1, sotano: 1 };
   const WORLD_NAME = { babilonia: 'Babilonia', egipto: 'Egipto', angkor: 'Angkor', andes: 'Los Andes', norte: 'Escandinavia', persia: 'Persia', cima: 'La Cima' };
   const OUT = 0.75, DARK = 1.0, IN = 1.05;
@@ -64,7 +64,7 @@ const Torre = (() => {
       for (const r of [3, 1]) { const i = content[r].findIndex(o => o.kind !== 'fight' && o.kind !== 'shop' && !(o.kind === 'meet' && o.role === 'prisionero')); if (i >= 0) { content[r][i] = { kind: 'fortuna', offer }; break; } } }
     void prisoner;
     content.forEach((list, r) => rows.push(list.map((o, c) => add(Object.assign(o, { row: r + 1, col: c })))));
-    const boss = add({ kind: 'boss', row: 6, col: 0 }), sub = add({ kind: 'subida', row: 7, col: 0 });
+    const boss = add({ kind: 'boss', row: 6, col: 0 }), sub = add({ kind: world === 'cima' ? 'final' : 'subida', row: 7, col: 0 }); // (vencido el Arquitecto, la cima: el final)
     rows.push([boss], [sub]);
     // caminos: un recorrido en escalera entre dos filas (nunca se cruzan, toda sala tiene entrada y salida,
     // y casi todas tienen dos puertas para escoger)
@@ -629,6 +629,7 @@ const Torre = (() => {
     else if (sp.kind === 'secret') sub = 'Detrás de la grieta';
     else if (sp.kind === 'sotano') sub = sp.step === 1 ? (typeof Sotano !== 'undefined' ? Sotano.NAME[F.world] : '') : 'Más abajo, el tesoro';
     else if (sp.kind === 'treasure') sub = 'Algunos cofres no son lo que parecen';
+    else if (sp.kind === 'final') sub = 'Arriba de todo, la torre completa';
     else if (sp.kind === 'fortuna') sub = 'Una decisión: ' + ({ cofre: 'el cofre maldito', trato: 'un trato', rueda: 'la rueda de la fortuna' }[sp.offer] || 'la suerte');
     else if (sp.kind === 'traps') sub = 'Miren el suelo antes de pisar';
     else if (sp.kind === 'rest') sub = 'Una fuente y un poco de calma';
