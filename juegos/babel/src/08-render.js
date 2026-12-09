@@ -122,6 +122,7 @@ const Render = (() => {
     if (typeof Poderes !== 'undefined') for (const o of Poderes.depthItems()) list.push({ y: o.y, k: 'prop', o });
     if (typeof AmaruJefe !== 'undefined') for (const o of AmaruJefe.depthItems()) list.push({ y: o.y, k: 'prop', o });
     if (typeof LoboJefe !== 'undefined') for (const o of LoboJefe.depthItems()) list.push({ y: o.y, k: 'prop', o });
+    if (typeof SimurghJefe !== 'undefined') for (const o of SimurghJefe.depthItems()) list.push({ y: o.y, k: 'prop', o });
     list.sort((a, b) => a.y - b.y);
     for (const it of list) {
       const o = it.o;
@@ -152,7 +153,7 @@ const Render = (() => {
     ctx.drawImage(lc, Math.round((Math.floor(V.cx / 2) * 2 - V.cx) * V.s), Math.round((Math.floor(V.cy / 2) * 2 - V.cy) * V.s), lc.width * 2 * V.s, lc.height * 2 * V.s);
     ctx.imageSmoothingEnabled = false;
     // capa de efectos en pixel art (aditiva, después de la luz: los poderes brillan también a oscuras)
-    low(fxc, fxg, g => { FX.drawLow(g); Boss.drawLow(g); EsfingeJefe.drawLow(g); NagaJefe.drawLow(g); AmaruJefe.drawLow(g); LoboJefe.drawLow(g); if (typeof Poderes !== 'undefined') Poderes.drawAdd(g, api); FX.drawShapes(g, true); }, 'lighter');
+    low(fxc, fxg, g => { FX.drawLow(g); Boss.drawLow(g); EsfingeJefe.drawLow(g); NagaJefe.drawLow(g); AmaruJefe.drawLow(g); LoboJefe.drawLow(g); SimurghJefe.drawLow(g); if (typeof Poderes !== 'undefined') Poderes.drawAdd(g, api); FX.drawShapes(g, true); }, 'lighter');
     // brillos aditivos
     ctx.globalCompositeOperation = 'lighter';
     if (typeof Poderes !== 'undefined') Poderes.glow(glowAt, api);
@@ -170,6 +171,7 @@ const Render = (() => {
     ctx.globalCompositeOperation = 'source-over';
     if (G.sub) Subida.drawTop(ctx, V);
     if (typeof AmaruJefe !== 'undefined') AmaruJefe.drawTop(ctx, V);
+    if (typeof SimurghJefe !== 'undefined') SimurghJefe.drawTop(ctx, V);
     if (typeof LoboJefe !== 'undefined') LoboJefe.drawFog(ctx, V); // la ventisca del Gran Lobo tapa el mundo, no los textos ni los botones
     FX.drawTexts(ctx, V);
     grade(R);
@@ -213,6 +215,7 @@ const Render = (() => {
     if (e.kind === 'nhead') return NagaJefe.drawHead(img, e);
     if (e.kind === 'amaru') return;
     if (e.kind === 'fenrir') return drawArt(e, GranLobo);
+    if (e.kind === 'simurgh') return SimurghJefe.drawBird(img, e, (x, y, a) => img(shadowSpr(46), x, y, 46, 8, a));
     if (e.kind === 'ahead') return AmaruJefe.drawHead(img, e, (x, y, a) => img(shadowSpr(18), x, y, 18, 6, a));
     const S = Lamassu.init()[e.phase === 2 ? 'g' : 'n'], loopy = e.anim === 'walk' || e.anim === 'idle' || e.anim === 'charge' || e.anim === 'stun' || e.anim === 'wind';
     const fr = frameOf(S, e.anim, loopy ? e.at * (e.anim === 'charge' ? 3 : 1.2) : e.t / (e.anim === 'die' ? 2 : e.anim === 'rear' ? 0.75 : 0.6), loopy);
@@ -259,7 +262,7 @@ const Render = (() => {
     if (G.sub) { Subida.lights(L); Subida.bands(lg, ox, oy, w, h); }
     if (typeof Sotano !== 'undefined') Sotano.lights(L);
     for (const c of G.cauldrons) L(c.x, c.y - 8, 90, [120, 255, 160], 0.45); for (const p of G.pools) L(p.x, p.y, p.r * 2.4, [80, 220, 130], 0.25);
-    FX.drawLights(L); if (typeof Poderes !== 'undefined') Poderes.lights(L); if (typeof AmaruJefe !== 'undefined') AmaruJefe.lights(L); if (typeof LoboJefe !== 'undefined') LoboJefe.lights(L);
+    FX.drawLights(L); if (typeof Poderes !== 'undefined') Poderes.lights(L); if (typeof AmaruJefe !== 'undefined') AmaruJefe.lights(L); if (typeof LoboJefe !== 'undefined') LoboJefe.lights(L); if (typeof SimurghJefe !== 'undefined') SimurghJefe.lights(L);
   }
   function sunShafts(T) {
     ctx.globalCompositeOperation = 'screen';
