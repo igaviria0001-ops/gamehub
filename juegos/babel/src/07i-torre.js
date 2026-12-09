@@ -427,6 +427,9 @@ const Torre = (() => {
   /* ---------- el campamento: los que rescataron esperan junto al fuego ---------- */
   function camp(R, sp, F, q) {
     showMap(4.6);
+    // el baúl del campamento: ahí se cambia el equipo
+    const bx = RW / 2 + 74, by = 304; R.props.push({ x: bx, y: by, shadow: 14, draw: img => img(Util.chest(false, false), bx, by, 24, 38) }); R.solids.push({ x0: bx - 18, y0: by - 10, x1: bx + 18, y1: by + 1 });
+    inter(R, { x: bx, y: by + 8, r: 32, o: { k: 'baul' }, label: () => 'EQUIPO Y MOCHILA', sub: () => 'Ver y cambiar las piezas', use: h => { if (typeof Equipo !== 'undefined' && (!G.net || typeof NetPlay === 'undefined' || NetPlay.local(h.id) >= 0)) Equipo.open(h.id); } });
     const list = (G.rescued || []).slice(-3); if (!list.length) return;
     list.forEach((p, i) => { const x = [236, 436, 336][i], y = [300, 300, 336][i], n = npc(R, p.w, p.r, x, y, { lines: LINES.rescued });
       const o = slot({ k: 'gift' });
@@ -569,7 +572,7 @@ const Torre = (() => {
   }
   // encima de todo (después del color de cine): precios, letreros de usar y lo que dicen los habitantes
   function drawTop(ctx, V, sx, sy) {
-    const Rm = R(); if (!Rm || !Rm.node || G.trans) return; const T = G.rt || 0;
+    const Rm = R(); if (!Rm || !Rm.node || G.trans || (typeof Equipo !== 'undefined' && Equipo.isOpen())) return; const T = G.rt || 0;
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
     const wt = (s, x, y, o) => { ctx.save(); ctx.setTransform(V.s, 0, 0, V.s, sx(x), sy(y)); Pix.text(ctx, s, 0, 0, Object.assign({ outline: '#140c14', align: 'center' }, o)); ctx.restore(); };
     if (Rm.items && !Game.live().length) for (const o of Rm.items) if (!RS.u[o.slot] && o.cost != null) { wt(o.cost + ' ORO', o.x, o.y + 6, { col: G.gold >= o.cost ? '#ffe39a' : '#d08070' }); if (o.sale) wt('¡OFERTA!', o.x, o.y - 54 + Math.sin(T * 4) * 1, { col: '#ffb040' }); }

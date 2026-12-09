@@ -145,5 +145,132 @@ const Equipo = (() => {
       else { g.strokeStyle = C('gold', 4); g.lineWidth = 1; g.beginPath(); g.arc(0, -3, 4, PI * 0.15, PI * 0.85, true); g.stroke(); g.fillStyle = C('lapis', 4); g.beginPath(); g.arc(0, 3, 3.5, 0, TAU); g.fill(); g.fillStyle = '#ffffff'; g.fillRect(-1, 1, 2, 2); }
     }, { pal: Pal.set('wood', 'steel', 'gold', 'crimson', 'leather', 'lapis').concat([[255, 255, 255]]), dither: 0, outline: 'dark' }));
   }
-  return { SLOTS, RAR, SET, WORLD_SET, make, give, drop, bossDrop, load, saveData, sync, name, desc, val, icon, tick, drawCard, hasSet, setCount, fromGear, ensure };
+  /* =====================================================================
+     LA PANTALLA DE EQUIPO — el héroe grande en el medio, sus siete espacios a
+     los lados, y la mochila o el baúl a la derecha. Tocar una pieza la
+     muestra puesta en el héroe y dice qué cambia; PONER, QUITAR o moverla
+     entre mochila y baúl. Teclado: WASD/flechas para moverse, J/1 para usar,
+     K/2 cambia mochila↔baúl, L/3 o Esc cierra.
+     En línea cada quien abre la suya; lo que hace se le pide al anfitrión.
+     ===================================================================== */
+  let UI = null; // { who, sel: {k:'eq'|'bag'|'baul', i}, tab: 'bag'|'baul', page, t }
+  const isOpen = () => !!UI;
+  function open(who) { ensure(); if (typeof Torre !== 'undefined') { Torre.toggleMap(false); Torre.showMap(0); } G.itemCard = null; UI = { who, sel: { k: 'eq', i: 0 }, tab: 'bag', page: 0, t: 0 }; }
+  function close() { UI = null; }
+  const listOf = (i, k) => (k === 'bag' ? G.bag[i] : k === 'baul' ? G.baul[i] : null);
+  // las acciones (en el anfitrión o sin red)
+  function act(i, op, k, idx) {
+    ensure(); const eq = G.eq[i];
+    if (op === 'poner') { const L = listOf(i, k); const it = L && L[idx]; if (!it) return; const cur = eq[it.slot]; G.eq[i] = Object.assign({}, eq, { [it.slot]: it }); if (cur) L[idx] = cur; else L.splice(idx, 1); }
+    else if (op === 'quitar') { const it = eq[k]; if (!it) return; const e2 = Object.assign({}, eq); delete e2[k]; G.eq[i] = e2; if (G.bag[i].length < 8) G.bag[i].push(it); else G.baul[i].push(it); }
+    else if (op === 'mover') { const from = listOf(i, k), to = k === 'bag' ? G.baul[i] : G.bag[i]; const it = from && from[idx]; if (!it || (k === 'baul' && to.length >= 8)) return; from.splice(idx, 1); to.push(it); }
+    sync(i);
+  }
+  function request(op, k, idx) {
+    const i = UI.who;
+    if (typeof NetPlay !== 'undefined' && NetPlay.on && G.net && NetPlay.isClient) { NetPlay.send({ t: 'equip', who: i, op, k, idx }, true, 'host'); return; }
+    act(i, op, k, idx);
+  }
+  function selected() { const S = UI.sel, i = UI.who; if (S.k === 'eq') return G.eq[i][SLOTS[S.i]] || null; const L = listOf(i, S.k); return L ? L[S.i] || null : null; }
+  /* ---------- medidas (px css) ---------- */
+  function lay() {
+    const W = innerWidth, H = innerHeight, m = Math.min(W / 844, H / 390), cell = Math.round(46 * m), gap = Math.round(6 * m);
+    const midX = W * 0.4, topY = H * 0.17, heroH = H * 0.5;
+    const rowH = cell + Math.round(15 * m);
+    const eqPos = SLOTS.map((s, k) => { const left = k < 4, row = left ? k : k - 4; return { x: midX + (left ? -1 : 1) * (heroH * 0.42 + cell * 0.6) - cell / 2, y: topY + 2 * m + row * rowH, w: cell, h: cell }; });
+    const gx = W * 0.66, gy = topY + 26 * m, grid = [];
+    for (let k = 0; k < 8; k++) grid.push({ x: gx + (k % 4) * (cell + gap), y: gy + Math.floor(k / 4) * (cell + gap), w: cell, h: cell });
+    const tabs = [{ id: 'bag', x: gx, y: topY - 4 * m, w: cell * 2 + gap, h: 24 * m }, { id: 'baul', x: gx + cell * 2 + gap * 2, y: topY - 4 * m, w: cell * 2 + gap, h: 24 * m }];
+    const info = { x: W * 0.62, y: gy + 2 * (cell + gap) + 8 * m, w: W * 0.36, h: H * 0.3 };
+    const btns = [{ id: 'accion', x: info.x, y: info.y + info.h - 30 * m, w: info.w * 0.48, h: 28 * m }, { id: 'mover', x: info.x + info.w * 0.52, y: info.y + info.h - 30 * m, w: info.w * 0.48, h: 28 * m }];
+    const done = { id: 'listo', x: W - 96 * m - 10, y: 10, w: 96 * m, h: 30 * m }, pages = { prev: { x: gx - 26 * m, y: gy + cell * 0.6, w: 22 * m, h: 30 * m }, next: { x: gx + 4 * (cell + gap), y: gy + cell * 0.6, w: 22 * m, h: 30 * m } };
+    return { W, H, m, cell, rowH, midX, topY, heroH, eqPos, grid, tabs, info, btns, done, pages };
+  }
+  const inR = (x, y, r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+  function tap(x, y) {
+    if (!UI) return false; const L = lay(), i = UI.who;
+    if (inR(x, y, L.done)) { close(); return true; }
+    for (const t of L.tabs) if (inR(x, y, t)) { UI.tab = t.id; UI.page = 0; if (UI.sel.k !== 'eq') UI.sel = { k: t.id, i: 0 }; return true; }
+    L.eqPos.forEach((r, k) => { if (inR(x, y, r)) UI.sel = { k: 'eq', i: k }; });
+    L.grid.forEach((r, k) => { if (inR(x, y, r)) UI.sel = { k: UI.tab, i: UI.page * 8 + k }; });
+    if (UI.tab === 'baul') { if (inR(x, y, L.pages.prev)) UI.page = Math.max(0, UI.page - 1); if (inR(x, y, L.pages.next) && (UI.page + 1) * 8 < G.baul[i].length) UI.page++; }
+    for (const b of L.btns) if (inR(x, y, b)) doBtn(b.id);
+    return true;
+  }
+  function doBtn(id) {
+    const S = UI.sel, it = selected(); if (!it) return;
+    if (id === 'accion') { if (S.k === 'eq') request('quitar', SLOTS[S.i]); else request('poner', S.k, S.i); }
+    else if (id === 'mover' && S.k !== 'eq') request('mover', S.k, S.i);
+  }
+  function key(e) {
+    if (!UI) return false; const k = e.key.toLowerCase(), c = e.code, S = UI.sel;
+    const L = k === 'a' || c === 'ArrowLeft', R2 = k === 'd' || c === 'ArrowRight', U = k === 'w' || c === 'ArrowUp', D = k === 's' || c === 'ArrowDown';
+    if (c === 'Escape' || k === 'l' || c === 'Numpad3' || c === 'Minus') { close(); return true; }
+    if (k === 'k' || c === 'Numpad2' || c === 'Period') { UI.tab = UI.tab === 'bag' ? 'baul' : 'bag'; UI.page = 0; if (S.k !== 'eq') UI.sel = { k: UI.tab, i: 0 }; return true; }
+    if (k === 'j' || k === ' ' || k === 'enter' || c === 'Numpad1' || c === 'Comma') { doBtn('accion'); return true; }
+    if (k === 'm' && S.k !== 'eq') { doBtn('mover'); return true; }
+    if (S.k === 'eq') { const left = S.i < 4, row = left ? S.i : S.i - 4;
+      if (U) S.i = left ? Math.max(0, S.i - 1) : Math.max(4, S.i - 1); if (D) S.i = left ? Math.min(3, S.i + 1) : Math.min(6, S.i + 1);
+      if (R2) { if (left) S.i = 4 + Math.min(2, row); else UI.sel = { k: UI.tab, i: UI.page * 8 + Math.min(1, row) * 4 }; } if (L && !left) S.i = row; }
+    else { const g = S.i - UI.page * 8, col = g % 4, row = Math.floor(g / 4);
+      if (L) { if (col === 0) UI.sel = { k: 'eq', i: 4 + Math.min(2, row) }; else S.i--; } if (R2 && col < 3) S.i++; if (U && row > 0) S.i -= 4; if (D && row < 1) S.i += 4; }
+    return true;
+  }
+  /* ---------- dibujo ---------- */
+  function slotBox(ctx, r, it, on, d, kind) {
+    const x = r.x * d, y = r.y * d, w = r.w * d, h = r.h * d, R = it ? RAR[it.rar] : null;
+    ctx.fillStyle = it ? 'rgba(24,18,36,0.95)' : 'rgba(16,12,24,0.75)'; ctx.beginPath(); ctx.roundRect(x, y, w, h, 7 * d); ctx.fill();
+    ctx.lineWidth = (on ? 3 : 1.5) * d; ctx.strokeStyle = on ? '#fff2c0' : R ? R.c : 'rgba(232,181,77,0.35)'; ctx.stroke();
+    if (it) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.3; ctx.drawImage(FX.glow(R.c), x, y, w, h); ctx.restore();
+      const ic = icon(it.slot), sc = Math.max(1, Math.floor(w * 0.62 / 16)); ctx.imageSmoothingEnabled = false; ctx.drawImage(ic, Math.round(x + w / 2 - 8 * sc), Math.round(y + h / 2 - 8 * sc), 16 * sc, 16 * sc);
+      if (it.lvl) { ctx.font = `800 ${9 * d}px Nunito, sans-serif`; ctx.fillStyle = '#ffe9a8'; ctx.textAlign = 'right'; ctx.fillText('+' + it.lvl, x + w - 4 * d, y + 11 * d); } }
+    void kind;
+  }
+  function draw(ctx) {
+    if (!UI) return; UI.t += 1 / 60; const L = lay(), d = Render.V.dpr, i = UI.who, h = G.heroes[i], W = L.W * d, H = L.H * d, m = L.m;
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = 'rgba(6,4,12,0.86)'; ctx.fillRect(0, 0, W, H);
+    ctx.textAlign = 'center'; ctx.font = `800 ${Math.min(22 * d, H * 0.06)}px Cinzel, serif`; ctx.fillStyle = Game.PCOL[i].hex; ctx.fillText(`Equipo · ${Game.PCOL[i].name} · ${h.name}`, L.midX * d, L.topY * d - 14 * d);
+    // el héroe grande (con la pieza elegida puesta para comparar)
+    const it = selected(), prev = it && UI.sel.k !== 'eq' ? Object.assign({}, G.gear[i], { [it.slot]: it.slot === 'amulet' ? undefined : it.rar >= 4 ? 2 : 1 }) : G.gear[i];
+    if (prev && prev.amulet === undefined) delete prev.amulet;
+    const set = Hero.get(h.kind, i, prev), fr = set.idle[Math.floor(G.time * 6) % set.idle.length].r, sc = Math.max(2, Math.floor(L.heroH * d / 72));
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.35; const gw = L.heroH * d * 0.5; ctx.drawImage(FX.glow(Game.PCOL[i].hex), L.midX * d - gw, (L.topY + L.heroH * 0.55) * d - gw, gw * 2, gw * 2); ctx.restore();
+    ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.beginPath(); ctx.ellipse(L.midX * d, (L.topY + L.heroH) * d, 26 * sc, 7 * sc, 0, 0, TAU); ctx.fill();
+    ctx.imageSmoothingEnabled = false; ctx.drawImage(fr, Math.round(L.midX * d - Hero.OX * sc), Math.round((L.topY + L.heroH) * d - Hero.OY * sc), fr.width * sc, fr.height * sc);
+    // juegos que lleva
+    const sets = {}; for (const s of SLOTS) { const p = G.eq[i][s]; if (p) sets[p.set] = (sets[p.set] || 0) + 1; }
+    ctx.font = `800 ${10 * d}px Nunito, sans-serif`; let yy = (L.topY + 4 * L.rowH + 6 * m) * d;
+    for (const k in sets) { const ok = sets[k] >= 3; ctx.fillStyle = ok ? '#ffe9a8' : '#a89878'; ctx.fillText(`Juego ${SET[k].n} ${Math.min(3, sets[k])}/3 · ${SET[k].bono}`, L.midX * d, yy); yy += 13 * d; }
+    // los siete espacios
+    L.eqPos.forEach((r, k) => { slotBox(ctx, r, G.eq[i][SLOTS[k]], UI.sel.k === 'eq' && UI.sel.i === k, d, h.kind); ctx.font = `800 ${8 * d}px Nunito, sans-serif`; ctx.fillStyle = '#8a7a60'; ctx.textAlign = 'center';
+      ctx.fillText({ weapon: 'ARMA', head: 'CABEZA', chest: 'PECHO', cape: 'CAPA', hands: 'GUANTES', feet: 'BOTAS', amulet: 'AMULETO' }[SLOTS[k]], (r.x + r.w / 2) * d, (r.y + r.h) * d + 9 * d); });
+    // pestañas y mochila / baúl
+    for (const t of L.tabs) { const on = UI.tab === t.id, n = t.id === 'bag' ? `MOCHILA ${G.bag[i].length}/8` : `BAÚL ${G.baul[i].length}`;
+      ctx.fillStyle = on ? 'rgba(90,60,20,0.95)' : 'rgba(20,14,30,0.9)'; ctx.beginPath(); ctx.roundRect(t.x * d, t.y * d, t.w * d, t.h * d, 6 * d); ctx.fill(); ctx.strokeStyle = '#e8b54d'; ctx.lineWidth = d; ctx.stroke();
+      ctx.font = `800 ${10 * d}px Nunito, sans-serif`; ctx.fillStyle = on ? '#ffe9a8' : '#a89878'; ctx.textAlign = 'center'; ctx.fillText(n, (t.x + t.w / 2) * d, (t.y + t.h / 2 + 4 * m) * d); }
+    const list = listOf(i, UI.tab);
+    L.grid.forEach((r, k) => slotBox(ctx, r, list[UI.page * 8 + k], UI.sel.k === UI.tab && UI.sel.i === UI.page * 8 + k, d, h.kind));
+    if (UI.tab === 'baul' && G.baul[i].length > 8) { ctx.font = `800 ${14 * d}px Nunito, sans-serif`; ctx.fillStyle = '#ffe9a8'; ctx.fillText('‹', (L.pages.prev.x + 11 * m) * d, (L.pages.prev.y + 20 * m) * d); ctx.fillText('›', (L.pages.next.x + 11 * m) * d, (L.pages.next.y + 20 * m) * d); }
+    // la pieza elegida: nombre, efecto, juego, y qué cambia
+    const I = L.info; ctx.fillStyle = 'rgba(16,12,26,0.92)'; ctx.beginPath(); ctx.roundRect(I.x * d, I.y * d, I.w * d, I.h * d, 10 * d); ctx.fill();
+    ctx.textAlign = 'left';
+    if (it) { const R = RAR[it.rar], cur = G.eq[i][it.slot]; ctx.strokeStyle = R.c; ctx.lineWidth = 1.5 * d; ctx.stroke();
+      ctx.font = `800 ${12.5 * d}px Cinzel, serif`; ctx.fillStyle = R.c; ctx.fillText(name(it, h.kind) + (it.lvl ? ' +' + it.lvl : ''), (I.x + 10 * m) * d, (I.y + 20 * m) * d);
+      ctx.font = `800 ${9.5 * d}px Nunito, sans-serif`; ctx.fillStyle = '#a89878'; ctx.fillText(`${R.n} · juego ${SET[it.set].n}`, (I.x + 10 * m) * d, (I.y + 34 * m) * d);
+      ctx.fillStyle = '#efe4c8'; ctx.font = `800 ${10.5 * d}px Nunito, sans-serif`; ctx.fillText(desc(it), (I.x + 10 * m) * d, (I.y + 50 * m) * d);
+      if (UI.sel.k !== 'eq') { const dv = val(it) - val(cur); ctx.fillStyle = dv > 0 ? '#9fe89a' : dv < 0 ? '#ff9a8a' : '#a89878'; ctx.fillText(cur ? (dv > 0 ? 'Mejor que la puesta' : dv < 0 ? 'Peor que la puesta' : 'Igual que la puesta') + ` (${name(cur, h.kind)})` : 'Ese espacio está vacío', (I.x + 10 * m) * d, (I.y + 64 * m) * d); }
+      const labs = UI.sel.k === 'eq' ? ['QUITAR', ''] : ['PONER', UI.sel.k === 'bag' ? 'AL BAÚL' : 'A LA MOCHILA'];
+      L.btns.forEach((b, k) => { if (!labs[k]) return; ctx.fillStyle = k ? 'rgba(20,14,30,0.95)' : 'rgba(120,70,20,0.95)'; ctx.beginPath(); ctx.roundRect(b.x * d, b.y * d, b.w * d, b.h * d, b.h * d / 2); ctx.fill(); ctx.strokeStyle = '#e8b54d'; ctx.lineWidth = 1.5 * d; ctx.stroke();
+        ctx.textAlign = 'center'; ctx.font = `800 ${11 * d}px Nunito, sans-serif`; ctx.fillStyle = '#ffe9a8'; ctx.fillText(labs[k], (b.x + b.w / 2) * d, (b.y + b.h / 2 + 4 * m) * d); ctx.textAlign = 'left'; }); }
+    else { ctx.font = `800 ${10.5 * d}px Nunito, sans-serif`; ctx.fillStyle = '#a89878'; ctx.fillText('Toca una pieza para verla puesta.', (I.x + 10 * m) * d, (I.y + 22 * m) * d); }
+    // listo
+    const B = L.done; ctx.fillStyle = 'rgba(120,70,20,0.95)'; ctx.beginPath(); ctx.roundRect(B.x * d, B.y * d, B.w * d, B.h * d, B.h * d / 2); ctx.fill(); ctx.strokeStyle = '#e8b54d'; ctx.lineWidth = 1.5 * d; ctx.stroke();
+    ctx.textAlign = 'center'; ctx.font = `800 ${12 * d}px Nunito, sans-serif`; ctx.fillStyle = '#ffe9a8'; ctx.fillText('Listo', (B.x + B.w / 2) * d, (B.y + B.h / 2 + 4 * m) * d);
+    if (!Hud.touch) { ctx.font = `800 ${9 * d}px Nunito, sans-serif`; ctx.fillStyle = '#8a7a60'; ctx.fillText(i ? 'Flechas: elegir · 1: poner/quitar · 2: mochila/baúl · M: mover · 3: cerrar' : 'WASD: elegir · J: poner/quitar · K: mochila/baúl · M: mover · L o Esc: cerrar', W / 2, H - 10 * d); }
+    ctx.restore();
+  }
+  // en línea: el anfitrión hace lo que pide el otro
+  if (typeof NetPlay !== 'undefined') NetPlay.onMsg(dm => { if (dm && dm.t === 'equip' && NetPlay.isHost && G.net && (dm.who === 0 || dm.who === 1) && NetPlay.local(dm.who) < 0) act(dm.who, String(dm.op), dm.k, dm.idx | 0); });
+  return { SLOTS, RAR, SET, WORLD_SET, make, give, drop, bossDrop, load, saveData, sync, name, desc, val, icon, tick, drawCard, hasSet, setCount, fromGear, ensure, open, close, isOpen, draw, tap, key, act };
 })();

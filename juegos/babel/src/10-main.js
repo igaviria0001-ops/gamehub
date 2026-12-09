@@ -45,6 +45,7 @@ const Main = (() => {
   const cards = () => { const n = 4, gap = 10, w = Math.min(170, (innerWidth - 40 - gap * 3) / n), h = Math.min(innerHeight * 0.62, w * 1.45), x0 = innerWidth / 2 - (w * n + gap * (n - 1)) / 2;
     return KINDS.map((k, i) => ({ k, x: x0 + i * (w + gap), y: innerHeight * 0.26, w, h })); };
   function onTap(e) {
+    if (!stage && Equipo.isOpen()) { e.stopImmediatePropagation(); Equipo.tap(e.clientX, e.clientY); return; }
     if (!stage && Game.G.boonOffer) { e.stopImmediatePropagation(); Dones.tap(e.clientX, e.clientY); return; }
     if (!stage) { const b = pauseBtn(); if (Hud.touch && Math.hypot(e.clientX - b.x, e.clientY - b.y) < b.r + 8) { e.stopImmediatePropagation(); stage = 4; } return; }
     e.stopImmediatePropagation(); goFull(); Hud.setTouch(true);
@@ -63,6 +64,7 @@ const Main = (() => {
     if (stage === 4) for (const p of pausePills()) if (inside(e, p)) { if (p.id === 'seguir') stage = 0; else salir(); return; }
   }
   function onKey(e) {
+    if (!stage && Equipo.isOpen()) { if (Equipo.key(e)) { e.stopImmediatePropagation(); e.preventDefault(); } return; }
     if (!stage && Game.G.boonOffer) { if (Dones.key(e)) { e.stopImmediatePropagation(); e.preventDefault(); } return; }
     if (!stage) { if (e.code === 'Escape' || e.code === 'KeyP') { stage = 4; e.preventDefault(); e.stopImmediatePropagation(); } return; }
     const k = e.key.toLowerCase(); e.stopImmediatePropagation();
@@ -124,7 +126,7 @@ const Main = (() => {
     const real = Math.min(0.05, (now - last) / 1000); last = now;
     Render.quiet = stage !== 0 && !(online && stage === 4); Hud.update(); if (stage !== 4 || online) { Game.update(real); Dones.tick(real); Equipo.tick(real); Partidas.tick(); } Render.draw(real);
     const ctx = cv.getContext('2d');
-    if (stage === 4) { Hud.draw(ctx); drawMenu(ctx); } else if (stage) drawMenu(ctx); else { if (!Game.G.asc) Hud.draw(ctx); Equipo.drawCard(ctx); Dones.draw(ctx); Torre.drawMap(ctx); Torre.drawTrans(ctx); if (Hud.touch) drawPauseBtn(ctx); if (fade > 0) { fade -= real; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = `rgba(6,4,12,${fade * 1.4})`; ctx.fillRect(0, 0, cv.width, cv.height); } }
+    if (stage === 4) { Hud.draw(ctx); drawMenu(ctx); } else if (stage) drawMenu(ctx); else { if (!Game.G.asc) Hud.draw(ctx); Equipo.drawCard(ctx); Dones.draw(ctx); Torre.drawMap(ctx); Torre.drawTrans(ctx); Equipo.draw(ctx); if (Hud.touch) drawPauseBtn(ctx); if (fade > 0) { fade -= real; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = `rgba(6,4,12,${fade * 1.4})`; ctx.fillRect(0, 0, cv.width, cv.height); } }
   }
   function rrect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
   function drawMenu(ctx) {
@@ -169,7 +171,7 @@ const Main = (() => {
         ctx.font = `800 ${Math.min(10.5 * d, w * 0.075)}px Nunito, sans-serif`; ctx.fillStyle = '#cdbf9e'; wrap(ctx, ROLE[c.k], x + w / 2, y + h * 0.88, w * 0.86, 12 * d);
       });
     }
-    ctx.globalAlpha = 0.5; ctx.font = `800 ${9 * d}px Nunito, sans-serif`; ctx.fillStyle = '#c9b48a'; ctx.fillText('Fase 7 · la torre de verdad, la Naga y los sótanos · versión ' + GAME_META.version, W / 2, H * 0.975); ctx.globalAlpha = 1;
+    ctx.globalAlpha = 0.5; ctx.font = `800 ${9 * d}px Nunito, sans-serif`; ctx.fillStyle = '#c9b48a'; ctx.fillText('Fase 8 · el equipo · versión ' + GAME_META.version, W / 2, H * 0.975); ctx.globalAlpha = 1;
   }
   function pill(ctx, p, d, main) { const x = p.x * d, y = p.y * d, w = p.w * d, h = p.h * d;
     ctx.fillStyle = main ? 'rgba(120,70,20,0.9)' : 'rgba(20,14,30,0.88)'; ctx.strokeStyle = '#e8b54d'; ctx.lineWidth = 2 * d; rrect(ctx, x - w / 2, y - h / 2, w, h, h / 2); ctx.fill(); ctx.stroke();

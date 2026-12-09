@@ -29,6 +29,7 @@ const NetGame = (() => {
   Game.press = (id, who) => {
     if (!(NetPlay.isClient && on())) return _press(id, who);
     const k = ACT.indexOf(id); if (k < 0 || NetPlay.local(who) < 0) return;
+    if (id === 'ataque') { const h = G.heroes[who], it = h && Torre.nearInter(h); if (it && it.o && it.o.k === 'baul') { Equipo.open(who); return; } } // el baúl: la pantalla de equipo se abre en este aparato
     cnt[who][k] = (cnt[who][k] + 1) & 255; if (id === 'esquive') predDodge(who);
   };
   Game.release = (id, who) => { if (!(NetPlay.isClient && on())) return _release(id, who); };
