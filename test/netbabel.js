@@ -62,6 +62,28 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok · ' : 'FALLA: ') + m
   for (let i = 0; i < 12; i++) { await takeTurn(); await wait(350); if (!(await fh.evaluate(() => !!Game.G.boonOffer))) break; }
   const dn = await fh.evaluate(() => Game.G.dones.map(d => d.length)), dnc = await fc.evaluate(() => Game.G.dones.map(d => d.length));
   ok(dn[0] + dn[1] === 3 && JSON.stringify(dn) === JSON.stringify(dnc), `cada uno eligió en su turno (dones ${JSON.stringify(dn)} · remoto ve ${JSON.stringify(dnc)})`);
+  // la torre de verdad en línea: el mercader (compra el remoto), lo que dice, cruzar una puerta y la grieta
+  await fh.evaluate(() => { const G = Game.G, n = G.floor.seq.find(n => n.kind === 'shop'); Game.enterRoom(n.id); G.trans = null; G.gold = 300; }); await wait(1800);
+  const shopC = await fc.evaluate(() => ({ kind: Game.G.room.node && Game.G.room.node.kind, items: (Game.G.room.items || []).length }));
+  ok(shopC.kind === 'shop' && shopC.items === 4, 'los dos en el mercader con su mercancía (' + JSON.stringify(shopC) + ')');
+  await fh.evaluate(() => { const G = Game.G, it = G.room.inter[0], h = G.heroes[1]; h.x = it.x; h.y = it.y; h.vx = h.vy = 0; }); await wait(300);
+  await fc.evaluate(() => Game.press('ataque', 1)); await wait(1500);
+  const buyH = await fh.evaluate(() => [Torre.RS.u[0], Game.G.gold]), buyC = await fc.evaluate(() => [Torre.RS.u[0], Game.G.gold, !!Torre.RS.say]);
+  ok(buyH[0] === 1 && buyC[0] === 1 && buyH[1] === buyC[1] && buyH[1] < 300, `el remoto compra y los dos lo ven (oro ${buyH[1]} / ${buyC[1]})`);
+  ok(buyC[2], 'el remoto ve lo que dice el mercader');
+  await C.screenshot({ path: OUT + 'netbabel-mercader-remoto.png' });
+  const from = await fh.evaluate(() => Game.G.floor.idx);
+  await fh.evaluate(() => { const G = Game.G, d = G.room.doors[0], h = G.heroes[0]; h.x = d.x; h.y = G.room.bounds[2] + 2; });
+  let card = null; for (let i = 0; i < 20 && !card; i++) { await wait(100); card = await fc.evaluate(() => Game.G.trans && Game.G.trans.card && Game.G.trans.ph + ':' + Game.G.trans.card.title); }
+  ok(!!card, 'el remoto ve el cruce de la puerta y su tarjeta (' + card + ')');
+  await wait(2600);
+  const toH = await fh.evaluate(() => Game.G.floor.idx), toC = await fc.evaluate(() => Game.G.floor.idx);
+  ok(toH !== from && toH === toC, `los dos llegan a la sala siguiente (${from} → ${toH} / ${toC})`);
+  await fh.evaluate(() => { const G = Game.G, n = G.floor.seq.find(n => n.secret != null); Game.enterRoom(n.id, null, true); G.trans = null; G.boonOffer = null; }); await wait(1200);
+  for (let i = 0; i < 3; i++) { await fh.evaluate(() => { const G = Game.G, it = G.room.inter.find(x => x.o.k === 'crack'), h = G.heroes[0]; h.x = it.x; h.y = it.y; h.anim = 'idle'; Game.press('ataque', 0); }); await wait(450); }
+  await wait(1500);
+  const secC = await fc.evaluate(() => Game.G.room.doors.some(d => d.secret));
+  ok(secC, 'la grieta rota abre la puerta secreta también en el remoto');
   // la sala del jefe: el remoto ve al Lamassu
   await fh.evaluate(() => Game.enterRoom(Game.G.floor.bossId)); await wait(3500);
   const boss = await fc.evaluate(() => Game.G.boss && { st: Game.G.boss.state, hp: Game.G.boss.hp, kind: Game.G.room.kind });

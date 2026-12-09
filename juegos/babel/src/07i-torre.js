@@ -172,7 +172,7 @@ const Torre = (() => {
     const sale = Math.floor(q() * 4);
     stock.forEach((k, i) => { const x = 334 + i * 52, y = 284 + (i % 2 ? 8 : -6), o = slot({ k, x, y, cost: price(BASE[k], F) * (i === sale ? 0.6 : 1), sale: i === sale, by: m });
       o.cost = Math.round(o.cost / 5) * 5;
-      R.props.push({ x, y, shadow: 9, draw: img => { img(Util.pedestal(), x, y, 13, 21); if (!RS.u[o.slot]) img(Util.item(k), x, y - 26 + Math.sin((G.rt || 0) * 2.4 + i) * 1.6, 8, 8); } });
+      R.props.push({ x, y, shadow: 9, draw: img => { img(Util.pedestal(), x, y, 12, 31); if (!RS.u[o.slot]) img(Util.item(k), x, y - 36 + Math.sin((G.rt || 0) * 2.4 + i) * 1.6, 8, 8); } });
       solid(R, x - 9, y - 6, x + 9, y + 1);
       R.items = R.items || []; R.items.push(o);
       inter(R, { x, y: y + 6, r: 26, o, label: () => (RS.u[o.slot] ? null : `COMPRAR ${ITEM[k]} · ${o.cost} ORO`), sub: () => ITEM_DESC[k], use: h => buy(o, h) }); });
@@ -200,6 +200,7 @@ const Torre = (() => {
     const g = R.bg.getContext('2d'); g.save(); g.strokeStyle = col; g.globalAlpha = 0.55; g.lineWidth = 2; g.beginPath(); g.ellipse(cx, ay + 6, 92, 30, 0, 0, TAU); g.stroke(); g.globalAlpha = 0.25; g.beginPath(); g.ellipse(cx, ay + 6, 80, 25, 0, 0, TAU); g.stroke();
     for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; g.globalAlpha = 0.6; g.fillStyle = col; g.fillRect(Math.round(cx + Math.cos(a) * 92) - 1, Math.round(ay + 6 + Math.sin(a) * 30) - 1, 3, 3); } g.restore();
     R.props.push({ x: cx, y: ay, img: Util.altar(col), ox: 30, oy: 62, shadow: 26 }); solid(R, cx - 26, ay - 16, cx + 26, ay + 2);
+    R.props.push({ x: cx, y: ay + 1, shadow: 0, draw: img => img(Dones.sigil(sp.pat), cx, ay - 86 + Math.sin((G.rt || 0) * 2) * 2.5, 9, 9) }); R.sigilY = ay - 86;
     const pr = npc(R, F.world, 'sacerdote', cx + 92, ay - 4, { greet: true, lines: [`${P.name} escucha a los que suben juntos.`, `Una ofrenda, y ${P.name} les dará su fuerza.`, 'Oro o sangre: los Patronos aceptan las dos.'] });
     const o = slot({ k: 'shrine', pat: sp.pat });
     const cost = price(60, F);
@@ -243,10 +244,13 @@ const Torre = (() => {
     const g = R.bg.getContext('2d');
     for (let i = 0; i < 70; i++) { const [px, py] = pos[i % 3], x = Math.round(px + (q() - 0.5) * 70), y = Math.round(py + 8 + (q() - 0.3) * 22); g.fillStyle = q() < 0.5 ? '#c88a20' : '#ffd24a'; g.fillRect(x, y, 3, 2); g.fillStyle = '#fff2b0'; if (q() < 0.3) g.fillRect(x, y, 1, 1); }
     pos.forEach(([x, y], i) => { const locked = i === 1, o = slot({ k: 'chest', x, y, locked, trap: i === trap });
-      R.props.push({ x, y, shadow: 14, draw: img => img(Util.chest(locked && !RS.u[o.slot], !!RS.u[o.slot]), x, y, 18, 28) }); solid(R, x - 14, y - 9, x + 14, y + 1);
+      R.props.push({ x, y, shadow: 14, draw: img => img(Util.chest(locked && !RS.u[o.slot], !!RS.u[o.slot]), x, y, 24, 38) }); solid(R, x - 18, y - 10, x + 18, y + 1);
       inter(R, { x, y: y + 8, r: 28, o, label: () => (RS.u[o.slot] ? null : locked ? ((G.keys || 0) > 0 ? 'ABRIR CON LLAVE' : 'CERRADO · NECESITA UNA LLAVE') : 'ABRIR EL COFRE'), sub: () => (locked ? 'Llaves: ' + (G.keys || 0) : ''), use: h => openChest(o, h, sp) }); });
-    R.ambient = R.ambient.map(v => Math.round(v * 0.78)); R.lights.push({ x: RW / 2, y: 220, r: 240, c: [255, 210, 120], a: 0.7 });
-    R.glints = pos;
+    for (const [x, y, k] of [[170, 250, 0], [300, 238, 1], [378, 240, 2], [500, 252, 3], [250, 266, 4], [430, 268, 5]]) R.props.push({ x, y, img: Util.heap(k), ox: 20, oy: 18, shadow: 14 });
+    for (const [x, y] of [[132, 214], [150, 228], [RW - 132, 214], [RW - 148, 230]]) { R.props.push({ x, y, img: Util.urn(F.world), ox: 11, oy: 31, shadow: 7 }); solid(R, x - 7, y - 4, x + 7, y + 1); }
+    R.ambient = R.ambient.map(v => Math.round(v * 0.72)); R.grade = Object.assign({}, R.grade, { tint: [255, 200, 110], amt: 0.08 });
+    R.lights.push({ x: RW / 2, y: 220, r: 260, c: [255, 210, 120], a: 0.8 }, { x: 226, y: 236, r: 110, c: [255, 220, 140], a: 0.5 }, { x: 446, y: 236, r: 110, c: [255, 220, 140], a: 0.5 });
+    R.glints = pos.concat([[170, 250], [500, 252], [300, 238], [378, 240]]);
   }
   function coins(x, y, n, parts) {
     for (let i = 0; i < n; i++) G.loot.push({ x: x + rr(-8, 8), y: y + rr(-4, 6), t: rr(0, 0.4), kind: 'gold', vz: rr(80, 150), z: 8 });
@@ -279,7 +283,7 @@ const Torre = (() => {
       g.fillStyle = '#3a2410'; g.fillRect(side ? x - 7 : x, y - 14, 7, 10); g.fillStyle = '#c88a3a'; g.fillRect(side ? x - 7 : x, y - 14, 7, 2); g.fillStyle = '#05040a'; g.fillRect(side ? x - 6 : x + 2, y - 10, 4, 3); } });
     R.traps = { launch };
     const cx = q() < 0.5 ? 76 : RW - 76, cy = WALL + 40, o = slot({ k: 'chest', x: cx, y: cy, locked: false });
-    R.props.push({ x: cx, y: cy, shadow: 14, draw: img => img(Util.chest(false, !!RS.u[o.slot]), cx, cy, 18, 28) }); solid(R, cx - 14, cy - 9, cx + 14, cy + 1);
+    R.props.push({ x: cx, y: cy, shadow: 14, draw: img => img(Util.chest(false, !!RS.u[o.slot]), cx, cy, 24, 38) }); solid(R, cx - 18, cy - 10, cx + 18, cy + 1);
     inter(R, { x: cx, y: cy + 8, r: 28, o, label: () => (RS.u[o.slot] ? null : 'ABRIR EL COFRE'), sub: () => '', use: h => { if (RS.u[o.slot]) return; RS.u[o.slot] = 1; Game.play(h, 'a1'); coins(cx, cy, 12, 1); if (Math.random() < 0.3) { G.keys = (G.keys || 0) + 1; FX.text(cx, cy - 50, '+1 LLAVE', '#ffd24a', true); } FX.burst(cx, cy - 14, 10, 20, ['#ffd767', '#ffffff'], 100, { add: true, g: 60 }); } });
     R.ambient = R.ambient.map((v, i) => Math.round(v * (i ? 0.66 : 0.76))); R.grade = Object.assign({}, R.grade, { tint: [255, 120, 90], amt: 0.07 });
     R.lights.push({ x: RW / 2, y: 260, r: 300, c: [255, 150, 110], a: 0.35 });
@@ -374,24 +378,32 @@ const Torre = (() => {
   }
   function secret(R, sp, F, q) {
     const cx = RW / 2, y = 236, sub = sp.sub || 'oro';
-    R.ambient = [92, 84, 108]; R.sun = false; R.grade = Object.assign({}, R.grade, { tint: [180, 150, 255], amt: 0.08, vig: 0.8 });
-    R.lights = R.lights.filter(l => l.flick); R.lights.push({ x: cx, y: y - 30, r: 230, c: [200, 170, 255], a: 0.8 });
-    const g = R.bg.getContext('2d'); g.fillStyle = 'rgba(10,6,20,0.35)'; g.fillRect(0, 0, RW, RH);
+    R.ambient = [70, 64, 92]; R.sun = false; R.grade = Object.assign({}, R.grade, { tint: [180, 150, 255], amt: 0.08, vig: 0.85 });
+    const fires = R.props.filter(p => p.fire); R.props = R.props.filter(p => !p.fire || fires.indexOf(p) >= fires.length - 2); // solo quedan dos braseros (los de adelante)
+    R.lights = R.lights.filter(l => !l.flick || fires.slice(-2).some(p => Math.abs(p.x - l.x) < 2)); R.lights.push({ x: cx, y: y - 30, r: 230, c: [210, 180, 255], a: 0.85 });
+    R.beam = { x: cx, y };
+    const g = R.bg.getContext('2d'); g.fillStyle = 'rgba(10,6,20,0.4)'; g.fillRect(0, 0, RW, RH);
+    // telarañas en las esquinas y polvo en el suelo
+    g.strokeStyle = 'rgba(220,220,235,0.35)'; g.lineWidth = 1;
+    for (const [x0, y0, sx] of [[24, 120, 1], [RW - 24, 120, -1]]) { for (let k = 0; k < 6; k++) { const a = k / 5 * PI / 2; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0 + sx * Math.cos(a) * 46, y0 + Math.sin(a) * 46); g.stroke(); }
+      for (const r of [14, 26, 38]) { g.beginPath(); for (let k = 0; k <= 5; k++) { const a = k / 5 * PI / 2, rr2 = r + (k % 2) * 2; g.lineTo(x0 + sx * Math.cos(a) * rr2, y0 + Math.sin(a) * rr2); } g.stroke(); } }
+    for (let i = 0; i < 40; i++) { g.fillStyle = 'rgba(200,190,220,0.12)'; g.beginPath(); g.ellipse(40 + Math.random() * (RW - 80), 140 + Math.random() * 240, 6 + Math.random() * 14, 2 + Math.random() * 3, 0, 0, TAU); g.fill(); }
     if (sub === 'oro') {
       for (let i = 0; i < 160; i++) { const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * 70; g.fillStyle = ['#c88a20', '#ffd24a', '#fff2b0'][i % 3]; g.fillRect(Math.round(cx + Math.cos(a) * r), Math.round(y + 10 + Math.sin(a) * r * 0.35), 3, 2); }
       const o = slot({ k: 'chest', x: cx, y, locked: false });
-      R.props.push({ x: cx, y, shadow: 14, draw: img => img(Util.chest(false, !!RS.u[o.slot]), cx, y, 18, 28) }); solid(R, cx - 14, y - 9, cx + 14, y + 1);
+      R.props.push({ x: cx, y, shadow: 14, draw: img => img(Util.chest(false, !!RS.u[o.slot]), cx, y, 24, 38) }); solid(R, cx - 18, y - 10, cx + 18, y + 1);
       inter(R, { x: cx, y: y + 8, r: 30, o, label: () => (RS.u[o.slot] ? null : 'ABRIR EL COFRE ESCONDIDO'), sub: () => '', use: h => { if (RS.u[o.slot]) return; RS.u[o.slot] = 1; Game.play(h, 'a1'); coins(cx, y, 22, 2); G.shake = 4; FX.burst(cx, y - 14, 10, 30, ['#ffd767', '#ffffff'], 130, { add: true, g: 60 }); } });
       R.lights.push({ x: cx, y: y - 10, r: 160, c: [255, 210, 120], a: 0.9 });
     } else if (sub === 'altar') {
       const P = Dones.PAT[sp.pat] || Dones.PAT.sombra, col = P.col;
       R.props.push({ x: cx, y, img: Util.altar(col), ox: 30, oy: 62, shadow: 26 }); solid(R, cx - 26, y - 16, cx + 26, y + 2);
+      R.props.push({ x: cx, y: y + 1, shadow: 0, draw: img => img(Dones.sigil(sp.pat), cx, y - 86 + Math.sin((G.rt || 0) * 2) * 2.5, 9, 9) }); R.sigilY = y - 86;
       const o = slot({ k: 'shrine', pat: sp.pat });
       inter(R, { x: cx, y: y + 12, r: 34, o, label: h => (RS.u[o.slot] & (1 << h.id) ? null : 'TOMAR EL DON ESCONDIDO'), sub: () => `Un don ${P.de}, sin ofrenda`, use: h => {
         if (RS.u[o.slot] & (1 << h.id)) return; RS.u[o.slot] |= 1 << h.id; Game.play(h, 'a1'); FX.burst(cx, y - 30, 30, 26, [col, '#ffffff'], 100, { add: true, g: 20 }); Dones.offerFor(h.id, sp.pat); } });
       R.lights.push({ x: cx, y: y - 40, r: 200, c: Col.hex(col), a: 0.9 }); R.shrineCol = col;
     } else {
-      R.props.push({ x: cx, y, shadow: 9, draw: img => { img(Util.pedestal(), cx, y, 13, 21); if (!RS.u[o2.slot]) img(Util.item('equipo'), cx, y - 26 + Math.sin((G.rt || 0) * 2) * 1.6, 8, 8); } });
+      R.props.push({ x: cx, y, shadow: 9, draw: img => { img(Util.pedestal(), cx, y, 12, 31); if (!RS.u[o2.slot]) img(Util.item('equipo'), cx, y - 36 + Math.sin((G.rt || 0) * 2) * 1.6, 8, 8); } });
       const o2 = slot({ k: 'item', x: cx, y }); solid(R, cx - 9, y - 6, cx + 9, y + 1); R.items = [o2];
       inter(R, { x: cx, y: y + 8, r: 30, o: o2, label: () => (RS.u[o2.slot] ? null : 'TOMAR LA RELIQUIA'), sub: () => 'Una pieza de equipo', use: h => { if (RS.u[o2.slot]) return; RS.u[o2.slot] = 1; Game.play(h, 'a1'); Game.grant('equipo', h.id); } });
       R.lights.push({ x: cx, y: y - 30, r: 150, c: [220, 190, 255], a: 0.9 });
@@ -400,6 +412,7 @@ const Torre = (() => {
 
   /* ---------- el campamento: los que rescataron esperan junto al fuego ---------- */
   function camp(R, sp, F, q) {
+    showMap(4.6);
     const list = (G.rescued || []).slice(-3); if (!list.length) return;
     list.forEach((p, i) => { const x = [236, 436, 336][i], y = [300, 300, 336][i], n = npc(R, p.w, p.r, x, y, { lines: LINES.rescued });
       const o = slot({ k: 'gift' });
@@ -517,9 +530,12 @@ const Torre = (() => {
   // brillos aditivos: mercancía, gema del altar, agua, dardos
   function glow(glowAt) {
     const Rm = R(); if (!Rm || !Rm.node) return; const t = G.rt || 0;
-    if (Rm.items) for (const o of Rm.items) if (!RS.u[o.slot]) glowAt(o.sale ? '#ffb040' : '#ffe0a0', o.x, o.y - 26, 16 + Math.sin(t * 3 + o.x) * 2, o.sale ? 0.75 : 0.55);
-    if (Rm.shrineCol) glowAt(Rm.shrineCol, RW / 2, 198, 26 + Math.sin(t * 2) * 3, 0.8);
+    if (Rm.items) for (const o of Rm.items) if (!RS.u[o.slot]) glowAt(o.sale ? '#ffb040' : '#ffe0a0', o.x, o.y - 36, 12 + Math.sin(t * 3 + o.x) * 2, o.sale ? 0.5 : 0.32);
+    if (Rm.shrineCol) { glowAt(Rm.shrineCol, RW / 2, (Rm.sigilY || 160) + Math.sin(t * 2) * 2.5, 22 + Math.sin(t * 3) * 3, 0.95); glowAt(Rm.shrineCol, RW / 2, 200, 30, 0.35); }
     if (Rm.traps) for (const d of dartsAt(t)) glowAt('#ffe0b0', d.x, d.y - 14, 8, 0.6);
+    if (Rm.beam) { const ctx = Render.ctx, V = Render.V, X = x => (x - V.cx) * V.s, Y = y => (y - V.cy) * V.s, b = Rm.beam, a = 0.16 + 0.03 * Math.sin(t * 0.8);
+      const gr = ctx.createLinearGradient(0, Y(0), 0, Y(b.y + 10)); gr.addColorStop(0, `rgba(220,200,255,${a})`); gr.addColorStop(1, 'rgba(220,200,255,0)'); ctx.fillStyle = gr;
+      ctx.beginPath(); ctx.moveTo(X(b.x - 26), Y(0)); ctx.lineTo(X(b.x + 18), Y(0)); ctx.lineTo(X(b.x + 46), Y(b.y + 10)); ctx.lineTo(X(b.x - 40), Y(b.y + 10)); ctx.closePath(); ctx.fill(); glowAt('#d8c8ff', b.x, b.y - 4, 40, 0.3); }
     if (Rm.crack && RS.u[Rm.crack.slot] < 3 && G.cleared) glowAt('#ffe6b0', Rm.crack.x, WALL - 26, 10 + Math.sin(t * 2.5) * 3, 0.3);
   }
   // dardos (con su altura: se dibujan con el resto de cosas altas)
@@ -532,7 +548,7 @@ const Torre = (() => {
     const Rm = R(); if (!Rm || !Rm.node || G.trans) return; const T = G.rt || 0;
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
     const wt = (s, x, y, o) => { ctx.save(); ctx.setTransform(V.s, 0, 0, V.s, sx(x), sy(y)); Pix.text(ctx, s, 0, 0, Object.assign({ outline: '#140c14', align: 'center' }, o)); ctx.restore(); };
-    if (Rm.items && !Game.live().length) for (const o of Rm.items) if (!RS.u[o.slot] && o.cost != null) { wt(o.cost + ' ORO', o.x, o.y + 6, { col: G.gold >= o.cost ? '#ffe39a' : '#d08070' }); if (o.sale) wt('¡OFERTA!', o.x, o.y - 46 + Math.sin(T * 4) * 1, { col: '#ffb040' }); }
+    if (Rm.items && !Game.live().length) for (const o of Rm.items) if (!RS.u[o.slot] && o.cost != null) { wt(o.cost + ' ORO', o.x, o.y + 6, { col: G.gold >= o.cost ? '#ffe39a' : '#d08070' }); if (o.sale) wt('¡OFERTA!', o.x, o.y - 54 + Math.sin(T * 4) * 1, { col: '#ffb040' }); }
     // letreros de usar: uno por cosa, del héroe de este aparato que esté cerca
     const shown = new Set();
     for (const h of G.heroes) { if (G.ctrl[h.id] !== 'human' || (typeof NetPlay !== 'undefined' && NetPlay.on && G.net && NetPlay.local(h.id) < 0)) continue;
@@ -608,7 +624,11 @@ const Torre = (() => {
       const ic = n.kind === 'fight' && n.reward && Render.rewIcon ? Render.rewIcon(n.reward) : Util.sign(n.kind); ctx.imageSmoothingEnabled = false; ctx.drawImage(ic, Math.round(x - 7 * sc), Math.round(y - 7 * sc), 14 * sc, 14 * sc);
       if (n.kind === 'fight') { const s2 = Util.sign('fight'); ctx.drawImage(s2, Math.round(x + r * 0.45), Math.round(y - r - 2 * d), 7 * sc, 7 * sc); } }
     ctx.globalAlpha = a; ctx.font = `800 ${9.5 * d}px Nunito, sans-serif`; ctx.fillStyle = '#b8a888';
-    ctx.fillText(Hud.touch ? 'Toca el mapa para cerrarlo' : 'Tab: cerrar el mapa', W / 2, py + ph - 14 * d);
+    if (mapOpen) ctx.fillText(Hud.touch ? 'Toca el mapa para cerrarlo' : 'Tab: cerrar el mapa', W / 2, py + ph - 14 * d);
+    // leyenda: qué es cada señal (a los lados del mapa)
+    const kinds = ['fight', 'shop', 'shrine', 'treasure', 'traps', 'meet', 'rest'].filter(k => F.seq.some(n => n.kind === k)).concat(F.path.some(i => F.seq[i].kind === 'secret') ? ['secret'] : []);
+    ctx.textAlign = 'left'; ctx.font = `800 ${9 * d}px Nunito, sans-serif`;
+    kinds.forEach((k, i) => { const lx = px + 14 * d, ly = py + 52 * d + i * 22 * d; ctx.drawImage(Util.sign(k), Math.round(lx), Math.round(ly - 9 * d), 14 * sc, 14 * sc); ctx.fillStyle = '#d8c8a8'; ctx.fillText(LUGAR[k], lx + 14 * sc + 6 * d, ly + 2 * d); });
     ctx.restore();
   }
   const mapHit = (x, y) => { if (!mapOpen) return false; mapOpen = false; void x; void y; return true; };

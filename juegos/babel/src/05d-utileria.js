@@ -125,14 +125,47 @@ const Util = (() => {
     },
   };
   /* ---------- objetos ---------- */
-  const chest = (locked, open) => get('chest' + locked + open, () => Pix.bake(36, 30, g => {
-    g.translate(18, 28);
-    g.fillStyle = lin(g, 0, -16, 0, 0, [C('wood', 3), C('wood', 1)]); g.fillRect(-14, -14, 28, 14); g.fillStyle = C('bronze', 3); for (const x of [-12, 9]) g.fillRect(x, -14, 3, 14); g.fillRect(-14, -8, 28, 2);
-    if (open) { g.fillStyle = C('wood', 0); g.fillRect(-13, -16, 26, 3); g.fillStyle = '#ffd860'; g.fillRect(-11, -17, 22, 2); g.fillStyle = lin(g, 0, -28, 0, -16, [C('wood', 2), C('wood', 3)]); g.fillRect(-14, -28, 28, 10); g.fillStyle = C('bronze', 3); g.fillRect(-14, -20, 28, 2); }
-    else { g.fillStyle = lin(g, 0, -22, 0, -14, [C('wood', 4), C('wood', 2)]); g.beginPath(); g.moveTo(-14, -14); g.lineTo(-14, -18); g.quadraticCurveTo(0, -25, 14, -18); g.lineTo(14, -14); g.closePath(); g.fill(); g.fillStyle = C('bronze', 4); g.fillRect(-14, -15, 28, 2);
-      g.fillStyle = locked ? C('steel', 4) : C('gold', 4); g.fillRect(-3, -15, 6, 7); g.fillStyle = C('ink', 0); g.fillRect(-1, -12, 2, 3); }
-  }, { pal: Pal.set('wood', 'bronze', 'gold', 'steel', 'ink').concat([[255, 216, 96]]), dither: 0.2, outline: true, rim: 0.32 }));
-  const pedestal = () => get('pedestal', () => Pix.bake(26, 22, g => { g.translate(13, 21); g.fillStyle = C('stone', 2); g.fillRect(-9, -10, 18, 10); g.fillStyle = C('stone', 4); g.fillRect(-11, -12, 22, 3); g.fillStyle = C('wool', 3); g.fillRect(-10, -13, 20, 2); g.fillStyle = C('gold', 4); g.fillRect(-10, -11, 20, 1); }, { pal: Pal.set('stone', 'wool', 'gold'), dither: 0.2, outline: true, rim: 0.3 }));
+  // cofre grande: madera con flejes de bronce, clavos y borde de oro (abierto: tapa atrás y brillo adentro)
+  const chest = (locked, open) => get('chest2' + locked + open, () => Pix.bake(48, 40, g => {
+    g.translate(24, 38);
+    g.fillStyle = lin(g, 0, -20, 0, 0, [C('wood', 3), C('wood', 1)]); g.fillRect(-19, -19, 38, 19);
+    for (let x = -17; x < 18; x += 6) { g.fillStyle = C('wood', 0); g.fillRect(x, -19, 1, 19); }
+    g.fillStyle = C('bronze', 3); for (const x of [-16, 12]) { g.fillRect(x, -19, 4, 19); g.fillStyle = C('gold', 5); g.fillRect(x + 1, -16, 1, 1); g.fillRect(x + 1, -9, 1, 1); g.fillRect(x + 1, -3, 1, 1); g.fillStyle = C('bronze', 3); }
+    g.fillStyle = C('bronze', 2); g.fillRect(-19, -11, 38, 2); g.fillStyle = C('gold', 4); g.fillRect(-19, -1, 38, 1); g.fillRect(-19, -19, 1, 19); g.fillRect(18, -19, 1, 19);
+    if (open) {
+      g.fillStyle = C('wood', 0); g.fillRect(-18, -22, 36, 4); g.fillStyle = '#ffd860'; g.fillRect(-16, -23, 32, 3); g.fillStyle = '#fff2b0'; for (const x of [-12, -4, 6, 12]) g.fillRect(x, -24, 2, 1);
+      g.fillStyle = lin(g, 0, -38, 0, -22, [C('wood', 2), C('wood', 4)]); g.fillRect(-19, -37, 38, 14); g.fillStyle = C('bronze', 3); g.fillRect(-16, -37, 4, 14); g.fillRect(12, -37, 4, 14); g.fillStyle = C('gold', 4); g.fillRect(-19, -24, 38, 1);
+    } else {
+      g.fillStyle = lin(g, 0, -32, 0, -19, [C('wood', 4), C('wood', 2)]); g.beginPath(); g.moveTo(-19, -19); g.lineTo(-19, -25); g.quadraticCurveTo(0, -35, 19, -25); g.lineTo(19, -19); g.closePath(); g.fill();
+      g.fillStyle = C('bronze', 3); g.beginPath(); g.moveTo(-16, -19); g.lineTo(-16, -27); g.lineTo(-12, -28.5); g.lineTo(-12, -19); g.fill(); g.beginPath(); g.moveTo(12, -19); g.lineTo(12, -28.5); g.lineTo(16, -27); g.lineTo(16, -19); g.fill();
+      g.fillStyle = C('gold', 4); g.fillRect(-19, -20, 38, 2); g.fillStyle = C('gold', 6); g.fillRect(-19, -20, 38, 1);
+      g.fillStyle = locked ? C('steel', 4) : C('gold', 4); g.fillRect(-4, -21, 8, 9); g.fillStyle = locked ? C('steel', 2) : C('gold', 2); g.fillRect(-4, -13, 8, 1);
+      g.fillStyle = C('ink', 0); g.fillRect(-1, -18, 2, 2); g.fillRect(-0.5, -16, 1, 2);
+      if (locked) { g.strokeStyle = C('steel', 3); g.lineWidth = 1.4; g.beginPath(); g.arc(0, -22, 3, PI, TAU); g.stroke(); }
+    }
+  }, { pal: Pal.set('wood', 'bronze', 'gold', 'steel', 'ink').concat([[255, 216, 96], [255, 242, 176]]), dither: 0.2, outline: true, rim: 0.32 }));
+  // montón de monedas y una vasija (el tesoro)
+  const heap = k => get('heap' + k, () => Pix.bake(40, 20, g => {
+    g.translate(20, 18); const q = mulberry(k * 31 + 7);
+    g.fillStyle = '#7a4e10'; g.beginPath(); g.ellipse(0, -2, 17, 5, 0, 0, TAU); g.fill();
+    for (let i = 0; i < 70; i++) { const a = q() * TAU, r = Math.sqrt(q()), x = Math.cos(a) * r * 16, h = (1 - r) * 9, y = -2 + Math.sin(a) * r * 4.5 - h;
+      g.fillStyle = ['#c88a20', '#ffd24a', '#e8a830'][i % 3]; g.beginPath(); g.ellipse(x, y, 2.2, 1.2, 0, 0, TAU); g.fill(); if (q() < 0.3) { g.fillStyle = '#fff2b0'; g.fillRect(Math.round(x), Math.round(y - 1), 1, 1); } }
+    if (k % 2) { g.fillStyle = '#d24a6a'; g.fillRect(-6, -9, 3, 3); g.fillStyle = '#ffffff'; g.fillRect(-6, -9, 1, 1); } else { g.fillStyle = '#45c4ea'; g.fillRect(5, -8, 3, 3); g.fillStyle = '#ffffff'; g.fillRect(5, -8, 1, 1); }
+  }, { pal: [[122, 78, 16], [200, 138, 32], [232, 168, 48], [255, 210, 74], [255, 242, 176], [210, 74, 106], [69, 196, 234], [255, 255, 255]], dither: 0, outline: true, rim: 0.2 }));
+  const urn = world => get('urn' + world, () => Pix.bake(22, 32, g => {
+    g.translate(11, 31); const c = world === 'egipto' ? 'faience' : world === 'angkor' ? 'laterite' : 'clay';
+    g.fillStyle = lin(g, -8, 0, 8, 0, [C(c, 4), C(c, 2)]); g.beginPath(); g.moveTo(-3, 0); g.quadraticCurveTo(-10, -10, -7, -18); g.quadraticCurveTo(-4, -24, -3, -26); g.lineTo(3, -26); g.quadraticCurveTo(4, -24, 7, -18); g.quadraticCurveTo(10, -10, 3, 0); g.closePath(); g.fill();
+    g.fillStyle = C(c, 5); g.fillRect(-4, -29, 8, 3); g.fillStyle = C('gold', 4); g.fillRect(-8, -16, 16, 1); g.fillRect(-7, -12, 14, 1);
+    g.fillStyle = C('ink', 1); for (let x = -6; x < 6; x += 3) g.fillRect(x, -14, 1, 1);
+  }, { pal: Pal.set('clay', 'faience', 'laterite', 'gold', 'ink'), dither: 0.2, outline: true, rim: 0.3 }));
+  // pedestal de la mercancía: columna de piedra con cojín
+  const pedestal = () => get('pedestal2', () => Pix.bake(24, 32, g => {
+    g.translate(12, 31);
+    g.fillStyle = C('stone', 1); g.fillRect(-9, -4, 18, 4); g.fillStyle = C('stone', 3); g.fillRect(-9, -5, 18, 1);
+    g.fillStyle = lin(g, -6, 0, 6, 0, [C('stone', 4), C('stone', 2)]); g.fillRect(-5, -20, 10, 16); for (const x of [-3, 0, 3]) { g.fillStyle = C('stone', 1); g.fillRect(x, -19, 1, 14); }
+    g.fillStyle = C('stone', 4); g.fillRect(-8, -23, 16, 3); g.fillStyle = C('gold', 4); g.fillRect(-8, -23, 16, 1);
+    g.fillStyle = C('wool', 2); g.beginPath(); g.ellipse(0, -25, 7.5, 2.8, 0, 0, TAU); g.fill(); g.fillStyle = C('wool', 4); g.fillRect(-4, -27, 6, 1); g.fillStyle = C('gold', 5); g.fillRect(-8, -25, 2, 2); g.fillRect(6, -25, 2, 2);
+  }, { pal: Pal.set('stone', 'wool', 'gold'), dither: 0.2, outline: true, rim: 0.3 }));
   // íconos de mercancía (14×14)
   const ITEM_PAL = () => Pal.set('wool', 'gold', 'steel', 'glow', 'bronze', 'violet', 'linen').concat([[255, 255, 255], [255, 120, 120]]);
   const item = k => get('item' + k, () => Pix.bake(16, 16, g => {
@@ -198,12 +231,14 @@ const Util = (() => {
     else if (k === 'shrine') { g.fillRect(4, 9, 6, 4); g.fillRect(3, 8, 8, 1); g.beginPath(); g.moveTo(7, 1); g.quadraticCurveTo(11, 5, 7, 8); g.quadraticCurveTo(3, 5, 7, 1); g.fill(); g.fillStyle = '#ffffff'; g.fillRect(6, 5, 2, 2); }
     else if (k === 'treasure') { g.fillStyle = '#a06a30'; g.fillRect(2, 6, 10, 6); g.fillStyle = c; g.fillRect(2, 5, 10, 2); g.fillRect(6, 7, 2, 3); g.fillStyle = '#fff2b0'; g.fillRect(3, 3, 2, 1); g.fillRect(9, 2, 1, 2); }
     else if (k === 'traps') { for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(1 + i * 3, 12); g.lineTo(2.5 + i * 3, 3 + (i % 2) * 2); g.lineTo(4 + i * 3, 12); g.closePath(); g.fill(); } g.fillRect(0, 12, 14, 1); }
-    else if (k === 'meet') { g.beginPath(); g.arc(5, 4, 2.4, 0, TAU); g.fill(); g.fillRect(2, 7, 6, 6); g.beginPath(); g.roundRect(8, 1, 6, 5, 1.5); g.fill(); g.fillRect(9, 6, 1, 1); }
-    else if (k === 'rest') { g.beginPath(); g.moveTo(7, 1); g.quadraticCurveTo(12, 8, 7, 12); g.quadraticCurveTo(2, 8, 7, 1); g.fill(); g.fillStyle = '#ffffff'; g.fillRect(5, 7, 2, 2); }
+    else if (k === 'meet') { g.beginPath(); g.arc(4.5, 5.5, 2.6, 0, TAU); g.fill(); g.beginPath(); g.moveTo(0, 13); g.quadraticCurveTo(0.5, 8.5, 4.5, 8.5); g.quadraticCurveTo(8.5, 8.5, 9, 13); g.closePath(); g.fill();
+      g.fillStyle = '#ffffff'; g.beginPath(); g.roundRect(7, 0, 7, 5.5, 2); g.fill(); g.beginPath(); g.moveTo(8.5, 5); g.lineTo(8, 7.5); g.lineTo(10.5, 5); g.fill(); g.fillStyle = '#2a3a50'; for (const x of [8.5, 10.5, 12.5]) g.fillRect(x - 0.5, 2.5, 1, 1); }
+    else if (k === 'rest') { g.fillStyle = '#6a8aa8'; g.beginPath(); g.ellipse(7, 11, 6.5, 2.6, 0, 0, TAU); g.fill(); g.fillStyle = c; g.beginPath(); g.ellipse(7, 10.5, 5, 1.8, 0, 0, TAU); g.fill(); g.fillRect(6, 4, 2, 6);
+      g.lineWidth = 1.2; g.beginPath(); g.moveTo(7, 4); g.quadraticCurveTo(3, 2, 2.5, 8); g.moveTo(7, 4); g.quadraticCurveTo(11, 2, 11.5, 8); g.stroke(); g.fillStyle = '#ffffff'; g.fillRect(6, 1, 2, 2); }
     else if (k === 'secret') { g.lineWidth = 1.4; g.beginPath(); g.ellipse(7, 7, 6, 3.6, 0, 0, TAU); g.stroke(); g.beginPath(); g.arc(7, 7, 2.2, 0, TAU); g.fill(); }
     else if (k === 'camp') { g.fillStyle = '#7a4a20'; g.fillRect(2, 11, 10, 2); g.fillStyle = c; g.beginPath(); g.moveTo(7, 2); g.quadraticCurveTo(12, 8, 7, 11); g.quadraticCurveTo(2, 8, 7, 2); g.fill(); g.fillStyle = '#ffe080'; g.fillRect(6, 7, 2, 3); }
     else if (k === 'boss') { g.fillStyle = '#e8dcc0'; g.beginPath(); g.ellipse(7, 7, 4.5, 4.5, 0, 0, TAU); g.fill(); g.fillRect(4, 9, 6, 3); g.fillStyle = '#ffd24a'; g.beginPath(); g.moveTo(3, 5); g.lineTo(0, 0); g.lineTo(5, 3); g.fill(); g.beginPath(); g.moveTo(11, 5); g.lineTo(14, 0); g.lineTo(9, 3); g.fill(); g.fillStyle = '#2a1010'; g.fillRect(4, 6, 2, 2); g.fillRect(8, 6, 2, 2); }
     else if (k === 'subida') { g.beginPath(); g.moveTo(7, 0); g.lineTo(13, 7); g.lineTo(9, 7); g.lineTo(9, 13); g.lineTo(5, 13); g.lineTo(5, 7); g.lineTo(1, 7); g.closePath(); g.fill(); }
   }, { dither: 0, outline: 'dark' }));
-  return { get, stall, person, PEOPLE, chest, pedestal, item, fountain, altar, cage, spikes, bowl, table, sign, SIGN_COL };
+  return { get, stall, person, PEOPLE, chest, heap, urn, pedestal, item, fountain, altar, cage, spikes, bowl, table, sign, SIGN_COL };
 })();
