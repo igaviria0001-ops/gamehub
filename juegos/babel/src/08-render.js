@@ -123,10 +123,11 @@ const Render = (() => {
     if (typeof AmaruJefe !== 'undefined') for (const o of AmaruJefe.depthItems()) list.push({ y: o.y, k: 'prop', o });
     if (typeof LoboJefe !== 'undefined') for (const o of LoboJefe.depthItems()) list.push({ y: o.y, k: 'prop', o });
     if (typeof SimurghJefe !== 'undefined') for (const o of SimurghJefe.depthItems()) list.push({ y: o.y, k: 'prop', o });
+    if (typeof ArqJefe !== 'undefined') for (const o of ArqJefe.depthItems()) list.push({ y: o.y, k: 'prop', o });
     list.sort((a, b) => a.y - b.y);
     for (const it of list) {
       const o = it.o;
-      if (it.k === 'prop') { if (o.draw) { o.draw(img); continue; } img(o.img, o.x, o.y, o.ox, o.oy); const FR = o.star && R.starFire ? R.starFire : R.fire; if (o.fire === 'camp') { for (const [dx, dy, k] of [[-6, -1, 0], [6, 0, 2], [0, -3, 4]]) img(R.fire[Math.floor(T * 11 + k) % 6], o.x + dx, o.y + dy - 4, 9, 25); } else if (o.fire) img(FR[Math.floor(T * 11 + o.x) % 6], o.x, o.y - (o.fireY || 22), 9, 25); }
+      if (it.k === 'prop') { if (o.draw) { o.draw(img, api); continue; } img(o.img, o.x, o.y, o.ox, o.oy); const FR = o.star && R.starFire ? R.starFire : R.fire; if (o.fire === 'camp') { for (const [dx, dy, k] of [[-6, -1, 0], [6, 0, 2], [0, -3, 4]]) img(R.fire[Math.floor(T * 11 + k) % 6], o.x + dx, o.y + dy - 4, 9, 25); } else if (o.fire) img(FR[Math.floor(T * 11 + o.x) % 6], o.x, o.y - (o.fireY || 22), 9, 25); }
       else if (it.k === 'hero') { const a = ha(o), cl = typeof Torre !== 'undefined' && Torre.heroClip(o); if (a <= 0.02) continue;
         if (a < 1 || cl) { ctx.save(); if (cl) { ctx.beginPath(); ctx.rect(sx(cl[0]), sy(cl[1]), cl[2] * V.s, cl[3] * V.s); ctx.clip(); } amul = a; drawHero(o); amul = 1; ctx.restore(); } else drawHero(o); }
       else if (it.k === 'foe') drawFoe(o);
@@ -153,7 +154,7 @@ const Render = (() => {
     ctx.drawImage(lc, Math.round((Math.floor(V.cx / 2) * 2 - V.cx) * V.s), Math.round((Math.floor(V.cy / 2) * 2 - V.cy) * V.s), lc.width * 2 * V.s, lc.height * 2 * V.s);
     ctx.imageSmoothingEnabled = false;
     // capa de efectos en pixel art (aditiva, después de la luz: los poderes brillan también a oscuras)
-    low(fxc, fxg, g => { FX.drawLow(g); Boss.drawLow(g); EsfingeJefe.drawLow(g); NagaJefe.drawLow(g); AmaruJefe.drawLow(g); LoboJefe.drawLow(g); SimurghJefe.drawLow(g); if (typeof Poderes !== 'undefined') Poderes.drawAdd(g, api); FX.drawShapes(g, true); }, 'lighter');
+    low(fxc, fxg, g => { FX.drawLow(g); Boss.drawLow(g); EsfingeJefe.drawLow(g); NagaJefe.drawLow(g); AmaruJefe.drawLow(g); LoboJefe.drawLow(g); SimurghJefe.drawLow(g); ArqJefe.drawLow(g); if (typeof Poderes !== 'undefined') Poderes.drawAdd(g, api); FX.drawShapes(g, true); }, 'lighter');
     // brillos aditivos
     ctx.globalCompositeOperation = 'lighter';
     if (typeof Poderes !== 'undefined') Poderes.glow(glowAt, api);
@@ -216,6 +217,8 @@ const Render = (() => {
     if (e.kind === 'amaru') return;
     if (e.kind === 'fenrir') return drawArt(e, GranLobo);
     if (e.kind === 'simurgh') return SimurghJefe.drawBird(img, e, (x, y, a) => img(shadowSpr(46), x, y, 46, 8, a));
+    if (e.kind === 'arq') return drawArt(e, Arquitecto);
+    if (e.kind === 'qpil') return ArqJefe.drawPillar(img, e);
     if (e.kind === 'ahead') return AmaruJefe.drawHead(img, e, (x, y, a) => img(shadowSpr(18), x, y, 18, 6, a));
     const S = Lamassu.init()[e.phase === 2 ? 'g' : 'n'], loopy = e.anim === 'walk' || e.anim === 'idle' || e.anim === 'charge' || e.anim === 'stun' || e.anim === 'wind';
     const fr = frameOf(S, e.anim, loopy ? e.at * (e.anim === 'charge' ? 3 : 1.2) : e.t / (e.anim === 'die' ? 2 : e.anim === 'rear' ? 0.75 : 0.6), loopy);
@@ -227,7 +230,7 @@ const Render = (() => {
   }
   // jefe con su módulo de arte (Esfinge…): LOOP = animaciones en bucle (velocidad), DUR = las de una vez (segundos)
   function drawArt(e, A) {
-    const S = A.init()[e.phase === 2 ? 'g' : 'n'], lp = A.LOOP[e.anim], fr = lp ? frameOf(S, e.anim, e.at * lp, true) : frameOf(S, e.anim, e.t / (A.DUR[e.anim] || 0.6), false);
+    const S = A.init()[e.phase >= 2 ? 'g' : 'n'], lp = A.LOOP[e.anim], fr = lp ? frameOf(S, e.anim, e.at * lp, true) : frameOf(S, e.anim, e.t / (A.DUR[e.anim] || 0.6), false);
     const a = e.alpha == null ? 1 : clamp(e.alpha, 0, 1), ox = e.face > 0 ? A.OX : A.FW - A.OX, lift = e.anim === 'leap' ? Math.sin(Math.min(1, e.t / 0.55) * PI) * 40 : 0;
     img(shadowSpr(Math.max(24, 46 - lift * 0.3)), e.x, e.y, Math.max(24, 46 - lift * 0.3), 8, 0.4 * a);
     if (!(typeof Poderes !== 'undefined' && Poderes.bossBody(e, fr, ox, A.OY, lift, a, api))) img(e.face > 0 ? fr.r : fr.l, e.x, e.y - lift, ox, A.OY, a);
@@ -262,7 +265,7 @@ const Render = (() => {
     if (G.sub) { Subida.lights(L); Subida.bands(lg, ox, oy, w, h); }
     if (typeof Sotano !== 'undefined') Sotano.lights(L);
     for (const c of G.cauldrons) L(c.x, c.y - 8, 90, [120, 255, 160], 0.45); for (const p of G.pools) L(p.x, p.y, p.r * 2.4, [80, 220, 130], 0.25);
-    FX.drawLights(L); if (typeof Poderes !== 'undefined') Poderes.lights(L); if (typeof AmaruJefe !== 'undefined') AmaruJefe.lights(L); if (typeof LoboJefe !== 'undefined') LoboJefe.lights(L); if (typeof SimurghJefe !== 'undefined') SimurghJefe.lights(L);
+    FX.drawLights(L); if (typeof Poderes !== 'undefined') Poderes.lights(L); if (typeof AmaruJefe !== 'undefined') AmaruJefe.lights(L); if (typeof LoboJefe !== 'undefined') LoboJefe.lights(L); if (typeof SimurghJefe !== 'undefined') SimurghJefe.lights(L); if (typeof ArqJefe !== 'undefined') ArqJefe.lights(L);
   }
   function sunShafts(T) {
     ctx.globalCompositeOperation = 'screen';
