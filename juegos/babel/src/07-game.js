@@ -459,6 +459,7 @@ const Game = (() => {
     G.heroes = [hero(kinds[0], 0, 0, 0), hero(kinds[1], 0, 0, 1)];
     G.heroes.forEach((h, i) => { h.spr = Hero.get(h.kind, i, G.gear[i]); if (save && save.hp) h.hp = save.hp[i]; });
     if (typeof Equipo !== 'undefined') Equipo.load(save); // piezas puestas, mochila y baúl (las partidas viejas se convierten)
+    if (typeof Oficios !== 'undefined') Oficios.load(); // nivel y talentos de cada oficio (de este aparato)
     const sp = G.floor.seq[G.floor.idx];
     enterRoom(G.floor.idx, save ? save.reward : null, !!(save && save.cleared), puppet);
     if (!puppet && Game.arrive && sp.kind !== 'subida') Game.arrive(Torre.cardFor(G.floor.idx)); // llegan subiendo la escalera

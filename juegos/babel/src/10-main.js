@@ -171,7 +171,7 @@ const Main = (() => {
         ctx.font = `800 ${Math.min(10.5 * d, w * 0.075)}px Nunito, sans-serif`; ctx.fillStyle = '#cdbf9e'; wrap(ctx, ROLE[c.k], x + w / 2, y + h * 0.88, w * 0.86, 12 * d);
       });
     }
-    ctx.globalAlpha = 0.5; ctx.font = `800 ${9 * d}px Nunito, sans-serif`; ctx.fillStyle = '#c9b48a'; ctx.fillText('Fase 8 · el equipo · versión ' + GAME_META.version, W / 2, H * 0.975); ctx.globalAlpha = 1;
+    ctx.globalAlpha = 0.5; ctx.font = `800 ${9 * d}px Nunito, sans-serif`; ctx.fillStyle = '#c9b48a'; ctx.fillText('Fase 8 · el RPG · versión ' + GAME_META.version, W / 2, H * 0.975); ctx.globalAlpha = 1;
   }
   function pill(ctx, p, d, main) { const x = p.x * d, y = p.y * d, w = p.w * d, h = p.h * d;
     ctx.fillStyle = main ? 'rgba(120,70,20,0.9)' : 'rgba(20,14,30,0.88)'; ctx.strokeStyle = '#e8b54d'; ctx.lineWidth = 2 * d; rrect(ctx, x - w / 2, y - h / 2, w, h, h / 2); ctx.fill(); ctx.stroke();
@@ -207,4 +207,4 @@ const Main = (() => {
   (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(boot);
   return { netBegin, get online() { return online; }, skip(k0 = 'guard', k1, isTwo = false) { two = isTwo; picks = [k0, k1 || Game.PARTNER[k0]]; begin(picks[0], picks[1]); }, continuar, salir, set stage(v) { stage = v; }, get stage() { return stage; }, get ready() { return ready; } };
 })();
-window.__babel = { Game, Render, Hud, FX, Main, Hero, Dones, Boss, Subida, Partidas, Torre, Util, Equipo, NetGame: typeof NetGame !== 'undefined' ? NetGame : null, touch: v => Hud.setTouch(v) };
+window.__babel = { Game, Render, Hud, FX, Main, Hero, Dones, Boss, Subida, Partidas, Torre, Util, Equipo, Oficios, NetGame: typeof NetGame !== 'undefined' ? NetGame : null, touch: v => Hud.setTouch(v) };

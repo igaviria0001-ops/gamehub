@@ -99,7 +99,7 @@ const Hud = (() => {
       const h = G.heroes[i], right = i === 1, px = right ? hw - 8 - safeR * k - 34 : side;
       if (h.down) ctx.globalAlpha = 0.45; P(px, top, portraitOf(h)); ctx.globalAlpha = 1;
       const bw = Math.round(Math.min(78, hw * 0.16)), bx = right ? px - 4 - bw : px + 38, by = top + 12;
-      Pix.text(ctx, (API.net && API.names && API.names[i] ? API.names[i].toUpperCase().slice(0, 12) + ' ·' : h.P.name) + ' ' + h.name + (G.ctrl[i] === 'ai' && !G.demo ? ' · IA' : ''), right ? bx + bw : bx, top + 2, { col: '#f6ead0', outline: '#140c14', align: right ? 'right' : 'left' });
+      Pix.text(ctx, (API.net && API.names && API.names[i] ? API.names[i].toUpperCase().slice(0, 12) + ' ·' : h.P.name) + ' ' + h.name + (G.floor && !G.demo && typeof Oficios !== 'undefined' ? ' · NV ' + Oficios.lvl(i) : '') + (G.ctrl[i] === 'ai' && !G.demo ? ' · IA' : ''), right ? bx + bw : bx, top + 2, { col: '#f6ead0', outline: '#140c14', align: right ? 'right' : 'left' });
       ctx.fillStyle = '#140c14'; ctx.fillRect(bx - 1, by - 1, bw + 2, 7); ctx.fillStyle = '#3a1c24'; ctx.fillRect(bx, by, bw, 5);
       const fw = Math.round(bw * h.hp), fx = right ? bx + bw - fw : bx; ctx.fillStyle = '#c83a34'; ctx.fillRect(fx, by, fw, 5); ctx.fillStyle = '#ff8a6a'; ctx.fillRect(fx, by, fw, 1); ctx.fillStyle = '#8a2028'; ctx.fillRect(fx, by + 4, fw, 1);
       ctx.fillStyle = 'rgba(20,12,20,0.5)'; for (let x = 8; x < bw; x += 8) ctx.fillRect(bx + x, by, 1, 5);

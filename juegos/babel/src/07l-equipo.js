@@ -185,17 +185,20 @@ const Equipo = (() => {
     const eqPos = SLOTS.map((s, k) => { const left = k < 4, row = left ? k : k - 4; return { x: midX + (left ? -1 : 1) * (heroH * 0.42 + cell * 0.6) - cell / 2, y: topY + 2 * m + row * rowH, w: cell, h: cell }; });
     const gx = W * 0.66, gy = topY + 26 * m, grid = [];
     for (let k = 0; k < 8; k++) grid.push({ x: gx + (k % 4) * (cell + gap), y: gy + Math.floor(k / 4) * (cell + gap), w: cell, h: cell });
-    const tabs = [{ id: 'bag', x: gx, y: topY - 4 * m, w: cell * 2 + gap, h: 24 * m }, { id: 'baul', x: gx + cell * 2 + gap * 2, y: topY - 4 * m, w: cell * 2 + gap, h: 24 * m }];
+    const tw = (4 * cell + 3 * gap - 2 * gap) / 3, tabs = ['bag', 'baul', 'tal'].map((id, k) => ({ id, x: gx + k * (tw + gap), y: topY - 4 * m, w: tw, h: 24 * m }));
+    const talRows = [0, 1].map(b => ({ x: gx, y: gy + 18 * m + b * 60 * m, w: 4 * cell + 3 * gap, h: 52 * m, plus: { x: gx + 4 * cell + 3 * gap - 36 * m, y: gy + 29 * m + b * 60 * m, w: 30 * m, h: 30 * m } }));
     const info = { x: W * 0.62, y: gy + 2 * (cell + gap) + 8 * m, w: W * 0.36, h: H * 0.3 };
     const btns = [{ id: 'accion', x: info.x, y: info.y + info.h - 30 * m, w: info.w * 0.48, h: 28 * m }, { id: 'mover', x: info.x + info.w * 0.52, y: info.y + info.h - 30 * m, w: info.w * 0.48, h: 28 * m }];
     const done = { id: 'listo', x: W - 96 * m - 10, y: 10, w: 96 * m, h: 30 * m }, pages = { prev: { x: gx - 26 * m, y: gy + cell * 0.6, w: 22 * m, h: 30 * m }, next: { x: gx + 4 * (cell + gap), y: gy + cell * 0.6, w: 22 * m, h: 30 * m } };
-    return { W, H, m, cell, rowH, midX, topY, heroH, eqPos, grid, tabs, info, btns, done, pages };
+    return { W, H, m, cell, rowH, midX, topY, heroH, eqPos, grid, tabs, info, btns, done, pages, talRows };
   }
   const inR = (x, y, r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
   function tap(x, y) {
     if (!UI) return false; const L = lay(), i = UI.who;
     if (inR(x, y, L.done)) { close(); return true; }
-    for (const t of L.tabs) if (inR(x, y, t)) { UI.tab = t.id; UI.page = 0; if (UI.sel.k !== 'eq') UI.sel = { k: t.id, i: 0 }; return true; }
+    for (const t of L.tabs) if (inR(x, y, t)) { UI.tab = t.id; UI.page = 0; if (UI.sel.k !== 'eq') UI.sel = t.id === 'tal' ? { k: 'eq', i: 0 } : { k: t.id, i: 0 }; return true; }
+    if (UI.tab === 'tal') { L.talRows.forEach((r, b) => { if (inR(x, y, r) && typeof Oficios !== 'undefined') Oficios.spend(i, b); }); // toda la fila es el botón
+      L.eqPos.forEach((r, k) => { if (inR(x, y, r)) { UI.tab = 'bag'; UI.sel = { k: 'eq', i: k }; } }); return true; }
     L.eqPos.forEach((r, k) => { if (inR(x, y, r)) UI.sel = { k: 'eq', i: k }; });
     L.grid.forEach((r, k) => { if (inR(x, y, r)) UI.sel = { k: UI.tab, i: UI.page * 8 + k }; });
     if (UI.tab === 'baul') { if (inR(x, y, L.pages.prev)) UI.page = Math.max(0, UI.page - 1); if (inR(x, y, L.pages.next) && (UI.page + 1) * 8 < G.baul[i].length) UI.page++; }
@@ -211,12 +214,13 @@ const Equipo = (() => {
     if (!UI) return false; const k = e.key.toLowerCase(), c = e.code, S = UI.sel;
     const L = k === 'a' || c === 'ArrowLeft', R2 = k === 'd' || c === 'ArrowRight', U = k === 'w' || c === 'ArrowUp', D = k === 's' || c === 'ArrowDown';
     if (c === 'Escape' || k === 'l' || c === 'Numpad3' || c === 'Minus') { close(); return true; }
-    if (k === 'k' || c === 'Numpad2' || c === 'Period') { UI.tab = UI.tab === 'bag' ? 'baul' : 'bag'; UI.page = 0; if (S.k !== 'eq') UI.sel = { k: UI.tab, i: 0 }; return true; }
+    if (k === 'k' || c === 'Numpad2' || c === 'Period') { UI.tab = UI.tab === 'bag' ? 'baul' : UI.tab === 'baul' ? 'tal' : 'bag'; UI.page = 0; if (S.k !== 'eq') UI.sel = UI.tab === 'tal' ? { k: 'eq', i: 0 } : { k: UI.tab, i: 0 }; return true; }
+    if (UI.tab === 'tal' && (k === 'q' || k === 'e' || c === 'Numpad4' || c === 'Numpad5') && typeof Oficios !== 'undefined') { Oficios.spend(UI.who, k === 'q' || c === 'Numpad4' ? 0 : 1); return true; }
     if (k === 'j' || k === ' ' || k === 'enter' || c === 'Numpad1' || c === 'Comma') { doBtn('accion'); return true; }
     if (k === 'm' && S.k !== 'eq') { doBtn('mover'); return true; }
     if (S.k === 'eq') { const left = S.i < 4, row = left ? S.i : S.i - 4;
       if (U) S.i = left ? Math.max(0, S.i - 1) : Math.max(4, S.i - 1); if (D) S.i = left ? Math.min(3, S.i + 1) : Math.min(6, S.i + 1);
-      if (R2) { if (left) S.i = 4 + Math.min(2, row); else UI.sel = { k: UI.tab, i: UI.page * 8 + Math.min(1, row) * 4 }; } if (L && !left) S.i = row; }
+      if (R2) { if (left) S.i = 4 + Math.min(2, row); else if (UI.tab !== 'tal') UI.sel = { k: UI.tab, i: UI.page * 8 + Math.min(1, row) * 4 }; } if (L && !left) S.i = row; }
     else { const g = S.i - UI.page * 8, col = g % 4, row = Math.floor(g / 4);
       if (L) { if (col === 0) UI.sel = { k: 'eq', i: 4 + Math.min(2, row) }; else S.i--; } if (R2 && col < 3) S.i++; if (U && row > 0) S.i -= 4; if (D && row < 1) S.i += 4; }
     return true;
@@ -232,7 +236,7 @@ const Equipo = (() => {
     void kind;
   }
   function draw(ctx) {
-    if (!UI) return; UI.t += 1 / 60; const L = lay(), d = Render.V.dpr, i = UI.who, h = G.heroes[i], W = L.W * d, H = L.H * d, m = L.m;
+    if (!UI) return; UI.t += 1 / 60; const L = lay(), d = Render.V.dpr, i = UI.who, h = G.heroes[i], W = L.W * d, H = L.H * d, m = L.m, fd = d * clamp(m, 1, 1.6);
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'source-over';
     ctx.fillStyle = 'rgba(6,4,12,0.92)'; ctx.fillRect(0, 0, W, H);
     ctx.textAlign = 'center'; ctx.font = `800 ${Math.min(22 * d, H * 0.06)}px Cinzel, serif`; ctx.fillStyle = Game.PCOL[i].hex; ctx.fillText(`Equipo · ${Game.PCOL[i].name} · ${h.name}`, L.midX * d, L.topY * d - 14 * d);
@@ -245,34 +249,58 @@ const Equipo = (() => {
     ctx.imageSmoothingEnabled = false; ctx.drawImage(fr, Math.round(L.midX * d - Hero.OX * sc), Math.round((L.topY + L.heroH) * d - Hero.OY * sc), fr.width * sc, fr.height * sc);
     // juegos que lleva
     const sets = {}; for (const s of SLOTS) { const p = G.eq[i][s]; if (p) sets[p.set] = (sets[p.set] || 0) + 1; }
-    ctx.font = `800 ${10 * d}px Nunito, sans-serif`; let yy = (L.topY + 4 * L.rowH + 6 * m) * d;
+    ctx.font = `800 ${10 * fd}px Nunito, sans-serif`; let yy = (L.topY + 4 * L.rowH + 6 * m) * d;
     for (const k in sets) { const ok = sets[k] >= 3; ctx.fillStyle = ok ? '#ffe9a8' : '#a89878'; ctx.fillText(`Juego ${SET[k].n} ${Math.min(3, sets[k])}/3 · ${SET[k].bono}`, L.midX * d, yy); yy += 13 * d; }
     // los siete espacios
-    L.eqPos.forEach((r, k) => { slotBox(ctx, r, G.eq[i][SLOTS[k]], UI.sel.k === 'eq' && UI.sel.i === k, d, h.kind); ctx.font = `800 ${8 * d}px Nunito, sans-serif`; ctx.fillStyle = '#8a7a60'; ctx.textAlign = 'center';
-      ctx.fillText({ weapon: 'ARMA', head: 'CABEZA', chest: 'PECHO', cape: 'CAPA', hands: 'GUANTES', feet: 'BOTAS', amulet: 'AMULETO' }[SLOTS[k]], (r.x + r.w / 2) * d, (r.y + r.h) * d + 9 * d); });
+    L.eqPos.forEach((r, k) => { slotBox(ctx, r, G.eq[i][SLOTS[k]], UI.sel.k === 'eq' && UI.sel.i === k, d, h.kind); ctx.font = `800 ${8 * fd}px Nunito, sans-serif`; ctx.fillStyle = '#8a7a60'; ctx.textAlign = 'center';
+      ctx.fillText({ weapon: 'ARMA', head: 'CABEZA', chest: 'PECHO', cape: 'CAPA', hands: 'GUANTES', feet: 'BOTAS', amulet: 'AMULETO' }[SLOTS[k]], (r.x + r.w / 2) * d, (r.y + r.h) * d + 9 * fd); });
     // pestañas y mochila / baúl
-    for (const t of L.tabs) { const on = UI.tab === t.id, n = t.id === 'bag' ? `MOCHILA ${G.bag[i].length}/8` : `BAÚL ${G.baul[i].length}`;
+    const OI = typeof Oficios !== 'undefined' ? Oficios.info(i) : null;
+    for (const t of L.tabs) { const on = UI.tab === t.id, n = t.id === 'bag' ? `MOCHILA ${G.bag[i].length}/8` : t.id === 'baul' ? `BAÚL ${G.baul[i].length}` : 'TALENTOS', badge = t.id === 'tal' && OI && OI.pts > 0 ? OI.pts : 0;
       ctx.fillStyle = on ? 'rgba(90,60,20,0.95)' : 'rgba(20,14,30,0.9)'; ctx.beginPath(); ctx.roundRect(t.x * d, t.y * d, t.w * d, t.h * d, 6 * d); ctx.fill(); ctx.strokeStyle = '#e8b54d'; ctx.lineWidth = d; ctx.stroke();
-      ctx.font = `800 ${10 * d}px Nunito, sans-serif`; ctx.fillStyle = on ? '#ffe9a8' : '#a89878'; ctx.textAlign = 'center'; ctx.fillText(n, (t.x + t.w / 2) * d, (t.y + t.h / 2 + 4 * m) * d); }
-    const list = listOf(i, UI.tab);
-    L.grid.forEach((r, k) => slotBox(ctx, r, list[UI.page * 8 + k], UI.sel.k === UI.tab && UI.sel.i === UI.page * 8 + k, d, h.kind));
-    if (UI.tab === 'baul' && G.baul[i].length > 8) { ctx.font = `800 ${14 * d}px Nunito, sans-serif`; ctx.fillStyle = '#ffe9a8'; ctx.fillText('‹', (L.pages.prev.x + 11 * m) * d, (L.pages.prev.y + 20 * m) * d); ctx.fillText('›', (L.pages.next.x + 11 * m) * d, (L.pages.next.y + 20 * m) * d); }
-    // la pieza elegida: nombre, efecto, juego, y qué cambia
-    const I = L.info; ctx.fillStyle = 'rgba(16,12,26,0.92)'; ctx.beginPath(); ctx.roundRect(I.x * d, I.y * d, I.w * d, I.h * d, 10 * d); ctx.fill();
+      let fs = 10; ctx.font = `800 ${fs * d}px Nunito, sans-serif`; while (ctx.measureText(n).width > (t.w - 8 * m) * d && fs > 7) { fs -= 0.5; ctx.font = `800 ${fs * d}px Nunito, sans-serif`; }
+      ctx.fillStyle = on ? '#ffe9a8' : '#a89878'; ctx.textAlign = 'center'; ctx.fillText(n, (t.x + t.w / 2) * d, (t.y + t.h / 2 + 4 * m) * d);
+      if (badge) { const bx = (t.x + t.w - 2 * m) * d, by = (t.y + 2 * m) * d, pul = 1 + 0.12 * Math.sin(G.time * 6); ctx.fillStyle = '#e8803a'; ctx.beginPath(); ctx.arc(bx, by, 8 * m * d * pul, 0, TAU); ctx.fill(); ctx.strokeStyle = '#ffe9a8'; ctx.lineWidth = d; ctx.stroke();
+        ctx.font = `800 ${10 * fd}px Nunito, sans-serif`; ctx.fillStyle = '#fff6dc'; ctx.fillText(String(badge), bx, by + 3.6 * fd); } }
+    if (UI.tab === 'tal' && OI) { // nivel del oficio y sus dos ramas
+      ctx.textAlign = 'left'; ctx.font = `800 ${11 * fd}px Nunito, sans-serif`; ctx.fillStyle = '#ffe9a8';
+      ctx.fillText(`${h.name} · nivel ${OI.lvl}${OI.lvl >= Oficios.MAX ? ' (máximo)' : ''} · ${OI.pts} punto${OI.pts === 1 ? '' : 's'} para repartir`, L.grid[0].x * d, (L.grid[0].y + 4 * m) * d);
+      if (OI.next) { const bw = (L.talRows[0].w) * d, f = OI.into / OI.next; ctx.fillStyle = '#140c14'; ctx.fillRect(L.grid[0].x * d, (L.grid[0].y + 9 * m) * d, bw, 4 * d); ctx.fillStyle = '#ffd27a'; ctx.fillRect(L.grid[0].x * d, (L.grid[0].y + 9 * m) * d, bw * f, 4 * d); }
+      const keys = typeof Hud !== 'undefined' && Hud.touch ? ['+', '+'] : UI.who === 0 ? ['Q', 'E'] : ['4', '5']; // en el teclado el botón muestra su tecla
+      L.talRows.forEach((r, b) => { const T = OI.tree[b], n = OI.tal[b], can = OI.pts > 0 && n < 5;
+        ctx.fillStyle = can ? 'rgba(40,28,40,0.96)' : 'rgba(24,18,36,0.95)'; ctx.beginPath(); ctx.roundRect(r.x * d, r.y * d, r.w * d, r.h * d, 8 * d); ctx.fill(); ctx.strokeStyle = can ? 'rgba(255,210,122,0.85)' : 'rgba(232,181,77,0.4)'; ctx.lineWidth = (can ? 1.5 : 1) * d; ctx.stroke();
+        ctx.textAlign = 'left'; ctx.font = `800 ${12 * fd}px Cinzel, serif`; ctx.fillStyle = '#ffd27a'; ctx.fillText(T.n, (r.x + 9 * m) * d, (r.y + 17 * m) * d);
+        for (let p = 0; p < 5; p++) { const px = r.x + 13 * m + p * 11 * m, py = r.y + 42 * m; ctx.fillStyle = p < n ? '#ffd27a' : 'rgba(255,255,255,0.12)'; ctx.beginPath(); ctx.arc(px * d, py * d, 3.6 * m * d, 0, TAU); ctx.fill();
+          if (p < n) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.35; ctx.drawImage(FX.glow('#ffd27a'), (px - 8 * m) * d, (py - 8 * m) * d, 16 * m * d, 16 * m * d); ctx.restore(); } }
+        const txt = n ? `${T.v(n)} ${T.u}` + (n < 5 ? ` · luego ${T.v(n + 1)}` : ' · completa') : `${T.v(1)} ${T.u} al primer punto`, maxW = (r.w - 50 * m) * d;
+        let fs = 9.5; ctx.font = `800 ${fs * fd}px Nunito, sans-serif`; while (ctx.measureText(txt).width > maxW && fs > 7) { fs -= 0.5; ctx.font = `800 ${fs * fd}px Nunito, sans-serif`; }
+        ctx.fillStyle = '#e8dcc0'; ctx.fillText(txt, (r.x + 9 * m) * d, (r.y + 31 * m) * d);
+        const P = r.plus; ctx.fillStyle = can ? 'rgba(150,90,20,0.95)' : 'rgba(40,30,40,0.8)'; ctx.beginPath(); ctx.arc((P.x + P.w / 2) * d, (P.y + P.h / 2) * d, P.w / 2 * d, 0, TAU); ctx.fill();
+        ctx.textAlign = 'center'; const kl = keys[b], big = kl === '+'; ctx.font = `800 ${(big ? 16 : 13) * fd}px Nunito, sans-serif`; ctx.fillStyle = can ? '#ffe9a8' : '#6a5a50'; ctx.fillText(kl, (P.x + P.w / 2) * d, (P.y + P.h / 2) * d + (big ? 5.5 : 4.5) * fd); });
+      ctx.textAlign = 'left'; ctx.font = `800 ${9 * fd}px Nunito, sans-serif`; ctx.fillStyle = '#a89878';
+      ctx.fillText(OI.lvl >= Oficios.MAX ? 'Oficio dominado: todos los puntos ganados.' : `Cada nivel da un punto · faltan ${OI.next - OI.into} de experiencia`, L.grid[0].x * d, (L.talRows[1].y + L.talRows[1].h + 14 * m) * d);
+      ctx.fillText('Sube venciendo criaturas, jefes y salas.', L.grid[0].x * d, (L.talRows[1].y + L.talRows[1].h + 27 * m) * d);
+      ctx.fillText('Vale para el oficio en todas las partidas.', L.grid[0].x * d, (L.talRows[1].y + L.talRows[1].h + 40 * m) * d);
+      ctx.textAlign = 'center'; }
+    else { const list = listOf(i, UI.tab);
+    L.grid.forEach((r, k) => slotBox(ctx, r, list[UI.page * 8 + k], UI.sel.k === UI.tab && UI.sel.i === UI.page * 8 + k, d, h.kind)); }
+    if (UI.tab === 'baul' && G.baul[i].length > 8) { const list = listOf(i, 'baul'); void list; ctx.font = `800 ${14 * fd}px Nunito, sans-serif`; ctx.fillStyle = '#ffe9a8'; ctx.fillText('‹', (L.pages.prev.x + 11 * m) * d, (L.pages.prev.y + 20 * m) * d); ctx.fillText('›', (L.pages.next.x + 11 * m) * d, (L.pages.next.y + 20 * m) * d); }
+    // la pieza elegida: nombre, efecto, juego, y qué cambia (en la pestaña de talentos no va)
+    const I = UI.tab === 'tal' ? { x: -9999, y: 0, w: 0, h: 0 } : L.info; ctx.fillStyle = 'rgba(16,12,26,0.92)'; ctx.beginPath(); ctx.roundRect(I.x * d, I.y * d, I.w * d, I.h * d, 10 * d); ctx.fill();
     ctx.textAlign = 'left';
     if (it) { const R = RAR[it.rar], cur = G.eq[i][it.slot]; ctx.strokeStyle = R.c; ctx.lineWidth = 1.5 * d; ctx.stroke();
-      ctx.font = `800 ${12.5 * d}px Cinzel, serif`; ctx.fillStyle = R.c; ctx.fillText(name(it, h.kind) + (it.lvl ? ' +' + it.lvl : ''), (I.x + 10 * m) * d, (I.y + 20 * m) * d);
-      ctx.font = `800 ${9.5 * d}px Nunito, sans-serif`; ctx.fillStyle = '#a89878'; ctx.fillText(`${R.n} · juego ${SET[it.set].n}`, (I.x + 10 * m) * d, (I.y + 34 * m) * d);
-      ctx.fillStyle = '#efe4c8'; ctx.font = `800 ${10.5 * d}px Nunito, sans-serif`; ctx.fillText(desc(it), (I.x + 10 * m) * d, (I.y + 50 * m) * d);
+      ctx.font = `800 ${12.5 * fd}px Cinzel, serif`; ctx.fillStyle = R.c; ctx.fillText(name(it, h.kind) + (it.lvl ? ' +' + it.lvl : ''), (I.x + 10 * m) * d, (I.y + 20 * m) * d);
+      ctx.font = `800 ${9.5 * fd}px Nunito, sans-serif`; ctx.fillStyle = '#a89878'; ctx.fillText(`${R.n} · juego ${SET[it.set].n}`, (I.x + 10 * m) * d, (I.y + 34 * m) * d);
+      ctx.fillStyle = '#efe4c8'; ctx.font = `800 ${10.5 * fd}px Nunito, sans-serif`; ctx.fillText(desc(it), (I.x + 10 * m) * d, (I.y + 50 * m) * d);
       if (UI.sel.k !== 'eq') { const dv = val(it) - val(cur); ctx.fillStyle = dv > 0 ? '#9fe89a' : dv < 0 ? '#ff9a8a' : '#a89878'; ctx.fillText(cur ? (dv > 0 ? 'Mejor que la puesta' : dv < 0 ? 'Peor que la puesta' : 'Igual que la puesta') + ` (${name(cur, h.kind)})` : 'Ese espacio está vacío', (I.x + 10 * m) * d, (I.y + 64 * m) * d); }
       const labs = UI.sel.k === 'eq' ? ['QUITAR', ''] : ['PONER', UI.sel.k === 'bag' ? 'AL BAÚL' : 'A LA MOCHILA'];
       L.btns.forEach((b, k) => { if (!labs[k]) return; ctx.fillStyle = k ? 'rgba(20,14,30,0.95)' : 'rgba(120,70,20,0.95)'; ctx.beginPath(); ctx.roundRect(b.x * d, b.y * d, b.w * d, b.h * d, b.h * d / 2); ctx.fill(); ctx.strokeStyle = '#e8b54d'; ctx.lineWidth = 1.5 * d; ctx.stroke();
-        ctx.textAlign = 'center'; ctx.font = `800 ${11 * d}px Nunito, sans-serif`; ctx.fillStyle = '#ffe9a8'; ctx.fillText(labs[k], (b.x + b.w / 2) * d, (b.y + b.h / 2 + 4 * m) * d); ctx.textAlign = 'left'; }); }
-    else { ctx.font = `800 ${10.5 * d}px Nunito, sans-serif`; ctx.fillStyle = '#a89878'; ctx.fillText('Toca una pieza para verla puesta.', (I.x + 10 * m) * d, (I.y + 22 * m) * d); }
+        ctx.textAlign = 'center'; ctx.font = `800 ${11 * fd}px Nunito, sans-serif`; ctx.fillStyle = '#ffe9a8'; ctx.fillText(labs[k], (b.x + b.w / 2) * d, (b.y + b.h / 2 + 4 * m) * d); ctx.textAlign = 'left'; }); }
+    else { ctx.font = `800 ${10.5 * fd}px Nunito, sans-serif`; ctx.fillStyle = '#a89878'; ctx.fillText('Toca una pieza para verla puesta.', (I.x + 10 * m) * d, (I.y + 22 * m) * d); }
     // listo
     const B = L.done; ctx.fillStyle = 'rgba(120,70,20,0.95)'; ctx.beginPath(); ctx.roundRect(B.x * d, B.y * d, B.w * d, B.h * d, B.h * d / 2); ctx.fill(); ctx.strokeStyle = '#e8b54d'; ctx.lineWidth = 1.5 * d; ctx.stroke();
-    ctx.textAlign = 'center'; ctx.font = `800 ${12 * d}px Nunito, sans-serif`; ctx.fillStyle = '#ffe9a8'; ctx.fillText('Listo', (B.x + B.w / 2) * d, (B.y + B.h / 2 + 4 * m) * d);
-    if (!Hud.touch) { ctx.font = `800 ${9 * d}px Nunito, sans-serif`; ctx.fillStyle = '#8a7a60'; ctx.fillText(i ? 'Flechas: elegir · 1: poner/quitar · 2: mochila/baúl · M: mover · 3: cerrar' : 'WASD: elegir · J: poner/quitar · K: mochila/baúl · M: mover · L o Esc: cerrar', W / 2, H - 10 * d); }
+    ctx.textAlign = 'center'; ctx.font = `800 ${12 * fd}px Nunito, sans-serif`; ctx.fillStyle = '#ffe9a8'; ctx.fillText('Listo', (B.x + B.w / 2) * d, (B.y + B.h / 2 + 4 * m) * d);
+    if (!Hud.touch) { ctx.font = `800 ${9 * fd}px Nunito, sans-serif`; ctx.fillStyle = '#8a7a60'; ctx.fillText(UI.tab === 'tal' ? (i ? '4 y 5: poner un punto en cada rama · 2: cambiar de pestaña · 3: cerrar' : 'Q y E: poner un punto en cada rama · K: cambiar de pestaña · L o Esc: cerrar') : i ? 'Flechas: elegir · 1: poner/quitar · 2: mochila/baúl/talentos · M: mover · 3: cerrar' : 'WASD: elegir · J: poner/quitar · K: mochila/baúl/talentos · M: mover · L o Esc: cerrar', W / 2, H - 10 * d); }
     ctx.restore();
   }
   /* =====================================================================
@@ -308,16 +336,16 @@ const Equipo = (() => {
     FUI.sel = opts[Math.max(0, i)]; return true;
   }
   function forgeDraw(ctx) {
-    if (!FUI) return; const L = flay(), d = Render.V.dpr, W = L.W * d, H = L.H * d, m = L.m, i = FUI.who, h = G.heroes[i];
+    if (!FUI) return; const L = flay(), d = Render.V.dpr, W = L.W * d, H = L.H * d, m = L.m, fd = d * clamp(m, 1, 1.6), i = FUI.who, h = G.heroes[i];
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = 'rgba(14,6,4,0.93)'; ctx.fillRect(0, 0, W, H);
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.25; ctx.drawImage(FX.glow('#ff8a3a'), W * 0.2, H * 0.5, W * 0.6, H * 0.8); ctx.restore();
     ctx.textAlign = 'left'; ctx.font = `800 ${Math.min(22 * d, H * 0.06)}px Cinzel, serif`; ctx.fillStyle = '#ffb060'; ctx.fillText('La forja de Gimil', L.x0 * d, (L.y0 - 22 * m) * d);
-    ctx.font = `800 ${10.5 * d}px Nunito, sans-serif`; ctx.fillStyle = '#e8d39a'; ctx.fillText(`Partes ${G.parts} · Oro ${G.gold} · para ${Game.PCOL[i].name} · ${h.name}`, L.x0 * d, (L.y0 - 6 * m) * d);
+    ctx.font = `800 ${10.5 * fd}px Nunito, sans-serif`; ctx.fillStyle = '#e8d39a'; ctx.fillText(`Partes ${G.parts} · Oro ${G.gold} · para ${Game.PCOL[i].name} · ${h.name}`, L.x0 * d, (L.y0 - 6 * m) * d);
     ctx.fillStyle = '#c9a070'; ctx.fillText('FORJAR (piezas épicas del juego de cada jefe vencido)', L.x0 * d, (L.y0 + 10 * m) * d);
     if (!L.sets.length) { ctx.fillStyle = '#a89878'; ctx.fillText('Vence a un jefe y tráeme sus partes.', L.x0 * d, (L.y0 + 36 * m) * d); }
-    for (const r of L.sets) { ctx.fillStyle = '#e8dcc0'; ctx.font = `800 ${10 * d}px Nunito, sans-serif`; ctx.fillText(`Juego ${SET[r.set].n} · ${SET[r.set].bono}`, L.x0 * d, (r.y + 10 * m) * d);
+    for (const r of L.sets) { ctx.fillStyle = '#e8dcc0'; ctx.font = `800 ${10 * fd}px Nunito, sans-serif`; ctx.fillText(`Juego ${SET[r.set].n} · ${SET[r.set].bono}`, L.x0 * d, (r.y + 10 * m) * d);
       for (const c of r.slots) slotBox(ctx, c, make(r.set, c.slot, 2), FUI.sel && FUI.sel.k === 'forjar' && FUI.sel.set === r.set && FUI.sel.slot === c.slot, d, h.kind); }
-    ctx.fillStyle = '#c9a070'; ctx.font = `800 ${10.5 * d}px Nunito, sans-serif`; ctx.fillText('MEJORAR LO PUESTO (dos veces cada pieza)', L.ux * d, (L.y0 + 10 * m) * d);
+    ctx.fillStyle = '#c9a070'; ctx.font = `800 ${10.5 * fd}px Nunito, sans-serif`; ctx.fillText('MEJORAR LO PUESTO (dos veces cada pieza)', L.ux * d, (L.y0 + 10 * m) * d);
     for (const c of L.ups) { slotBox(ctx, c, G.eq[i][c.slot], FUI.sel && FUI.sel.k === 'mejorar' && FUI.sel.slot === c.slot, d, h.kind); }
     // detalle y botón
     const I = L.info, S = FUI.sel; ctx.fillStyle = 'rgba(20,10,8,0.94)'; ctx.beginPath(); ctx.roundRect(I.x * d, I.y * d, I.w * d, I.h * d, 10 * d); ctx.fill(); ctx.strokeStyle = 'rgba(255,160,80,0.6)'; ctx.lineWidth = 1.5 * d; ctx.stroke();
@@ -326,14 +354,14 @@ const Equipo = (() => {
       if (S.k === 'forjar') { it = make(S.set, S.slot, 2); cost = forgeCost(); title = 'Forjar: ' + name(it, h.kind); line = desc(it) + ' · ' + RAR[2].n; }
       else { const cur = G.eq[i][S.slot]; it = Object.assign({}, cur, { lvl: Math.min(2, (cur.lvl || 0) + 1) }); cost = upCost(cur); title = (cur.lvl || 0) >= 2 ? name(cur, h.kind) + ' +2 (ya no se mejora más)' : 'Mejorar: ' + name(cur, h.kind) + ' a +' + it.lvl; line = desc(cur) + '  →  ' + desc(it); }
       can = G.parts >= cost.p && G.gold >= cost.o && !(S.k === 'mejorar' && (G.eq[i][S.slot].lvl || 0) >= 2);
-      ctx.font = `800 ${12.5 * d}px Cinzel, serif`; ctx.fillStyle = RAR[it.rar].c; ctx.fillText(title, (I.x + 12 * m) * d, (I.y + 22 * m) * d);
-      ctx.font = `800 ${10.5 * d}px Nunito, sans-serif`; ctx.fillStyle = '#efe4c8'; ctx.fillText(line, (I.x + 12 * m) * d, (I.y + 40 * m) * d);
+      ctx.font = `800 ${12.5 * fd}px Cinzel, serif`; ctx.fillStyle = RAR[it.rar].c; ctx.fillText(title, (I.x + 12 * m) * d, (I.y + 22 * m) * d);
+      ctx.font = `800 ${10.5 * fd}px Nunito, sans-serif`; ctx.fillStyle = '#efe4c8'; ctx.fillText(line, (I.x + 12 * m) * d, (I.y + 40 * m) * d);
       ctx.fillStyle = can ? '#9fe89a' : '#ff9a8a'; ctx.fillText(`Cuesta ${cost.p} partes y ${cost.o} de oro`, (I.x + 12 * m) * d, (I.y + 56 * m) * d);
       const B = L.btn; ctx.fillStyle = can ? 'rgba(150,70,20,0.95)' : 'rgba(40,30,30,0.9)'; ctx.beginPath(); ctx.roundRect(B.x * d, B.y * d, B.w * d, B.h * d, B.h * d / 2); ctx.fill(); ctx.strokeStyle = '#e8b54d'; ctx.lineWidth = 1.5 * d; ctx.stroke();
-      ctx.textAlign = 'center'; ctx.font = `800 ${12 * d}px Nunito, sans-serif`; ctx.fillStyle = can ? '#ffe9a8' : '#8a7a60'; ctx.fillText(S.k === 'forjar' ? 'FORJAR' : 'MEJORAR', (B.x + B.w / 2) * d, (B.y + B.h / 2 + 4 * m) * d); }
-    else { ctx.font = `800 ${10.5 * d}px Nunito, sans-serif`; ctx.fillStyle = '#a89878'; ctx.fillText('Toca una pieza para forjarla o una de las tuyas para mejorarla.', (I.x + 12 * m) * d, (I.y + 24 * m) * d); }
+      ctx.textAlign = 'center'; ctx.font = `800 ${12 * fd}px Nunito, sans-serif`; ctx.fillStyle = can ? '#ffe9a8' : '#8a7a60'; ctx.fillText(S.k === 'forjar' ? 'FORJAR' : 'MEJORAR', (B.x + B.w / 2) * d, (B.y + B.h / 2 + 4 * m) * d); }
+    else { ctx.font = `800 ${10.5 * fd}px Nunito, sans-serif`; ctx.fillStyle = '#a89878'; ctx.fillText('Toca una pieza para forjarla o una de las tuyas para mejorarla.', (I.x + 12 * m) * d, (I.y + 24 * m) * d); }
     const B = L.done; ctx.fillStyle = 'rgba(120,70,20,0.95)'; ctx.beginPath(); ctx.roundRect(B.x * d, B.y * d, B.w * d, B.h * d, B.h * d / 2); ctx.fill(); ctx.strokeStyle = '#e8b54d'; ctx.lineWidth = 1.5 * d; ctx.stroke();
-    ctx.textAlign = 'center'; ctx.font = `800 ${12 * d}px Nunito, sans-serif`; ctx.fillStyle = '#ffe9a8'; ctx.fillText('Listo', (B.x + B.w / 2) * d, (B.y + B.h / 2 + 4 * m) * d);
+    ctx.textAlign = 'center'; ctx.font = `800 ${12 * fd}px Nunito, sans-serif`; ctx.fillStyle = '#ffe9a8'; ctx.fillText('Listo', (B.x + B.w / 2) * d, (B.y + B.h / 2 + 4 * m) * d);
     ctx.restore();
   }
   // en línea: el anfitrión hace lo que pide el otro

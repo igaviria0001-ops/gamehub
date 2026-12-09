@@ -43,8 +43,8 @@ const ok = (c, m) => { if (!c) { console.log('FALLA: ' + m); process.exitCode = 
   // tesoro
   await go('treasure'); await p.evaluate(() => { __babel.Game.G.keys = 0; });
   await useAt(1); ok(await p.evaluate(() => __babel.Torre.RS.u[1] === 0), 'el cofre con cerradura no abre sin llave');
-  await p.evaluate(() => { __babel.Game.G.keys = 1; }); const g0 = await p.evaluate(() => JSON.stringify(__babel.Game.G.gear)); await useAt(1); await p.waitForTimeout(1500);
-  const tr = await p.evaluate(() => ({ u: __babel.Torre.RS.u.slice(), keys: __babel.Game.G.keys, gear: JSON.stringify(__babel.Game.G.gear), gold: __babel.Game.G.gold }));
+  await p.evaluate(() => { __babel.Game.G.keys = 1; }); const g0 = await p.evaluate(() => JSON.stringify([__babel.Game.G.eq, __babel.Game.G.bag, __babel.Game.G.baul])); await useAt(1); await p.waitForTimeout(1500);
+  const tr = await p.evaluate(() => ({ u: __babel.Torre.RS.u.slice(), keys: __babel.Game.G.keys, gear: JSON.stringify([__babel.Game.G.eq, __babel.Game.G.bag, __babel.Game.G.baul]), gold: __babel.Game.G.gold }));
   ok(tr.u[1] === 1 && tr.keys === 0 && tr.gear !== g0, 'con llave: abre y da equipo (oro ' + tr.gold + ')');
   await useAt(0); await useAt(2); await p.waitForTimeout(300);
   const amb = await p.evaluate(() => ({ trap: __babel.Game.G.room.inter.some(i => i.o.trap), foes: __babel.Game.G.foes.length + __babel.Game.G.queue.length, cleared: __babel.Game.G.cleared }));
@@ -66,7 +66,9 @@ const ok = (c, m) => { if (!c) { console.log('FALLA: ' + m); process.exitCode = 
   await p.screenshot({ path: OUT + 'f-gamble.png' });
   // campamento con el rescatado
   await go('camp'); ok(await p.evaluate(() => __babel.Game.G.room.npcs.length === 1), 'el rescatado espera en el campamento');
-  await useAt(0); ok(await p.evaluate(() => __babel.Torre.RS.u[0] === 1), 'y da un regalo');
+  const npcI = await p.evaluate(() => __babel.Game.G.room.inter.findIndex(i => i.o.k !== 'baul' && i.o.k !== 'forja')); // el baúl y la forja van primero
+  if (npcI < 0) ok(await p.evaluate(() => __babel.Game.G.herrero && __babel.Game.G.room.inter.some(i => i.o.k === 'forja')), 'el rescatado es el herrero: espera junto a su forja');
+  else { await useAt(npcI); ok(await p.evaluate(() => __babel.Torre.RS.u.some(v => v === 1)), 'y da un regalo'); }
   await p.screenshot({ path: OUT + 'f-camp.png' });
   // grieta y sala secreta
   const host = await p.evaluate(seed => { const F = __babel.Game.floorPlan(1, seed); return F.seq.find(n => n.secret != null).kind; }, seed);

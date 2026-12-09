@@ -55,13 +55,20 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok · ' : 'FALLA: ') + m
   ok(animsH.some(a => /^a\d$/.test(a)) && animsH.includes('roll'), 'el remoto ataca y rueda (lo ve el anfitrión): ' + [...new Set(animsH)].join(','));
   await H.screenshot({ path: OUT + 'netbabel-host.png' }); await C.screenshot({ path: OUT + 'netbabel-remoto.png' });
   // se despeja la sala: tarjetas de los Patronos por turnos
-  await fh.evaluate(() => { const G = Game.G; G.queue = []; G.wave = 9; for (const e of G.foes) { e.hp = 1; Game.damage(e, 99, G.heroes[0], 100, { big: true }); } });
+  const xa0 = await fc.evaluate(() => Oficios.rec('alch').xp);
+  await fh.evaluate(() => { const G = Game.G; G.queue = []; G.wave = 9; G.foes.forEach((e, k) => { e.hp = 1; Game.damage(e, 99, G.heroes[k % 2], 100, { big: true }); }); });
   let bo = null; for (let i = 0; i < 30 && !bo; i++) { await wait(300); bo = await fc.evaluate(() => Game.G.boonOffer && { order: Game.G.boonOffer.order, step: Game.G.boonOffer.step, n: Game.G.boonOffer.cards.length }); }
   ok(!!bo && bo.n === 3, 'el remoto ve las tres tarjetas de los Patronos'); if (!bo) console.log('  anfitrión:', JSON.stringify(await fh.evaluate(() => ({ cl: Game.G.cleared, rew: Game.G.reward, bo: !!Game.G.boonOffer, foes: Game.G.foes.length, t: Game.G.time, errs: window.__errs }))), errs.filter(e => !/404/.test(e)));
   const takeTurn = async () => { for (const [f, seat] of [[fh, 0], [fc, 1]]) await f.evaluate(seat => { const O = Game.G.boonOffer; if (O && O.order[O.step] === seat) Dones.take(O.cards[0]); }, seat); };
   for (let i = 0; i < 12; i++) { await takeTurn(); await wait(350); if (!(await fh.evaluate(() => !!Game.G.boonOffer))) break; }
   const dn = await fh.evaluate(() => Game.G.dones.map(d => d.length)), dnc = await fc.evaluate(() => Game.G.dones.map(d => d.length));
   ok(dn[0] + dn[1] === 3 && JSON.stringify(dn) === JSON.stringify(dnc), `cada uno eligió en su turno (dones ${JSON.stringify(dn)} · remoto ve ${JSON.stringify(dnc)})`);
+  // nivel del oficio: el anfitrión cuenta la experiencia y el aparato del remoto la guarda; los talentos del remoto llegan al anfitrión
+  const xa1 = await fc.evaluate(() => Oficios.rec('alch').xp), xr = await fh.evaluate(() => Game.G.xpRun.slice());
+  ok(xa1 - xa0 >= 16 && xr[1] >= 16, `el remoto gana su experiencia (${xa0} → ${xa1}; el anfitrión contó ${xr})`);
+  await fc.evaluate(() => { Oficios.gain(1, 300); Oficios.spend(1, 0); }); await wait(1500);
+  const tl = await fh.evaluate(() => ({ tal: Game.G.tal[1], lv: Oficios.lvl(1) })), lvc = await fc.evaluate(() => Oficios.lvl(1));
+  ok(tl.tal[0] === 1 && tl.lv === lvc && lvc >= 2, `su talento y su nivel llegan al anfitrión (${JSON.stringify(tl)} · remoto nivel ${lvc})`);
   // la torre de verdad en línea: el mercader (compra el remoto), lo que dice, cruzar una puerta y la grieta
   await fh.evaluate(() => { const G = Game.G, n = G.floor.seq.find(n => n.kind === 'shop'); Game.enterRoom(n.id); G.trans = null; G.gold = 300; }); await wait(1800);
   const shopC = await fc.evaluate(() => ({ kind: Game.G.room.node && Game.G.room.node.kind, items: (Game.G.room.items || []).length }));

@@ -95,6 +95,7 @@ const NetGame = (() => {
       tc: G.torch ? [G.torch.by, r1(G.torch.x), r1(G.torch.y), r1(G.torch.t)] : 0,
       u: G.sub ? [r1(G.sub.y), r1(G.sub.chain), r2(G.sub.prog), G.sub.jam == null ? -1 : G.sub.jam, G.sub.fixed, G.sub.done ? 1 : 0, r2(G.sub.t)] : 0,
       sl: NetPlay.slow('sl', { gear: G.gear, dones: G.dones, doors: (R.doors || []).map(d => [d.open ? 1 : 0, d.reward || '', d.to == null ? -1 : d.to, d.kind || '']), kinds: G.kinds, ctrl: G.ctrl,
+        xr: G.xpRun || [0, 0], tal: G.tal, lv: Oficios.lvls(),
         ro: Torre.state(), path: G.floor.path, res: G.rescued || [], eq: G.eq, bag: G.bag, ic: G.itemCard ? { it: G.itemCard.it, who: G.itemCard.who, put: G.itemCard.put, kind: G.itemCard.kind } : null,
         bo: G.boonOffer ? { cards: G.boonOffer.cards, order: G.boonOffer.order, step: G.boonOffer.step } : null }),
     };
@@ -109,6 +110,7 @@ const NetGame = (() => {
     if (Array.isArray(sl.kinds) && sl.kinds.length === 2) G.kinds = sl.kinds;
     if (Array.isArray(sl.gear)) { G.gear = sl.gear; G.heroes.forEach((h, i) => { const k = JSON.stringify(G.gear[i] || {}); if (k !== gearKey[i]) { gearKey[i] = k; h.spr = Hero.get(h.kind, i, G.gear[i] || {}); } }); }
     if (Array.isArray(sl.dones)) G.dones = sl.dones;
+    if (sl.xr) Oficios.fromHost(sl.xr, sl.lv); if (Array.isArray(sl.tal)) G.tal = sl.tal;
     if (Array.isArray(sl.eq)) G.eq = sl.eq; if (Array.isArray(sl.bag)) G.bag = sl.bag;
     if (sl.ic && sl.ic.it && (!G.itemCard || G.itemCard.it.id !== sl.ic.it.id)) G.itemCard = Object.assign({ t: 0 }, sl.ic); else if ('ic' in sl && !sl.ic) G.itemCard = null;
     if (sl.ro) Torre.applyState(sl.ro); // lo usado en la sala (y la grieta rota: abre la puerta secreta)
@@ -258,7 +260,8 @@ const NetGame = (() => {
     if (NetPlay.isHost) { if (save) Partidas.abrir(save, { mode: 'linea', nombres: c.names }); else Partidas.nueva(kinds, 'linea', c.pid, { nombres: c.names }); }
     Game.startRun(kinds, save, NetPlay.isClient);
     G.net = true; G.ctrl = ['human', 'human']; G.demo = false;
-    if (NetPlay.isClient) { roomN = -1; G.foes = []; G.shots = []; G.loot = []; G.boss = null; G.boonOffer = null; }
+    if (NetPlay.isClient) { roomN = -1; G.foes = []; G.shots = []; G.loot = []; G.boss = null; G.boonOffer = null;
+      for (const st of NetPlay.mine) Oficios.tell(st); } // mis talentos y mi nivel al anfitrión
   }
   // el anfitrión elige: una partida guardada (si el otro era el J1 de esa partida, se cambian los lugares) o una nueva
   function choose(p) {
