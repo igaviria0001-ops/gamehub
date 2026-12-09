@@ -274,7 +274,7 @@ const Poderes = (() => {
       if (P(1.4)) FX.cpart({ sh: 'puff', x: rr(-30, W + 30), y: R.RH - 2, z: rr(0, 8), vx: rr(5, 12), vy: 0, vz: 0, g: 0, r: 7, r1: 13, col: '#ffffff', al: 0.55, life: rr(5, 8), floor: false, drag: 1 });
       if (P(0.8)) { const left = Math.random() < 0.5; FX.cpart({ sh: 'puff', x: left ? rr(0, 20) : rr(W - 20, W), y: Y(), z: 0, vx: 0, vy: rr(-4, 4), vz: 0, g: 0, r: 5, r1: 10, col: '#f4f8ff', al: 0.5, life: rr(4, 7), floor: false, drag: 1 }); }
       if (P(1)) FX.cpart({ x: X(), y: Y(), z: rr(4, 30), vx: rr(10, 22), vy: rr(-2, 2), vz: rr(-2, 2), g: 0, col: '#e8d090', size: 1, life: rr(2, 4), floor: false, drag: 1 }); }
-    else if (R.id === 'norte') { // nieve que cae
+    else if (R.id === 'norte' && !R.inCave) { // nieve que cae
       if (P(18)) FX.cpart({ x: X() - 20, y: Y() - 40, z: rr(70, 130), vx: rr(2, 10), vy: rr(0, 4), vz: -rr(12, 24), g: 0, col: Math.random() < 0.7 ? '#ffffff' : '#c8e0f4', size: Math.random() < 0.15 ? 2 : 1, life: rr(5, 8), floor: true, drag: 1 }); }
     else if (R.id === 'persia') { // pétalos de rosa y destellos en los espejos
       if (P(1.6)) FX.cpart({ sh: 'leaf', x: X(), y: Y() - 40, z: rr(60, 110), vx: rr(6, 16), vy: rr(1, 5), vz: -rr(8, 14), g: 0, col: pick(['#d8466a', '#f08aa0', '#ffffff']), spin: rr(-6, 6), life: rr(4, 6), floor: true, drag: 1 });
@@ -399,7 +399,7 @@ const Poderes = (() => {
       if (e.boss && e.state === 'die') { /* (los rayos del jefe que cae van en bossRays) */ }
     }
     for (const e of G.foes) if (e.boss && e.state === 'die') bossRays(g, e, T);
-    if (G.room && G.room.id === 'norte') aurora(g, T, G.room.RW);
+    if (G.room && G.room.id === 'norte' && !G.room.inCave) aurora(g, T, G.room.RW);
     if (typeof Ascension !== 'undefined') Ascension.add(g);
   }
   /* Muro de escudo: un domo de luz delante del Guardián, con rosetas babilonias y un filo brillante; sube con un rebote y,
@@ -512,7 +512,7 @@ const Poderes = (() => {
       if (s.quemado > 0) L(e.x, e.y - H * 0.4, e.boss ? 140 : 60, [255, 140, 50], 0.55 + 0.15 * Math.sin(T * 15 + e.x));
       if (s.electrizado > 0) L(e.x, e.y - H * 0.5, e.boss ? 120 : 50, [140, 200, 255], Math.floor(T * 20 + e.x) % 3 ? 0.25 : 0.6);
       if (s.congelado > 0) L(e.x, e.y - H * 0.4, e.boss ? 110 : 46, [170, 230, 255], 0.35); }
-    if (G.room && G.room.id === 'norte') { L(G.room.RW / 2 + Math.sin(T * 0.25) * 220, Room.WALL + 30, 340, [110, 255, 190], 0.16 + 0.07 * Math.sin(T * 0.7)); L(G.room.RW / 2 - Math.sin(T * 0.2) * 180, Room.WALL + 60, 260, [170, 120, 255], 0.08 + 0.05 * Math.sin(T * 0.9)); }
+    if (G.room && G.room.id === 'norte' && !G.room.inCave) { L(G.room.RW / 2 + Math.sin(T * 0.25) * 220, Room.WALL + 30, 340, [110, 255, 190], 0.16 + 0.07 * Math.sin(T * 0.7)); L(G.room.RW / 2 - Math.sin(T * 0.2) * 180, Room.WALL + 60, 260, [170, 120, 255], 0.08 + 0.05 * Math.sin(T * 0.9)); }
     if (typeof Ascension !== 'undefined') Ascension.lights(L);
   }
   function glow(glowAt) {

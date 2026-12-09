@@ -26,6 +26,7 @@ const Equipo = (() => {
     esfinge: { n: 'de la Esfinge', bono: 'Los críticos curan un poco', names: { head: 'Tocado de la Esfinge', chest: 'Pechera de la Esfinge', cape: 'Manto de arena', hands: 'Garras de la Esfinge', feet: 'Sandalias del desierto', amulet: 'Ojo de Horus' } },
     naga: { n: 'de la Naga', bono: '+20 % de daño a los jefes', names: { head: 'Capucha de cobra', chest: 'Escamas de jade', cape: 'Capa de escamas', hands: 'Brazales de la Naga', feet: 'Botas de la serpiente', amulet: 'Perla del cenote' } },
     amaru: { n: 'del Amaru', bono: 'Cada cinco golpes, uno quema o congela', names: { head: 'Corona de plumas del Amaru', chest: 'Escamas de fuego', cape: 'Manto de escamas de hielo', hands: 'Garras del Amaru', feet: 'Botas de la quebrada', amulet: 'Escama del arcoíris' } },
+    lobo: { n: 'del Gran Lobo', bono: 'Junto al compañero recibes 15 % menos daño', names: { head: 'Yelmo de colmillos', chest: 'Piel de invierno', cape: 'Capa de la ventisca', hands: 'Garras de Fenrir', feet: 'Botas de la nieve honda', amulet: 'Colmillo de Fenrir' } },
     jardines: { n: 'de los jardines', bono: '+8 % de velocidad', names: {} },
     nilo: { n: 'del Nilo', bono: '−10 % de daño recibido', names: {} },
     selva: { n: 'de la selva', bono: 'Se recupera vida poco a poco', names: {} },
@@ -112,7 +113,7 @@ const Equipo = (() => {
     if (e && e.state !== 'die' && !e.inert && typeof Dones !== 'undefined' && hasSet(from, 'amaru')) { from.amaruN = (from.amaruN || 0) + 1; if (from.amaruN % 5 === 0) Dones.apply(e, from.amaruN % 10 ? 'quemado' : 'congelado', from); } };
   const prevCrit = Game.critMul; // (solo se pide en un crítico: ahí cura el juego de la Esfinge)
   Game.critMul = h => { if (hasSet(h, 'esfinge') && !h.down) h.hp = Math.min(1, h.hp + 0.012); return (prevCrit ? prevCrit(h) : 1) * (1 + v(h, 'head')); };
-  Game.hurtMod = (h, amt) => amt * (1 - v(h, 'chest')) * (hasSet(h, 'nilo') ? 0.9 : 1);
+  Game.hurtMod = (h, amt) => { const o = G.heroes[1 - h.id]; return amt * (1 - v(h, 'chest')) * (hasSet(h, 'nilo') ? 0.9 : 1) * (hasSet(h, 'lobo') && o && !o.down && dist(h, o) < 60 ? 0.85 : 1); };
   Game.dodgeMod = h => 1 + v(h, 'cape');
   Game.spcdMod = h => 1 / (1 + v(h, 'hands'));
   const prevSpd = Game.heroSpd;

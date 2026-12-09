@@ -27,7 +27,7 @@ canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: blo
    BABEL — núcleo: datos del juego, guardado, matemáticas y colores.
    ========================================================================= */
 'use strict';
-const GAME_META = { id: 'babel', name: 'BABEL', version: '0.14', storagePrefix: 'bab_' };
+const GAME_META = { id: 'babel', name: 'BABEL', version: '0.15', storagePrefix: 'bab_' };
 
 const Store = {
   get(k, d) { try { const v = localStorage.getItem(GAME_META.storagePrefix + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -2993,6 +2993,149 @@ const Amaru = (() => {
   return { init, W, H, HOX, HOY, EL };
 })();
 
+/* ===== 04l-lobo.js ===== */
+/* =========================================================================
+   JEFE DEL PISO 5 · EL GRAN LOBO (Fenrir) — dibujo y animaciones.
+   El lobo de los nórdicos que los dioses no pudieron atar: enorme, pelaje
+   gris de tormenta con las puntas escarchadas, gorguera espesa en el cuello,
+   ojos de oro. Lleva el collar de hierro con runas y los eslabones rotos de
+   las cadenas que ya partió (Leyding y Dromi), y en una pata trasera el cabo
+   deshilachado de Gleipnir, la cinta mágica que brilla.
+   Hojas: n (en la ventisca) y g (herido, en su cueva: ojos que arden, runas
+   del collar encendidas, escarcha viva en el lomo).
+   Cuadro 256×156, pies en (126, 146); mira a la derecha.
+   ========================================================================= */
+const GranLobo = (() => {
+  const FW = 256, FH = 156, OX = 126, OY = 146;
+  const R = Pal.R;
+  R.fen = Col.ramp('#5a6478', 7, { lo: 0.05, hi: 0.88, shift: 14 });   // pelaje de tormenta
+  R.fenB = Col.ramp('#b8c2d2', 4, { lo: 0.45, hi: 0.96 });              // pecho y vientre claros
+  R.fenI = Col.ramp('#5c6470', 5, { lo: 0.08, hi: 0.8, shift: 6 });     // hierro del collar y cadenas
+  const C = (n, i) => Pal.c(n, i);
+  const lin = (g, x0, y0, x1, y1, st) => { const gr = g.createLinearGradient(x0, y0, x1, y1); st.forEach((s, i) => gr.addColorStop(i / (st.length - 1), s)); return gr; };
+  function stroke(g, pts, w, col) { g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = col; g.lineWidth = w; g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.stroke(); }
+  function poly(g, pts, fill) { g.fillStyle = fill; g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); g.fill(); }
+  // mechones de pelo: dientes de sierra a lo largo de una curva (lomo, gorguera, cola)
+  function tufts(g, pts, len, col, dir) { g.fillStyle = col; for (let i = 0; i < pts.length - 1; i++) { const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], mx = (x0 + x1) / 2, my = (y0 + y1) / 2, dx = x1 - x0, dy = y1 - y0, l = Math.hypot(dx, dy) || 1, nx = -dy / l * dir, ny = dx / l * dir;
+    g.beginPath(); g.moveTo(x0, y0); g.lineTo(mx + nx * len - dx * 0.25, my + ny * len - dy * 0.25); g.lineTo(x1, y1); g.closePath(); g.fill(); } }
+  // una pata: muslo, caña y pata con garras (far = la del otro lado, en sombra). hind: corvejón hacia atrás
+  function leg(g, top, mid, low, paw, far, W) {
+    const sh = far ? 1 : 3, c = C('fen', sh), cd = C('fen', far ? 0 : 1);
+    g.fillStyle = c; g.beginPath(); g.moveTo(top[0] - W, top[1]); g.lineTo(top[0] + W, top[1]); g.lineTo(mid[0] + W * 0.6, mid[1]); g.lineTo(low[0] + W * 0.38, low[1]); g.lineTo(paw[0] + 5, paw[1] - 5); g.lineTo(paw[0] - 4, paw[1] - 5); g.lineTo(low[0] - W * 0.38, low[1]); g.lineTo(mid[0] - W * 0.6, mid[1]); g.closePath(); g.fill();
+    if (!far) { g.fillStyle = C('fen', 4); g.beginPath(); g.moveTo(top[0] + W * 0.2, top[1]); g.lineTo(top[0] + W * 0.8, top[1]); g.lineTo(mid[0] + W * 0.45, mid[1]); g.lineTo(mid[0] + W * 0.1, mid[1]); g.closePath(); g.fill(); }
+    g.fillStyle = cd; g.beginPath(); g.ellipse(paw[0] + 2, paw[1] - 3, 8, 4, 0, 0, TAU); g.fill();
+    g.fillStyle = C('fen', far ? 2 : 4); g.beginPath(); g.ellipse(paw[0] + 1, paw[1] - 5, 6, 2.2, 0, PI, TAU); g.fill();
+    g.fillStyle = C('fenB', far ? 0 : 1); for (let i = 0; i < 3; i++) g.fillRect(Math.round(paw[0] + 5 + i * 2), Math.round(paw[1] - 2), 1, 2); // garras
+  }
+  function draw(g, P, mark) {
+    const b = P.bob || 0, ph = P.walk || 0, mv = P.move || 0, run = P.run || 0, cr = P.crouch || 0, lift = P.lift || 0, hd = P.head || 0, mouth = P.mouth || 0, lie = P.lie || 0, glow = P.glow, t = P.t || 0;
+    g.save(); g.translate(0, -lift);
+    const sw = s => Math.cos(ph + s) * (10 + run * 8) * mv, up = s => Math.max(0, Math.sin(ph + s)) * (5 + run * 5) * mv;
+    const body = -58 + b + cr * 14 + lie * 30, stretch = run * Math.sin(ph) * 4, L = lie ? 0.3 : 1;
+    const hip = [-42 - stretch, body + 2], sho = [30 + stretch, body - 4];
+    // la cola, espesa
+    const tw = Math.sin(t * TAU) * 5, tl = lie ? 6 : 0;
+    const tail = [[-58, body - 4], [-78, body + 2 + tw * 0.3 + tl], [-94, body + 10 + tw + tl], [-104, body + 22 + tw * 0.6 + tl]];
+    stroke(g, tail, 14, C('fen', 0)); stroke(g, tail, 11, C('fen', 2)); stroke(g, tail.slice(0, 3), 5, C('fen', 4));
+    tufts(g, tail, 5, C('fen', 2), 1); g.fillStyle = C('fenB', 2); g.beginPath(); g.ellipse(tail[3][0] - 1, tail[3][1] + 2, 5, 7, 0.4, 0, TAU); g.fill();
+    // patas del otro lado
+    leg(g, [hip[0] + 6, body + 8], [hip[0] + 14 + sw(PI) * 0.3, body + 26 * L], [hip[0] - 2 + sw(PI) * 0.6, -18 * L - up(PI) * 0.6], [hip[0] + 2 + sw(PI), -up(PI) - lie * 4], 1, 11);
+    leg(g, [sho[0] - 4, body + 10], [sho[0] - 2 + sw(0) * 0.4, body + 32 * L], [sho[0] + sw(0) * 0.7, -14 * L - up(0) * 0.7], [sho[0] + 4 + sw(0), -up(0) - lie * 4], 1, 10);
+    // el cuerpo: grupa baja, lomo que sube a la cruz, pecho hondo, cintura recogida
+    g.fillStyle = lin(g, 0, body - 30, 0, body + 30, [C('fen', 4), C('fen', 3), C('fen', 2), C('fen', 1)]);
+    g.beginPath(); g.moveTo(hip[0] - 12, body - 18); g.quadraticCurveTo(-14, body - 26, sho[0] - 6, body - 32); g.quadraticCurveTo(sho[0] + 10, body - 36, sho[0] + 18, body - 24);
+    g.quadraticCurveTo(sho[0] + 34, body - 6, sho[0] + 26, body + 18); g.quadraticCurveTo(sho[0] + 18, body + 32, sho[0] + 2, body + 30); g.quadraticCurveTo(-8, body + 10, hip[0] + 14, body + 22);
+    g.quadraticCurveTo(hip[0] - 4, body + 28, hip[0] - 20, body + 8); g.quadraticCurveTo(hip[0] - 24, body - 10, hip[0] - 12, body - 18); g.closePath(); g.fill();
+    // la montura oscura del lomo (como los lobos de verdad)
+    g.fillStyle = C('fen', 1); g.beginPath(); g.moveTo(hip[0] - 8, body - 17); g.quadraticCurveTo(-14, body - 25, sho[0] - 6, body - 31); g.quadraticCurveTo(sho[0] + 4, body - 22, sho[0] - 8, body - 12); g.quadraticCurveTo(-12, body - 8, hip[0] - 2, body - 6); g.closePath(); g.fill();
+    // pecho y vientre claros
+    g.fillStyle = C('fenB', 1); g.beginPath(); g.moveTo(sho[0] + 26, body + 4); g.quadraticCurveTo(sho[0] + 22, body + 28, sho[0] + 2, body + 29); g.quadraticCurveTo(-6, body + 12, hip[0] + 16, body + 20); g.quadraticCurveTo(-2, body + 6, sho[0] + 10, body + 16); g.closePath(); g.fill();
+    // la luz del lomo y mechones cortos (no púas): pelo de invierno con puntas escarchadas
+    stroke(g, [[hip[0] - 10, body - 19], [-14, body - 26], [sho[0] - 6, body - 32], [sho[0] + 12, body - 30]], 1.4, C('fen', 5));
+    const back = []; for (let i = 0; i <= 12; i++) { const u = i / 12; back.push([lerp(hip[0] - 14, sho[0] + 12, u), body - 18 - Math.sin(u * PI * 0.9) * 10 - u * 6 + (i % 2) * 1.5]); }
+    tufts(g, back, 3.5, C('fen', 3), -1); for (let i = 1; i < back.length; i += 2) { g.fillStyle = glow ? 'rgb(190,235,255)' : C('fenB', 3); g.fillRect(Math.round(back[i][0]), Math.round(back[i][1]) - 2, 1, 1); }
+    // capas de pelo en el flanco (trazos curvos claros y oscuros)
+    for (let i = 0; i < 16; i++) { const u = (i * 0.37) % 1, v = (i * 0.61) % 1, x = lerp(hip[0] + 4, sho[0] + 2, u), y = body - 16 + v * 26; g.strokeStyle = i % 3 ? C('fen', 2) : C('fen', 4); g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 3, y + 2, x + 2, y + 6); g.stroke(); }
+    // el anca (muslo grande) y el hombro, con luz arriba
+    g.fillStyle = lin(g, hip[0] - 14, body - 16, hip[0] + 14, body + 22, [C('fen', 4), C('fen', 3), C('fen', 2)]); g.beginPath(); g.ellipse(hip[0] + 2, body + 2, 21, 20, -0.2, 0, TAU); g.fill();
+    stroke(g, [[hip[0] - 14, body - 8], [hip[0] - 4, body - 16], [hip[0] + 10, body - 14]], 1.2, C('fen', 5));
+    g.fillStyle = lin(g, sho[0], body - 18, sho[0], body + 22, [C('fen', 4), C('fen', 2)]); g.beginPath(); g.ellipse(sho[0] + 6, body + 2, 14, 20, 0.15, 0, TAU); g.fill();
+    g.fillStyle = 'rgba(10,12,24,0.22)'; g.beginPath(); g.ellipse(-6, body + 14, 24, 5, 0, 0, TAU); g.fill();
+    // el cabo de Gleipnir (cinta mágica deshilachada) en la pata de atrás
+    const gl = [[hip[0] - 4, body + 22], [hip[0] - 12, body + 30], [hip[0] - 22, body + 26 + Math.sin(t * TAU) * 3], [hip[0] - 30, body + 32]];
+    stroke(g, gl, 2, glow ? 'rgb(255,240,170)' : C('gold', 4)); mark.glow = (mark.glow || []).concat(gl.slice(1).map(p => [Math.round(p[0]), Math.round(p[1]), glow ? 'rgb(255,250,210)' : 'rgb(255,226,140)']));
+    // patas de este lado
+    leg(g, [hip[0] - 2, body + 6], [hip[0] + 10 + sw(0) * 0.3, body + 28 * L], [hip[0] - 6 + sw(0) * 0.6, -18 * L - up(0) * 0.6], [hip[0] - 2 + sw(0), -up(0) - lie * 4], 0, 13);
+    leg(g, [sho[0] + 4, body + 10], [sho[0] + 6 + sw(PI) * 0.4, body + 34 * L], [sho[0] + 8 + sw(PI) * 0.7, -14 * L - up(PI) * 0.7], [sho[0] + 12 + sw(PI), -up(PI) - lie * 4], 0, 12);
+    // el cuello y la cabeza (head: + baja, − sube; aullido = cabeza al cielo)
+    const nx = sho[0] + 18, ny = body - 18 + hd * 16 + lie * 6, ang = -0.15 + hd * 0.5 - (P.howl || 0) * 0.95;
+    g.save(); g.translate(nx, ny); g.rotate(ang); g.scale(1.22, 1.22);
+    // gorguera: melena espesa alrededor del cuello
+    g.fillStyle = lin(g, -20, -16, 10, 30, [C('fen', 4), C('fen', 2)]); g.beginPath(); g.ellipse(-6, 6, 21, 26, 0.2, 0, TAU); g.fill();
+    const ruff = []; for (let i = 0; i <= 12; i++) { const a = -2.4 + i * 0.3; ruff.push([-6 + Math.cos(a) * 23, 6 + Math.sin(a) * 28]); } tufts(g, ruff, 6, C('fen', 3), 1); tufts(g, ruff.slice(0, 6), 3, C('fen', 5), 1);
+    g.fillStyle = C('fenB', 2); g.beginPath(); g.ellipse(6, 14, 9, 14, -0.3, 0, TAU); g.fill(); tufts(g, [[2, 2], [10, 10], [12, 22], [6, 30]], 5, C('fenB', 1), -1);
+    // el collar de hierro con runas y los eslabones rotos que cuelgan
+    g.strokeStyle = C('fenI', 0); g.lineWidth = 7; g.beginPath(); g.ellipse(-2, 6, 12, 22, 0.25, -1.9, 1.5); g.stroke(); g.strokeStyle = C('fenI', 3); g.lineWidth = 4; g.stroke(); g.strokeStyle = C('fenI', 4); g.lineWidth = 1; g.beginPath(); g.ellipse(-2, 5, 12, 22, 0.25, -1.9, 0.4); g.stroke();
+    for (let k = 0; k < 3; k++) { const ry = -10 + k * 10; g.fillStyle = glow ? 'rgb(140,220,255)' : C('fenI', 0); g.fillRect(-6, ry, 2, 1); g.fillRect(-5, ry + 1, 1, 3); g.fillRect(-6, ry + 3, 2, 1); if (glow) mark.glow.push([Math.round(nx - 5), Math.round(ny + ry + 2), 'rgb(160,230,255)']); }
+    const sw2 = Math.sin(t * TAU + 1) * 2;
+    for (let k = 0; k < 4; k++) { const cx = -3 + sw2 * k * 0.5, cy = 22 + k * 6; g.strokeStyle = C('fenI', 0); g.lineWidth = 3; g.beginPath(); g.ellipse(cx, cy, k % 2 ? 2 : 3.5, k % 2 ? 4 : 3, 0, k === 3 ? 0.7 : 0, k === 3 ? TAU - 1 : TAU); g.stroke(); g.strokeStyle = C('fenI', k === 3 ? 2 : 4); g.lineWidth = 1.4; g.stroke(); }
+    // la cabeza: cráneo ancho, hocico largo, orejas de punta
+    const hx = 18, hy = -10, op = mouth;
+    poly(g, [[hx - 6, hy - 12], [hx - 2, hy - 32], [hx + 6, hy - 14]], C('fen', 2)); poly(g, [[hx - 3, hy - 14], [hx - 1, hy - 27], [hx + 3, hy - 15]], C('fen', 0)); // oreja de atrás
+    g.fillStyle = lin(g, hx, hy - 16, hx, hy + 10, [C('fen', 4), C('fen', 3), C('fen', 2)]); g.beginPath(); g.ellipse(hx + 4, hy - 2, 15, 12, 0, 0, TAU); g.fill();
+    poly(g, [[hx + 2, hy - 10], [hx + 9, hy - 34], [hx + 14, hy - 11]], C('fen', 3)); poly(g, [[hx + 5, hy - 12], [hx + 9, hy - 28], [hx + 11, hy - 12]], C('fen', 1)); // oreja de adelante
+    // hocico (arriba) y quijada (gira al abrir)
+    g.fillStyle = lin(g, hx + 10, hy - 8, hx + 10, hy + 4, [C('fen', 4), C('fen', 3)]); g.beginPath(); g.moveTo(hx + 10, hy - 8); g.quadraticCurveTo(hx + 26, hy - 8, hx + 38, hy - 3); g.lineTo(hx + 38, hy + 1); g.lineTo(hx + 12, hy + 3); g.closePath(); g.fill();
+    g.fillStyle = C('fen', 1); g.beginPath(); g.ellipse(hx + 8, hy - 5, 7, 3.5, -0.1, 0, TAU); g.fill(); g.fillStyle = C('fen', 5); g.fillRect(hx + 15, hy - 8, 13, 1); g.fillStyle = C('fenB', 2); g.beginPath(); g.ellipse(hx + 2, hy + 4, 7, 4, 0, 0, TAU); g.fill();
+    g.fillStyle = C('ink', 0); g.beginPath(); g.ellipse(hx + 38, hy - 2, 3, 2.4, 0, 0, TAU); g.fill(); // la nariz
+    g.save(); g.translate(hx + 12, hy + 3); g.rotate(op * 0.55);
+    if (op > 0.05) { g.fillStyle = 'rgb(110,20,30)'; g.beginPath(); g.moveTo(0, -1); g.lineTo(26, -4); g.lineTo(24, 2); g.lineTo(0, 3); g.closePath(); g.fill(); g.fillStyle = 'rgb(200,70,80)'; g.fillRect(4, -1, 14, 2); }
+    g.fillStyle = C('fen', 2); g.beginPath(); g.moveTo(-4, 0); g.lineTo(24, 0); g.lineTo(22, 4); g.lineTo(0, 6); g.closePath(); g.fill(); g.fillStyle = C('fenB', 1); g.fillRect(2, 3, 16, 2);
+    if (op > 0.05) { g.fillStyle = 'rgb(250,248,236)'; for (const x of [20, 14]) { g.beginPath(); g.moveTo(x - 1, 0); g.lineTo(x + 1, 0); g.lineTo(x, -4); g.closePath(); g.fill(); } }
+    g.restore();
+    if (op > 0.05) { g.fillStyle = 'rgb(250,248,236)'; for (const x of [hx + 34, hx + 27]) { g.beginPath(); g.moveTo(x - 1, hy + 1); g.lineTo(x + 1, hy + 1); g.lineTo(x, hy + 6); g.closePath(); g.fill(); } }
+    // el ojo de oro (furioso: arde)
+    if (lie && P.dead) { g.fillStyle = C('ink', 0); g.fillRect(hx + 7, hy - 5, 6, 1); }
+    else { g.fillStyle = C('fen', 0); g.fillRect(hx + 5, hy - 8, 9, 2); g.fillStyle = glow ? 'rgb(255,250,200)' : 'rgb(255,200,70)'; g.beginPath(); g.ellipse(hx + 9, hy - 5, 3, 1.8, -0.15, 0, TAU); g.fill(); g.fillStyle = C('ink', 0); g.fillRect(hx + 9, hy - 6, 1, 2);
+      mark.eye = [Math.round(nx + Math.cos(ang) * (hx + 9) - Math.sin(ang) * (hy - 5)), Math.round(ny + Math.sin(ang) * (hx + 9) + Math.cos(ang) * (hy - 5))]; }
+    // las mejillas peludas
+    tufts(g, [[hx - 6, hy + 4], [hx, hy + 9], [hx + 8, hy + 8]], 4, C('fen', 3), 1);
+    g.restore();
+    // aliento helado (furioso)
+    if (glow && !lie) { g.fillStyle = 'rgba(200,240,255,0.55)'; g.beginPath(); g.ellipse(nx + 56, ny - 6, 6, 3, 0, 0, TAU); g.fill(); }
+    g.restore();
+  }
+  const ANIM = {
+    idle: { n: 4, f: t => ({ bob: Math.sin(t * TAU) * 1.2, t }) },
+    walk: { n: 6, f: t => ({ walk: t * TAU, move: 1, bob: -Math.abs(Math.sin(t * TAU * 2)) * 2, head: 0.25, t }) },
+    run: { n: 6, f: t => ({ walk: t * TAU, move: 1.2, run: 1, bob: -Math.abs(Math.sin(t * TAU)) * 5, head: 0.1, t }) },
+    crouch: { n: 2, f: t => ({ crouch: 0.5 + t * 0.5, head: 0.45, mouth: 0.25, t }) },
+    leap: { n: 2, f: t => ({ lift: 18 + t * 8, walk: 2.2 + t, move: 1.4, run: 1, head: -0.15, mouth: 0.7, t }) },
+    bite: { n: 3, f: t => ({ head: 0.25 - Math.sin(t * PI) * 0.3, mouth: Math.sin(t * PI) * 1.1, crouch: 0.2, t }) },
+    howl: { n: 3, f: t => ({ howl: 0.7 + t * 0.3, mouth: 0.6 + t * 0.3, bob: -2, t }) },
+    stun: { n: 2, f: t => ({ lie: 1, head: 0.6, bob: t, mouth: 0.3, t }) },
+    hurt: { n: 1, f: () => ({ head: -0.25, bob: 2, mouth: 0.4 }) },
+    die: { n: 3, f: t => ({ lie: 1, head: 0.7 + t * 0.2, bob: t * 4, dead: t > 0.5, t }) }
+  };
+  let sets = null;
+  function init() {
+    if (sets) return sets; sets = { n: {}, g: {} };
+    const pal = Pal.set('fen', 'fenB', 'fenI', 'gold', 'ink').concat([[110, 20, 30], [200, 70, 80], [250, 248, 236], [255, 200, 70], [255, 250, 200], [190, 235, 255], [140, 220, 255], [255, 240, 170]]);
+    for (const glow of [false, true]) { const S = glow ? sets.g : sets.n;
+      for (const a in ANIM) { S[a] = []; for (let i = 0; i < ANIM[a].n; i++) { const P = Object.assign(ANIM[a].f(i / ANIM[a].n), { glow }), mark = {};
+        const c = Pix.bake(FW, FH, g => { g.translate(OX, OY); draw(g, P, mark); }, { pal, dither: 0.3, outline: true, rim: 0.4,
+          post: g => { for (const [x, y, col] of mark.glow || []) Pix.px(g, OX + x, OY + y, col, 1, 1); if (mark.eye) Pix.px(g, OX + mark.eye[0], OY + mark.eye[1], glow ? 'rgb(255,255,230)' : 'rgb(255,220,120)', 2, 1); } });
+        S[a].push({ r: c, l: Pix.flip(c), wr: Pix.tint(c, '#f4f8ff'), wl: Pix.flip(Pix.tint(c, '#f4f8ff')), eye: mark.eye }); } } }
+    return sets;
+  }
+  // un carámbano que cae del techo de la cueva
+  let iceC = null;
+  function ice() { return iceC || (iceC = Pix.bake(12, 32, g => { g.translate(6, 30); g.fillStyle = lin(g, -4, 0, 4, 0, ['rgb(150,200,235)', 'rgb(235,248,255)', 'rgb(120,170,215)']); g.beginPath(); g.moveTo(-5, -30); g.lineTo(5, -30); g.lineTo(1, 0); g.lineTo(-1, 0); g.closePath(); g.fill();
+    g.fillStyle = 'rgb(255,255,255)'; g.fillRect(-2, -28, 1, 18); g.fillStyle = 'rgb(120,170,215)'; g.fillRect(2, -26, 1, 10); }, { pal: [[150, 200, 235], [235, 248, 255], [120, 170, 215], [255, 255, 255], [190, 225, 245]], dither: 0, outline: true, rim: 0.3 })); }
+  const LOOP = { idle: 1.1, walk: 1.3, run: 2.2, stun: 1.5, leap: 2, howl: 1.2 }, DUR = { crouch: 0.5, bite: 0.42, hurt: 0.2, die: 2.2 };
+  return { init, ice, FW, FH, OX, OY, ANIM, LOOP, DUR };
+})();
+
 /* ===== 05-babilonia.js ===== */
 /* =========================================================================
    PISO 1 · BABILONIA — la sala pintada en pixel art.
@@ -4269,6 +4412,7 @@ const Norte = (() => {
       g.strokeStyle = C('runepaint', 2); g.lineWidth = 2; for (let i = 0; i < 3; i++) { const a = i / 3 * TAU; g.beginPath(); g.ellipse(mx + Math.cos(a) * 14, my + Math.sin(a) * 7, 18, 9, a, 0, TAU); g.stroke(); }
       g.strokeStyle = C('bone', 4); g.lineWidth = 1; g.beginPath(); g.ellipse(mx, my, 44, 20, 0, 0, TAU); g.stroke(); }
     g.fillStyle = lin(g, 0, WALL, 0, WALL + 26, ['rgba(10,16,34,0.5)', 'rgba(10,16,34,0)']); g.fillRect(0, WALL, RW, 26);
+    if (spec.kind === 'boss') caveMouth(g, rr, ri);
     // lados: bancos de nieve y troncos
     for (const [x0, w] of [[0, SIDE], [RW - SIDE, SIDE]]) {
       g.fillStyle = lin(g, x0, 0, x0 + w, 0, x0 ? [C('snowg', 3), C('snowg', 4), C('snowg', 2)] : [C('snowg', 2), C('snowg', 4), C('snowg', 3)]); g.fillRect(x0, WALL - 10, w, RH - WALL + 10);
@@ -4281,12 +4425,65 @@ const Norte = (() => {
     g.fillStyle = C('pine', 1); g.fillRect(0, FRONT + 2, RW, 2);
     Room.stairs(g, 'pine', 'iron');
   }
+  /* la boca de la cueva del Gran Lobo: peñasco nevado que rompe la fachada, con carámbanos, huesos y huellas */
+  const MOUTH = { x: 548, y: WALL + 6, w: 30 };
+  function caveMouth(g, rr, ri) {
+    const { x, w } = MOUTH, top = 36, base = WALL + 8;
+    g.fillStyle = C('stone', 1); g.beginPath(); g.moveTo(x - 86, base); g.quadraticCurveTo(x - 80, top + 30, x - 40, top + 8); g.quadraticCurveTo(x, top - 10, x + 44, top + 6); g.quadraticCurveTo(x + 84, top + 26, x + 92, base); g.closePath(); g.fill();
+    for (let i = 0; i < 26; i++) { const px = x + rr(-78, 82), py = rr(top + 6, base - 6), r = rr(6, 14); g.fillStyle = C('stone', ri(1, 3)); g.beginPath(); g.ellipse(px, py, r, r * 0.7, rr(-0.5, 0.5), 0, TAU); g.fill(); g.fillStyle = C('stone', 4); g.fillRect(Math.round(px - r * 0.5), Math.round(py - r * 0.6), Math.round(r * 0.6), 1); }
+    // nieve encima del peñasco
+    g.fillStyle = C('snowg', 4); g.beginPath(); g.moveTo(x - 70, top + 26); g.quadraticCurveTo(x - 40, top + 2, x, top - 6); g.quadraticCurveTo(x + 46, top + 2, x + 80, top + 24); g.quadraticCurveTo(x + 30, top + 12, x, top + 6); g.quadraticCurveTo(x - 36, top + 12, x - 70, top + 26); g.fill();
+    // la boca: arco oscuro que se hunde
+    g.fillStyle = lin(g, 0, base - 46, 0, base, ['#05070e', '#0b1020', '#141a2c']); g.beginPath(); g.moveTo(x - w, base); g.quadraticCurveTo(x - w - 4, base - 40, x, base - 48); g.quadraticCurveTo(x + w + 4, base - 40, x + w, base); g.closePath(); g.fill();
+    g.strokeStyle = C('stone', 4); g.lineWidth = 2; g.beginPath(); g.moveTo(x - w, base); g.quadraticCurveTo(x - w - 4, base - 40, x, base - 48); g.quadraticCurveTo(x + w + 4, base - 40, x + w, base); g.stroke();
+    for (let i = 0; i < 9; i++) { const ix = x - w + 6 + i * (2 * w - 12) / 8, l = rr(5, 12), iy = base - 46 + Math.abs(ix - x) * 0.55; g.fillStyle = C('frost', 3); g.beginPath(); g.moveTo(ix - 2, iy); g.lineTo(ix + 2, iy); g.lineTo(ix, iy + l); g.closePath(); g.fill(); g.fillStyle = '#ffffff'; g.fillRect(Math.round(ix) - 1, Math.round(iy), 1, 2); }
+    // huesos y un eslabón roto a la entrada
+    g.fillStyle = C('bone', 4); g.fillRect(x - 24, base + 2, 10, 2); g.fillRect(x - 25, base + 1, 2, 4); g.fillRect(x - 15, base + 1, 2, 4); g.fillRect(x + 16, base + 6, 8, 2);
+    g.strokeStyle = C('iron', 2); g.lineWidth = 2; g.beginPath(); g.ellipse(x + 34, base + 4, 5, 3, 0.3, 0.5, TAU - 0.4); g.stroke();
+  }
+  /* la cueva del lobo (segunda fase): paredes de hielo azul, el techo con carámbanos, un hueco por donde entra la luna,
+     el suelo de nieve dura con huesos y los eslabones gigantes de las cadenas que rompió */
+  function paintCave(g, spec) {
+    const q = mulberry(spec.seed * 13 + 9), rr = (a, b) => a + (b - a) * q(), ri = (a, b) => Math.floor(rr(a, b + 1));
+    g.fillStyle = '#05070e'; g.fillRect(0, 0, RW, RH);
+    // la pared del fondo: hielo en columnas, con vetas claras
+    g.fillStyle = lin(g, 0, 0, 0, WALL, [C('night', 0), C('cloak', 1), C('frost', 0)]); g.fillRect(0, 0, RW, WALL);
+    for (let x = -10; x < RW; x += ri(14, 26)) { const w = rr(10, 22), top = rr(8, 40); g.fillStyle = lin(g, x, 0, x + w, 0, [C('cloak', 2), C('frost', 1), C('cloak', 1)]); g.beginPath(); g.moveTo(x, WALL); g.lineTo(x + w * 0.2, top); g.lineTo(x + w * 0.7, top - rr(4, 10)); g.lineTo(x + w, WALL); g.closePath(); g.fill();
+      g.fillStyle = C('frost', 3); g.fillRect(Math.round(x + w * 0.35), Math.round(top + 4), 1, Math.round((WALL - top) * 0.6)); }
+    // carámbanos del techo
+    for (let x = 0; x < RW; x += ri(6, 14)) { const l = rr(6, 26); g.fillStyle = C('frost', ri(1, 3)); g.beginPath(); g.moveTo(x - 3, 0); g.lineTo(x + 3, 0); g.lineTo(x, l); g.closePath(); g.fill(); g.fillStyle = '#ffffff'; g.fillRect(x, 1, 1, Math.round(l * 0.4)); }
+    // la salida (el túnel) donde la torre pone su puerta
+    for (const D of spec.doors) { g.fillStyle = lin(g, 0, WALL - 60, 0, WALL, ['#020306', '#0a0e18']); g.beginPath(); g.moveTo(D.x - D.w, WALL); g.quadraticCurveTo(D.x - D.w, WALL - 56, D.x, WALL - 62); g.quadraticCurveTo(D.x + D.w, WALL - 56, D.x + D.w, WALL); g.closePath(); g.fill();
+      g.strokeStyle = C('frost', 2); g.lineWidth = 2; g.stroke(); }
+    // el suelo: nieve dura y hielo, con charcos helados y piedras
+    g.fillStyle = lin(g, 0, WALL, 0, FRONT, [C('cloak', 2), C('snowg', 1), C('snowg', 2)]); g.fillRect(SIDE, WALL, RW - SIDE * 2, FRONT - WALL);
+    for (let i = 0; i < 60; i++) { const x = rr(SIDE + 10, RW - SIDE - 10), y = rr(WALL + 10, FRONT - 10); g.fillStyle = C('snowg', ri(1, 3)); g.beginPath(); g.ellipse(x, y, rr(8, 22), rr(3, 7), 0, 0, TAU); g.fill(); }
+    for (let i = 0; i < 5; i++) { const x = rr(90, RW - 90), y = rr(WALL + 50, FRONT - 40), rx = rr(22, 40); g.fillStyle = lin(g, 0, y - 8, 0, y + 8, [C('frost', 2), C('frost', 1)]); g.beginPath(); g.ellipse(x, y, rx, rx * 0.36, 0, 0, TAU); g.fill(); g.fillStyle = '#ffffff'; g.fillRect(Math.round(x - rx * 0.4), Math.round(y - 2), Math.round(rx * 0.3), 1); }
+    for (let i = 0; i < 30; i++) { const x = rr(SIDE + 10, RW - SIDE - 10), y = rr(WALL + 12, FRONT - 8); g.fillStyle = C('stone', ri(1, 3)); g.beginPath(); g.ellipse(x, y, rr(2, 6), rr(1.5, 3), 0, 0, TAU); g.fill(); }
+    // huesos esparcidos
+    for (let i = 0; i < 12; i++) { const x = rr(80, RW - 80), y = rr(WALL + 30, FRONT - 20), a = rr(-0.6, 0.6), l = rr(8, 16); g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = C('bone', 3); g.fillRect(-l / 2, -1, l, 2); g.fillStyle = C('bone', 4); g.fillRect(-l / 2 - 1, -2, 2, 4); g.fillRect(l / 2 - 1, -2, 2, 4); g.restore(); }
+    // los eslabones gigantes de Leyding y Dromi, rotos en el suelo
+    for (const [cx, cy, a] of [[150, 300, 0.3], [178, 312, -0.2], [520, 250, 0.5], [548, 262, -0.4], [566, 250, 1.2]]) { g.save(); g.translate(cx, cy); g.rotate(a);
+      g.strokeStyle = C('iron', 0); g.lineWidth = 7; g.beginPath(); g.ellipse(0, 0, 16, 9, 0, 0.3, TAU - 0.1); g.stroke(); g.strokeStyle = C('iron', 2); g.lineWidth = 4; g.stroke(); g.strokeStyle = C('iron', 4); g.lineWidth = 1; g.beginPath(); g.ellipse(0, -1, 16, 9, 0, PI + 0.3, TAU - 0.2); g.stroke(); g.restore(); }
+    // la luz de la luna que entra por un hueco del techo (mancha clara en el suelo)
+    g.fillStyle = 'rgba(220,236,255,0.18)'; g.beginPath(); g.ellipse(RW / 2, 270, 90, 34, 0, 0, TAU); g.fill(); g.fillStyle = 'rgba(240,248,255,0.14)'; g.beginPath(); g.ellipse(RW / 2, 270, 56, 20, 0, 0, TAU); g.fill();
+    // paredes de los lados (roca) y el borde de adelante
+    for (const [x0, w] of [[0, SIDE + 6], [RW - SIDE - 6, SIDE + 6]]) { g.fillStyle = lin(g, x0, 0, x0 + w, 0, x0 ? [C('stone', 2), C('stone', 1), C('night', 0)] : [C('night', 0), C('stone', 1), C('stone', 2)]); g.fillRect(x0, WALL - 10, w, RH);
+      for (let y = WALL; y < RH; y += ri(10, 18)) { g.fillStyle = C('stone', 3); g.fillRect(x0 + (x0 ? 1 : w - 4), y, 3, 1); } }
+    g.fillStyle = lin(g, 0, FRONT, 0, RH, [C('stone', 2), C('stone', 1), '#05070e']); g.fillRect(0, FRONT, RW, RH - FRONT);
+    for (let x = -4; x < RW; x += ri(10, 20)) { g.fillStyle = C('stone', ri(2, 3)); g.beginPath(); g.ellipse(x, FRONT + 2, rr(8, 14), rr(4, 7), 0, 0, TAU); g.fill(); g.fillStyle = C('snowg', 3); g.fillRect(x - 5, FRONT - 3, 10, 2); }
+    g.fillStyle = lin(g, 0, WALL, 0, WALL + 30, ['rgba(4,6,14,0.6)', 'rgba(4,6,14,0)']); g.fillRect(0, WALL, RW, 30);
+  }
+  function crystalSprite(k) {
+    return Pix.bake(28, 34, g => { g.translate(14, 32); const sp = (x, h, w, a) => { g.save(); g.translate(x, 0); g.rotate(a); g.fillStyle = lin(g, -w, 0, w, 0, [C('frost', 1), C('frost', 4), C('cloak', 2)]); g.beginPath(); g.moveTo(-w, 0); g.lineTo(-w * 0.6, -h * 0.8); g.lineTo(0, -h); g.lineTo(w * 0.6, -h * 0.8); g.lineTo(w, 0); g.closePath(); g.fill(); g.fillStyle = '#ffffff'; g.fillRect(-1, Math.round(-h + 3), 1, Math.round(h * 0.6)); g.restore(); };
+      sp(-7, 12 + k * 2, 3.4, -0.4); sp(6, 15, 3.4, 0.35); sp(0, 24 + k * 3, 5, 0.05); g.fillStyle = C('stone', 2); g.fillRect(-10, -2, 20, 3); }, { pal: Pal.set('frost', 'cloak', 'stone'), dither: 0.1, outline: true, rim: 0.4 });
+  }
   function makeSpec(kind, seed, nDoors) {
     const q = mulberry(seed + 3100); const r = (a, b) => a + (b - a) * q();
     const doors = Room.doorsFor(kind, nDoors);
     const pools = []; if (kind === 'fight') { const n = q() < 0.5 ? 2 : 3; for (let i = 0; i < n; i++) pools.push({ x: Math.round(r(110, RW - 110)), y: Math.round(r(WALL + 70, FRONT - 50)), rx: Math.round(r(30, 46)), ry: Math.round(r(13, 19)) });
       pools.forEach(p => { if (Math.abs(p.x - RW / 2) < 110) p.x += p.x < RW / 2 ? -115 : 115; }); }
-    const medals = kind === 'boss' ? [[RW / 2, 270, true]] : [];
+    const medals = kind === 'boss' ? [[RW / 2, 300, true]] : [];
     return { kind, seed, doors, pools, medals };
   }
   let statics = null;
@@ -4302,7 +4499,7 @@ const Norte = (() => {
     pine(40, WALL + 26, 0); pine(RW - 40, WALL + 26, 1); pine(38, FRONT - 2, 1); pine(RW - 38, FRONT - 2, 0);
     if (spec.doors.length === 1 && kind !== 'boss') props.push({ x: RW / 2 - 92, y: WALL + 22, img: S.rune, ox: 18, oy: 54, shadow: 14 }, { x: RW / 2 + 92, y: WALL + 22, img: Pix.flip(S.rune), ox: 18, oy: 54, shadow: 14 });
     else props.push({ x: 120, y: FRONT - 40, img: S.rune, ox: 18, oy: 54, shadow: 14 });
-    if (kind === 'boss') { basket(124, WALL + 34); basket(RW - 124, WALL + 34); basket(112, FRONT - 34); basket(RW - 112, FRONT - 34); }
+    if (kind === 'boss') { basket(124, WALL + 34); basket(430, WALL + 34); basket(112, FRONT - 34); basket(RW - 112, FRONT - 34); } // (a la derecha del fondo está la boca de la cueva)
     else if (spec.doors.length === 2) { basket(RW / 2 - 64, WALL + 28); basket(RW / 2 + 64, WALL + 28); basket(170, 358); basket(RW - 150, 358); }
     else if (spec.doors.length === 3) { basket(RW / 2 - 102, WALL + 28); basket(RW / 2 + 102, WALL + 28); basket(170, 358); basket(RW - 150, 358); }
     else { basket(RW / 2 - 140, WALL + 28); basket(RW / 2 + 140, WALL + 28); basket(170, 358); basket(RW - 150, 358); }
@@ -4312,9 +4509,19 @@ const Norte = (() => {
     for (const D of spec.doors) lights.push({ x: D.x, y: WALL - 20, r: 80, c: [255, 180, 110], a: 0.2 });
     return { id: 'norte', kind, name: 'Escandinavia', n: 5, RW, RH, bg, props, lights, pools: spec.pools, fire: S.fire, doors: spec.doors.map(d => Object.assign({ open: kind === 'camp', reward: null }, d)),
       bounds: [SIDE + 14, RW - SIDE - 14, WALL + 14, FRONT - 6], ambient: kind === 'boss' ? [112, 128, 160] : [124, 140, 172], sun: false,
-      grade: { tint: [160, 200, 255], amt: 0.06, vig: 0.7 }, spawn: { x: RW / 2, y: WALL + 10 } };
+      grade: { tint: [160, 200, 255], amt: 0.06, vig: 0.7 }, spawn: { x: RW / 2, y: WALL + 10 }, mouth: kind === 'boss' ? MOUTH : null, cave: kind === 'boss' ? caveOf(spec, S) : null };
   }
-  return { build };
+  // la cueva (la misma sala por dentro: se cambia el fondo, la utilería y las luces cuando el lobo huye y lo siguen)
+  function caveOf(spec, S) {
+    const bg = Pix.canvas(RW, RH), g = bg.getContext('2d'); paintCave(g, spec);
+    Pix.process(bg, { pal: Pal.set('snowg', 'night', 'stone', 'iron', 'frost', 'cloak', 'bone', 'ink').concat(Pal.R.void, [[5, 7, 14], [10, 14, 24], [2, 3, 6]]), dither: 0.35, alpha: 1, pop: 0.18 });
+    if (!S.crys) S.crys = [crystalSprite(0), crystalSprite(2)];
+    const props = [], lights = [];
+    for (const [x, y, k] of [[70, 170, 0], [RW - 70, 190, 1], [96, 372, 1], [RW - 92, 360, 0], [250, 150, 1], [430, 146, 0]]) { props.push({ x, y, img: S.crys[k], ox: 14, oy: 32, shadow: 10 }); lights.push({ x, y: y - 16, r: 120, c: [120, 200, 255], a: 0.75 }); }
+    lights.push({ x: RW / 2, y: 270, r: 200, c: [210, 228, 255], a: 0.75 });
+    return { bg, props, lights, ambient: [62, 74, 110], grade: { tint: [140, 180, 255], amt: 0.1, vig: 0.85 } };
+  }
+  return { build, MOUTH };
 })();
 
 /* ===== 05g-persia.js ===== */
@@ -5030,7 +5237,7 @@ const Poderes = (() => {
       if (P(1.4)) FX.cpart({ sh: 'puff', x: rr(-30, W + 30), y: R.RH - 2, z: rr(0, 8), vx: rr(5, 12), vy: 0, vz: 0, g: 0, r: 7, r1: 13, col: '#ffffff', al: 0.55, life: rr(5, 8), floor: false, drag: 1 });
       if (P(0.8)) { const left = Math.random() < 0.5; FX.cpart({ sh: 'puff', x: left ? rr(0, 20) : rr(W - 20, W), y: Y(), z: 0, vx: 0, vy: rr(-4, 4), vz: 0, g: 0, r: 5, r1: 10, col: '#f4f8ff', al: 0.5, life: rr(4, 7), floor: false, drag: 1 }); }
       if (P(1)) FX.cpart({ x: X(), y: Y(), z: rr(4, 30), vx: rr(10, 22), vy: rr(-2, 2), vz: rr(-2, 2), g: 0, col: '#e8d090', size: 1, life: rr(2, 4), floor: false, drag: 1 }); }
-    else if (R.id === 'norte') { // nieve que cae
+    else if (R.id === 'norte' && !R.inCave) { // nieve que cae
       if (P(18)) FX.cpart({ x: X() - 20, y: Y() - 40, z: rr(70, 130), vx: rr(2, 10), vy: rr(0, 4), vz: -rr(12, 24), g: 0, col: Math.random() < 0.7 ? '#ffffff' : '#c8e0f4', size: Math.random() < 0.15 ? 2 : 1, life: rr(5, 8), floor: true, drag: 1 }); }
     else if (R.id === 'persia') { // pétalos de rosa y destellos en los espejos
       if (P(1.6)) FX.cpart({ sh: 'leaf', x: X(), y: Y() - 40, z: rr(60, 110), vx: rr(6, 16), vy: rr(1, 5), vz: -rr(8, 14), g: 0, col: pick(['#d8466a', '#f08aa0', '#ffffff']), spin: rr(-6, 6), life: rr(4, 6), floor: true, drag: 1 });
@@ -5155,7 +5362,7 @@ const Poderes = (() => {
       if (e.boss && e.state === 'die') { /* (los rayos del jefe que cae van en bossRays) */ }
     }
     for (const e of G.foes) if (e.boss && e.state === 'die') bossRays(g, e, T);
-    if (G.room && G.room.id === 'norte') aurora(g, T, G.room.RW);
+    if (G.room && G.room.id === 'norte' && !G.room.inCave) aurora(g, T, G.room.RW);
     if (typeof Ascension !== 'undefined') Ascension.add(g);
   }
   /* Muro de escudo: un domo de luz delante del Guardián, con rosetas babilonias y un filo brillante; sube con un rebote y,
@@ -5268,7 +5475,7 @@ const Poderes = (() => {
       if (s.quemado > 0) L(e.x, e.y - H * 0.4, e.boss ? 140 : 60, [255, 140, 50], 0.55 + 0.15 * Math.sin(T * 15 + e.x));
       if (s.electrizado > 0) L(e.x, e.y - H * 0.5, e.boss ? 120 : 50, [140, 200, 255], Math.floor(T * 20 + e.x) % 3 ? 0.25 : 0.6);
       if (s.congelado > 0) L(e.x, e.y - H * 0.4, e.boss ? 110 : 46, [170, 230, 255], 0.35); }
-    if (G.room && G.room.id === 'norte') { L(G.room.RW / 2 + Math.sin(T * 0.25) * 220, Room.WALL + 30, 340, [110, 255, 190], 0.16 + 0.07 * Math.sin(T * 0.7)); L(G.room.RW / 2 - Math.sin(T * 0.2) * 180, Room.WALL + 60, 260, [170, 120, 255], 0.08 + 0.05 * Math.sin(T * 0.9)); }
+    if (G.room && G.room.id === 'norte' && !G.room.inCave) { L(G.room.RW / 2 + Math.sin(T * 0.25) * 220, Room.WALL + 30, 340, [110, 255, 190], 0.16 + 0.07 * Math.sin(T * 0.7)); L(G.room.RW / 2 - Math.sin(T * 0.2) * 180, Room.WALL + 60, 260, [170, 120, 255], 0.08 + 0.05 * Math.sin(T * 0.9)); }
     if (typeof Ascension !== 'undefined') Ascension.lights(L);
   }
   function glow(glowAt) {
@@ -5734,7 +5941,7 @@ const Game = (() => {
       if (A.t > 1.15 && !A.hit) { A.hit = true; G.shake = 10; const c = mid();
         for (const e of G.foes) if (e.state !== 'die' && !e.inert) { if (e.boss) { damage(e, e.max * 0.15, c, 0, { big: true, noCrit: true, col: '#ffe9a8' }); if (e.hp > 0 && e.state !== 'enter') { e.state = 'stun'; e.t = 0; e.at = 0; e.stunT = 2.2; } } else { e.hp = 1; damage(e, 99, c, 260, { big: true, col: '#ffe9a8' }); } }
         for (const h of G.heroes) if (h.down) { h.down = false; h.hp = 0.5; h.anim = 'idle'; }
-        if (G.hazards) G.hazards = G.hazards.filter(z => !['plate', 'ask', 'cone', 'aim', 'seal', 'abr', 'alunge', 'aball', 'aspk'].includes(z.k));
+        if (G.hazards) G.hazards = G.hazards.filter(z => !['plate', 'ask', 'cone', 'aim', 'seal', 'abr', 'alunge', 'aball', 'aspk', 'lline', 'lice'].includes(z.k));
         FX.add({ k: 'ring', x: c.x, y: c.y, r0: 10, r1: 300, w: 10, col: 'rgba(255,240,200,A)', life: 0.7 });
         FX.burst(c.x, c.y, 30, 50, ['#fff2c0', '#ffd27a', '#9fd8ff'], 220, { add: true, g: 60 }); }
       if (A.t > 2.7) { G.asc = null; G.lazo = 0; } }
@@ -5789,7 +5996,7 @@ const Game = (() => {
     for (let i = 0; i < bodies.length; i++) for (let j = i + 1; j < bodies.length; j++) { const p = bodies[i], q = bodies[j], m = p.r + q.r;
       const dx = q.x - p.x, dy = (q.y - p.y) * 1.8, d = Math.hypot(dx, dy); if (d > 0 && d < m) { const k = (m - d) / d * 0.5; p.x -= dx * k * 0.5; q.x += dx * k * 0.5; p.y -= dy * k * 0.25; q.y += dy * k * 0.25; } }
     G.foes = G.foes.filter(e => !(e.state === 'die' && e.t > (e.boss ? 3.2 : 0.45)));
-    shotsStep(sim); if (G.hazards) { Boss.update(sim); EsfingeJefe.update(sim); NagaJefe.update(sim); AmaruJefe.update(sim); } if (G.sub) Subida.update(sim, real); if (G.floor && Game.roomStep) Game.roomStep(sim, real);
+    shotsStep(sim); if (G.hazards) { Boss.update(sim); EsfingeJefe.update(sim); NagaJefe.update(sim); AmaruJefe.update(sim); LoboJefe.update(sim); } if (G.sub) Subida.update(sim, real); if (G.floor && Game.roomStep) Game.roomStep(sim, real);
     // charcos y caldero
     for (const p of G.pools) { p.t += sim; if (Math.floor(p.t / 0.4) !== Math.floor((p.t - sim) / 0.4)) for (const e of crowd(p.x, p.y, p.r)) { damage(e, 3, p.by, 0, { tiny: true, noCrit: true, col: '#b8ffcf' }); e.slow = 0.5; } }
     G.pools = G.pools.filter(p => p.t < p.life);
@@ -5825,6 +6032,7 @@ const Game = (() => {
     if (typeof EsfingeJefe !== 'undefined') EsfingeJefe.cosmetic();
     if (typeof NagaJefe !== 'undefined') NagaJefe.cosmetic();
     if (typeof AmaruJefe !== 'undefined') AmaruJefe.cosmetic();
+    if (typeof LoboJefe !== 'undefined') LoboJefe.cosmetic();
   }
   /* golpe desde el aire tras el salto del escudo, según el oficio del que salta */
   function aerial(h) {
@@ -5881,7 +6089,7 @@ const Game = (() => {
   function foeStep(e, sim, real) {
     const F = FOE[e.kind];
     if (Game.onFoeStep && e.state !== 'die') Game.onFoeStep(e, sim);
-    if (e.boss) { (e.kind === 'sphinx' ? EsfingeJefe : e.kind === 'naga' || e.kind === 'nhead' ? NagaJefe : e.kind === 'amaru' || e.kind === 'ahead' ? AmaruJefe : Boss).step(e, sim, real); return; }
+    if (e.boss) { (e.kind === 'sphinx' ? EsfingeJefe : e.kind === 'naga' || e.kind === 'nhead' ? NagaJefe : e.kind === 'amaru' || e.kind === 'ahead' ? AmaruJefe : e.kind === 'fenrir' ? LoboJefe : Boss).step(e, sim, real); return; }
     e.t += sim; if (e.hurt > 0) e.hurt -= real; e.at += sim; if (e.mark > 0) e.mark -= sim; if (e.slow > 0) e.slow -= sim;
     e.x += e.vx * sim; e.y += e.vy * sim; const k = Math.pow(0.002, sim); e.vx *= k; e.vy *= k;
     if (e.state === 'enter') { e.alpha = clamp(e.t / 0.5, 0, 1); e.anim = 'walk'; if (e.y < G.room.bounds[2] + 30) e.y += 30 * sim; if (e.t > 0.5) { e.state = 'walk'; e.t = 0; } return; }
@@ -5953,6 +6161,7 @@ const Game = (() => {
     else if (sp.kind === 'boss' && F.world === 'babilonia') { G.roomWaves = null; G.hazards = []; if (Game.startBoss) Game.startBoss(); }
     else if (sp.kind === 'boss' && F.world === 'egipto') { G.roomWaves = null; G.hazards = []; if (Game.startSphinx) Game.startSphinx(); }
     else if (sp.kind === 'boss' && F.world === 'angkor') { G.roomWaves = null; G.hazards = []; if (Game.startNaga) Game.startNaga(); }
+    else if (sp.kind === 'boss' && F.world === 'norte' && room.cave) { G.roomWaves = null; G.hazards = []; if (Game.startLobo) Game.startLobo(); }
     else if (sp.kind === 'boss' && F.world === 'andes' && room.gorge) { G.roomWaves = null; G.hazards = []; if (Game.startAmaru) Game.startAmaru(); }
     else if (sp.kind === 'boss') { // pisos sin jefe propio todavía (los mundos de la fase 10): los guardianes del piso
       const [A, B] = foesOf(); G.roomWaves = wavesFor(3).concat([[[A, 3], [B, B === 'scarab' ? 8 : 4]]]); nextWave(1); G.banner = { s: 'LOS GUARDIANES DEL PISO', t: 0, life: 2.4 }; }
@@ -7986,6 +8195,7 @@ const Equipo = (() => {
     esfinge: { n: 'de la Esfinge', bono: 'Los críticos curan un poco', names: { head: 'Tocado de la Esfinge', chest: 'Pechera de la Esfinge', cape: 'Manto de arena', hands: 'Garras de la Esfinge', feet: 'Sandalias del desierto', amulet: 'Ojo de Horus' } },
     naga: { n: 'de la Naga', bono: '+20 % de daño a los jefes', names: { head: 'Capucha de cobra', chest: 'Escamas de jade', cape: 'Capa de escamas', hands: 'Brazales de la Naga', feet: 'Botas de la serpiente', amulet: 'Perla del cenote' } },
     amaru: { n: 'del Amaru', bono: 'Cada cinco golpes, uno quema o congela', names: { head: 'Corona de plumas del Amaru', chest: 'Escamas de fuego', cape: 'Manto de escamas de hielo', hands: 'Garras del Amaru', feet: 'Botas de la quebrada', amulet: 'Escama del arcoíris' } },
+    lobo: { n: 'del Gran Lobo', bono: 'Junto al compañero recibes 15 % menos daño', names: { head: 'Yelmo de colmillos', chest: 'Piel de invierno', cape: 'Capa de la ventisca', hands: 'Garras de Fenrir', feet: 'Botas de la nieve honda', amulet: 'Colmillo de Fenrir' } },
     jardines: { n: 'de los jardines', bono: '+8 % de velocidad', names: {} },
     nilo: { n: 'del Nilo', bono: '−10 % de daño recibido', names: {} },
     selva: { n: 'de la selva', bono: 'Se recupera vida poco a poco', names: {} },
@@ -8072,7 +8282,7 @@ const Equipo = (() => {
     if (e && e.state !== 'die' && !e.inert && typeof Dones !== 'undefined' && hasSet(from, 'amaru')) { from.amaruN = (from.amaruN || 0) + 1; if (from.amaruN % 5 === 0) Dones.apply(e, from.amaruN % 10 ? 'quemado' : 'congelado', from); } };
   const prevCrit = Game.critMul; // (solo se pide en un crítico: ahí cura el juego de la Esfinge)
   Game.critMul = h => { if (hasSet(h, 'esfinge') && !h.down) h.hp = Math.min(1, h.hp + 0.012); return (prevCrit ? prevCrit(h) : 1) * (1 + v(h, 'head')); };
-  Game.hurtMod = (h, amt) => amt * (1 - v(h, 'chest')) * (hasSet(h, 'nilo') ? 0.9 : 1);
+  Game.hurtMod = (h, amt) => { const o = G.heroes[1 - h.id]; return amt * (1 - v(h, 'chest')) * (hasSet(h, 'nilo') ? 0.9 : 1) * (hasSet(h, 'lobo') && o && !o.down && dist(h, o) < 60 ? 0.85 : 1); };
   Game.dodgeMod = h => 1 + v(h, 'cape');
   Game.spcdMod = h => 1 / (1 + v(h, 'hands'));
   const prevSpd = Game.heroSpd;
@@ -8917,6 +9127,251 @@ const AmaruJefe = (() => {
   return { start, step, update, drawGround, drawHead, drawLow, depthItems, cosmetic, lights, drawTop, heads, active, dbg };
 })();
 
+/* ===== 07o-lobo.js ===== */
+/* =========================================================================
+   EL GRAN LOBO (Fenrir) — jefe del Norte (piso 5).
+   Primera parte, en el patio de la iglesia: se levanta una ventisca y solo
+   se ve un círculo alrededor de cada héroe (juntos, el círculo es más
+   grande). El lobo ronda escondido en la nieve (no se le puede pegar), y
+   caza al que se queda solo: primero brillan sus ojos y una línea marca el
+   salto. Si los dos están ESPALDA CON ESPALDA (juntos), el salto rebota y
+   queda aturdido: ahí van los críticos. Si no, muerde. A ratos aúlla:
+   la ventisca se cierra y salen lobos de las nieves.
+   Herido (mitad de la vida) huye a su cueva dejando huellas que brillan:
+   hay que seguirlo. Adentro (la misma sala por dentro: Norte.cave) pelea a
+   la vista: carga en línea recta (aviso) y se estrella contra la pared,
+   salta, muerde y aúlla para que caigan carámbanos del techo (aviso
+   redondo). Al vencerlo, Gleipnir, la cinta mágica, lo vuelve a atar.
+   En línea: dir = [en la cueva, ventisca×100]; avisos, carámbanos y la
+   entrada a la cueva viajan como peligros ('lline', 'lice', 'lcave').
+   ========================================================================= */
+const LoboJefe = (() => {
+  const G = Game.G, HP = 4600, BACK = 58; // BACK: a esta distancia los dos héroes están «espalda con espalda»
+  Game.BOSS_TITLE.fenrir = 'EL GRAN LOBO · FENRIR';
+  const boss = () => G.foes.find(e => e.kind === 'fenrir');
+  const active = () => !!(G.room && G.room.id === 'norte' && G.room.cave && G.room.kind === 'boss');
+  const live = () => G.heroes.filter(h => !h.down && !h.fall);
+  const mid = () => { const hs = live(); if (!hs.length) return { x: G.room.RW / 2, y: 280 }; return { x: hs.reduce((s, h) => s + h.x, 0) / hs.length, y: hs.reduce((s, h) => s + h.y, 0) / hs.length }; };
+  const together = () => { const [a, b] = G.heroes; return !a.down && !b.down && dist(a, b) < BACK; };
+  const set = (e, st) => { e.state = st; e.t = 0; };
+  const inCave = () => !!(G.room && G.room.inCave);
+  const clampB = (x, y) => { const B = G.room.bounds; return [clamp(x, B[0] + 6, B[1] - 6), clamp(y, B[2] + 10, B[3] - 4)]; };
+  function toCave(R) { if (!R || R.inCave || !R.cave) return; R.inCave = true; R.bg = R.cave.bg; R.props = R.cave.props; R.lights = R.cave.lights; R.ambient = R.cave.ambient; R.grade = R.cave.grade; R.mouth = null; }
+
+  function start() {
+    const R = G.room, M = R.mouth; G.hazards = [];
+    const max = Math.round(HP * Game.hpMul() / 2.4);
+    const e = { kind: 'fenrir', boss: true, title: Game.BOSS_TITLE.fenrir, x: M.x, y: M.y + 10, vx: 0, vy: 0, face: -1, anim: 'walk', at: 0, t: 0, hp: max, max, state: 'enter', phase: 1, hurt: 0, last: [-9, -9], alpha: 0, r: 30, st: {}, storm: 0, howlT: 12, dir: [0, 0] };
+    G.foes.push(e); G.boss = e;
+    G.banner = { s: 'EL GRAN LOBO', t: 0, life: 2.6 };
+  }
+
+  /* ---------- el lobo ---------- */
+  function step(e, sim, real) {
+    e.t += sim; e.at += sim; if (e.hurt > 0) e.hurt -= real;
+    const R = G.room, hs = live(), c = mid(), cave = inCave();
+    // la ventisca sube en la primera parte y se va al huir
+    const want = e.phase === 1 && e.state !== 'enter' && e.state !== 'die' ? (e.thick > 0 ? 1 : 0.86) : 0; e.storm = lerp(e.storm, want, sim * (want ? 0.8 : 1.6)); if (e.thick > 0) e.thick -= sim;
+    e.dir = [cave ? 1 : 0, Math.round(e.storm * 100) + (e.thick > 0 ? 200 : 0)]; // (en línea: ventisca y si se cerró con el aullido)
+    if (e.mark > 0) e.mark -= sim;
+    if (e.state === 'die') { e.anim = 'die'; e.inert = true; if (e.t > 2.6 && !e.rewarded) { e.rewarded = true; reward(e); } return; }
+    if (!hs.length) { e.anim = 'idle'; return; }
+    // herido: huye a su cueva (una sola vez)
+    if (e.phase === 1 && e.hp <= e.max * 0.5 && !['flee', 'gone', 'enter'].includes(e.state)) { e.phase = 2; set(e, 'flee'); e.inert = true; G.queue = []; for (const f of G.foes) if (f !== e && f.state !== 'die') { f.hp = 1; Game.damage(f, 99, G.heroes[0], 0, { noHook: true }); }
+      G.banner = { s: '¡HUYE HERIDO A SU CUEVA! · SÍGANLO', t: 0, life: 2.8 }; G.hazards = G.hazards.filter(z => z.k === 'lcave'); return; }
+    const tgt = () => { const [a, b] = hs; if (!b) return a; return a.hp < b.hp - 0.2 ? a : b.hp < a.hp - 0.2 ? b : (rnd() < 0.5 ? a : b); };
+    const goTo = (x, y, spd) => { const dx = x - e.x, dy = y - e.y, l = Math.hypot(dx, dy); if (l > 2) { e.x += dx / l * Math.min(l, spd * sim); e.y += dy / l * Math.min(l, spd * sim * 0.8); if (Math.abs(dx) > 3) e.face = Math.sign(dx); } return l; };
+    switch (e.state) {
+      case 'enter': { e.alpha = clamp(e.t / 0.9, 0, 1); e.anim = e.t < 1.4 ? 'walk' : 'howl'; if (e.t < 1.4) goTo(R.mouth ? R.mouth.x - 40 : e.x, (R.mouth ? R.mouth.y : 140) + 70, 60);
+        if (e.t > 1.4 && e.t - sim <= 1.4) { G.shake = 8; FX.play('nova', { x: e.x, y: e.y - 40, r: 90 }); }
+        if (e.t > 2.8) { e.inert = true; set(e, 'prowl'); e.ang = Math.atan2(e.y - c.y, e.x - c.x); e.prT = rr(2.2, 3.2); } break; }
+      // ---- primera parte: en la ventisca
+      case 'prowl': { e.inert = true; e.anim = 'run'; e.ang += sim * 0.9 * (e.dirS || 1); const r = 165, [tx, ty] = clampB(c.x + Math.cos(e.ang) * r, c.y + Math.sin(e.ang) * r * 0.62); goTo(tx, ty, 210);
+        e.howlT -= sim; if (e.howlT <= 0) { set(e, 'howl'); e.howlT = rr(14, 17); break; }
+        if (e.t > e.prT) { const h = tgt(); e.tg = h.id; set(e, 'stalk'); e.face = Math.sign(h.x - e.x) || e.face;
+          G.hazards.push({ k: 'lline', x: e.x, y: e.y, vx: Math.round(h.x), vy: Math.round(h.y), t: 0, T: 0.9, r: 0, max: 1, by: e }); } break; }
+      case 'stalk': { e.anim = 'crouch'; const h = G.heroes[e.tg]; e.face = Math.sign(h.x - e.x) || e.face; const z = G.hazards.find(q => q.k === 'lline' && q.by === e); if (z) { z.vx = Math.round(h.x); z.vy = Math.round(h.y); }
+        if (e.t > 0.9) { set(e, 'leap'); e.inert = false; e.sx = e.x; e.sy = e.y; const dx = h.x - e.x, dy = h.y - e.y, l = Math.hypot(dx, dy) || 1; [e.tx, e.ty] = clampB(h.x - dx / l * 18, h.y - dy / l * 6); if (z) z.dead = true; } break; }
+      case 'leap': { const p = clamp(e.t / 0.45, 0, 1); e.anim = 'leap'; e.x = lerp(e.sx, e.tx, ease.io(p)); e.y = lerp(e.sy, e.ty, ease.io(p));
+        if (p >= 1) land(e); break; }
+      case 'bite': { e.anim = 'bite'; const h = G.heroes[e.tg]; if (h && Math.abs(h.x - e.x) > 8) e.face = Math.sign(h.x - e.x);
+        if (e.t > 0.25 && !e.hitA) { e.hitA = true; snap(e, 0.15); } if (e.t > 0.6 && !e.hitB) { e.hitB = true; snap(e, 0.15); } if (e.t > 0.9) { set(e, 'linger'); e.hitA = e.hitB = false; } break; }
+      case 'linger': { e.anim = 'idle'; if (e.t > (cave ? 0.5 : 1.0)) { if (cave) pickCave(e); else { set(e, 'retreat'); e.ang = Math.atan2(e.y - c.y, e.x - c.x); } } break; }
+      case 'retreat': { e.anim = 'run'; const [tx, ty] = clampB(c.x + Math.cos(e.ang) * 170, c.y + Math.sin(e.ang) * 105); const l = goTo(tx, ty, 240); if (e.t > 0.35) e.inert = true; if (l < 10 || e.t > 1.4) { set(e, 'prowl'); e.prT = rr(1.8, 3); e.dirS = rnd() < 0.5 ? 1 : -1; } break; }
+      case 'howl': { e.anim = 'howl'; e.inert = !cave;
+        if (e.t > 0.4 && !e.howled) { e.howled = true; G.shake = 7; FX.play('nova', { x: e.x, y: e.y - 50, r: 110 });
+          if (cave) icicles(e); else { e.thick = 4.5; G.banner = { s: '¡AÚLLA! · LA VENTISCA SE CIERRA', t: 0, life: 2 }; if (G.foes.filter(f => f.kind === 'lobo' && f.state !== 'die').length < 2) G.queue.push('lobo', 'lobo'); } }
+        if (e.t > 1.3) { e.howled = false; if (cave) pickCave(e); else { set(e, 'prowl'); e.prT = rr(1.5, 2.4); } } break; }
+      case 'stun': { e.anim = 'stun'; e.inert = false; if (e.t > (e.stunT || 1.4)) { if (cave) pickCave(e); else { set(e, 'retreat'); e.ang = Math.atan2(e.y - c.y, e.x - c.x); } } break; }
+      // ---- huye a la cueva
+      case 'flee': { e.anim = 'run'; e.inert = true; const M = R.mouth || { x: 548, y: 124 }; const l = goTo(M.x, M.y + 4, 230);
+        if (Math.floor(e.t / 0.12) !== Math.floor((e.t - sim) / 0.12) && l > 20) G.hazards.push({ k: 'lpaw', x: Math.round(e.x + rr(-4, 4)), y: Math.round(e.y + rr(-3, 3)), r: 0, max: e.face, t: 0, T: 30, vx: 0, vy: 0 });
+        if (l < 6) { e.alpha = Math.max(0, e.alpha - sim * 3); if (e.alpha <= 0) set(e, 'gone'); } break; }
+      case 'gone': { e.alpha = 0; e.inert = true; const M = R.mouth;
+        if (M && G.heroes.some(h => !h.down && Math.abs(h.x - M.x) < 34 && h.y < M.y + 34)) enterCave(e); break; }
+      // ---- segunda parte: en la cueva, a la vista
+      case 'cave': { e.alpha = 1; e.anim = e.t < 1.1 ? 'howl' : 'idle'; e.inert = e.t < 1.1; if (e.t > 1.6) pickCave(e); break; }
+      case 'circle': { e.anim = 'run'; e.inert = false; e.ang += sim * 1.1 * (e.dirS || 1); const [tx, ty] = clampB(c.x + Math.cos(e.ang) * 130, c.y + Math.sin(e.ang) * 80); goTo(tx, ty, 190); if (e.t > e.prT) attackCave(e); break; }
+      case 'chargeW': { e.anim = 'crouch'; const z = G.hazards.find(q => q.k === 'lline' && q.by === e); if (e.t > 0.85) { set(e, 'charge'); e.hitSet = new Set(); if (z) z.dead = true; } break; }
+      case 'charge': { e.anim = 'run'; e.inert = false; const sp = 430, nx = e.x + e.cdx * sp * sim, ny = e.y + e.cdy * sp * sim * 0.8, B = R.bounds;
+        e.x = nx; e.y = ny; e.face = Math.sign(e.cdx) || e.face;
+        for (const h of live()) if (!e.hitSet.has(h) && Math.hypot(h.x - e.x, (h.y - e.y) * 1.6) < 30) { e.hitSet.add(h); const o = G.heroes[1 - h.id];
+          if (o && !o.down && dist(o, h) < BACK) { parry(e, h); return; } if (Game.hurtHero(h, 0.24, { x: e.x - e.cdx * 20, y: e.y })) { h.vx += e.cdx * 220; h.vy += e.cdy * 120; G.shake = Math.max(G.shake, 6); } }
+        if (e.x < B[0] + 4 || e.x > B[1] - 4 || e.y < B[2] + 6 || e.y > B[3] - 2) { [e.x, e.y] = clampB(e.x, e.y); set(e, 'stun'); e.stunT = 1.3; G.shake = 12; FX.play('slam', { x: e.x + e.cdx * 30, y: e.y, r: 60 }); FX.text(e.x, e.y - 90, '¡SE ESTRELLA!', '#c8eeff', true); icicles(e, 4); }
+        break; }
+    }
+    if (e.state !== 'gone' && e.state !== 'flee' && e.state !== 'enter') e.alpha = 1;
+  }
+  // el salto cae: ¿estaban espalda con espalda?
+  function land(e) {
+    const h = G.heroes[e.tg], o = G.heroes[1 - e.tg];
+    G.shake = Math.max(G.shake, 6); FX.play('slam', { x: e.x, y: e.y, r: 40 });
+    if (h && o && !h.down && !o.down && !o.fall && dist(h, o) < BACK && dist(h, e) < 60) return parry(e, h);
+    for (const q of live()) if (Math.hypot(q.x - e.x, (q.y - e.y) * 1.6) < 34) { if (Game.hurtHero(q, 0.24, { x: e.x, y: e.y - 4 })) { q.vx += Math.sign(q.x - e.x || 1) * 160; } }
+    if (h && !h.down && dist(h, e) < 70) { set(e, 'bite'); e.hitA = e.hitB = false; } else set(e, 'linger');
+  }
+  function parry(e, h) {
+    set(e, 'stun'); e.stunT = 1.7; e.inert = false; const a = Math.atan2(e.y - h.y, e.x - h.x); [e.x, e.y] = clampB(e.x + Math.cos(a) * 34, e.y + Math.sin(a) * 20);
+    G.shake = 10; G.hitStop = 0.12; FX.play('slam', { x: h.x, y: h.y, r: 54 }); FX.text((G.heroes[0].x + G.heroes[1].x) / 2, Math.min(G.heroes[0].y, G.heroes[1].y) - 80, '¡ESPALDA CON ESPALDA!', '#ffe39a', true); Game.addLazo(8);
+    for (const q of G.heroes) if (!q.down) q.inv = Math.max(q.inv, 0.4);
+  }
+  function snap(e, dmg) { const fx = e.x + e.face * 46; FX.play('slam', { x: fx, y: e.y, r: 22 }); for (const h of live()) if (Math.hypot(h.x - fx, (h.y - e.y) * 1.6) < 34) Game.hurtHero(h, dmg, { x: e.x, y: e.y - 4 }); }
+  function enterCave(e) {
+    G.hazards = G.hazards.filter(z => z.k !== 'lpaw'); G.hazards.push({ k: 'lcave', x: 0, y: 0, r: 0, max: 1, t: 0, T: 0, vx: 0, vy: 0 });
+    const R = G.room; toCave(R); G.flash = 0.6; G.shake = 6;
+    G.heroes.forEach((h, i) => { h.x = R.RW / 2 + (i ? 26 : -26); h.y = R.bounds[3] - 34; h.vx = h.vy = 0; h.face = i ? -1 : 1; h.frozen = 0; h.rope = null; });
+    e.x = R.RW / 2; e.y = R.bounds[2] + 70; e.face = 1; e.alpha = 1; set(e, 'cave');
+    G.banner = { s: 'LA CUEVA DEL LOBO', t: 0, life: 2.4 };
+  }
+  // en la cueva: rondar, saltar, cargar, aullar (carámbanos)
+  function pickCave(e) { set(e, 'circle'); e.inert = false; e.prT = rr(0.9, 1.6); e.dirS = rnd() < 0.5 ? 1 : -1; e.ang = Math.atan2(e.y - mid().y, e.x - mid().x); }
+  function attackCave(e) {
+    const hs = live(); if (!hs.length) return pickCave(e); const h = pick(hs), r = rnd(); e.tg = h.id;
+    if (r < 0.4) { set(e, 'chargeW'); const dx = h.x - e.x, dy = h.y - e.y, l = Math.hypot(dx, dy) || 1; e.cdx = dx / l; e.cdy = dy / l; e.face = Math.sign(dx) || e.face;
+      const B = G.room.bounds; let ex = e.x, ey = e.y; for (let k = 0; k < 200; k++) { ex += e.cdx * 6; ey += e.cdy * 4.8; if (ex < B[0] || ex > B[1] || ey < B[2] || ey > B[3]) break; }
+      G.hazards.push({ k: 'lline', x: e.x, y: e.y, vx: Math.round(ex), vy: Math.round(ey), t: 0, T: 0.85, r: 0, max: 2, by: e }); }
+    else if (r < 0.75) { set(e, 'stalk'); e.face = Math.sign(h.x - e.x) || e.face; G.hazards.push({ k: 'lline', x: e.x, y: e.y, vx: Math.round(h.x), vy: Math.round(h.y), t: 0, T: 0.75, r: 0, max: 1, by: e }); }
+    else { set(e, 'howl'); }
+  }
+  // carámbanos que caen del techo (aviso redondo); n = cuántos
+  function icicles(e, n) {
+    const R = G.room, hs = live(), spots = hs.map(h => [h.x + rr(-8, 8), h.y + rr(-4, 4)]); while (spots.length < (n || 7)) spots.push([rr(R.bounds[0] + 20, R.bounds[1] - 20), rr(R.bounds[2] + 20, R.bounds[3] - 10)]);
+    spots.forEach(([x, y], i) => G.hazards.push({ k: 'lice', x: Math.round(x), y: Math.round(y), r: 15, max: 0, t: -0.12 * i, T: 0.95, vx: 0, vy: 0, boom: false }));
+  }
+  function update(sim) {
+    if (!active() || !G.hazards) return;
+    for (const z of G.hazards) {
+      if (z.k === 'lline') { z.t += sim; if (z.by && !['stalk', 'chargeW'].includes(z.by.state)) z.dead = true; else if (z.by && z.max === 1) { z.x = Math.round(z.by.x); z.y = Math.round(z.by.y); } }
+      else if (z.k === 'lice') { z.t += sim; if (z.t >= z.T && !z.boom) { z.boom = true; for (const h of live()) if (Math.hypot(h.x - z.x, (h.y - z.y) * 1.6) < z.r + 4) Game.hurtHero(h, 0.18, { x: z.x, y: z.y - 2 }); } z.dead = z.t > z.T + 0.5; }
+      else if (z.k === 'lpaw') { z.t += sim; z.dead = z.t > z.T; }
+    }
+    G.hazards = G.hazards.filter(z => !z.dead);
+  }
+  const prevHit = Game.onBossHit;
+  Game.onBossHit = e => {
+    if (e.kind !== 'fenrir') return prevHit && prevHit(e);
+    if (e.state === 'die') return; set(e, 'die'); e.hp = 0; e.inert = true; G.slow = 1.2; G.flash = 0.4; G.shake = 14; G.hitStop = 0.15;
+    G.banner = { s: '¡GLEIPNIR VUELVE A ATAR AL GRAN LOBO!', t: 0, life: 2.8 }; G.hazards = G.hazards.filter(z => z.k === 'lcave'); G.queue = [];
+    for (const f of G.foes) if (f !== e && f.state !== 'die') { f.hp = 1; Game.damage(f, 99, G.heroes[0], 0, { noHook: true }); }
+  };
+  function reward(e) {
+    G.parts += 10; G.gold += 140; G.boss = null;
+    for (let i = 0; i < 16; i++) G.loot.push({ x: e.x + rr(-60, 60), y: e.y + rr(0, 30), t: 0, kind: i < 7 ? 'part' : 'gold', vz: rr(80, 160), z: 10 });
+    if (typeof Equipo !== 'undefined') Equipo.bossDrop('lobo');
+    G.foes = G.foes.filter(f => f.kind !== 'fenrir');
+    Game.roomCleared();
+  }
+
+  /* ---------- la máquina conoce la pelea ---------- */
+  const prevNav = Game.aiNav;
+  Game.aiNav = (h, o, sim) => {
+    const e = boss();
+    if (!active() || !e) return prevNav ? prevNav(h, o, sim) : null;
+    const R = G.room;
+    if (e.state === 'flee' || e.state === 'gone') { const M = R.mouth; if (!M) return null; const dx = M.x - h.x, dy = M.y + 14 - h.y, l = Math.hypot(dx, dy); return l > 8 ? [dx / l, dy / l] : [0, 0]; }
+    // esquivar: la línea de la carga, los carámbanos
+    for (const z of G.hazards) {
+      if (z.k === 'lice' && !z.boom) { const dx = h.x - z.x, dy = (h.y - z.y) * 1.5, d = Math.hypot(dx, dy); if (d < z.r + 12) { const l = d || 1; return [dx / l, dy / l]; } }
+      if (z.k === 'lline' && z.max === 2) { const ax = z.vx - z.x, ay = z.vy - z.y, L2 = ax * ax + ay * ay || 1, u = clamp(((h.x - z.x) * ax + (h.y - z.y) * ay) / L2, 0, 1), px = z.x + ax * u, py = z.y + ay * u, d = Math.hypot(h.x - px, h.y - py);
+        if (d < 34 && !(o && !o.down && dist(h, o) < BACK)) { const l = Math.hypot(ax, ay) || 1, s = ((h.x - px) * -ay + (h.y - py) * ax) >= 0 ? 1 : -1; if (z.t > z.T - 0.25 && h.dashCd <= 0) Game.dodge(h, -ay / l * s, ax / l * s); return [-ay / l * s, ax / l * s]; } }
+    }
+    // en la ventisca, o cuando se viene un salto: espalda con espalda con el compañero
+    const hidden = ['prowl', 'stalk', 'howl', 'retreat', 'enter'].includes(e.state) && !inCave(), threat = e.state === 'stalk' || e.state === 'chargeW';
+    if ((hidden || threat) && o && !o.down && !o.fall) { const tx = o.x + (h.x < o.x ? -20 : 20), ty = o.y + 2, d = Math.hypot(tx - h.x, ty - h.y);
+      if (d > 10) return [(tx - h.x) / d, (ty - h.y) / d]; h.face = Math.sign(h.x - o.x) || h.face; return [0, 0]; }
+    return null;
+  };
+
+  /* ---------- dibujo ---------- */
+  // avisos: la línea del salto (llega hasta el héroe) y de la carga (hasta la pared); carámbanos por caer
+  function drawLow(g) {
+    if (!active() || !G.hazards) return; const T = G.time;
+    for (const z of G.hazards) {
+      if (z.k === 'lice' && !z.boom && z.t >= 0) { const p = clamp(z.t / z.T, 0, 1); g.strokeStyle = `rgba(190,240,255,${0.35 + 0.55 * p})`; g.lineWidth = 1; g.beginPath(); g.ellipse(z.x, z.y, z.r * (1.4 - 0.4 * p), z.r * 0.5 * (1.4 - 0.4 * p), 0, 0, TAU); g.stroke();
+        g.fillStyle = `rgba(160,220,255,${0.12 + 0.2 * p})`; g.beginPath(); g.ellipse(z.x, z.y, z.r * p, z.r * 0.5 * p, 0, 0, TAU); g.fill(); }
+      else if (z.k === 'lpaw') { const a = Math.min(1, (z.T - z.t) / 4) * (0.5 + 0.3 * Math.sin(T * 3 + z.x)); g.fillStyle = `rgba(150,220,255,${0.6 * a})`; const f = z.max || 1;
+        g.fillRect(z.x - 1, z.y, 3, 2); for (const [dx, dy] of [[-2, -2], [0, -3], [2, -3], [3, -1]]) g.fillRect(z.x + dx * f, z.y + dy, 1, 1); }
+    }
+  }
+  // la ventisca: niebla blanca sobre todo, con un claro alrededor de cada héroe (juntos, uno grande); encima, los ojos del lobo y el aviso del salto
+  let fc = null, fg = null;
+  function drawFog(ctx, V) {
+    const e = boss(); if (!active()) return; const dv = e && e.dir ? e.dir[1] : 0, storm = (dv % 200) / 100, thickOn = dv >= 200; if (storm < 0.02 && !(e && e.state === 'gone')) return;
+    const s = V.s, W = Math.ceil(V.Wd / 4), H = Math.ceil(V.Hd / 4), T = G.time;
+    if (storm >= 0.02) {
+      if (!fc) { fc = document.createElement('canvas'); fg = fc.getContext('2d'); } if (fc.width !== W || fc.height !== H) { fc.width = W; fc.height = H; }
+      fg.globalCompositeOperation = 'source-over'; fg.clearRect(0, 0, W, H); const gr = fg.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, `rgba(196,210,228,${0.93 * storm})`); gr.addColorStop(1, `rgba(222,232,244,${0.9 * storm})`); fg.fillStyle = gr; fg.fillRect(0, 0, W, H);
+      fg.globalCompositeOperation = 'destination-out'; const thick = thickOn ? 0.72 : 1;
+      const hole = (x, y, r) => { const X = (x - V.cx) * s / 4, Y = (y - 26 - V.cy) * s / 4, Rr = r * s / 4 * thick, rg = fg.createRadialGradient(X, Y, Rr * 0.45, X, Y, Rr); rg.addColorStop(0, 'rgba(0,0,0,1)'); rg.addColorStop(1, 'rgba(0,0,0,0)'); fg.fillStyle = rg; fg.fillRect(X - Rr, Y - Rr, Rr * 2, Rr * 2); };
+      const [a, b] = G.heroes; if (!a.down && !b.down && dist(a, b) < BACK + 20) hole((a.x + b.x) / 2, (a.y + b.y) / 2, 118); else for (const h of G.heroes) hole(h.x, h.y, h.down ? 50 : 72);
+      if (e && !['prowl', 'stalk', 'howl', 'retreat', 'enter', 'flee', 'gone'].includes(e.state)) hole(e.x, e.y, 70); // a la vista cuando ataca o queda aturdido
+      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = true; ctx.drawImage(fc, 0, 0, W * 4, H * 4); ctx.imageSmoothingEnabled = false;
+      // copos que pasan de lado
+      ctx.fillStyle = `rgba(255,255,255,${0.7 * storm})`; for (let i = 0; i < 90; i++) { const q = mulberry(i * 7 + 3), x = ((q() * V.Wd + T * (260 + q() * 200) * s / 3) % (V.Wd + 40)) - 20, y = ((q() * V.Hd + T * (60 + q() * 60) * s / 3) % (V.Hd + 20)) - 10, l = (3 + q() * 6) * s / 2;
+        ctx.fillRect(Math.round(x), Math.round(y), Math.round(l), Math.max(1, Math.round(s / 2))); }
+      ctx.restore();
+    }
+    // los ojos que brillan en la niebla, y el aviso del salto por encima de todo
+    if (e && e.state !== 'gone' && e.state !== 'die' && storm > 0.15) { const ex = e.x + e.face * 62, ey = e.y - 82, k = e.state === 'stalk' ? 1 : 0.55, X = (ex - V.cx) * s, Y = (ey - V.cy) * s;
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; const rg = ctx.createRadialGradient(X, Y, 0, X, Y, 16 * s * k); rg.addColorStop(0, `rgba(255,214,110,${0.9 * k})`); rg.addColorStop(1, 'rgba(255,200,80,0)'); ctx.fillStyle = rg; ctx.fillRect(X - 16 * s, Y - 16 * s, 32 * s, 32 * s);
+      ctx.fillStyle = `rgba(255,246,200,${k})`; ctx.fillRect(Math.round(X - 3 * s), Math.round(Y), Math.round(2 * s), Math.round(s)); ctx.fillRect(Math.round(X + 2 * s), Math.round(Y), Math.round(2 * s), Math.round(s)); ctx.restore(); }
+    for (const z of G.hazards || []) if (z.k === 'lline') { const p = clamp(z.t / (z.T || 0.9), 0, 1), n = 22; ctx.save(); ctx.setTransform(s, 0, 0, s, Math.round(-V.cx * s), Math.round(-V.cy * s)); ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = z.max === 2 ? `rgba(150,220,255,${0.4 + 0.5 * p})` : `rgba(255,${Math.round(200 - 110 * p)},80,${0.4 + 0.5 * p})`;
+      for (let k = 0; k <= n; k++) { if ((k + Math.floor(T * 14)) % 3 === 0) continue; ctx.fillRect(Math.round(lerp(z.x, z.vx, k / n)) - 1, Math.round(lerp(z.y, z.vy, k / n)) - 1, 2, 2); }
+      if (z.max === 1) { ctx.strokeStyle = `rgba(255,150,90,${0.5 + 0.4 * p})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(z.vx, z.vy, 20 + 10 * (1 - p), 8 + 4 * (1 - p), 0, 0, TAU); ctx.stroke(); }
+      ctx.restore(); }
+  }
+  // los carámbanos que caen (ordenados por profundidad)
+  function depthItems() {
+    if (!active() || !G.hazards) return []; const S = GranLobo.ice(), out = [];
+    for (const z of G.hazards) if (z.k === 'lice' && z.t > z.T - 0.35 && z.t < z.T + 0.45) { const fallP = clamp((z.t - (z.T - 0.35)) / 0.35, 0, 1), h = (1 - fallP) * 150, a = z.t > z.T ? Math.max(0, 1 - (z.t - z.T) / 0.45) : 1;
+      out.push({ y: z.y, draw: img => img(S, z.x, z.y - h + (z.t > z.T ? 4 : 0), 6, 30, a) }); }
+    return out;
+  }
+  // en cada aparato: la cueva (si ya entraron), escarcha del aliento, carámbanos que estallan, Gleipnir que lo ata
+  const seen = new WeakMap();
+  function cosmetic() {
+    if (!active()) return; const R = G.room, e = boss(), P = k => Math.random() < k * FX.budget;
+    if ((G.hazards || []).some(z => z.k === 'lcave') || (e && e.dir && e.dir[0])) toCave(R);
+    for (const z of G.hazards || []) { if (z.k === 'lice') { const was = seen.get(z); seen.set(z, !!z.boom); if (z.boom && !was) { FX.cburst(z.x, z.y, 6, 14, ['#ffffff', '#cfefff', '#8fd0ff'], 110, { add: true, g: 200, floor: true }); FX.cadd({ k: 'ring', x: z.x, y: z.y, r0: 3, r1: 22, w: 2, col: 'rgba(200,240,255,A)', life: 0.3 }); } } }
+    if (!e) return;
+    const was = seen.get(e); seen.set(e, e.state);
+    if (e.state === 'die' && e.t < 2.2) { if (P(0.8)) { const a = rnd() * TAU, r = rr(20, 60); FX.cpart({ sh: 'star', x: e.x + Math.cos(a) * r, y: e.y, z: 30 + Math.sin(a) * 26, vx: -Math.sin(a) * 40, vy: 0, vz: Math.cos(a) * 30, g: 0, col: '#ffe8a0', add: true, life: 0.5, floor: false, ph: rnd() * 9 }); }
+      if (was !== 'die') for (let k = 0; k < 3; k++) FX.cadd({ k: 'ring', x: e.x, y: e.y - 20 - k * 16, r0: 70, r1: 10, w: 2, col: 'rgba(255,230,150,A)', life: 0.9 + k * 0.2 }); }
+    if (e.state === 'stun' && P(0.5)) FX.cpart({ sh: 'star', x: e.x + e.face * 50 + Math.cos(G.time * 6) * 14, y: e.y, z: 60 + Math.sin(G.time * 6) * 4, vx: 0, vy: 0, vz: 0, g: 0, col: '#fff0a0', add: true, life: 0.25, floor: false, ph: rnd() * 9 });
+    if (e.phase === 2 && e.alpha > 0.5 && e.state !== 'die' && P(0.35)) FX.cpart({ sh: 'puff', x: e.x + e.face * 76, y: e.y, z: 70, vx: e.face * 18, vy: 0, vz: rr(-4, 6), g: 0, life: 0.7, col: '#dff4ff', size: 2, floor: false, drag: 1, r: 2, r1: 6, al: 0.45 });
+    if ((e.state === 'run' || e.anim === 'run') && e.alpha > 0.5 && P(0.6)) FX.cpart({ sh: 'puff', x: e.x - e.face * 30, y: e.y, z: 2, vx: -e.face * rr(10, 30), vy: 0, vz: rr(10, 25), g: 40, life: 0.5, col: '#eef4ff', size: 2, floor: true, drag: 1, r: 2, r1: 6, al: 0.5 });
+  }
+  function lights(L) {
+    if (!active()) return; const e = boss(); if (!e || e.alpha < 0.3 || e.state === 'gone') return;
+    L(e.x + e.face * 62, e.y - 80, e.state === 'stalk' ? 90 : 50, [255, 200, 90], e.phase === 2 ? 0.8 : 0.5);
+    for (const z of G.hazards || []) if (z.k === 'lice' && !z.boom && z.t > 0) L(z.x, z.y - 10, 50, [160, 220, 255], 0.5 * clamp(z.t / z.T, 0, 1));
+  }
+  Game.startLobo = start;
+  const dbg = { toCave: () => { const e = boss(); if (e) enterCave(e); }, parry: () => { const e = boss(); if (e) parry(e, G.heroes[0]); } };
+  return { start, step, update, drawLow, drawFog, depthItems, cosmetic, lights, boss, dbg };
+})();
+
 /* ===== 08-render.js ===== */
 /* =========================================================================
    DIBUJO — el mundo en pixel art agrandado nítido, y encima la luz moderna:
@@ -9041,6 +9496,7 @@ const Render = (() => {
     if (typeof Sotano !== 'undefined') for (const o of Sotano.depthItems()) list.push({ y: o.y, k: 'prop', o });
     if (typeof Poderes !== 'undefined') for (const o of Poderes.depthItems()) list.push({ y: o.y, k: 'prop', o });
     if (typeof AmaruJefe !== 'undefined') for (const o of AmaruJefe.depthItems()) list.push({ y: o.y, k: 'prop', o });
+    if (typeof LoboJefe !== 'undefined') for (const o of LoboJefe.depthItems()) list.push({ y: o.y, k: 'prop', o });
     list.sort((a, b) => a.y - b.y);
     for (const it of list) {
       const o = it.o;
@@ -9071,7 +9527,7 @@ const Render = (() => {
     ctx.drawImage(lc, Math.round((Math.floor(V.cx / 2) * 2 - V.cx) * V.s), Math.round((Math.floor(V.cy / 2) * 2 - V.cy) * V.s), lc.width * 2 * V.s, lc.height * 2 * V.s);
     ctx.imageSmoothingEnabled = false;
     // capa de efectos en pixel art (aditiva, después de la luz: los poderes brillan también a oscuras)
-    low(fxc, fxg, g => { FX.drawLow(g); Boss.drawLow(g); EsfingeJefe.drawLow(g); NagaJefe.drawLow(g); AmaruJefe.drawLow(g); if (typeof Poderes !== 'undefined') Poderes.drawAdd(g, api); FX.drawShapes(g, true); }, 'lighter');
+    low(fxc, fxg, g => { FX.drawLow(g); Boss.drawLow(g); EsfingeJefe.drawLow(g); NagaJefe.drawLow(g); AmaruJefe.drawLow(g); LoboJefe.drawLow(g); if (typeof Poderes !== 'undefined') Poderes.drawAdd(g, api); FX.drawShapes(g, true); }, 'lighter');
     // brillos aditivos
     ctx.globalCompositeOperation = 'lighter';
     if (typeof Poderes !== 'undefined') Poderes.glow(glowAt, api);
@@ -9089,6 +9545,7 @@ const Render = (() => {
     ctx.globalCompositeOperation = 'source-over';
     if (G.sub) Subida.drawTop(ctx, V);
     if (typeof AmaruJefe !== 'undefined') AmaruJefe.drawTop(ctx, V);
+    if (typeof LoboJefe !== 'undefined') LoboJefe.drawFog(ctx, V); // la ventisca del Gran Lobo tapa el mundo, no los textos ni los botones
     FX.drawTexts(ctx, V);
     grade(R);
     if (typeof Torre !== 'undefined') Torre.drawTop(ctx, V, sx, sy);
@@ -9130,6 +9587,7 @@ const Render = (() => {
     if (e.kind === 'naga') return NagaJefe.drawBody(img, e);
     if (e.kind === 'nhead') return NagaJefe.drawHead(img, e);
     if (e.kind === 'amaru') return;
+    if (e.kind === 'fenrir') return drawArt(e, GranLobo);
     if (e.kind === 'ahead') return AmaruJefe.drawHead(img, e, (x, y, a) => img(shadowSpr(18), x, y, 18, 6, a));
     const S = Lamassu.init()[e.phase === 2 ? 'g' : 'n'], loopy = e.anim === 'walk' || e.anim === 'idle' || e.anim === 'charge' || e.anim === 'stun' || e.anim === 'wind';
     const fr = frameOf(S, e.anim, loopy ? e.at * (e.anim === 'charge' ? 3 : 1.2) : e.t / (e.anim === 'die' ? 2 : e.anim === 'rear' ? 0.75 : 0.6), loopy);
@@ -9176,7 +9634,7 @@ const Render = (() => {
     if (G.sub) { Subida.lights(L); Subida.bands(lg, ox, oy, w, h); }
     if (typeof Sotano !== 'undefined') Sotano.lights(L);
     for (const c of G.cauldrons) L(c.x, c.y - 8, 90, [120, 255, 160], 0.45); for (const p of G.pools) L(p.x, p.y, p.r * 2.4, [80, 220, 130], 0.25);
-    FX.drawLights(L); if (typeof Poderes !== 'undefined') Poderes.lights(L); if (typeof AmaruJefe !== 'undefined') AmaruJefe.lights(L);
+    FX.drawLights(L); if (typeof Poderes !== 'undefined') Poderes.lights(L); if (typeof AmaruJefe !== 'undefined') AmaruJefe.lights(L); if (typeof LoboJefe !== 'undefined') LoboJefe.lights(L);
   }
   function sunShafts(T) {
     ctx.globalCompositeOperation = 'screen';

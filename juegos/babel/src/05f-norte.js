@@ -105,6 +105,7 @@ const Norte = (() => {
       g.strokeStyle = C('runepaint', 2); g.lineWidth = 2; for (let i = 0; i < 3; i++) { const a = i / 3 * TAU; g.beginPath(); g.ellipse(mx + Math.cos(a) * 14, my + Math.sin(a) * 7, 18, 9, a, 0, TAU); g.stroke(); }
       g.strokeStyle = C('bone', 4); g.lineWidth = 1; g.beginPath(); g.ellipse(mx, my, 44, 20, 0, 0, TAU); g.stroke(); }
     g.fillStyle = lin(g, 0, WALL, 0, WALL + 26, ['rgba(10,16,34,0.5)', 'rgba(10,16,34,0)']); g.fillRect(0, WALL, RW, 26);
+    if (spec.kind === 'boss') caveMouth(g, rr, ri);
     // lados: bancos de nieve y troncos
     for (const [x0, w] of [[0, SIDE], [RW - SIDE, SIDE]]) {
       g.fillStyle = lin(g, x0, 0, x0 + w, 0, x0 ? [C('snowg', 3), C('snowg', 4), C('snowg', 2)] : [C('snowg', 2), C('snowg', 4), C('snowg', 3)]); g.fillRect(x0, WALL - 10, w, RH - WALL + 10);
@@ -117,12 +118,65 @@ const Norte = (() => {
     g.fillStyle = C('pine', 1); g.fillRect(0, FRONT + 2, RW, 2);
     Room.stairs(g, 'pine', 'iron');
   }
+  /* la boca de la cueva del Gran Lobo: peñasco nevado que rompe la fachada, con carámbanos, huesos y huellas */
+  const MOUTH = { x: 548, y: WALL + 6, w: 30 };
+  function caveMouth(g, rr, ri) {
+    const { x, w } = MOUTH, top = 36, base = WALL + 8;
+    g.fillStyle = C('stone', 1); g.beginPath(); g.moveTo(x - 86, base); g.quadraticCurveTo(x - 80, top + 30, x - 40, top + 8); g.quadraticCurveTo(x, top - 10, x + 44, top + 6); g.quadraticCurveTo(x + 84, top + 26, x + 92, base); g.closePath(); g.fill();
+    for (let i = 0; i < 26; i++) { const px = x + rr(-78, 82), py = rr(top + 6, base - 6), r = rr(6, 14); g.fillStyle = C('stone', ri(1, 3)); g.beginPath(); g.ellipse(px, py, r, r * 0.7, rr(-0.5, 0.5), 0, TAU); g.fill(); g.fillStyle = C('stone', 4); g.fillRect(Math.round(px - r * 0.5), Math.round(py - r * 0.6), Math.round(r * 0.6), 1); }
+    // nieve encima del peñasco
+    g.fillStyle = C('snowg', 4); g.beginPath(); g.moveTo(x - 70, top + 26); g.quadraticCurveTo(x - 40, top + 2, x, top - 6); g.quadraticCurveTo(x + 46, top + 2, x + 80, top + 24); g.quadraticCurveTo(x + 30, top + 12, x, top + 6); g.quadraticCurveTo(x - 36, top + 12, x - 70, top + 26); g.fill();
+    // la boca: arco oscuro que se hunde
+    g.fillStyle = lin(g, 0, base - 46, 0, base, ['#05070e', '#0b1020', '#141a2c']); g.beginPath(); g.moveTo(x - w, base); g.quadraticCurveTo(x - w - 4, base - 40, x, base - 48); g.quadraticCurveTo(x + w + 4, base - 40, x + w, base); g.closePath(); g.fill();
+    g.strokeStyle = C('stone', 4); g.lineWidth = 2; g.beginPath(); g.moveTo(x - w, base); g.quadraticCurveTo(x - w - 4, base - 40, x, base - 48); g.quadraticCurveTo(x + w + 4, base - 40, x + w, base); g.stroke();
+    for (let i = 0; i < 9; i++) { const ix = x - w + 6 + i * (2 * w - 12) / 8, l = rr(5, 12), iy = base - 46 + Math.abs(ix - x) * 0.55; g.fillStyle = C('frost', 3); g.beginPath(); g.moveTo(ix - 2, iy); g.lineTo(ix + 2, iy); g.lineTo(ix, iy + l); g.closePath(); g.fill(); g.fillStyle = '#ffffff'; g.fillRect(Math.round(ix) - 1, Math.round(iy), 1, 2); }
+    // huesos y un eslabón roto a la entrada
+    g.fillStyle = C('bone', 4); g.fillRect(x - 24, base + 2, 10, 2); g.fillRect(x - 25, base + 1, 2, 4); g.fillRect(x - 15, base + 1, 2, 4); g.fillRect(x + 16, base + 6, 8, 2);
+    g.strokeStyle = C('iron', 2); g.lineWidth = 2; g.beginPath(); g.ellipse(x + 34, base + 4, 5, 3, 0.3, 0.5, TAU - 0.4); g.stroke();
+  }
+  /* la cueva del lobo (segunda fase): paredes de hielo azul, el techo con carámbanos, un hueco por donde entra la luna,
+     el suelo de nieve dura con huesos y los eslabones gigantes de las cadenas que rompió */
+  function paintCave(g, spec) {
+    const q = mulberry(spec.seed * 13 + 9), rr = (a, b) => a + (b - a) * q(), ri = (a, b) => Math.floor(rr(a, b + 1));
+    g.fillStyle = '#05070e'; g.fillRect(0, 0, RW, RH);
+    // la pared del fondo: hielo en columnas, con vetas claras
+    g.fillStyle = lin(g, 0, 0, 0, WALL, [C('night', 0), C('cloak', 1), C('frost', 0)]); g.fillRect(0, 0, RW, WALL);
+    for (let x = -10; x < RW; x += ri(14, 26)) { const w = rr(10, 22), top = rr(8, 40); g.fillStyle = lin(g, x, 0, x + w, 0, [C('cloak', 2), C('frost', 1), C('cloak', 1)]); g.beginPath(); g.moveTo(x, WALL); g.lineTo(x + w * 0.2, top); g.lineTo(x + w * 0.7, top - rr(4, 10)); g.lineTo(x + w, WALL); g.closePath(); g.fill();
+      g.fillStyle = C('frost', 3); g.fillRect(Math.round(x + w * 0.35), Math.round(top + 4), 1, Math.round((WALL - top) * 0.6)); }
+    // carámbanos del techo
+    for (let x = 0; x < RW; x += ri(6, 14)) { const l = rr(6, 26); g.fillStyle = C('frost', ri(1, 3)); g.beginPath(); g.moveTo(x - 3, 0); g.lineTo(x + 3, 0); g.lineTo(x, l); g.closePath(); g.fill(); g.fillStyle = '#ffffff'; g.fillRect(x, 1, 1, Math.round(l * 0.4)); }
+    // la salida (el túnel) donde la torre pone su puerta
+    for (const D of spec.doors) { g.fillStyle = lin(g, 0, WALL - 60, 0, WALL, ['#020306', '#0a0e18']); g.beginPath(); g.moveTo(D.x - D.w, WALL); g.quadraticCurveTo(D.x - D.w, WALL - 56, D.x, WALL - 62); g.quadraticCurveTo(D.x + D.w, WALL - 56, D.x + D.w, WALL); g.closePath(); g.fill();
+      g.strokeStyle = C('frost', 2); g.lineWidth = 2; g.stroke(); }
+    // el suelo: nieve dura y hielo, con charcos helados y piedras
+    g.fillStyle = lin(g, 0, WALL, 0, FRONT, [C('cloak', 2), C('snowg', 1), C('snowg', 2)]); g.fillRect(SIDE, WALL, RW - SIDE * 2, FRONT - WALL);
+    for (let i = 0; i < 60; i++) { const x = rr(SIDE + 10, RW - SIDE - 10), y = rr(WALL + 10, FRONT - 10); g.fillStyle = C('snowg', ri(1, 3)); g.beginPath(); g.ellipse(x, y, rr(8, 22), rr(3, 7), 0, 0, TAU); g.fill(); }
+    for (let i = 0; i < 5; i++) { const x = rr(90, RW - 90), y = rr(WALL + 50, FRONT - 40), rx = rr(22, 40); g.fillStyle = lin(g, 0, y - 8, 0, y + 8, [C('frost', 2), C('frost', 1)]); g.beginPath(); g.ellipse(x, y, rx, rx * 0.36, 0, 0, TAU); g.fill(); g.fillStyle = '#ffffff'; g.fillRect(Math.round(x - rx * 0.4), Math.round(y - 2), Math.round(rx * 0.3), 1); }
+    for (let i = 0; i < 30; i++) { const x = rr(SIDE + 10, RW - SIDE - 10), y = rr(WALL + 12, FRONT - 8); g.fillStyle = C('stone', ri(1, 3)); g.beginPath(); g.ellipse(x, y, rr(2, 6), rr(1.5, 3), 0, 0, TAU); g.fill(); }
+    // huesos esparcidos
+    for (let i = 0; i < 12; i++) { const x = rr(80, RW - 80), y = rr(WALL + 30, FRONT - 20), a = rr(-0.6, 0.6), l = rr(8, 16); g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = C('bone', 3); g.fillRect(-l / 2, -1, l, 2); g.fillStyle = C('bone', 4); g.fillRect(-l / 2 - 1, -2, 2, 4); g.fillRect(l / 2 - 1, -2, 2, 4); g.restore(); }
+    // los eslabones gigantes de Leyding y Dromi, rotos en el suelo
+    for (const [cx, cy, a] of [[150, 300, 0.3], [178, 312, -0.2], [520, 250, 0.5], [548, 262, -0.4], [566, 250, 1.2]]) { g.save(); g.translate(cx, cy); g.rotate(a);
+      g.strokeStyle = C('iron', 0); g.lineWidth = 7; g.beginPath(); g.ellipse(0, 0, 16, 9, 0, 0.3, TAU - 0.1); g.stroke(); g.strokeStyle = C('iron', 2); g.lineWidth = 4; g.stroke(); g.strokeStyle = C('iron', 4); g.lineWidth = 1; g.beginPath(); g.ellipse(0, -1, 16, 9, 0, PI + 0.3, TAU - 0.2); g.stroke(); g.restore(); }
+    // la luz de la luna que entra por un hueco del techo (mancha clara en el suelo)
+    g.fillStyle = 'rgba(220,236,255,0.18)'; g.beginPath(); g.ellipse(RW / 2, 270, 90, 34, 0, 0, TAU); g.fill(); g.fillStyle = 'rgba(240,248,255,0.14)'; g.beginPath(); g.ellipse(RW / 2, 270, 56, 20, 0, 0, TAU); g.fill();
+    // paredes de los lados (roca) y el borde de adelante
+    for (const [x0, w] of [[0, SIDE + 6], [RW - SIDE - 6, SIDE + 6]]) { g.fillStyle = lin(g, x0, 0, x0 + w, 0, x0 ? [C('stone', 2), C('stone', 1), C('night', 0)] : [C('night', 0), C('stone', 1), C('stone', 2)]); g.fillRect(x0, WALL - 10, w, RH);
+      for (let y = WALL; y < RH; y += ri(10, 18)) { g.fillStyle = C('stone', 3); g.fillRect(x0 + (x0 ? 1 : w - 4), y, 3, 1); } }
+    g.fillStyle = lin(g, 0, FRONT, 0, RH, [C('stone', 2), C('stone', 1), '#05070e']); g.fillRect(0, FRONT, RW, RH - FRONT);
+    for (let x = -4; x < RW; x += ri(10, 20)) { g.fillStyle = C('stone', ri(2, 3)); g.beginPath(); g.ellipse(x, FRONT + 2, rr(8, 14), rr(4, 7), 0, 0, TAU); g.fill(); g.fillStyle = C('snowg', 3); g.fillRect(x - 5, FRONT - 3, 10, 2); }
+    g.fillStyle = lin(g, 0, WALL, 0, WALL + 30, ['rgba(4,6,14,0.6)', 'rgba(4,6,14,0)']); g.fillRect(0, WALL, RW, 30);
+  }
+  function crystalSprite(k) {
+    return Pix.bake(28, 34, g => { g.translate(14, 32); const sp = (x, h, w, a) => { g.save(); g.translate(x, 0); g.rotate(a); g.fillStyle = lin(g, -w, 0, w, 0, [C('frost', 1), C('frost', 4), C('cloak', 2)]); g.beginPath(); g.moveTo(-w, 0); g.lineTo(-w * 0.6, -h * 0.8); g.lineTo(0, -h); g.lineTo(w * 0.6, -h * 0.8); g.lineTo(w, 0); g.closePath(); g.fill(); g.fillStyle = '#ffffff'; g.fillRect(-1, Math.round(-h + 3), 1, Math.round(h * 0.6)); g.restore(); };
+      sp(-7, 12 + k * 2, 3.4, -0.4); sp(6, 15, 3.4, 0.35); sp(0, 24 + k * 3, 5, 0.05); g.fillStyle = C('stone', 2); g.fillRect(-10, -2, 20, 3); }, { pal: Pal.set('frost', 'cloak', 'stone'), dither: 0.1, outline: true, rim: 0.4 });
+  }
   function makeSpec(kind, seed, nDoors) {
     const q = mulberry(seed + 3100); const r = (a, b) => a + (b - a) * q();
     const doors = Room.doorsFor(kind, nDoors);
     const pools = []; if (kind === 'fight') { const n = q() < 0.5 ? 2 : 3; for (let i = 0; i < n; i++) pools.push({ x: Math.round(r(110, RW - 110)), y: Math.round(r(WALL + 70, FRONT - 50)), rx: Math.round(r(30, 46)), ry: Math.round(r(13, 19)) });
       pools.forEach(p => { if (Math.abs(p.x - RW / 2) < 110) p.x += p.x < RW / 2 ? -115 : 115; }); }
-    const medals = kind === 'boss' ? [[RW / 2, 270, true]] : [];
+    const medals = kind === 'boss' ? [[RW / 2, 300, true]] : [];
     return { kind, seed, doors, pools, medals };
   }
   let statics = null;
@@ -138,7 +192,7 @@ const Norte = (() => {
     pine(40, WALL + 26, 0); pine(RW - 40, WALL + 26, 1); pine(38, FRONT - 2, 1); pine(RW - 38, FRONT - 2, 0);
     if (spec.doors.length === 1 && kind !== 'boss') props.push({ x: RW / 2 - 92, y: WALL + 22, img: S.rune, ox: 18, oy: 54, shadow: 14 }, { x: RW / 2 + 92, y: WALL + 22, img: Pix.flip(S.rune), ox: 18, oy: 54, shadow: 14 });
     else props.push({ x: 120, y: FRONT - 40, img: S.rune, ox: 18, oy: 54, shadow: 14 });
-    if (kind === 'boss') { basket(124, WALL + 34); basket(RW - 124, WALL + 34); basket(112, FRONT - 34); basket(RW - 112, FRONT - 34); }
+    if (kind === 'boss') { basket(124, WALL + 34); basket(430, WALL + 34); basket(112, FRONT - 34); basket(RW - 112, FRONT - 34); } // (a la derecha del fondo está la boca de la cueva)
     else if (spec.doors.length === 2) { basket(RW / 2 - 64, WALL + 28); basket(RW / 2 + 64, WALL + 28); basket(170, 358); basket(RW - 150, 358); }
     else if (spec.doors.length === 3) { basket(RW / 2 - 102, WALL + 28); basket(RW / 2 + 102, WALL + 28); basket(170, 358); basket(RW - 150, 358); }
     else { basket(RW / 2 - 140, WALL + 28); basket(RW / 2 + 140, WALL + 28); basket(170, 358); basket(RW - 150, 358); }
@@ -148,7 +202,17 @@ const Norte = (() => {
     for (const D of spec.doors) lights.push({ x: D.x, y: WALL - 20, r: 80, c: [255, 180, 110], a: 0.2 });
     return { id: 'norte', kind, name: 'Escandinavia', n: 5, RW, RH, bg, props, lights, pools: spec.pools, fire: S.fire, doors: spec.doors.map(d => Object.assign({ open: kind === 'camp', reward: null }, d)),
       bounds: [SIDE + 14, RW - SIDE - 14, WALL + 14, FRONT - 6], ambient: kind === 'boss' ? [112, 128, 160] : [124, 140, 172], sun: false,
-      grade: { tint: [160, 200, 255], amt: 0.06, vig: 0.7 }, spawn: { x: RW / 2, y: WALL + 10 } };
+      grade: { tint: [160, 200, 255], amt: 0.06, vig: 0.7 }, spawn: { x: RW / 2, y: WALL + 10 }, mouth: kind === 'boss' ? MOUTH : null, cave: kind === 'boss' ? caveOf(spec, S) : null };
   }
-  return { build };
+  // la cueva (la misma sala por dentro: se cambia el fondo, la utilería y las luces cuando el lobo huye y lo siguen)
+  function caveOf(spec, S) {
+    const bg = Pix.canvas(RW, RH), g = bg.getContext('2d'); paintCave(g, spec);
+    Pix.process(bg, { pal: Pal.set('snowg', 'night', 'stone', 'iron', 'frost', 'cloak', 'bone', 'ink').concat(Pal.R.void, [[5, 7, 14], [10, 14, 24], [2, 3, 6]]), dither: 0.35, alpha: 1, pop: 0.18 });
+    if (!S.crys) S.crys = [crystalSprite(0), crystalSprite(2)];
+    const props = [], lights = [];
+    for (const [x, y, k] of [[70, 170, 0], [RW - 70, 190, 1], [96, 372, 1], [RW - 92, 360, 0], [250, 150, 1], [430, 146, 0]]) { props.push({ x, y, img: S.crys[k], ox: 14, oy: 32, shadow: 10 }); lights.push({ x, y: y - 16, r: 120, c: [120, 200, 255], a: 0.75 }); }
+    lights.push({ x: RW / 2, y: 270, r: 200, c: [210, 228, 255], a: 0.75 });
+    return { bg, props, lights, ambient: [62, 74, 110], grade: { tint: [140, 180, 255], amt: 0.1, vig: 0.85 } };
+  }
+  return { build, MOUTH };
 })();
