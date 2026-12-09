@@ -120,7 +120,7 @@ const Andes = (() => {
       for (let y = WALL; y < FRONT; y += 14) { g.fillStyle = C('andstone', 1); g.fillRect(ex, y, 6, 1); }
       g.fillStyle = lin(g, x0 ? x0 - 16 : w, 0, x0 ? x0 : w + 16, 0, x0 ? ['rgba(20,24,40,0)', 'rgba(20,24,40,0.32)'] : ['rgba(20,24,40,0.32)', 'rgba(20,24,40,0)']); g.fillRect(x0 ? x0 - 16 : w, WALL, 16, FRONT - WALL);
     }
-    if (spec.kind === 'boss') gorge(g, rr, ri, q);
+    if (spec.kind === 'boss' && !spec.plain) gorge(g, rr, ri, q);
     // adelante: el borde de la terraza y las nubes por debajo
     g.fillStyle = lin(g, 0, FRONT, 0, RH, [C('sky', 3), C('snow', 1), C('snow', 2)]); g.fillRect(0, FRONT, RW, RH - FRONT);
     for (let x = -10; x < RW + 10; x += 22) { g.fillStyle = 'rgba(255,255,255,0.9)'; g.beginPath(); g.ellipse(x + rr(-6, 6), FRONT + 12 + rr(-2, 3), rr(14, 22), rr(5, 8), 0, 0, TAU); g.fill(); }
@@ -173,8 +173,8 @@ const Andes = (() => {
     return { kind, seed, doors, pools, medals };
   }
   let statics = null;
-  function build(kind = 'fight', seed = 77, nDoors = 2) {
-    const spec = makeSpec(kind, seed, nDoors);
+  function build(kind = 'fight', seed = 77, nDoors = 2, opt) {
+    const spec = makeSpec(kind, seed, nDoors); spec.plain = !!(opt && opt.plain); // (la Subida: el piso del jefe, pero sin la quebrada ni la cueva)
     const bg = Pix.canvas(RW, RH), g = bg.getContext('2d');
     paint(g, spec);
     Pix.process(bg, { pal: Pal.set('andstone', 'andfloor', 'puna', 'sky', 'snow', 'weave', 'weave2', 'turq', 'gold', 'ichu', 'andwater', 'ink', 'bone').concat(Pal.R.void, [[12, 10, 16], [26, 22, 30], [44, 38, 40]]), dither: 0.35, alpha: 1, pop: 0.16 });
@@ -198,7 +198,7 @@ const Andes = (() => {
     return { id: 'andes', kind, name: 'Andes', n: 4, RW, RH, bg, props, lights, pools: spec.pools, fire: S.fire, doors: spec.doors.map(d => Object.assign({ open: kind === 'camp', reward: null }, d)),
       bounds: [SIDE + 14, RW - SIDE - 14, WALL + 14, FRONT - 6], ambient: kind === 'boss' ? [170, 176, 196] : [196, 200, 214], sun: true,
       grade: { tint: [190, 220, 255], amt: 0.05, vig: 0.56 }, spawn: { x: RW / 2, y: WALL + 10 },
-      gorge: kind === 'boss' ? GORGE : null, solids: kind === 'boss' ? gorgeSolids() : undefined };
+      gorge: kind === 'boss' && !spec.plain ? GORGE : null, solids: kind === 'boss' && !spec.plain ? gorgeSolids() : undefined };
   }
   return { build, GORGE, gorgeSolids };
 })();

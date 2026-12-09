@@ -99,7 +99,7 @@ const NetGame = (() => {
       tr: G.trans && G.trans.ph ? [Torre.PH.indexOf(G.trans.ph), r2(G.trans.t), G.trans.di == null ? -1 : G.trans.di].concat(G.trans.card ? [G.trans.card.k || '', G.trans.card.title || '', G.trans.card.sub || ''] : []) : 0,
       pf: G.poolFlash ? [R.pools.indexOf(G.poolFlash.p), r2(G.poolFlash.t)] : 0,
       tc: G.torch ? [G.torch.by, r1(G.torch.x), r1(G.torch.y), r1(G.torch.t)] : 0,
-      u: G.sub ? [r1(G.sub.y), r1(G.sub.chain), r2(G.sub.prog), G.sub.jam == null ? -1 : G.sub.jam, G.sub.fixed, G.sub.done ? 1 : 0, r2(G.sub.t)] : 0,
+      u: G.sub ? [r1(G.sub.y), r1(G.sub.chain), r2(G.sub.prog), G.sub.jam == null ? -1 : G.sub.jam, G.sub.fixed, G.sub.done ? 1 : 0, r2(G.sub.t), Subida.KINDS.indexOf(G.sub.kind), r2(G.sub.a || 0), r2(G.sub.b || 0), r2(G.sub.after || 0)] : 0,
       sl: NetPlay.slow('sl', { gear: G.gear, dones: G.dones, doors: (R.doors || []).map(d => [d.open ? 1 : 0, d.reward || '', d.to == null ? -1 : d.to, d.kind || '']), kinds: G.kinds, ctrl: G.ctrl,
         xr: G.xpRun || [0, 0], tal: G.tal, lv: Oficios.lvls(),
         ro: Torre.state(), path: G.floor.path, res: G.rescued || [], eq: G.eq, bag: G.bag, ic: G.itemCard ? { it: G.itemCard.it, who: G.itemCard.who, put: G.itemCard.put, kind: G.itemCard.kind } : null,
@@ -171,7 +171,7 @@ const NetGame = (() => {
     G.torch = B.tc ? { by: B.tc[0], x: B.tc[1], y: B.tc[2], t: B.tc[3] } : null;
     G.rt = A.g[10] != null && g[10] >= A.g[10] ? lerp(A.g[10], g[10], k) : g[10] || 0; G.keys = g[11] || 0;
     G.poolFlash = B.pf && G.room.pools[B.pf[0]] ? { p: G.room.pools[B.pf[0]], t: B.pf[1] } : null;
-    if (B.u && G.sub) { const u = B.u, S = G.sub; S.y = lerp(A.u ? A.u[0] : u[0], u[0], k); S.chain = lerp(A.u ? A.u[1] : u[1], u[1], k); S.prog = u[2]; S.jam = u[3] < 0 ? null : u[3]; S.fixed = u[4]; S.done = !!u[5]; S.t = u[6]; }
+    if (B.u && G.sub) { const u = B.u, S = G.sub; S.y = lerp(A.u ? A.u[0] : u[0], u[0], k); S.chain = lerp(A.u ? A.u[1] : u[1], u[1], k); S.prog = u[2]; S.jam = u[3] < 0 ? null : u[3]; S.fixed = u[4]; S.done = !!u[5]; S.t = u[6]; if (u[7] >= 0) S.kind = Subida.KINDS[u[7]]; S.a = u[8] || 0; S.b = u[9] || 0; S.after = u[10] || 0; }
   }
 
   /* ---------- predicción del héroe propio (remoto) ----------

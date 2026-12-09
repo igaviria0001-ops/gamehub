@@ -116,6 +116,16 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok · ' : 'FALLA: ') + m
   const fh3 = await frameOf(H, () => Game.G.net && Game.G.floor && Game.G.floor.idx === Game.G.floor.bossId), fc3 = await frameOf(C, () => Game.G.net && Game.G.floor && Game.G.floor.idx === Game.G.floor.bossId);
   ok(!!fh3 && !!fc3, 'los dos siguen en la sala del jefe donde quedaron');
   if (fh3) ok((await kinds(fh3)) === 'dancer+alch', 'con los mismos oficios');
+  // La Subida variada también llega al remoto: la clase, el pasajero y las cortinas (van en G.hazards)
+  if (fh3 && fc3) {
+    await fh3.evaluate(() => { const G = Game.G; G.subForce = 'pasajero'; Game.enterRoom(G.floor.subidaId); G.subForce = null; }); await wait(2500);
+    const sp = await fc3.evaluate(() => { const G = Game.G; return G.sub && { k: G.sub.kind, pas: G.hazards.some(z => z.k === 'spas') }; });
+    ok(sp && sp.k === 'pasajero' && sp.pas, 'el remoto ve la Subida del pasajero: ' + JSON.stringify(sp));
+    await fh3.evaluate(() => { const G = Game.G; G.subForce = 'cornisas'; Game.enterRoom(G.floor.subidaId); G.subForce = null; });
+    let cur = null; for (let i = 0; i < 40 && !cur; i++) { await wait(200); cur = await fc3.evaluate(() => { const G = Game.G, z = G.hazards.find(q => q.k === 'scur'); return G.sub && G.sub.kind === 'cornisas' && z ? { boom: !!z.boom, dir: z.vx } : null; }); }
+    ok(!!cur, 'el remoto ve llegar la cortina de las cornisas: ' + JSON.stringify(cur));
+    await C.screenshot({ path: OUT + 'netbabel-subida-remoto.png' });
+  }
   const real = errs.filter(e => !/404/.test(e)); ok(!real.length, real.length ? 'errores: ' + real.slice(0, 6).join(' | ') : 'sin errores');
   await b.close(); process.exit(fails ? 1 : 0);
 })();

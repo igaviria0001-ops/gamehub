@@ -20,7 +20,7 @@ const ok = (c, m) => { if (!c) { console.log('FALLA: ' + m); process.exitCode = 
   ok(after.cleared && /subida/.test(after.door), 'jefe vencido: puertas a La Subida (' + after.door + ')');
   ok(after.weapon >= 1, 'una pieza del juego del Lamassu para cada uno');
   // 2 · la Subida (acortada)
-  await p.evaluate(() => { __babel.Game.setControl('human', 'ai'); __babel.Game.enterRoom(__babel.Game.G.floor.subidaId); const S = __babel.Game.G.sub; S.T = 6; S.jamAt = [0.3, 0.6, 0.85]; });
+  await p.evaluate(() => { __babel.Game.setControl('human', 'ai'); __babel.Game.G.subForce = 'tornos'; __babel.Game.enterRoom(__babel.Game.G.floor.subidaId); __babel.Game.G.subForce = null; const S = __babel.Game.G.sub; S.T = 6; S.jamAt = [0.3, 0.6, 0.85]; });
   let jams = 0;
   for (let i = 0; i < 26; i++) { await p.waitForTimeout(500);
     jams += await p.evaluate(() => { const G = __babel.Game.G, S = G.sub; if (!S || S.jam == null) return 0; const d = S.dev[S.jam];

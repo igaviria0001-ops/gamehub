@@ -101,7 +101,7 @@ const Render = (() => {
       else if (D.reward) { const ic = spr.rew[D.reward]; ctx.globalCompositeOperation = 'lighter'; glowAt(D.reward === 'jefe' ? '#ff6a40' : '#ffd890', D.x, y, 22, 0.6 + 0.2 * Math.sin(T * 4)); ctx.globalCompositeOperation = 'source-over';
         img(ic, D.x, y, 7, 7); ctx.save(); ctx.setTransform(V.s, 0, 0, V.s, sx(D.x), sy(y + 10)); Pix.text(ctx, Game.REWARDS[D.reward], 0, 0, { col: '#ffe9a8', outline: '#140c14', align: 'center' }); ctx.restore(); } }
     // en el suelo: charcos de la Alquimista, quemaduras, escarcha, círculos de los poderes, la Ascensión (lienzo chico)
-    if (typeof Poderes !== 'undefined') low(gc, gg, g => { if (typeof AmaruJefe !== 'undefined') AmaruJefe.drawGround(g); Poderes.drawGround(g, api); });
+    if (typeof Poderes !== 'undefined') low(gc, gg, g => { if (typeof AmaruJefe !== 'undefined') AmaruJefe.drawGround(g); if (G.sub) Subida.drawGround(g); Poderes.drawGround(g, api); });
     if (typeof Torre !== 'undefined') Torre.drawLow(img);
     if (typeof Reglas !== 'undefined') Reglas.drawLow(ctx, V, sx, sy);
     // sombras y aros de los jugadores (en el suelo)
@@ -124,6 +124,7 @@ const Render = (() => {
     if (typeof LoboJefe !== 'undefined') for (const o of LoboJefe.depthItems()) list.push({ y: o.y, k: 'prop', o });
     if (typeof SimurghJefe !== 'undefined') for (const o of SimurghJefe.depthItems()) list.push({ y: o.y, k: 'prop', o });
     if (typeof ArqJefe !== 'undefined') for (const o of ArqJefe.depthItems()) list.push({ y: o.y, k: 'prop', o });
+    if (G.sub) for (const o of Subida.depthItems()) list.push({ y: o.y, k: 'prop', o });
     list.sort((a, b) => a.y - b.y);
     for (const it of list) {
       const o = it.o;
@@ -154,7 +155,7 @@ const Render = (() => {
     ctx.drawImage(lc, Math.round((Math.floor(V.cx / 2) * 2 - V.cx) * V.s), Math.round((Math.floor(V.cy / 2) * 2 - V.cy) * V.s), lc.width * 2 * V.s, lc.height * 2 * V.s);
     ctx.imageSmoothingEnabled = false;
     // capa de efectos en pixel art (aditiva, después de la luz: los poderes brillan también a oscuras)
-    low(fxc, fxg, g => { FX.drawLow(g); Boss.drawLow(g); EsfingeJefe.drawLow(g); NagaJefe.drawLow(g); AmaruJefe.drawLow(g); LoboJefe.drawLow(g); SimurghJefe.drawLow(g); ArqJefe.drawLow(g); if (typeof Poderes !== 'undefined') Poderes.drawAdd(g, api); FX.drawShapes(g, true); }, 'lighter');
+    low(fxc, fxg, g => { FX.drawLow(g); Boss.drawLow(g); EsfingeJefe.drawLow(g); NagaJefe.drawLow(g); AmaruJefe.drawLow(g); LoboJefe.drawLow(g); SimurghJefe.drawLow(g); ArqJefe.drawLow(g); if (G.sub) Subida.drawLow(g); if (typeof Poderes !== 'undefined') Poderes.drawAdd(g, api); FX.drawShapes(g, true); }, 'lighter');
     // brillos aditivos
     ctx.globalCompositeOperation = 'lighter';
     if (typeof Poderes !== 'undefined') Poderes.glow(glowAt, api);
@@ -254,7 +255,7 @@ const Render = (() => {
   function lightMap(T) {
     const G = Game.G, R = G.room, w = lc.width, h = lc.height, ox = Math.floor(V.cx / 2) * 2, oy = Math.floor(V.cy / 2) * 2;
     const dim = G.asc ? Math.min(1, G.asc.t / 0.35) * (G.asc.t > 2.3 ? Math.max(0, (2.7 - G.asc.t) / 0.4) : 1) * 0.55 : 0; // la Ascensión oscurece la sala
-    lg.globalCompositeOperation = 'source-over'; lg.fillStyle = Col.str((G.sub ? R.ambient.map(v => Math.round(v * 0.78)) : R.ambient).map(v => v * (1 - dim))); lg.fillRect(0, 0, w, h);
+    lg.globalCompositeOperation = 'source-over'; lg.fillStyle = Col.str((G.sub ? R.ambient.map(v => Math.round(v * Subida.amb())) : R.ambient).map(v => v * (1 - dim))); lg.fillRect(0, 0, w, h);
     lg.globalCompositeOperation = 'lighter';
     const L = (x, y, r, c, a) => { const X = (x - ox) / 2, Y = (y - oy) / 2, rr2 = r / 2; if (X < -rr2 || Y < -rr2 || X > w + rr2 || Y > h + rr2) return;
       const gr = lg.createRadialGradient(X, Y, 0, X, Y, rr2); gr.addColorStop(0, Col.str(c, a)); gr.addColorStop(1, Col.str(c, 0)); lg.fillStyle = gr; lg.fillRect(X - rr2, Y - rr2, rr2 * 2, rr2 * 2); };

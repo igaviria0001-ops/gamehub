@@ -235,8 +235,9 @@ const AmaruJefe = (() => {
     const z = brs().find(q => q.max === CUT && !q.vy && Math.abs(o.x - q.x) < 44 && Math.abs(o.y - (so ? Z().y1 : Z().y0)) < 34); if (!z) return null;
     return dist(h, holdSpot(z, sh)) < 300 ? { z, end: sh } : null;
   }
+  const prevNav = Game.aiNav;
   Game.aiNav = (h, o, sim) => {
-    if (!active() || !G.hazards) return null; if (h.fall) return [0, 0];
+    if (!active() || !G.hazards) return prevNav ? prevNav(h, o, sim) : null; if (h.fall) return [0, 0];
     const g = Z(), sH = sideOf(h), B = brs();
     if (h.rope) { const z = B.find(q => q.i === h.rope.i); h.rope.t += sim; const so = sideOf(o);
       const crossed = o.down || o.fall || (so !== 2 && so !== h.rope.from && h.rope.t > 0.4), away = so !== 2 && z && Math.abs(o.x - z.x) > 90 && h.rope.t > 1.4;

@@ -105,7 +105,7 @@ const Norte = (() => {
       g.strokeStyle = C('runepaint', 2); g.lineWidth = 2; for (let i = 0; i < 3; i++) { const a = i / 3 * TAU; g.beginPath(); g.ellipse(mx + Math.cos(a) * 14, my + Math.sin(a) * 7, 18, 9, a, 0, TAU); g.stroke(); }
       g.strokeStyle = C('bone', 4); g.lineWidth = 1; g.beginPath(); g.ellipse(mx, my, 44, 20, 0, 0, TAU); g.stroke(); }
     g.fillStyle = lin(g, 0, WALL, 0, WALL + 26, ['rgba(10,16,34,0.5)', 'rgba(10,16,34,0)']); g.fillRect(0, WALL, RW, 26);
-    if (spec.kind === 'boss') caveMouth(g, rr, ri);
+    if (spec.kind === 'boss' && !spec.plain) caveMouth(g, rr, ri);
     // lados: bancos de nieve y troncos
     for (const [x0, w] of [[0, SIDE], [RW - SIDE, SIDE]]) {
       g.fillStyle = lin(g, x0, 0, x0 + w, 0, x0 ? [C('snowg', 3), C('snowg', 4), C('snowg', 2)] : [C('snowg', 2), C('snowg', 4), C('snowg', 3)]); g.fillRect(x0, WALL - 10, w, RH - WALL + 10);
@@ -180,8 +180,8 @@ const Norte = (() => {
     return { kind, seed, doors, pools, medals };
   }
   let statics = null;
-  function build(kind = 'fight', seed = 77, nDoors = 2) {
-    const spec = makeSpec(kind, seed, nDoors);
+  function build(kind = 'fight', seed = 77, nDoors = 2, opt) {
+    const spec = makeSpec(kind, seed, nDoors); spec.plain = !!(opt && opt.plain); // (la Subida: el piso del jefe, pero sin la quebrada ni la cueva)
     const bg = Pix.canvas(RW, RH), g = bg.getContext('2d');
     paint(g, spec);
     Pix.process(bg, { pal: Pal.set('pine', 'snowg', 'night', 'aurora', 'needle', 'runepaint', 'stone', 'iron', 'frost', 'cloak', 'wood', 'weave', 'weave2', 'bone', 'ink').concat(Pal.R.void, [[8, 10, 18], [20, 24, 40]]), dither: 0.35, alpha: 1, pop: 0.16 });
@@ -202,7 +202,7 @@ const Norte = (() => {
     for (const D of spec.doors) lights.push({ x: D.x, y: WALL - 20, r: 80, c: [255, 180, 110], a: 0.2 });
     return { id: 'norte', kind, name: 'Escandinavia', n: 5, RW, RH, bg, props, lights, pools: spec.pools, fire: S.fire, doors: spec.doors.map(d => Object.assign({ open: kind === 'camp', reward: null }, d)),
       bounds: [SIDE + 14, RW - SIDE - 14, WALL + 14, FRONT - 6], ambient: kind === 'boss' ? [112, 128, 160] : [124, 140, 172], sun: false,
-      grade: { tint: [160, 200, 255], amt: 0.06, vig: 0.7 }, spawn: { x: RW / 2, y: WALL + 10 }, mouth: kind === 'boss' ? MOUTH : null, cave: kind === 'boss' ? caveOf(spec, S) : null };
+      grade: { tint: [160, 200, 255], amt: 0.06, vig: 0.7 }, spawn: { x: RW / 2, y: WALL + 10 }, mouth: kind === 'boss' && !spec.plain ? MOUTH : null, cave: kind === 'boss' && !spec.plain ? caveOf(spec, S) : null };
   }
   // la cueva (la misma sala por dentro: se cambia el fondo, la utilería y las luces cuando el lobo huye y lo siguen)
   function caveOf(spec, S) {
