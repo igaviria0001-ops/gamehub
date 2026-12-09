@@ -26,7 +26,16 @@ const Dones = (() => {
     { id: 'tempestad', a: 'tormenta', b: 'marea', name: 'Tempestad', desc: 'Los rayos encadenan a todos los mojados y pegan +50 %.' },
     { id: 'glaciar', a: 'escarcha', b: 'marea', name: 'Glaciar', desc: 'La escarcha congela del todo a los mojados y los empuja hacia tu compañero.' },
     { id: 'bosque', a: 'sol', b: 'raiz', name: 'Bosque ardiente', desc: 'Las raíces arden con el fuego y estallan en llamas.' },
-    { id: 'eclipse', a: 'sol', b: 'sombra', name: 'Eclipse', desc: 'Contra los quemados, tu compañero siempre pega crítico.' }
+    { id: 'eclipse', a: 'sol', b: 'sombra', name: 'Eclipse', desc: 'Contra los quemados, tu compañero siempre pega crítico.' },
+    // fase 9: ocho más (doce en total). Siempre uno deja el estado y el otro lo aprovecha.
+    { id: 'vapor', a: 'sol', b: 'marea', name: 'Vapor', desc: 'Quemar a un mojado lo envuelve en vapor: quema a los de al lado y los deja ciegos.' },
+    { id: 'granizo', a: 'tormenta', b: 'escarcha', name: 'Granizo', desc: 'Un rayo sobre un congelado lo revienta en granizo que congela a los de cerca.' },
+    { id: 'pararrayos', a: 'tormenta', b: 'raiz', name: 'Pararrayos', desc: 'Las criaturas enredadas atraen rayos del cielo.' },
+    { id: 'retumbo', a: 'tormenta', b: 'eco', name: 'Retumbo', desc: 'El rayo sobre un resonante vuelve a saltar en cadena, más fuerte.' },
+    { id: 'manglar', a: 'marea', b: 'raiz', name: 'Manglar', desc: 'Enredar a un mojado lo atrapa el doble y os cura a los dos.' },
+    { id: 'noche', a: 'escarcha', b: 'sombra', name: 'Noche polar', desc: 'Los malditos congelados no se descongelan y todo golpe es crítico.' },
+    { id: 'lamento', a: 'eco', b: 'sombra', name: 'Lamento', desc: 'Golpear a un maldito que resuena contagia la maldición a los de al lado.' },
+    { id: 'campana', a: 'sol', b: 'eco', name: 'Campana del Sol', desc: 'El eco de un golpe sobre un quemado estalla en un anillo de fuego.' }
   ];
   function desc(d) {
     if (d.duo) return d.duo.desc; const P = PAT[d.p];
@@ -42,39 +51,57 @@ const Dones = (() => {
   function apply(e, st, by) {
     if (!e || e.state === 'die') return; e.st = e.st || {};
     const was = Object.assign({}, e.st);
-    if (st === 'quemado') { e.st.quemado = 3; if (e.state === 'wind') { e.state = 'rec'; e.t = 0; if (e.tele) { e.tele.life = 0; e.tele = null; } } if (was.enredado > 0) burn(e, by); }
-    if (st === 'mojado') { e.st.mojado = 4; const a = Math.atan2(e.y - by.y, e.x - by.x); e.vx += Math.cos(a) * 90; e.vy += Math.sin(a) * 50; }
-    if (st === 'electrizado') chain(e, by, was.mojado > 0);
-    if (st === 'enredado') { e.st.enredado = 1.4; by.hp = Math.min(1, by.hp + 0.01); if (was.quemado > 0) burn(e, by); }
+    if (!(was[st] > 0) && st !== 'electrizado') FX.play('st', { x: e.x, y: e.y, h: hgt(e) * 0.6, s: st });
+    if (st === 'quemado') { e.st.quemado = 3; if (e.state === 'wind') { e.state = 'rec'; e.t = 0; if (e.tele) { e.tele.life = 0; e.tele = null; } } if (was.enredado > 0) burn(e, by); if (was.mojado > 0 && hasDuo(by.id, 'vapor')) steam(e, by); }
+    if (st === 'mojado') { e.st.mojado = 4; const a = Math.atan2(e.y - by.y, e.x - by.x); e.vx += Math.cos(a) * 90; e.vy += Math.sin(a) * 50; if (was.quemado > 0 && hasDuo(by.id, 'vapor')) steam(e, by); }
+    if (st === 'electrizado') { if (was.congelado > 0 && hasDuo(by.id, 'granizo')) hail(e, by); chain(e, by, was.mojado > 0);
+      if (was.resonante > 0 && hasDuo(by.id, 'retumbo')) Game.later(0.18, () => { if (e.state !== 'die') { FX.text(e.x, e.y - 74, '¡RETUMBO!', '#e0b8ff'); chain(e, by, true, 'eco'); } }); }
+    if (st === 'enredado') { const mg = was.mojado > 0 && hasDuo(by.id, 'manglar'); e.st.enredado = mg ? 2.8 : 1.4; by.hp = Math.min(1, by.hp + 0.01); if (was.quemado > 0) burn(e, by);
+      if (mg && !(was.enredado > 0)) { for (const h of G.heroes) if (!h.down) h.hp = Math.min(1, h.hp + 0.03); FX.text(e.x, e.y - 64, '¡MANGLAR!', '#9fffd8'); FX.play('mangrove', { x: e.x, y: e.y }); } }
     if (st === 'congelado') { e.st.congelado = 2.5; if (was.mojado > 0 && hasDuo(by.id, 'glaciar')) { e.st.congelado = 4; const o = G.heroes[1 - by.id]; const a = Math.atan2(o.y - e.y, o.x - e.x); e.vx += Math.cos(a) * 220; e.vy += Math.sin(a) * 120; FX.text(e.x, e.y - 64, '¡GLACIAR!', '#c4f2ff'); } }
     if (st === 'resonante') e.st.resonante = 4;
     if (st === 'maldito') e.st.maldito = 4;
   }
+  const hgt = e => (Game.FOE[e.kind] || {}).markY || (e.boss ? 86 : 50);
+  // Vapor: el vapor quema a los de al lado y los deja ciegos (no atacan)
+  function steam(e, by) {
+    if (e._steamT && G.time - e._steamT < 1) return; e._steamT = G.time;
+    for (const o of Game.crowd(e.x, e.y, 40)) { Game.damage(o, 12, by, 40, { noHook: true, tiny: true, col: '#f0f4f8' }); if (!o.boss) { o.st = o.st || {}; o.st.cegado = 1.8; if (o.state === 'wind') { o.state = 'rec'; o.t = 0; if (o.tele) { o.tele.life = 0; o.tele = null; } } } }
+    FX.text(e.x, e.y - 64, '¡VAPOR!', '#f0f4f8'); FX.play('steam', { x: e.x, y: e.y });
+  }
+  // Granizo: el congelado revienta en granizo que congela y lastima a los de cerca
+  function hail(e, by) {
+    e.st.congelado = 0; const ts = Game.live().filter(o => o !== e && dist(o, e) < 110).sort((a, b) => dist(a, e) - dist(b, e)).slice(0, 4);
+    Game.damage(e, 16, by, 80, { noHook: true, big: true, col: '#c4f2ff' });
+    for (const o of ts) { Game.damage(o, 14, by, 60, { noHook: true, tiny: true, col: '#c4f2ff' }); o.st = o.st || {}; o.st.congelado = Math.max(o.st.congelado || 0, 1.5); }
+    FX.text(e.x, e.y - 64, '¡GRANIZO!', '#c4f2ff'); FX.play('hail', { pts: [{ x: e.x, y: e.y }].concat(ts.map(o => ({ x: o.x, y: o.y }))) });
+  }
   function burn(e, by) {
     const big = hasDuo(by.id, 'bosque'), r = big ? 42 : 30;
     for (const o of Game.crowd(e.x, e.y, r)) Game.damage(o, big ? 25 : 15, by, 60, { noHook: true, col: '#ffb060' });
-    FX.burst(e.x, e.y, 10, 26, ['#ffb040', '#ff6020', '#ffe080'], 120, { add: true, g: -40, floor: false }); FX.add({ k: 'ring', x: e.x, y: e.y, r0: 4, r1: r, w: 3, col: 'rgba(255,170,80,A)', life: 0.35 });
+    FX.play('blaze', { x: e.x, y: e.y, r, b: big ? 1 : 0 });
     FX.text(e.x, e.y - 64, big ? '¡BOSQUE ARDIENTE!' : '¡ARDE!', '#ffb060'); if (e.st) e.st.enredado = 0;
   }
-  function chain(e, by, wet) {
-    const tmp = hasDuo(by.id, 'tempestad'), pts = [{ x: e.x, y: e.y - 24 }], used = new Set([e]);
+  function chain(e, by, wet, tint) {
+    const tmp = hasDuo(by.id, 'tempestad'), pts = [{ x: e.x, y: e.y - 24 }], used = new Set([e]), boost = tint === 'eco' ? 1.5 : 1;
     let from = e, n = wet ? 99 : 2, range = wet ? (tmp ? 140 : 90) : 70;
-    for (let k = 0; k < n; k++) { let best = null, bd = range; for (const o of Game.live()) { if (used.has(o)) continue; if (wet && !(o.st && o.st.mojado > 0)) continue; const d = dist(o, from); if (d < bd) { bd = d; best = o; } }
+    for (let k = 0; k < n; k++) { let best = null, bd = range; for (const o of Game.live()) { if (used.has(o)) continue; if (wet && !tint && !(o.st && o.st.mojado > 0)) continue; const d = dist(o, from); if (d < bd) { bd = d; best = o; } }
       if (!best) break; used.add(best); pts.push({ x: best.x, y: best.y - 24 }); from = best; }
     if (pts.length < 2 && !wet) return;
-    FX.add({ k: 'bolt', pts, life: 0.32, seed: ri(1, 9999) }); G.flash = Math.max(G.flash || 0, 0.06);
-    const dmg = (wet ? 10 : 8) * (tmp ? 1.5 : 1);
-    for (const o of used) if (o !== e || wet) Game.damage(o, dmg, by, 30, { noHook: true, tiny: true, col: '#bfe8ff' });
-    if (wet) FX.text(e.x, e.y - 64, tmp ? '¡TEMPESTAD!' : '¡DESCARGA!', '#bfe8ff');
+    FX.play('zap', { pts, d: tmp ? 1 : 0, c: tint || '' }); G.flash = Math.max(G.flash || 0, 0.06);
+    const dmg = (wet ? 10 : 8) * (tmp ? 1.5 : 1) * boost;
+    for (const o of used) if (o !== e || wet) Game.damage(o, dmg, by, 30, { noHook: true, tiny: true, col: tint ? '#e0b8ff' : '#bfe8ff' });
+    if (wet && !tint) FX.text(e.x, e.y - 64, tmp ? '¡TEMPESTAD!' : '¡DESCARGA!', '#bfe8ff');
   }
   function shatter(e, by) {
     e.st.congelado = 0;
     for (const o of Game.crowd(e.x, e.y, 30)) Game.damage(o, 18, by, 120, { noHook: true, col: '#c4f2ff' });
-    FX.burst(e.x, e.y, 20, 22, ['#c4f2ff', '#ffffff', '#7fc8ff'], 130, { add: true, g: 200 }); FX.text(e.x, e.y - 64, '¡ESTALLA!', '#c4f2ff');
+    FX.play('shatter', { x: e.x, y: e.y }); FX.text(e.x, e.y - 64, '¡ESTALLA!', '#c4f2ff');
   }
   /* ---------- ganchos del juego ---------- */
   Game.dmgMod = (e, from, amt, opts) => {
     if (e.st && e.st.maldito > 0) amt *= 1.25;
+    if (e.st && e.st.maldito > 0 && e.st.congelado > 0 && hasDuo(from.id, 'noche') && (from.id === 0 || from.id === 1)) { if (!opts.crit && !opts.tiny) FX.play('polar', { x: e.x, y: e.y }); opts.crit = true; }
     if (e.st && e.st.quemado > 0 && pasivo(from, 'sol')) amt *= 1.3;
     if (e.st && e.st.quemado > 0 && hasDuo(1 - from.id, 'eclipse') && hasPat(1 - from.id, 'sol')) { opts.crit = true; }
     return amt;
@@ -83,24 +110,31 @@ const Dones = (() => {
     const d = opts.slot && has(from, opts.slot);
     if (e.st && e.st.congelado > 0 && opts.big) shatter(e, from);
     if (d && !d.duo) apply(e, PAT[d.p].st, from);
-    if (e.st && e.st.resonante > 0 && !opts.echo) { e.st.resonante = 0; Game.later(0.22, () => { if (e.state !== 'die') { Game.damage(e, amt * 0.6, from, 0, { echo: true, noHook: true, tiny: true, col: '#f28ad8' }); FX.add({ k: 'ring', x: e.x, y: e.y - 20, r0: 2, r1: 18, w: 2, col: 'rgba(242,138,216,A)', life: 0.25 }); } }); }
-    if (pasivo(from, 'eco') && !opts.echo && rnd() < 0.2) Game.later(0.2, () => { if (e.state !== 'die') Game.damage(e, amt * 0.5, from, 0, { echo: true, noHook: true, tiny: true, col: '#f28ad8' }); });
+    if (e.st && e.st.maldito > 0 && (e.st.resonante > 0 || opts.echo) && hasDuo(from.id, 'lamento') && !(e._lamT && G.time - e._lamT < 0.8)) { e._lamT = G.time; // Lamento: la maldición se contagia
+      const ts = Game.crowd(e.x, e.y, 56).filter(o => o !== e && !(o.st && o.st.maldito > 0)); for (const o of ts) { o.st = o.st || {}; o.st.maldito = 4; o.st.resonante = 4; }
+      if (ts.length) { FX.text(e.x, e.y - 74, '¡LAMENTO!', '#c8a0ff'); FX.play('lament', { x: e.x, y: e.y, pts: ts.map(o => ({ x: o.x, y: o.y })) }); } }
+    const bell = () => { if (e.st && e.st.quemado > 0 && hasDuo(from.id, 'campana') && e.state !== 'die') { for (const o of Game.crowd(e.x, e.y, 40)) Game.damage(o, 10, from, 50, { noHook: true, tiny: true, col: '#ffd060' }); FX.play('bell', { x: e.x, y: e.y }); } };
+    if (e.st && e.st.resonante > 0 && !opts.echo) { e.st.resonante = 0; Game.later(0.22, () => { if (e.state !== 'die') { Game.damage(e, amt * 0.6, from, 0, { echo: true, noHook: true, tiny: true, col: '#f28ad8' }); FX.play('echo', { x: e.x, y: e.y }); bell(); } }); }
+    if (pasivo(from, 'eco') && !opts.echo && rnd() < 0.2) Game.later(0.2, () => { if (e.state !== 'die') { Game.damage(e, amt * 0.5, from, 0, { echo: true, noHook: true, tiny: true, col: '#f28ad8' }); FX.play('echo', { x: e.x, y: e.y }); bell(); } });
     if (pasivo(from, 'tormenta') && !opts.echo) { from.hits = (from.hits || 0) + 1; if (from.hits % 5 === 0) apply(e, 'electrizado', from); }
   };
   Game.onEvent = (type, h) => {
     const d = has(h, type); if (!d || d.duo) return;
     const P = PAT[d.p], target = type === 'pareja' ? G.heroes[1 - h.id] : h, r = type === 'esquive' ? 28 : 46;
     for (const e of Game.crowd(target.x, target.y, r)) { Game.damage(e, type === 'esquive' ? 4 : 7, h, 50, { noHook: true, tiny: true, col: P.col }); apply(e, P.st, h); }
-    FX.add({ k: 'ring', x: target.x, y: target.y, r0: 4, r1: r, w: 3, col: hexA(P.col), life: 0.35 });
-    FX.burst(target.x, target.y, 6, 14, [P.col, '#ffffff'], 90, { add: true, g: 60 });
+    FX.play('nova', { x: target.x, y: target.y, r, p: d.p });
   };
   const hexA = c => { const [r, g, b] = Col.hex(c); return `rgba(${r},${g},${b},A)`; };
+  Game.patOf = (h, slot) => { if (!h || (h.id !== 0 && h.id !== 1)) return null; const d = has(h, slot); return d && !d.duo ? d.p : null; };
   Game.heroSpd = h => (pasivo(h, 'marea') ? 1.12 : 1);
   Game.critMul = h => (pasivo(h, 'sombra') ? 1.4 : 1);
   Game.onFoeStep = (e, sim) => {
     const s = e.st; let mul = 1;
     if (s) {
       for (const k in s) if (s[k] > 0) s[k] -= sim;
+      if (s.congelado > 0 && s.maldito > 0 && hasDuo(0, 'noche')) s.congelado = Math.max(s.congelado, Math.min(s.maldito, 1));
+      if (s.enredado > 0 && hasDuo(0, 'pararrayos') && !e.boss) { e.rodT = (e.rodT || 0) + sim; if (e.rodT > 0.8) { e.rodT = 0; const by = G.heroes.find(h => hasPat(h.id, 'tormenta')) || G.heroes[0]; Game.damage(e, 10, by, 20, { noHook: true, tiny: true, col: '#bfe8ff' }); FX.play('rod', { x: e.x, y: e.y }); } }
+      if (s.cegado > 0) { mul *= 0.5; e.noAtk = true; } else e.noAtk = false;
       if (s.quemado > 0) { e.burnT = (e.burnT || 0) + sim; if (e.burnT > 0.5) { e.burnT = 0; const by = G.heroes.find(h => has(h, 'ataque') && has(h, 'ataque').p === 'sol') || G.heroes[0]; Game.damage(e, 2, by, 0, { noHook: true, tiny: true, noCrit: true, col: '#ffb060' }); } }
       if (s.mojado > 0) mul *= 0.7;
       if (s.congelado > 0) mul *= 0.5;
@@ -109,14 +143,8 @@ const Dones = (() => {
     for (const h of G.heroes) if (!h.down && pasivo(h, 'escarcha') && dist(h, e) < 50) mul *= 0.75;
     e.spdMul = mul; e.root = s && s.enredado > 0 ? 1 : 0;
   };
-  // lo que se ve de cada estado (cada aparato lo hace por su cuenta; en línea no viaja)
-  function fxFoe(e) {
-    const s = e.st; if (!s) return;
-    if (s.quemado > 0 && Math.random() < 0.3) FX.cpart({ x: e.x + rr(-8, 8), y: e.y, z: rr(10, 40), vx: 0, vy: 0, vz: rr(20, 40), g: 0, life: 0.5, col: pick(['#ffb040', '#ff6a20']), add: true, floor: false, drag: 1 });
-    if (s.mojado > 0 && Math.random() < 0.15) FX.cpart({ x: e.x + rr(-8, 8), y: e.y, z: rr(20, 40), vx: 0, vy: 0, vz: -20, g: 200, life: 0.4, col: '#7fd8ff', floor: true });
-    if (s.electrizado > 0 && Math.random() < 0.2) FX.cadd({ k: 'spark', x: e.x + rr(-8, 8), y: e.y - rr(10, 40), life: 0.12, rot: rnd() });
-    if (s.maldito > 0 && Math.random() < 0.2) FX.cpart({ x: e.x + rr(-8, 8), y: e.y, z: rr(10, 30), vx: 0, vy: 0, vz: 18, g: 0, life: 0.6, col: '#7a4ac8', add: false, floor: false, drag: 1 });
-  }
+  // lo que se ve de cada estado (cada aparato lo hace por su cuenta; en línea no viaja): ver Poderes
+  function fxFoe(e) { if (e.st) Poderes.stateFx(e); }
   function tick(real) {
     for (const h of G.heroes) if (!h.down && pasivo(h, 'raiz')) h.hp = Math.min(1, h.hp + real * 0.006);
     const O = G.boonOffer; if (!O) return;
@@ -146,7 +174,7 @@ const Dones = (() => {
     const O = G.boonOffer; if (!O) return; if (!net && Game.netTake && Game.netTake(c)) return; const i = O.order[O.step], h = G.heroes[i];
     G.dones[i] = (G.dones[i] || []).filter(d => c.duo || d.slot !== c.slot || d.duo); G.dones[i].push(c);
     const col = c.duo ? '#ffe9a8' : PAT[c.p].col;
-    FX.text(h.x, h.y - 78, '+' + nameOf(c).toUpperCase(), col, true); FX.burst(h.x, h.y, 20, 20, [col, '#ffffff'], 90, { add: true, g: 40 }); FX.add({ k: 'ring', x: h.x, y: h.y, r0: 4, r1: 36, w: 3, col: hexA(col), life: 0.4 });
+    FX.text(h.x, h.y - 78, '+' + nameOf(c).toUpperCase(), col, true); FX.play('nova', { x: h.x, y: h.y, r: 36, p: c.duo ? c.duo.a : c.p }); if (c.duo) FX.play('nova', { x: h.x, y: h.y, r: 46, p: c.duo.b });
     if (c.duo) Game.addLazo(20);
     O.cards = O.cards.filter(x => x !== c); O.step++; O.t = 0; O.sel = 0;
     if (O.step >= O.order.length || !O.cards.length) G.boonOffer = null;

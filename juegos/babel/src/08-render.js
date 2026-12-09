@@ -5,10 +5,12 @@
    ========================================================================= */
 const Render = (() => {
   const V = { W: 0, H: 0, dpr: 1, Wd: 0, Hd: 0, s: 1, LW: 0, LH: 0, cx: 0, cy: 0 };
-  let cv, ctx, fxc, fxg, lc, lg, spr = {};
+  let cv, ctx, fxc, fxg, lc, lg, gc, gg, pc, pg, tc, tg, spr = {};
   function init(canvas) {
     cv = canvas; ctx = cv.getContext('2d');
     fxc = Pix.canvas(8, 8); fxg = fxc.getContext('2d'); lc = Pix.canvas(8, 8); lg = lc.getContext('2d');
+    gc = Pix.canvas(8, 8); gg = gc.getContext('2d'); pc = Pix.canvas(8, 8); pg = pc.getContext('2d'); tc = Pix.canvas(8, 8); tg = tc.getContext('2d');
+    if (typeof Poderes !== 'undefined') Poderes.init();
     // piezas pequeñas
     spr.coin = [0, 1, 2, 3].map(f => Pix.bake(8, 8, g => { const w = [3, 2, 1, 2][f]; g.fillStyle = Pal.c('gold', 4); g.beginPath(); g.ellipse(4, 4, w + 0.4, 3.4, 0, 0, TAU); g.fill(); g.fillStyle = Pal.c('gold', 6); g.fillRect(4 - Math.min(1, w - 1), 2, 1, 2); }, { pal: Pal.set('gold'), dither: 0, outline: true }));
     spr.part = Pix.bake(9, 11, g => { g.fillStyle = '#b98cff'; g.beginPath(); g.moveTo(4.5, 0.5); g.lineTo(8.5, 5.5); g.lineTo(4.5, 10.5); g.lineTo(0.5, 5.5); g.closePath(); g.fill(); g.fillStyle = '#e8d8ff'; g.fillRect(3, 3, 2, 3); }, { pal: [[90, 50, 170], [150, 100, 240], [185, 140, 255], [232, 216, 255]], dither: 0, outline: true });
@@ -34,7 +36,7 @@ const Render = (() => {
     V.Wd = Math.round(w * V.dpr); V.Hd = Math.round(h * V.dpr);
     cv.width = V.Wd; cv.height = V.Hd;
     const ideal = V.Hd / 340; V.s = V.dpr >= 2 ? Math.max(1, ideal) : Math.max(1, Math.round(ideal)); V.LW = V.Wd / V.s; V.LH = V.Hd / V.s;
-    fxc.width = Math.ceil(V.LW) + 2; fxc.height = Math.ceil(V.LH) + 2;
+    fxc.width = gc.width = pc.width = Math.ceil(V.LW) + 2; fxc.height = gc.height = pc.height = Math.ceil(V.LH) + 2;
     lc.width = Math.ceil(V.LW / 2) + 2; lc.height = Math.ceil(V.LH / 2) + 2;
   }
   let camX = null, camY = null;
@@ -52,6 +54,20 @@ const Render = (() => {
   const sx = x => Math.round((x - V.cx) * V.s), sy = y => Math.round((y - V.cy) * V.s);
   let amul = 1; // transparencia de todo lo que se dibuja ahora (los héroes al cruzar una puerta)
   function img(c, x, y, ox, oy, a) { const A = (a != null ? a : 1) * amul; if (A !== 1) ctx.globalAlpha = A; ctx.drawImage(c, sx(Math.round(x - ox)), sy(Math.round(y - oy)), Math.round(c.width * V.s), Math.round(c.height * V.s)); if (A !== 1) ctx.globalAlpha = 1; }
+  /* lienzo chico del mundo (misma rejilla que el arte): fn dibuja en coordenadas del mundo; si devuelve false, no se pega */
+  function low(c, g, fn, comp) {
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+    const x0 = Math.floor(V.cx), y0 = Math.floor(V.cy); g.setTransform(1, 0, 0, 1, -x0, -y0);
+    if (fn(g) === false) return;
+    ctx.globalCompositeOperation = comp || 'source-over'; ctx.drawImage(c, Math.round((x0 - V.cx) * V.s), Math.round((y0 - V.cy) * V.s), c.width * V.s, c.height * V.s); ctx.globalCompositeOperation = 'source-over';
+  }
+  /* silueta de un color encima de un cuadro (estados: hielo, agua, maldición, destellos) */
+  function tinted(c, col, a, x, y, ox, oy, comp) {
+    if (a <= 0.01) return; if (tc.width !== c.width || tc.height !== c.height) { tc.width = c.width; tc.height = c.height; } else tg.clearRect(0, 0, tc.width, tc.height);
+    tg.globalCompositeOperation = 'source-over'; tg.drawImage(c, 0, 0); tg.globalCompositeOperation = 'source-in'; tg.fillStyle = col; tg.fillRect(0, 0, tc.width, tc.height);
+    ctx.globalCompositeOperation = comp || 'source-over'; ctx.globalAlpha = a * amul; ctx.drawImage(tc, sx(Math.round(x - ox)), sy(Math.round(y - oy)), Math.round(c.width * V.s), Math.round(c.height * V.s)); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  }
+  const api = { get ctx() { return ctx; }, V, sx: x => sx(x), sy: y => sy(y), img: (...a) => img(...a), glowAt: (...a) => glowAt(...a), tinted, low, shadowSpr: r => shadowSpr(r) };
   function frameOf(set, anim, at, loop) { const fr = set[anim] || set.idle, n = fr.length, k = Math.floor((at || 0) * n); return fr[loop ? ((k % n) + n) % n : clamp(k, 0, n - 1)]; }
 
   function draw(real) {
@@ -84,10 +100,8 @@ const Render = (() => {
         ctx.save(); ctx.globalAlpha = fa; ctx.setTransform(V.s, 0, 0, V.s, sx(D.x), sy(y + 10)); Pix.text(ctx, lab, 0, 0, { col: '#ffe9a8', outline: '#140c14', align: 'center' }); ctx.restore(); }
       else if (D.reward) { const ic = spr.rew[D.reward]; ctx.globalCompositeOperation = 'lighter'; glowAt(D.reward === 'jefe' ? '#ff6a40' : '#ffd890', D.x, y, 22, 0.6 + 0.2 * Math.sin(T * 4)); ctx.globalCompositeOperation = 'source-over';
         img(ic, D.x, y, 7, 7); ctx.save(); ctx.setTransform(V.s, 0, 0, V.s, sx(D.x), sy(y + 10)); Pix.text(ctx, Game.REWARDS[D.reward], 0, 0, { col: '#ffe9a8', outline: '#140c14', align: 'center' }); ctx.restore(); } }
-    // charcos de la Alquimista
-    for (const p of G.pools) { const a = Math.min(1, (p.life - p.t) / 0.5) * Math.min(1, p.t / 0.15);
-      ctx.globalAlpha = 0.55 * a; ctx.fillStyle = '#2f8a58'; ctx.beginPath(); ctx.ellipse(sx(p.x), sy(p.y), p.r * V.s, p.r * 0.45 * V.s, 0, 0, TAU); ctx.fill();
-      ctx.globalAlpha = 0.8 * a; ctx.fillStyle = '#8fffb8'; for (let k = 0; k < 5; k++) { const ang = G.time * 0.7 + k * 1.3, rr2 = p.r * (0.3 + 0.12 * k); ctx.fillRect(sx(Math.round(p.x + Math.cos(ang) * rr2)), sy(Math.round(p.y + Math.sin(ang) * rr2 * 0.45)), V.s, V.s); } ctx.globalAlpha = 1; }
+    // en el suelo: charcos de la Alquimista, quemaduras, escarcha, círculos de los poderes, la Ascensión (lienzo chico)
+    if (typeof Poderes !== 'undefined') low(gc, gg, g => Poderes.drawGround(g, api));
     if (typeof Torre !== 'undefined') Torre.drawLow(img);
     if (typeof Reglas !== 'undefined') Reglas.drawLow(ctx, V, sx, sy);
     // sombras y aros de los jugadores (en el suelo)
@@ -105,6 +119,7 @@ const Render = (() => {
     for (const c of G.cauldrons) list.push({ y: c.y, k: 'cauldron', o: c });
     if (typeof Reglas !== 'undefined') for (const o of Reglas.depthItems()) list.push({ y: o.y, k: 'prop', o });
     if (typeof Sotano !== 'undefined') for (const o of Sotano.depthItems()) list.push({ y: o.y, k: 'prop', o });
+    if (typeof Poderes !== 'undefined') for (const o of Poderes.depthItems()) list.push({ y: o.y, k: 'prop', o });
     list.sort((a, b) => a.y - b.y);
     for (const it of list) {
       const o = it.o;
@@ -126,20 +141,19 @@ const Render = (() => {
     ctx.restore();
     for (const r of G.shots) if (r.k === 'flask' || r.k === 'crystal') { img(shadowSpr(3), r.x, r.y, 3, 2, 0.3); const f = spr.flask[r.k === 'crystal' ? 2 : 0];
       ctx.save(); ctx.translate(sx(r.x), sy(r.y - r.z)); ctx.rotate(Math.round((r.rot || 0) / (PI / 2)) * PI / 2); ctx.drawImage(f, -3.5 * V.s, -4.5 * V.s, f.width * V.s, f.height * V.s); ctx.restore(); }
-    // capa de efectos en pixel art
-    fxg.setTransform(1, 0, 0, 1, 0, 0); fxg.clearRect(0, 0, fxc.width, fxc.height);
-    const fx0 = Math.floor(V.cx), fy0 = Math.floor(V.cy); fxg.setTransform(1, 0, 0, 1, -fx0, -fy0);
-    FX.drawLow(fxg); Boss.drawLow(fxg); EsfingeJefe.drawLow(fxg); NagaJefe.drawLow(fxg); if (G.asc) ascWorld(fxg);
-    ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(fxc, Math.round((fx0 - V.cx) * V.s), Math.round((fy0 - V.cy) * V.s), fxc.width * V.s, fxc.height * V.s);
-    ctx.globalCompositeOperation = 'source-over';
+    // encima (lienzo chico, mezcla normal): humo, vapor, esquirlas, pedazos, gotas
+    low(pc, pg, g => { const n = FX.drawShapes(g, false), u = typeof Poderes !== 'undefined' && Poderes.drawOver(g, api); return n || u ? true : false; });
     FX.drawParts(ctx, V, false);
     // luz
     lightMap(T);
     ctx.globalCompositeOperation = 'multiply'; ctx.imageSmoothingEnabled = true;
     ctx.drawImage(lc, Math.round((Math.floor(V.cx / 2) * 2 - V.cx) * V.s), Math.round((Math.floor(V.cy / 2) * 2 - V.cy) * V.s), lc.width * 2 * V.s, lc.height * 2 * V.s);
     ctx.imageSmoothingEnabled = false;
+    // capa de efectos en pixel art (aditiva, después de la luz: los poderes brillan también a oscuras)
+    low(fxc, fxg, g => { FX.drawLow(g); Boss.drawLow(g); EsfingeJefe.drawLow(g); NagaJefe.drawLow(g); if (typeof Poderes !== 'undefined') Poderes.drawAdd(g, api); FX.drawShapes(g, true); }, 'lighter');
     // brillos aditivos
     ctx.globalCompositeOperation = 'lighter';
+    if (typeof Poderes !== 'undefined') Poderes.glow(glowAt, api);
     if (G.sub) Subida.glow(glowAt);
     for (const p of R.props) if (p.fire) { const f = 0.85 + 0.15 * Math.sin(T * 13 + p.x), camp = p.fire === 'camp'; glowAt('#ff9a40', p.x, p.y - (camp ? 14 : (p.fireY || 22) + 8), (camp ? 60 : 34) * f, 0.9); glowAt('#ffd080', p.x, p.y - (camp ? 16 : (p.fireY || 22) + 10), camp ? 20 : 12, 0.8); }
     for (const e of G.foes) { if (e.state === 'die' || e.boss) continue; const fr = frameOf(Beast.sets[e.kind], 'idle', 0, true); const eyes = fr.eyes || [];
@@ -161,7 +175,7 @@ const Render = (() => {
     if (G.boss && G.boss.kind === 'sphinx') EsfingeJefe.drawHud(ctx, V);
     if (G.banner && !Render.quiet) banner(G.banner);
     if (G.flash > 0) { ctx.fillStyle = `rgba(200,230,255,${G.flash * 1.2})`; ctx.fillRect(0, 0, V.Wd, V.Hd); }
-    if (G.asc) ascScreen();
+    if (typeof Poderes !== 'undefined') Poderes.screen(ctx, V);
   }
   function glowAt(col, x, y, r, a) { ctx.globalAlpha = a; ctx.drawImage(FX.glow(col), sx(x - r), sy(y - r), r * 2 * V.s, r * 2 * V.s); ctx.globalAlpha = 1; }
   const LOOP = { idle: 1, run: 1, charge: 1, whirl: 5, brew: 2 };
@@ -186,6 +200,7 @@ const Render = (() => {
     if (h.block > 0) { ctx.globalCompositeOperation = 'lighter'; glowAt('#ffd070', h.x + h.face * 12, h.y - 30, 26, 0.35 + 0.15 * Math.sin(G.time * 20)); ctx.globalCompositeOperation = 'source-over'; }
     if (h.crystal > 0) { ctx.globalCompositeOperation = 'lighter'; drawFlip(fr.w, h.x, h.y - rise, h.face, 0.18 + 0.1 * Math.sin(G.time * 8)); glowAt('#9fe8ff', h.x, h.y - 28 - rise, 30, 0.35); ctx.globalCompositeOperation = 'source-over'; }
     if (h.anim === 'charge') { ctx.globalCompositeOperation = 'lighter'; glowAt('#cfeeff', h.x + h.face * 22, h.y - 34, 10 + 4 * Math.sin(G.time * 30), 0.9); ctx.globalCompositeOperation = 'source-over'; }
+    if (typeof Poderes !== 'undefined') Poderes.heroOver(h, fr, rise, api);
   }
   function drawFlip(c, x, y, face, a) { ctx.save(); ctx.globalAlpha = a * amul; ctx.translate(sx(x), sy(y)); ctx.scale(face, 1); ctx.drawImage(c, -Hero.OX * V.s, -Hero.OY * V.s, c.width * V.s, c.height * V.s); ctx.restore(); }
   function drawBoss(e) {
@@ -195,15 +210,19 @@ const Render = (() => {
     const S = Lamassu.init()[e.phase === 2 ? 'g' : 'n'], loopy = e.anim === 'walk' || e.anim === 'idle' || e.anim === 'charge' || e.anim === 'stun' || e.anim === 'wind';
     const fr = frameOf(S, e.anim, loopy ? e.at * (e.anim === 'charge' ? 3 : 1.2) : e.t / (e.anim === 'die' ? 2 : e.anim === 'rear' ? 0.75 : 0.6), loopy);
     const a = e.alpha == null ? 1 : clamp(e.alpha, 0, 1), ox = e.face > 0 ? Lamassu.OX : Lamassu.FW - Lamassu.OX;
-    img(shadowSpr(40), e.x, e.y, 40, 8, 0.4 * a); img(e.face > 0 ? fr.r : fr.l, e.x, e.y, ox, Lamassu.OY, a);
+    img(shadowSpr(40), e.x, e.y, 40, 8, 0.4 * a);
+    if (!(typeof Poderes !== 'undefined' && Poderes.bossBody(e, fr, ox, Lamassu.OY, 0, a, api))) img(e.face > 0 ? fr.r : fr.l, e.x, e.y, ox, Lamassu.OY, a);
     if (e.hurt > 0) img(e.face > 0 ? fr.wr : fr.wl, e.x, e.y, ox, Lamassu.OY, Math.min(1, e.hurt / 0.12) * 0.7);
+    if (typeof Poderes !== 'undefined' && e.state !== 'die') Poderes.foeOver(e, e.face > 0 ? fr.r : fr.l, ox, Lamassu.OY, api);
   }
   // jefe con su módulo de arte (Esfinge…): LOOP = animaciones en bucle (velocidad), DUR = las de una vez (segundos)
   function drawArt(e, A) {
     const S = A.init()[e.phase === 2 ? 'g' : 'n'], lp = A.LOOP[e.anim], fr = lp ? frameOf(S, e.anim, e.at * lp, true) : frameOf(S, e.anim, e.t / (A.DUR[e.anim] || 0.6), false);
     const a = e.alpha == null ? 1 : clamp(e.alpha, 0, 1), ox = e.face > 0 ? A.OX : A.FW - A.OX, lift = e.anim === 'leap' ? Math.sin(Math.min(1, e.t / 0.55) * PI) * 40 : 0;
-    img(shadowSpr(Math.max(24, 46 - lift * 0.3)), e.x, e.y, Math.max(24, 46 - lift * 0.3), 8, 0.4 * a); img(e.face > 0 ? fr.r : fr.l, e.x, e.y - lift, ox, A.OY, a);
+    img(shadowSpr(Math.max(24, 46 - lift * 0.3)), e.x, e.y, Math.max(24, 46 - lift * 0.3), 8, 0.4 * a);
+    if (!(typeof Poderes !== 'undefined' && Poderes.bossBody(e, fr, ox, A.OY, lift, a, api))) img(e.face > 0 ? fr.r : fr.l, e.x, e.y - lift, ox, A.OY, a);
     if (e.hurt > 0) img(e.face > 0 ? fr.wr : fr.wl, e.x, e.y - lift, ox, A.OY, Math.min(1, e.hurt / 0.12) * 0.7);
+    if (typeof Poderes !== 'undefined' && e.state !== 'die') Poderes.foeOver(e, e.face > 0 ? fr.r : fr.l, ox, A.OY + lift, api);
   }
   function drawFoe(e) {
     if (e.boss) return drawBoss(e);
@@ -212,14 +231,17 @@ const Render = (() => {
     const fr = loopy ? frameOf(set, e.anim, e.at * (e.anim === 'walk' ? 1.4 : 0.8), true) : frameOf(set, e.anim, e.t / dur, false);
     const a = e.alpha == null ? 1 : clamp(e.alpha, 0, 1), ox = e.face > 0 ? Beast.OX : Beast.FW - Beast.OX;
     const dy = e.state === 'enter' ? (1 - a) * 8 : 0;
+    if (e.state === 'die' && typeof Poderes !== 'undefined' && Poderes.foeDie(e, fr, ox, Beast.OY, api)) return; // se deshace en pixeles
     img(e.face > 0 ? fr.r : fr.l, e.x, e.y + dy, ox, Beast.OY, a);
     if (e.hurt > 0) img(e.face > 0 ? fr.wr : fr.wl, e.x, e.y, ox, Beast.OY, Math.min(1, e.hurt / 0.12) * 0.9);
+    if (typeof Poderes !== 'undefined' && e.state !== 'die') Poderes.foeOver(e, e.face > 0 ? fr.r : fr.l, ox, Beast.OY, api);
     if (e.mark > 0 && e.state !== 'die') { const y = e.y - (Game.FOE[e.kind] || Game.FOE.golem).markY + Math.sin(Game.G.time * 6) * 1.5; ctx.save(); ctx.setTransform(V.s, 0, 0, V.s, sx(e.x), sy(y)); ctx.fillStyle = '#ff6a4a'; ctx.fillRect(-1, -3, 2, 1); ctx.fillRect(-3, -1, 1, 2); ctx.fillRect(2, -1, 1, 2); ctx.fillRect(-1, 2, 2, 1); ctx.fillStyle = '#ffe0d0'; ctx.fillRect(0, 0, 1, 1); ctx.restore(); }
     if (e.state !== 'die' && e.hp < e.max) { const w = 22, x = Math.round(e.x - w / 2), y = Math.round(e.y + 4); ctx.fillStyle = 'rgba(20,10,16,0.8)'; ctx.fillRect(sx(x - 1), sy(y - 1), (w + 2) * V.s, 3 * V.s); ctx.fillStyle = '#e04a3a'; ctx.fillRect(sx(x), sy(y), Math.max(0, Math.round(w * e.hp / e.max)) * V.s, V.s); ctx.fillStyle = '#ff9a7a'; ctx.fillRect(sx(x), sy(y), Math.max(0, Math.round(w * e.hp / e.max)) * V.s, Math.max(1, V.s >> 1)); }
   }
   function lightMap(T) {
     const G = Game.G, R = G.room, w = lc.width, h = lc.height, ox = Math.floor(V.cx / 2) * 2, oy = Math.floor(V.cy / 2) * 2;
-    lg.globalCompositeOperation = 'source-over'; lg.fillStyle = Col.str(G.sub ? R.ambient.map(v => Math.round(v * 0.78)) : R.ambient); lg.fillRect(0, 0, w, h);
+    const dim = G.asc ? Math.min(1, G.asc.t / 0.35) * (G.asc.t > 2.3 ? Math.max(0, (2.7 - G.asc.t) / 0.4) : 1) * 0.55 : 0; // la Ascensión oscurece la sala
+    lg.globalCompositeOperation = 'source-over'; lg.fillStyle = Col.str((G.sub ? R.ambient.map(v => Math.round(v * 0.78)) : R.ambient).map(v => v * (1 - dim))); lg.fillRect(0, 0, w, h);
     lg.globalCompositeOperation = 'lighter';
     const L = (x, y, r, c, a) => { const X = (x - ox) / 2, Y = (y - oy) / 2, rr2 = r / 2; if (X < -rr2 || Y < -rr2 || X > w + rr2 || Y > h + rr2) return;
       const gr = lg.createRadialGradient(X, Y, 0, X, Y, rr2); gr.addColorStop(0, Col.str(c, a)); gr.addColorStop(1, Col.str(c, 0)); lg.fillStyle = gr; lg.fillRect(X - rr2, Y - rr2, rr2 * 2, rr2 * 2); };
@@ -230,7 +252,7 @@ const Render = (() => {
     if (G.sub) { Subida.lights(L); Subida.bands(lg, ox, oy, w, h); }
     if (typeof Sotano !== 'undefined') Sotano.lights(L);
     for (const c of G.cauldrons) L(c.x, c.y - 8, 90, [120, 255, 160], 0.45); for (const p of G.pools) L(p.x, p.y, p.r * 2.4, [80, 220, 130], 0.25);
-    if (G.asc) { const c = Game.mid(), A = G.asc; L(c.x, c.y - 30, 420, [255, 200, 110], 0.6 * Math.min(1, A.t / 0.3)); if (A.hit) L(c.x, c.y, 700, [255, 255, 255], Math.max(0, 1 - (A.t - 1.15) / 0.6)); }
+    FX.drawLights(L); if (typeof Poderes !== 'undefined') Poderes.lights(L);
   }
   function sunShafts(T) {
     ctx.globalCompositeOperation = 'screen';
@@ -254,25 +276,6 @@ const Render = (() => {
     ctx.fillStyle = 'rgba(255,214,120,0.7)'; ctx.fillRect(W / 2 - gw * 0.6, y - fs * 1.1, gw * 1.2, Math.max(1, V.dpr)); ctx.fillRect(W / 2 - gw * 0.6, y + fs * 0.5, gw * 1.2, Math.max(1, V.dpr));
     ctx.textAlign = 'center'; ctx.font = `800 ${fs}px Cinzel, serif`; const tg = ctx.createLinearGradient(0, y - fs, 0, y); tg.addColorStop(0, '#fff6d6'); tg.addColorStop(1, '#e0a040');
     ctx.lineWidth = fs * 0.1; ctx.strokeStyle = 'rgba(20,10,6,0.8)'; ctx.strokeText(b.s, W / 2 + (1 - a) * 20, y); ctx.fillStyle = tg; ctx.fillText(b.s, W / 2 + (1 - a) * 20, y); ctx.restore();
-  }
-  /* ---------- Ascensión doble ---------- */
-  function ascWorld(g) {
-    const G = Game.G, A = G.asc, c = Game.mid(), a = Math.min(1, A.t / 0.35), out = A.t > 2.3 ? Math.max(0, (2.7 - A.t) / 0.4) : 1;
-    for (const h of G.heroes) { const gr = g.createLinearGradient(0, h.y - 300, 0, h.y); gr.addColorStop(0, Col.str(h.P.ring, 0)); gr.addColorStop(1, Col.str(h.P.ring, 0.55 * a * out)); g.fillStyle = gr; g.fillRect(Math.round(h.x - 12), h.y - 300, 24, 300); g.fillStyle = Col.str([255, 255, 255], 0.5 * a * out); g.fillRect(Math.round(h.x - 3), h.y - 300, 6, 300); }
-    const r = 70 * a, n = 12;
-    g.globalAlpha = a * out; for (let i = 0; i < n; i++) { const ang = i / n * TAU + A.t * 1.3; g.drawImage(spr.glyph, Math.round(c.x + Math.cos(ang) * r - 4), Math.round(c.y - 16 + Math.sin(ang) * r * 0.45 - 4)); }
-    g.strokeStyle = `rgba(255,226,150,${0.6 * a * out})`; g.lineWidth = 1; g.beginPath(); g.ellipse(c.x, c.y - 16, r, r * 0.45, 0, 0, TAU); g.stroke(); g.globalAlpha = 1;
-  }
-  function ascScreen() {
-    const G = Game.G, A = G.asc, W = V.Wd, H = V.Hd, a = Math.min(1, A.t / 0.3), out = A.t > 2.3 ? Math.max(0, (2.7 - A.t) / 0.4) : 1, bh = H * 0.1 * a * out;
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, bh); ctx.fillRect(0, H - bh, W, bh);
-    if (A.t > 1.15) { ctx.fillStyle = `rgba(255,250,235,${Math.max(0, 1 - (A.t - 1.15) / 0.3)})`; ctx.fillRect(0, 0, W, H); }
-    if (A.t > 0.35) { const t2 = Math.min(1, (A.t - 0.35) / 0.3), sc = 1.2 - 0.2 * t2, fs = Math.min(H * 0.11, W * 0.055);
-      ctx.save(); ctx.translate(W / 2, H * 0.36); ctx.scale(sc, sc); ctx.globalAlpha = t2 * out; ctx.textAlign = 'center';
-      ctx.font = `800 ${fs}px Cinzel, serif`; const gr = ctx.createLinearGradient(0, -fs, 0, 0); gr.addColorStop(0, '#fff6d6'); gr.addColorStop(0.55, '#ffd27a'); gr.addColorStop(1, '#c47e24');
-      ctx.lineWidth = fs * 0.12; ctx.strokeStyle = 'rgba(30,14,6,0.85)'; ctx.strokeText('ASCENSIÓN DOBLE', 0, 0); ctx.fillStyle = gr; ctx.fillText('ASCENSIÓN DOBLE', 0, 0);
-      ctx.font = `800 ${fs * 0.36}px Nunito, sans-serif`; ctx.lineWidth = fs * 0.08; ctx.strokeText('Sol + Tormenta', 0, fs * 0.62); ctx.fillStyle = '#f6eedc'; ctx.fillText('Sol + Tormenta', 0, fs * 0.62);
-      ctx.restore(); }
   }
   return { init, resize, draw, V, rewIcon: r => spr.rew[r], get ctx() { return ctx; } };
 })();

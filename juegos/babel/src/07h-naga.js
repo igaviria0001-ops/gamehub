@@ -98,7 +98,7 @@ const NagaJefe = (() => {
   Game.onBossHit = e => {
     if (e.kind !== 'nhead') return prevHit && prevHit(e);
     if (e.inert) return; e.inert = true; e.state = 'dead'; e.t = 0; e.hp = 0; G.shake = 10; G.slow = 0.5; G.hitStop = 0.12;
-    FX.burst(e.x, e.y - e.z, 20, 40, ['#3f8f6a', '#8fe0a0', '#ffcf40', '#ffffff'], 160, { add: true, g: 120 }); FX.add({ k: 'ring', x: e.x, y: e.y, r0: 6, r1: 60, w: 4, col: 'rgba(160,255,190,A)', life: 0.45 });
+    FX.play('headcut', { x: e.x, y: e.y, z: (e.z || 0) + 30 });
     const left = heads().filter(h => !h.inert).length; FX.text(e.x, e.y - 90, left ? `¡CABEZA CORTADA! · QUEDAN ${left}` : '¡LA ÚLTIMA!', '#c8ffd8', true); Game.addLazo(10);
     for (let i = 0; i < 3; i++) G.loot.push({ x: e.x + rr(-12, 12), y: e.y + rr(-4, 8), t: 0, kind: i ? 'gold' : 'part', vz: rr(80, 150), z: 12 });
   };

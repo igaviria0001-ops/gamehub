@@ -265,7 +265,7 @@ const Torre = (() => {
     if (RS.u[o.slot]) return;
     if (o.locked) { if (!(G.keys > 0)) { FX.text(o.x, o.y - 40, 'NECESITAS UNA LLAVE', '#ff9a8a'); return; } G.keys--; }
     RS.u[o.slot] = 1; Game.play(h, 'a1'); G.shake = 3;
-    FX.burst(o.x, o.y - 14, 10, 22, ['#ffd767', '#fff2c0', '#ffffff'], 110, { add: true, g: 60 }); FX.add({ k: 'ring', x: o.x, y: o.y, r0: 4, r1: 34, w: 3, col: 'rgba(255,220,140,A)', life: 0.4 });
+    FX.play('chest', { x: o.x, y: o.y });
     if (o.trap) { // ¡era una trampa!
       G.banner = { s: '¡ERA UNA TRAMPA!', t: 0, life: 2 }; FX.burst(o.x, o.y - 10, 10, 30, ['#6a4a8a', '#2a1a3a', '#b08ae0'], 120, { g: 80 });
       G.cleared = false; for (const d of G.room.doors) d.open = false; G.roomWaves = Game.wavesFor(Math.max(1, sp.lvl || 1)).slice(0, 2); G.wave = 0; Game.nextWave(0.6); coins(o.x, o.y, 6); return; }

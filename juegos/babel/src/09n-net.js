@@ -16,7 +16,7 @@
    ========================================================================= */
 const NetGame = (() => {
   const G = Game.G, ACT = ['ataque', 'especial', 'esquive', 'pareja'];
-  const ST = ['quemado', 'mojado', 'electrizado', 'enredado', 'congelado', 'resonante', 'maldito'];
+  const ST = ['quemado', 'mojado', 'electrizado', 'enredado', 'congelado', 'resonante', 'maldito', 'cegado'];
   const NEUTRAL = { mx: 0, my: 0, c: null, h: false };
   const r1 = v => Math.round((+v || 0) * 10) / 10, r2 = v => Math.round((+v || 0) * 100) / 100;
   const on = () => NetPlay.on && !!G.net;
@@ -59,17 +59,22 @@ const NetGame = (() => {
     else if (Array.isArray(v) && v.length < 40) r[k] = v.map(q => (q && typeof q === 'object' ? { x: r1(q.x), y: r1(q.y) } : typeof q === 'number' ? r1(q) : q)); } return r; };
   const fwd = () => NetPlay.isHost && on();
   const ev = (k, a) => NetPlay.event({ k, j: JSON.stringify(a) });
-  const _burst = FX.burst, _text = FX.text, _add = FX.add, _part = FX.part;
+  const _burst = FX.burst, _text = FX.text, _add = FX.add, _part = FX.part, _play = FX.play, _light = FX.light;
   FX.burst = (x, y, z, n, cols, sp, o) => { if (fwd()) ev('b', [r1(x), r1(y), r1(z), n, cols, r1(sp), o ? enc(o) : {}]); return _burst(x, y, z, n, cols, sp, o); };
   FX.text = (x, y, s, col, big) => { if (fwd()) ev('t', [r1(x), r1(y), String(s), col, !!big]); return _text(x, y, s, col, big); };
   FX.add = o => { if (fwd()) ev('a', [enc(o)]); return _add(o); };
   FX.part = o => { if (fwd()) ev('p', [enc(o)]); return _part(o); };
+  // recetas (fase 9): viaja solo el nombre y unos números; cada aparato arma el efecto entero
+  FX.play = (n, o) => { if (fwd()) ev('r', [String(n), o ? enc(o) : {}]); return _play(n, o); };
+  FX.light = (x, y, r, c, a, life, o) => { if (fwd()) ev('l', [r1(x), r1(y), r1(r), Array.isArray(c) ? c.map(v => v | 0) : [255, 255, 255], r2(a), r2(life || 0.2)]); return _light(x, y, r, c, a, life, o); };
   function playEvent(e) {
     let a; try { a = JSON.parse(e.j); } catch (er) { return; } if (!Array.isArray(a)) return;
     if (e.k === 'b') _burst(a[0], a[1], a[2], Math.min(60, a[3] | 0), Array.isArray(a[4]) ? a[4] : ['#ffffff'], a[5], a[6] || {});
     else if (e.k === 't') _text(a[0], a[1], a[2], a[3], a[4]);
     else if (e.k === 'a' && a[0]) _add(a[0]);
     else if (e.k === 'p' && a[0]) _part(a[0]);
+    else if (e.k === 'r' && typeof a[0] === 'string') _play(a[0], a[1] || {});
+    else if (e.k === 'l') _light(a[0], a[1], a[2], Array.isArray(a[3]) ? a[3] : [255, 255, 255], a[4], a[5]);
   }
 
   /* ---------- instantánea (anfitrión) ---------- */

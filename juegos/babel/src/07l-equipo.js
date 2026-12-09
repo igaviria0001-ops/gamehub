@@ -75,7 +75,7 @@ const Equipo = (() => {
     else stash(i, it);
     G.itemCard = { it, who: i, t: 0, put, kind: h ? h.kind : 'guard' };
     if (h) { const col = RAR[it.rar].c; FX.text(h.x, h.y - 80, put ? '¡NUEVA PIEZA!' : '+1 A LA MOCHILA', col, true);
-      FX.burst(h.x, h.y, 30, 24, [col, '#ffffff', RAR[it.rar].c2], 90, { add: true, g: 40 }); FX.add({ k: 'ring', x: h.x, y: h.y, r0: 4, r1: 44, w: 3, col: 'rgba(255,255,255,A)', life: 0.5 }); }
+      FX.play('beam', { x: h.x, y: h.y, r: it.rar }); FX.add({ k: 'ring', x: h.x, y: h.y, r0: 4, r1: 44, w: 3, col: 'rgba(255,255,255,A)', life: 0.5 }); }
     void from; return put;
   }
   function stash(i, it) { if (G.bag[i].length < 8) G.bag[i].push(it); else G.baul[i].push(it); }

@@ -39,7 +39,7 @@ const Oficios = (() => {
   }
   function addLocal(i, n) {
     const h = G.heroes[i], r = rec(h.kind), before = levelOf(r.xp).lvl; r.xp += n; put(h.kind, r); refresh();
-    const after = levelOf(r.xp).lvl; if (after > before) { tell(i); FX.text(h.x, h.y - 92, `¡NIVEL ${after}! · +1 TALENTO`, '#ffe9a8', true); FX.add({ k: 'ring', x: h.x, y: h.y, r0: 6, r1: 60, w: 4, col: 'rgba(255,233,168,A)', life: 0.6 }); FX.burst(h.x, h.y, 20, 30, ['#ffe9a8', '#ffffff', h.P.hex], 120, { add: true, g: 30 }); }
+    const after = levelOf(r.xp).lvl; if (after > before) { tell(i); FX.text(h.x, h.y - 92, `¡NIVEL ${after}! · +1 TALENTO`, '#ffe9a8', true); FX.play('levelup', { x: h.x, y: h.y, i: h.id }); }
   }
   // el remoto: suma lo que el anfitrión contó para su héroe
   // (la primera vez solo toma la cuenta: al volver a entrar a una carrera empezada no se suma dos veces)
