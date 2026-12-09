@@ -34,7 +34,7 @@ Quinto juego de GameHub. RPG de acción **cooperativo** para dos: suben juntos l
 | 4 | La torre jugable (salas, dones, Ascensión, piso 1 + Lamassu, Subida, partidas guardadas) | ✔ |
 | 5 | En línea con dos celulares | ✔ (falta la prueba real de Ignacio con dos celulares) |
 | 6 | **Gráficos III** · mundo I (Babilonia, Egipto, Angkor) | ✔ (se pule en Gráficos VII) |
-| 7 | Pisos 2 y 3 (Esfinge, Naga) | — |
+| 7 | Pisos 2 y 3 (Esfinge, Naga) | en curso (Esfinge hecha) |
 | 8 | El RPG (equipo, forja, tejedora, mochila) | — |
 | 9 | **Gráficos IV** · poderes y efectos | — |
 | 10 | **Gráficos V** · mundo II (Andes, Escandinavia, Persia, Cima) | — |
@@ -55,6 +55,19 @@ Quinto juego de GameHub. RPG de acción **cooperativo** para dos: suben juntos l
    Vista en claude.ai: artefacto «BABEL — fase 1 (estilo pixel art)» → https://claude.ai/artifact/9UxziCk6mYf4nkhBZDvo5C (se republica con `dist/babel.html`).
 4. Ya está en `build.js` de la raíz y en el catálogo como juego **en construcción** (`LAB` en `app/catalog.js`): no sale en la portada ni en el torneo, pero sí en la sala **En línea** (modos «Partida nueva» y «Seguir una partida»). La portada y el torneo (Arena) se conectan en la fase 14.
 5. En línea: adaptador `juegos/babel/src/09n-net.js` (sobre `shared/netplay.js`). Prueba: `node build.js`, servir `docs/` en :8765 y `node test/netbabel.js` (con `MOB=1`, red de datos móviles simulada). `test/todo.sh` ya corre `netbabel`, `torre` y `combate`.
+
+## Estado actual y siguiente paso (se actualiza al pausar)
+
+**Última actualización: 8 dic 2026, 20:50 (hora de Bogotá).** Versión 0.7 + la Esfinge.
+
+- **Fase 7 (pisos 2 y 3) en curso.** Hecho: la **Esfinge** (`04e-esfinge.js` dibujo, `07g-esfinge.js` combate): salto con marca roja y onda, aliento de arena en cono, **el acertijo** (pide 1 o 2 jeroglíficos arriba en la pantalla; cada héroe se para en una losa correcta → queda rendida y todo golpe es crítico; si fallan, el juicio: rayos que barren la sala), segunda fase con tormenta de arena y escarabajos; premio: tocado/pechera de la Esfinge. Jefes generalizados: `Render.drawArt(e, módulo)`, `Game.BOSS_TITLE`, `Game.onBossHit` según el jefe; en línea las losas/jeroglíficos viajan como `G.hazards` (`plate`, `ask`, `aim`, `cone`, `beam`).
+- **Falta de la fase 7, en este orden:**
+  1. **Regla de Egipto:** «la arena se mueve y hunde al que se queda quieto» (quieto ~2 s → se hunde: más lento, luego daño; moverse o rodar lo saca; se ve hundido con remolino de arena).
+  2. **Regla de Angkor:** «la selva crece y cierra caminos si tardan» (raíces que brotan cada tanto y cierran franjas —se cortan a golpes—; si tardan mucho en despejar, una de las dos puertas queda tapada por raíces).
+  3. **La Naga de siete cabezas** (Angkor): cada cabeza con un Patrono distinto (sol, marea, tormenta, raíz, escarcha, eco, sombra), con su propia vida; atacan dos o tres a la vez y al golpear el suelo quedan abajo (ahí se les pega); cortar una cambia los ataques de las demás; las raíces encierran a un héroe y el otro lo libera a golpes. Premio: escamas y un colmillo por cabeza cortada. Cuello hecho de segmentos horneados a lo largo de una curva; cada cabeza se ordena por profundidad aparte; en línea las cabezas viajan como `G.hazards` (k='head').
+  4. **Sótanos** integrados en los pisos (una escalera/trampilla en una sala ya despejada lleva a un sótano opcional con un reto y un cofre): Babilonia «la cisterna bajo los jardines», Egipto «una tumba pintada», Angkor «un cenote turquesa». Cada uno con su pintor de sala.
+  5. Capturas, pruebas (`torre.js` con Esfinge y Naga, `netbabel.js`), bitácora, doc de diseño y artefacto.
+- **Después:** fases 8 a 17 de la tabla, en orden, cada una con el detalle del doc de diseño (fuente de verdad). Al terminar cada fase: probar, anotar en la bitácora, commit y push a `juego-babel`, republicar el artefacto con `juegos/babel/dist/babel.html` y anotar en el doc.
 
 ## Bitácora
 
