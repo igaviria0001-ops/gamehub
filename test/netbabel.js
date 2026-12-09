@@ -80,7 +80,9 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok · ' : 'FALLA: ') + m
   const toH = await fh.evaluate(() => Game.G.floor.idx), toC = await fc.evaluate(() => Game.G.floor.idx);
   ok(toH !== from && toH === toC, `los dos llegan a la sala siguiente (${from} → ${toH} / ${toC})`);
   await fh.evaluate(() => { const G = Game.G, n = G.floor.seq.find(n => n.secret != null); Game.enterRoom(n.id, null, true); G.trans = null; G.boonOffer = null; }); await wait(1200);
-  for (let i = 0; i < 3; i++) { await fh.evaluate(() => { const G = Game.G, it = G.room.inter.find(x => x.o.k === 'crack'), h = G.heroes[0]; h.x = it.x; h.y = it.y; h.anim = 'idle'; Game.press('ataque', 0); }); await wait(450); }
+  // la grieta se golpea entre los dos: uno en cada celular, a la vez
+  for (let i = 0; i < 6; i++) { await fh.evaluate(() => { const G = Game.G, it = G.room.inter.find(x => x.o.k === 'crack'); G.heroes.forEach((h, k) => { h.x = it.x + (k ? 14 : -14); h.y = it.y; h.vx = h.vy = 0; h.anim = 'idle'; }); });
+    await wait(150); await fc.evaluate(() => Game.press('ataque', 1)); await fh.evaluate(() => Game.press('ataque', 0)); await wait(700); if (await fh.evaluate(() => Game.G.room.doors.some(d => d.secret))) break; }
   await wait(1500);
   const secC = await fc.evaluate(() => Game.G.room.doors.some(d => d.secret));
   ok(secC, 'la grieta rota abre la puerta secreta también en el remoto');

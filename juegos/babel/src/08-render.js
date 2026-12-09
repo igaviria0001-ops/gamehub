@@ -104,6 +104,7 @@ const Render = (() => {
     for (const l of G.loot) list.push({ y: l.y, k: 'loot', o: l });
     for (const c of G.cauldrons) list.push({ y: c.y, k: 'cauldron', o: c });
     if (typeof Reglas !== 'undefined') for (const o of Reglas.depthItems()) list.push({ y: o.y, k: 'prop', o });
+    if (typeof Sotano !== 'undefined') for (const o of Sotano.depthItems()) list.push({ y: o.y, k: 'prop', o });
     list.sort((a, b) => a.y - b.y);
     for (const it of list) {
       const o = it.o;
@@ -227,6 +228,7 @@ const Render = (() => {
     for (const o of FX.fx) { if (o.k === 'bolt') for (const p of o.pts) L(p.x, p.y, 130, [120, 190, 255], 0.8 * (1 - o.t / o.life)); }
     if (G.poolFlash) { const p = G.poolFlash.p; L(p.x, p.y, 140, [120, 200, 255], G.poolFlash.t * 1.6); }
     if (G.sub) { Subida.lights(L); Subida.bands(lg, ox, oy, w, h); }
+    if (typeof Sotano !== 'undefined') Sotano.lights(L);
     for (const c of G.cauldrons) L(c.x, c.y - 8, 90, [120, 255, 160], 0.45); for (const p of G.pools) L(p.x, p.y, p.r * 2.4, [80, 220, 130], 0.25);
     if (G.asc) { const c = Game.mid(), A = G.asc; L(c.x, c.y - 30, 420, [255, 200, 110], 0.6 * Math.min(1, A.t / 0.3)); if (A.hit) L(c.x, c.y, 700, [255, 255, 255], Math.max(0, 1 - (A.t - 1.15) / 0.6)); }
   }

@@ -223,7 +223,7 @@ const Util = (() => {
     else for (const x of [-6, 3]) { g.fillStyle = C('bone', 5); g.fillRect(x, -15, 4, 4); g.fillStyle = C('ink', 1); g.fillRect(x + 1, -14, 1, 1); g.fillRect(x + 2, -12, 1, 1); }
   }, { pal: Pal.set('wood', 'faience', 'wool', 'ink', 'bone'), dither: 0.2, outline: true, rim: 0.3 }));
   // íconos de las salas (puertas y mapa del piso), 14×14
-  const SIGN_COL = { fight: '#ffb070', shop: '#ffd24a', shrine: '#ff9ae0', treasure: '#ffd24a', traps: '#ff6a5a', meet: '#9fe0ff', rest: '#7fd8ff', secret: '#c9a0ff', camp: '#ff9a40', boss: '#ff6a40', subida: '#9fe0ff' };
+  const SIGN_COL = { sotano: '#b8a8e8', fight: '#ffb070', shop: '#ffd24a', shrine: '#ff9ae0', treasure: '#ffd24a', traps: '#ff6a5a', meet: '#9fe0ff', rest: '#7fd8ff', secret: '#c9a0ff', camp: '#ff9a40', boss: '#ff6a40', subida: '#9fe0ff' };
   const sign = k => get('sign' + k, () => Pix.bake(14, 14, g => {
     const c = SIGN_COL[k] || '#ffffff'; g.fillStyle = c; g.strokeStyle = c; g.lineCap = 'round';
     if (k === 'fight') { g.lineWidth = 1.6; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(7 - s * 5, 2); g.lineTo(7 + s * 4, 11); g.stroke(); g.fillRect(s < 0 ? 9 : 2, 9, 3, 1); } }
@@ -236,6 +236,7 @@ const Util = (() => {
     else if (k === 'rest') { g.fillStyle = '#6a8aa8'; g.beginPath(); g.ellipse(7, 11, 6.5, 2.6, 0, 0, TAU); g.fill(); g.fillStyle = c; g.beginPath(); g.ellipse(7, 10.5, 5, 1.8, 0, 0, TAU); g.fill(); g.fillRect(6, 4, 2, 6);
       g.lineWidth = 1.2; g.beginPath(); g.moveTo(7, 4); g.quadraticCurveTo(3, 2, 2.5, 8); g.moveTo(7, 4); g.quadraticCurveTo(11, 2, 11.5, 8); g.stroke(); g.fillStyle = '#ffffff'; g.fillRect(6, 1, 2, 2); }
     else if (k === 'secret') { g.lineWidth = 1.4; g.beginPath(); g.ellipse(7, 7, 6, 3.6, 0, 0, TAU); g.stroke(); g.beginPath(); g.arc(7, 7, 2.2, 0, TAU); g.fill(); }
+    else if (k === 'sotano') { for (let i = 0; i < 4; i++) g.fillRect(2 + i * 2, 3 + i * 2.5, 10 - i * 2, 2); g.fillStyle = '#ffb040'; g.fillRect(11, 2, 2, 5); g.fillStyle = '#ffe080'; g.fillRect(11, 0, 2, 2); }
     else if (k === 'camp') { g.fillStyle = '#7a4a20'; g.fillRect(2, 11, 10, 2); g.fillStyle = c; g.beginPath(); g.moveTo(7, 2); g.quadraticCurveTo(12, 8, 7, 11); g.quadraticCurveTo(2, 8, 7, 2); g.fill(); g.fillStyle = '#ffe080'; g.fillRect(6, 7, 2, 3); }
     else if (k === 'boss') { g.fillStyle = '#e8dcc0'; g.beginPath(); g.ellipse(7, 7, 4.5, 4.5, 0, 0, TAU); g.fill(); g.fillRect(4, 9, 6, 3); g.fillStyle = '#ffd24a'; g.beginPath(); g.moveTo(3, 5); g.lineTo(0, 0); g.lineTo(5, 3); g.fill(); g.beginPath(); g.moveTo(11, 5); g.lineTo(14, 0); g.lineTo(9, 3); g.fill(); g.fillStyle = '#2a1010'; g.fillRect(4, 6, 2, 2); g.fillRect(8, 6, 2, 2); }
     else if (k === 'subida') { g.beginPath(); g.moveTo(7, 0); g.lineTo(13, 7); g.lineTo(9, 7); g.lineTo(9, 13); g.lineTo(5, 13); g.lineTo(5, 7); g.lineTo(1, 7); g.closePath(); g.fill(); }
