@@ -124,7 +124,7 @@ const Main = (() => {
   }
   function step(now) {
     const real = Math.min(0.05, (now - last) / 1000); last = now;
-    Render.quiet = stage !== 0 && !(online && stage === 4); Hud.update(); if (stage !== 4 || online) { Game.update(real); Dones.tick(real); Equipo.tick(real); Partidas.tick(); } Render.draw(real);
+    Render.quiet = (stage !== 0 && !(online && stage === 4)) || Equipo.isOpen(); Hud.update(); if (stage !== 4 || online) { Game.update(real); Dones.tick(real); Equipo.tick(real); Partidas.tick(); } Render.draw(real);
     const ctx = cv.getContext('2d');
     if (stage === 4) { Hud.draw(ctx); drawMenu(ctx); } else if (stage) drawMenu(ctx); else { if (!Game.G.asc) Hud.draw(ctx); Equipo.drawCard(ctx); Dones.draw(ctx); Torre.drawMap(ctx); Torre.drawTrans(ctx); Equipo.draw(ctx); if (Hud.touch) drawPauseBtn(ctx); if (fade > 0) { fade -= real; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = `rgba(6,4,12,${fade * 1.4})`; ctx.fillRect(0, 0, cv.width, cv.height); } }
   }

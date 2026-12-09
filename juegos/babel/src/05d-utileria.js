@@ -105,6 +105,7 @@ const Util = (() => {
       escriba: { name: 'Iddin, escriba de tablillas', look: { robe: 'linen', robe2: 'gold', skin: 'skin2', hat: 'rapado', beard: 'hair', hold: 'rollo' } },
       sacerdote: { name: 'Sacerdotisa de Ishtar', look: { robe: 'lapis', robe2: 'gold', skin: 'skin2', hat: 'tiara', hold: 'incienso' } },
       prisionero: { name: 'Un constructor de la torre', look: { robe: 'clay', skin: 'skin2', hat: 'rapado', beard: 'hair', hold: 'cadenas' } },
+      herrero: { name: 'Gimil, el herrero de bronce', look: { robe: 'leather', robe2: 'bronze', skin: 'skin2', hat: 'rapado', beard: 'hair', hold: 'baston', hatCol: 'bronze' } },
       apostador: { name: 'Ninurta, el de los dados', look: { robe: 'wool', skin: 'skin2', hat: 'turbante', hatCol: 'gold', beard: 'hair', hold: 'dados' } },
     },
     egipto: {
@@ -241,5 +242,11 @@ const Util = (() => {
     else if (k === 'boss') { g.fillStyle = '#e8dcc0'; g.beginPath(); g.ellipse(7, 7, 4.5, 4.5, 0, 0, TAU); g.fill(); g.fillRect(4, 9, 6, 3); g.fillStyle = '#ffd24a'; g.beginPath(); g.moveTo(3, 5); g.lineTo(0, 0); g.lineTo(5, 3); g.fill(); g.beginPath(); g.moveTo(11, 5); g.lineTo(14, 0); g.lineTo(9, 3); g.fill(); g.fillStyle = '#2a1010'; g.fillRect(4, 6, 2, 2); g.fillRect(8, 6, 2, 2); }
     else if (k === 'subida') { g.beginPath(); g.moveTo(7, 0); g.lineTo(13, 7); g.lineTo(9, 7); g.lineTo(9, 13); g.lineTo(5, 13); g.lineTo(5, 7); g.lineTo(1, 7); g.closePath(); g.fill(); }
   }, { dither: 0, outline: 'dark' }));
-  return { get, stall, person, PEOPLE, chest, heap, urn, pedestal, item, fountain, altar, cage, spikes, bowl, table, sign, SIGN_COL };
+  // yunque del herrero con su fuego
+  const anvil = () => get('anvil', () => Pix.bake(36, 26, g => { g.translate(18, 24);
+    g.fillStyle = C('wood', 1); g.fillRect(-8, -8, 16, 8); g.fillStyle = C('wood', 3); g.fillRect(-8, -8, 16, 2);
+    g.fillStyle = C('steel', 1); g.beginPath(); g.moveTo(-14, -16); g.lineTo(10, -16); g.quadraticCurveTo(17, -15, 16, -12); g.lineTo(6, -12); g.lineTo(4, -8); g.lineTo(-6, -8); g.lineTo(-8, -12); g.lineTo(-14, -12); g.closePath(); g.fill();
+    g.fillStyle = C('steel', 4); g.fillRect(-14, -16, 24, 2); g.fillStyle = '#ff8a3a'; g.fillRect(-3, -18, 7, 2); g.fillStyle = '#ffe080'; g.fillRect(-1, -18, 3, 1);
+  }, { pal: Pal.set('wood', 'steel').concat([[255, 138, 58], [255, 224, 128]]), dither: 0, outline: true, rim: 0.3 }));
+  return { get, stall, person, PEOPLE, anvil, chest, heap, urn, pedestal, item, fountain, altar, cage, spikes, bowl, table, sign, SIGN_COL };
 })();

@@ -60,12 +60,12 @@ const Equipo = (() => {
     return eq;
   }
   function load(save) {
-    G.eq = [{}, {}]; G.bag = [[], []]; G.baul = [[], []];
+    G.eq = [{}, {}]; G.bag = [[], []]; G.baul = [[], []]; G.vencidos = (save && Array.isArray(save.vencidos) ? save.vencidos : []).filter(k => SET[k]);
     if (save && Array.isArray(save.eq)) { G.eq = save.eq.map(e => Object.assign({}, e || {})); G.bag = (save.mochila || [[], []]).map(b => (Array.isArray(b) ? b.slice(0, 8) : [])); G.baul = (save.baul || [[], []]).map(b => (Array.isArray(b) ? b.slice() : [])); }
     else if (save && Array.isArray(save.gear)) G.eq = save.gear.map(fromGear);
     ensure(); for (const i of [0, 1]) sync(i);
   }
-  const saveData = () => ({ eq: G.eq, mochila: G.bag, baul: G.baul });
+  const saveData = () => ({ eq: G.eq, mochila: G.bag, baul: G.baul, vencidos: G.vencidos || [] });
   /* ---------- dar una pieza ---------- */
   // se pone sola si el espacio está vacío o la nueva es mejor; lo que sale va a la mochila (llena: al baúl)
   function give(i, it, from) {
@@ -92,7 +92,7 @@ const Equipo = (() => {
   }
   // los jefes: una pieza de su juego a cada uno; si nadie cayó, la mejor
   function bossDrop(set) {
-    const clean = !G.bossFall;
+    const clean = !G.bossFall; G.vencidos = Array.from(new Set((G.vencidos || []).concat([set])));
     for (const i of [0, 1]) { const have = SLOTS.filter(s => G.eq[i][s] && G.eq[i][s].set === set), free = SLOTS.filter(s => !have.includes(s)), slot = pick(free.length ? free : SLOTS);
       const rar = clean ? (rnd() < 0.25 ? 4 : 3) : rnd() < 0.5 ? 1 : 2; give(i, make(set, slot, rar), 'jefe'); }
     if (clean) G.banner = { s: '¡SIN CAER NI UNA VEZ! · PIEZAS DE GRAN RAREZA', t: 0, life: 2.6 };
@@ -163,15 +163,20 @@ const Equipo = (() => {
     ensure(); const eq = G.eq[i];
     if (op === 'poner') { const L = listOf(i, k); const it = L && L[idx]; if (!it) return; const cur = eq[it.slot]; G.eq[i] = Object.assign({}, eq, { [it.slot]: it }); if (cur) L[idx] = cur; else L.splice(idx, 1); }
     else if (op === 'quitar') { const it = eq[k]; if (!it) return; const e2 = Object.assign({}, eq); delete e2[k]; G.eq[i] = e2; if (G.bag[i].length < 8) G.bag[i].push(it); else G.baul[i].push(it); }
+    else if (op === 'forjar') { const c = forgeCost(); if (!SET[k] || !(G.vencidos || []).includes(k) || !SLOTS.includes(idx) || G.parts < c.p || G.gold < c.o) return; G.parts -= c.p; G.gold -= c.o; give(i, make(k, idx, 2), 'forja'); forgeFx(i); return; }
+    else if (op === 'mejorar') { const it = eq[k]; if (!it || (it.lvl || 0) >= 2) return; const c = upCost(it); if (G.parts < c.p || G.gold < c.o) return; G.parts -= c.p; G.gold -= c.o; it.lvl = (it.lvl || 0) + 1; G.eq[i] = Object.assign({}, eq); forgeFx(i); }
     else if (op === 'mover') { const from = listOf(i, k), to = k === 'bag' ? G.baul[i] : G.bag[i]; const it = from && from[idx]; if (!it || (k === 'baul' && to.length >= 8)) return; from.splice(idx, 1); to.push(it); }
     sync(i);
   }
   function request(op, k, idx) {
-    const i = UI.who;
+    const i = UI ? UI.who : FUI.who;
     if (typeof NetPlay !== 'undefined' && NetPlay.on && G.net && NetPlay.isClient) { NetPlay.send({ t: 'equip', who: i, op, k, idx }, true, 'host'); return; }
     act(i, op, k, idx);
   }
   function selected() { const S = UI.sel, i = UI.who; if (S.k === 'eq') return G.eq[i][SLOTS[S.i]] || null; const L = listOf(i, S.k); return L ? L[S.i] || null : null; }
+  const forgeCost = () => ({ p: 8, o: 50 + 25 * ((G.floor ? G.floor.n : 1) - 1) });
+  const upCost = it => ({ p: 3 * ((it.lvl || 0) + 1), o: 30 * ((it.lvl || 0) + 1) });
+  function forgeFx(i) { const h = G.heroes[i]; if (!h) return; G.shake = 4; FX.burst(h.x, h.y - 20, 20, 26, ['#ff8a3a', '#ffe080', '#ffffff'], 120, { add: true, g: 80 }); FX.text(h.x, h.y - 84, '¡FORJADO!', '#ffd890', true); }
   /* ---------- medidas (px css) ---------- */
   function lay() {
     const W = innerWidth, H = innerHeight, m = Math.min(W / 844, H / 390), cell = Math.round(46 * m), gap = Math.round(6 * m);
@@ -229,7 +234,7 @@ const Equipo = (() => {
   function draw(ctx) {
     if (!UI) return; UI.t += 1 / 60; const L = lay(), d = Render.V.dpr, i = UI.who, h = G.heroes[i], W = L.W * d, H = L.H * d, m = L.m;
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'source-over';
-    ctx.fillStyle = 'rgba(6,4,12,0.86)'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(6,4,12,0.92)'; ctx.fillRect(0, 0, W, H);
     ctx.textAlign = 'center'; ctx.font = `800 ${Math.min(22 * d, H * 0.06)}px Cinzel, serif`; ctx.fillStyle = Game.PCOL[i].hex; ctx.fillText(`Equipo · ${Game.PCOL[i].name} · ${h.name}`, L.midX * d, L.topY * d - 14 * d);
     // el héroe grande (con la pieza elegida puesta para comparar)
     const it = selected(), prev = it && UI.sel.k !== 'eq' ? Object.assign({}, G.gear[i], { [it.slot]: it.slot === 'amulet' ? undefined : it.rar >= 4 ? 2 : 1 }) : G.gear[i];
@@ -270,7 +275,69 @@ const Equipo = (() => {
     if (!Hud.touch) { ctx.font = `800 ${9 * d}px Nunito, sans-serif`; ctx.fillStyle = '#8a7a60'; ctx.fillText(i ? 'Flechas: elegir · 1: poner/quitar · 2: mochila/baúl · M: mover · 3: cerrar' : 'WASD: elegir · J: poner/quitar · K: mochila/baúl · M: mover · L o Esc: cerrar', W / 2, H - 10 * d); }
     ctx.restore();
   }
+  /* =====================================================================
+     LA FORJA — el herrero hace piezas del juego de cada jefe vencido (épicas)
+     y mejora las piezas puestas (dos veces). Partes y oro son de los dos.
+     ===================================================================== */
+  let FUI = null; // { who, sel: {k:'forjar', set, slot} | {k:'mejorar', slot} }
+  function openForge(who) { ensure(); if (typeof Torre !== 'undefined') { Torre.toggleMap(false); Torre.showMap(0); } G.itemCard = null; FUI = { who, sel: null }; }
+  const forgeOpen = () => !!FUI;
+  function flay() {
+    const W = innerWidth, H = innerHeight, m = Math.min(W / 844, H / 390), cell = Math.round(36 * m), gap = Math.round(5 * m), x0 = W * 0.06, y0 = H * 0.2;
+    const sets = (G.vencidos || []).map((set, r) => ({ set, y: y0 + 18 * m + r * (cell + 22 * m), slots: SLOTS.map((sl, c) => ({ slot: sl, x: x0 + c * (cell + gap), y: y0 + 18 * m + r * (cell + 22 * m) + 14 * m, w: cell, h: cell })) }));
+    const ux = W * 0.56, ups = SLOTS.map((sl, c) => ({ slot: sl, x: ux + (c % 4) * (cell + gap), y: y0 + 18 * m + Math.floor(c / 4) * (cell + 18 * m), w: cell, h: cell }));
+    const info = { x: W * 0.06, y: H * 0.68, w: W * 0.88, h: H * 0.24 }, btn = { x: info.x + info.w - 150 * m, y: info.y + info.h / 2 - 16 * m, w: 140 * m, h: 32 * m }, done = { x: W - 96 * m - 10, y: 10, w: 96 * m, h: 30 * m };
+    return { W, H, m, cell, x0, y0, ux, sets, ups, info, btn, done };
+  }
+  function forgeTap(x, y) {
+    if (!FUI) return false; const L = flay();
+    if (inR(x, y, L.done)) { FUI = null; return true; }
+    for (const r of L.sets) for (const c of r.slots) if (inR(x, y, c)) FUI.sel = { k: 'forjar', set: r.set, slot: c.slot };
+    for (const c of L.ups) if (inR(x, y, c) && G.eq[FUI.who][c.slot]) FUI.sel = { k: 'mejorar', slot: c.slot };
+    if (FUI.sel && inR(x, y, L.btn)) forgeDo();
+    return true;
+  }
+  function forgeDo() { const S = FUI.sel; if (!S) return; if (S.k === 'forjar') request('forjar', S.set, S.slot); else request('mejorar', S.slot); }
+  function forgeKey(e) {
+    if (!FUI) return false; const k = e.key.toLowerCase(), c = e.code;
+    if (c === 'Escape' || k === 'l' || c === 'Numpad3') { FUI = null; return true; }
+    const opts = []; for (const set of G.vencidos || []) for (const sl of SLOTS) opts.push({ k: 'forjar', set, slot: sl }); for (const sl of SLOTS) if (G.eq[FUI.who][sl]) opts.push({ k: 'mejorar', slot: sl });
+    if (!opts.length) return true; let i = FUI.sel ? opts.findIndex(o => o.k === FUI.sel.k && o.slot === FUI.sel.slot && o.set === FUI.sel.set) : -1;
+    if (k === 'd' || c === 'ArrowRight' || k === 's' || c === 'ArrowDown') i = (i + 1) % opts.length; else if (k === 'a' || c === 'ArrowLeft' || k === 'w' || c === 'ArrowUp') i = (i - 1 + opts.length) % opts.length;
+    else if (k === 'j' || k === 'enter' || k === ' ' || c === 'Numpad1' || c === 'Comma') { forgeDo(); return true; }
+    FUI.sel = opts[Math.max(0, i)]; return true;
+  }
+  function forgeDraw(ctx) {
+    if (!FUI) return; const L = flay(), d = Render.V.dpr, W = L.W * d, H = L.H * d, m = L.m, i = FUI.who, h = G.heroes[i];
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = 'rgba(14,6,4,0.93)'; ctx.fillRect(0, 0, W, H);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.25; ctx.drawImage(FX.glow('#ff8a3a'), W * 0.2, H * 0.5, W * 0.6, H * 0.8); ctx.restore();
+    ctx.textAlign = 'left'; ctx.font = `800 ${Math.min(22 * d, H * 0.06)}px Cinzel, serif`; ctx.fillStyle = '#ffb060'; ctx.fillText('La forja de Gimil', L.x0 * d, (L.y0 - 22 * m) * d);
+    ctx.font = `800 ${10.5 * d}px Nunito, sans-serif`; ctx.fillStyle = '#e8d39a'; ctx.fillText(`Partes ${G.parts} · Oro ${G.gold} · para ${Game.PCOL[i].name} · ${h.name}`, L.x0 * d, (L.y0 - 6 * m) * d);
+    ctx.fillStyle = '#c9a070'; ctx.fillText('FORJAR (piezas épicas del juego de cada jefe vencido)', L.x0 * d, (L.y0 + 10 * m) * d);
+    if (!L.sets.length) { ctx.fillStyle = '#a89878'; ctx.fillText('Vence a un jefe y tráeme sus partes.', L.x0 * d, (L.y0 + 36 * m) * d); }
+    for (const r of L.sets) { ctx.fillStyle = '#e8dcc0'; ctx.font = `800 ${10 * d}px Nunito, sans-serif`; ctx.fillText(`Juego ${SET[r.set].n} · ${SET[r.set].bono}`, L.x0 * d, (r.y + 10 * m) * d);
+      for (const c of r.slots) slotBox(ctx, c, make(r.set, c.slot, 2), FUI.sel && FUI.sel.k === 'forjar' && FUI.sel.set === r.set && FUI.sel.slot === c.slot, d, h.kind); }
+    ctx.fillStyle = '#c9a070'; ctx.font = `800 ${10.5 * d}px Nunito, sans-serif`; ctx.fillText('MEJORAR LO PUESTO (dos veces cada pieza)', L.ux * d, (L.y0 + 10 * m) * d);
+    for (const c of L.ups) { slotBox(ctx, c, G.eq[i][c.slot], FUI.sel && FUI.sel.k === 'mejorar' && FUI.sel.slot === c.slot, d, h.kind); }
+    // detalle y botón
+    const I = L.info, S = FUI.sel; ctx.fillStyle = 'rgba(20,10,8,0.94)'; ctx.beginPath(); ctx.roundRect(I.x * d, I.y * d, I.w * d, I.h * d, 10 * d); ctx.fill(); ctx.strokeStyle = 'rgba(255,160,80,0.6)'; ctx.lineWidth = 1.5 * d; ctx.stroke();
+    ctx.textAlign = 'left';
+    if (S) { let it, cost, title, line, can;
+      if (S.k === 'forjar') { it = make(S.set, S.slot, 2); cost = forgeCost(); title = 'Forjar: ' + name(it, h.kind); line = desc(it) + ' · ' + RAR[2].n; }
+      else { const cur = G.eq[i][S.slot]; it = Object.assign({}, cur, { lvl: Math.min(2, (cur.lvl || 0) + 1) }); cost = upCost(cur); title = (cur.lvl || 0) >= 2 ? name(cur, h.kind) + ' +2 (ya no se mejora más)' : 'Mejorar: ' + name(cur, h.kind) + ' a +' + it.lvl; line = desc(cur) + '  →  ' + desc(it); }
+      can = G.parts >= cost.p && G.gold >= cost.o && !(S.k === 'mejorar' && (G.eq[i][S.slot].lvl || 0) >= 2);
+      ctx.font = `800 ${12.5 * d}px Cinzel, serif`; ctx.fillStyle = RAR[it.rar].c; ctx.fillText(title, (I.x + 12 * m) * d, (I.y + 22 * m) * d);
+      ctx.font = `800 ${10.5 * d}px Nunito, sans-serif`; ctx.fillStyle = '#efe4c8'; ctx.fillText(line, (I.x + 12 * m) * d, (I.y + 40 * m) * d);
+      ctx.fillStyle = can ? '#9fe89a' : '#ff9a8a'; ctx.fillText(`Cuesta ${cost.p} partes y ${cost.o} de oro`, (I.x + 12 * m) * d, (I.y + 56 * m) * d);
+      const B = L.btn; ctx.fillStyle = can ? 'rgba(150,70,20,0.95)' : 'rgba(40,30,30,0.9)'; ctx.beginPath(); ctx.roundRect(B.x * d, B.y * d, B.w * d, B.h * d, B.h * d / 2); ctx.fill(); ctx.strokeStyle = '#e8b54d'; ctx.lineWidth = 1.5 * d; ctx.stroke();
+      ctx.textAlign = 'center'; ctx.font = `800 ${12 * d}px Nunito, sans-serif`; ctx.fillStyle = can ? '#ffe9a8' : '#8a7a60'; ctx.fillText(S.k === 'forjar' ? 'FORJAR' : 'MEJORAR', (B.x + B.w / 2) * d, (B.y + B.h / 2 + 4 * m) * d); }
+    else { ctx.font = `800 ${10.5 * d}px Nunito, sans-serif`; ctx.fillStyle = '#a89878'; ctx.fillText('Toca una pieza para forjarla o una de las tuyas para mejorarla.', (I.x + 12 * m) * d, (I.y + 24 * m) * d); }
+    const B = L.done; ctx.fillStyle = 'rgba(120,70,20,0.95)'; ctx.beginPath(); ctx.roundRect(B.x * d, B.y * d, B.w * d, B.h * d, B.h * d / 2); ctx.fill(); ctx.strokeStyle = '#e8b54d'; ctx.lineWidth = 1.5 * d; ctx.stroke();
+    ctx.textAlign = 'center'; ctx.font = `800 ${12 * d}px Nunito, sans-serif`; ctx.fillStyle = '#ffe9a8'; ctx.fillText('Listo', (B.x + B.w / 2) * d, (B.y + B.h / 2 + 4 * m) * d);
+    ctx.restore();
+  }
   // en línea: el anfitrión hace lo que pide el otro
-  if (typeof NetPlay !== 'undefined') NetPlay.onMsg(dm => { if (dm && dm.t === 'equip' && NetPlay.isHost && G.net && (dm.who === 0 || dm.who === 1) && NetPlay.local(dm.who) < 0) act(dm.who, String(dm.op), dm.k, dm.idx | 0); });
-  return { SLOTS, RAR, SET, WORLD_SET, make, give, drop, bossDrop, load, saveData, sync, name, desc, val, icon, tick, drawCard, hasSet, setCount, fromGear, ensure, open, close, isOpen, draw, tap, key, act };
+  if (typeof NetPlay !== 'undefined') NetPlay.onMsg(dm => { if (dm && dm.t === 'equip' && NetPlay.isHost && G.net && (dm.who === 0 || dm.who === 1) && NetPlay.local(dm.who) < 0) act(dm.who, String(dm.op), dm.k, dm.op === 'forjar' ? String(dm.idx) : dm.idx | 0); });
+  return { SLOTS, RAR, SET, WORLD_SET, make, give, drop, bossDrop, load, saveData, sync, name, desc, val, icon, tick, drawCard, hasSet, setCount, fromGear, ensure, open, close, isOpen: () => !!UI || !!FUI, draw: ctx => { draw(ctx); forgeDraw(ctx); },
+    tap: (x, y) => (FUI ? forgeTap(x, y) : tap(x, y)), key: e => (FUI ? forgeKey(e) : key(e)), act, openForge, forgeOpen, forgeCost, upCost };
 })();

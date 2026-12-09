@@ -52,7 +52,7 @@ const Torre = (() => {
     { const rw = sh(['don', 'oro', 'equipo']); content.push(rw.slice(0, W[0]).map(r => fight(1, r))); }
     { const sp = sh(['shop', 'traps', 'meet', 'treasure']).slice(0, 2); content.push(sh([fight(1, pk(['don', 'oro', 'salud']))].concat(sp.map(k => special(k, 2))))); }
     { const rw = sh(['don', 'equipo', 'salud', 'oro']), r3 = rw.slice(0, W[2]).map(r => fight(2, r));
-      if (q() < 0.5) { r3[Math.floor(q() * r3.length)] = { kind: 'meet', role: 'prisionero', lvl: 2 }; prisoner = true; } content.push(r3); }
+      if (n === 1 || q() < 0.5) { r3[Math.floor(q() * r3.length)] = { kind: 'meet', role: 'prisionero', lvl: 2 }; prisoner = true; } content.push(r3); } // en el piso 1 siempre: el herrero
     { let ks = sh(['shrine', 'treasure', 'traps', 'meet', 'fight']).slice(0, 3);
       if (!shops) { const i = ks.findIndex(k => k !== 'fight'); ks[i] = 'shop'; }
       content.push(ks.map(k => (k === 'fight' ? fight(2, pk(['don', 'equipo'])) : special(k, 4)))); }
@@ -316,7 +316,9 @@ const Torre = (() => {
       inter(R, { x: cx, y: 224, r: 34, o, label: () => (RS.u[o.slot] ? null : 'LIBERAR AL PRISIONERO'), sub: () => p.name, use: h => {
         if (RS.u[o.slot]) return; RS.u[o.slot] = 1; Game.play(h, 'a2'); G.shake = 5; FX.burst(cx, 190, 20, 24, ['#c8a060', '#ffe0a0'], 120, { g: 200 });
         say(p, LINES.free[0]); coins(cx, 226, 10); G.keys = (G.keys || 0) + 1; FX.text(cx, 160, '+1 LLAVE', '#ffd24a', true);
-        G.rescued = (G.rescued || []).concat([{ w: F.world, r: 'prisionero' }]).slice(-3); } });
+        const herrero = !(G.rescued || []).some(x => x.herrero) && !G.herrero;
+        if (herrero) { G.herrero = true; FX.text(cx, 140, '¡ES EL HERRERO! · ABRE LA FORJA EN EL CAMPAMENTO', '#ffd890', true); }
+        G.rescued = (G.rescued || []).concat([{ w: F.world, r: 'prisionero', herrero: herrero || undefined }]).slice(-3); } });
       R.prisoner = p; return;
     }
     if (role === 'apostador') {
@@ -430,7 +432,10 @@ const Torre = (() => {
     // el baúl del campamento: ahí se cambia el equipo
     const bx = RW / 2 + 74, by = 304; R.props.push({ x: bx, y: by, shadow: 14, draw: img => img(Util.chest(false, false), bx, by, 24, 38) }); R.solids.push({ x0: bx - 18, y0: by - 10, x1: bx + 18, y1: by + 1 });
     inter(R, { x: bx, y: by + 8, r: 32, o: { k: 'baul' }, label: () => 'EQUIPO Y MOCHILA', sub: () => 'Ver y cambiar las piezas', use: h => { if (typeof Equipo !== 'undefined' && (!G.net || typeof NetPlay === 'undefined' || NetPlay.local(h.id) >= 0)) Equipo.open(h.id); } });
-    const list = (G.rescued || []).slice(-3); if (!list.length) return;
+    if (G.herrero) { const ax = RW / 2 - 96, ay = 300; R.props.push({ x: ax, y: ay, img: Util.anvil(), ox: 18, oy: 22, shadow: 14 }); R.solids.push({ x0: ax - 14, y0: ay - 8, x1: ax + 14, y1: ay + 1 });
+      const hb = npc(R, F.world === 'babilonia' ? 'babilonia' : 'babilonia', 'herrero', ax - 26, ay - 6, { lines: ['El bronce espera. Tráiganme partes de jefe.', 'Con lo que dejan los jefes forjo piezas de su juego.', 'Una pieza buena se puede mejorar dos veces.'], greet: true });
+      inter(R, { x: ax, y: ay + 8, r: 34, o: { k: 'forja' }, label: () => 'LA FORJA', sub: () => hb.name, use: h => { if (typeof Equipo !== 'undefined' && (!G.net || typeof NetPlay === 'undefined' || NetPlay.local(h.id) >= 0)) Equipo.openForge(h.id); } }); }
+    const list = (G.rescued || []).filter(x => !x.herrero).slice(-3); if (!list.length) return;
     list.forEach((p, i) => { const x = [236, 436, 336][i], y = [300, 300, 336][i], n = npc(R, p.w, p.r, x, y, { lines: LINES.rescued });
       const o = slot({ k: 'gift' });
       inter(R, { x, y: y + 8, r: 30, o, label: () => (RS.u[o.slot] ? null : 'HABLAR'), sub: () => n.name, use: h => {
@@ -669,9 +674,9 @@ const Torre = (() => {
     const was = RS.u.slice(); RS.u = st.u.slice(0, Math.max(RS.u.length, st.u.length)); if ('s' in st) RS.say = st.s;
     if (Rm.crack && RS.u[Rm.crack.slot] >= 2 && !(was[Rm.crack.slot] >= 2)) openSecret(Rm.crack, false);
   }
-  function saveData() { const F = G.floor; return { semilla: F.seed, camino: (F.path || []).slice(-40), llaves: G.keys || 0, rescatados: G.rescued || [], sala: RS.u.slice() }; }
+  function saveData() { const F = G.floor; return { semilla: F.seed, camino: (F.path || []).slice(-40), llaves: G.keys || 0, rescatados: G.rescued || [], herrero: !!G.herrero, sala: RS.u.slice() }; }
   function load(save, F) {
-    G.keys = (save && save.llaves) || 0; G.rescued = (save && Array.isArray(save.rescatados) ? save.rescatados : []).slice(-3);
+    G.keys = (save && save.llaves) || 0; G.rescued = (save && Array.isArray(save.rescatados) ? save.rescatados : []).slice(-3); G.herrero = !!(save && save.herrero);
     if (!save) return; if (!save.semilla) { F.idx = legacy(F, save.idx || 0); F.path = [0]; if (F.idx) F.path.push(F.idx); return; }
     if (Array.isArray(save.camino)) F.path = save.camino.filter(i => F.seq[i]); pending = { idx: save.idx || 0, u: save.sala };
   }
