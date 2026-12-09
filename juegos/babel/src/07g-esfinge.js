@@ -15,7 +15,7 @@
    k='ask' (max = jeroglífico pedido).
    ========================================================================= */
 const EsfingeJefe = (() => {
-  const G = Game.G, HP = 1150;
+  const G = Game.G, HP = 3200;
   const GLYPHS = ['ankh', 'ojo', 'sol', 'ave'];
   function start() {
     const R = G.room;
@@ -82,7 +82,7 @@ const EsfingeJefe = (() => {
     else if (e.state === 'crouch') { e.anim = 'crouch'; if (e.t > (e.phase === 2 ? 0.55 : 0.7)) { set(e, 'leap'); e.from = { x: e.x, y: e.y }; } }
     else if (e.state === 'leap') { e.anim = 'leap'; const p = Math.min(1, e.t / 0.55); e.x = lerp(e.from.x, e.to.x, p); e.y = lerp(e.from.y, e.to.y, p); e.face = Math.sign(e.to.x - e.from.x) || e.face;
       if (p >= 1) { set(e, 'land'); G.shake = 12; G.hitStop = 0.06; G.hazards = G.hazards.filter(z => z.k !== 'aim');
-        for (const h of G.heroes) if (!h.down && Math.hypot(h.x - e.x, (h.y - e.y) * 1.6) < 48 && h.z < 6 && Game.hurtHero(h, 0.2, e)) { const a = Math.atan2(h.y - e.y, h.x - e.x); h.vx += Math.cos(a) * 260; h.vy += Math.sin(a) * 180; }
+        for (const h of G.heroes) if (!h.down && Math.hypot(h.x - e.x, (h.y - e.y) * 1.6) < 48 && h.z < 6 && Game.hurtHero(h, 0.28, e)) { const a = Math.atan2(h.y - e.y, h.x - e.x); h.vx += Math.cos(a) * 260; h.vy += Math.sin(a) * 180; }
         G.hazards.push({ k: 'ring', x: e.x, y: e.y, r: 12, sp: 190, max: e.phase === 2 ? 150 : 110, hit: new Set() });
         FX.burst(e.x, e.y, 0, 30, ['#e8c890', '#d4a46a', '#fff0c0'], 160, { g: 260 }); } }
     else if (e.state === 'land') { e.anim = 'land'; if (e.t > 0.45) set(e, 'idle'); }
@@ -91,10 +91,10 @@ const EsfingeJefe = (() => {
       const cone = G.hazards.find(z => z.k === 'cone'); if (cone) { cone.boom = true; cone.t = 0.7 + e.t; }
       if (Math.random() < 0.9) for (let k = 0; k < 2; k++) { const a = (rnd() - 0.5) * 0.8; FX.part({ x: e.x + e.face * 74, y: e.y - 4, z: rr(30, 60), vx: e.face * Math.cos(a) * rr(180, 260), vy: Math.sin(a) * 140, vz: rr(-30, 10), g: 0, life: rr(0.5, 0.9), col: pick(['#e8c890', '#ffe0a0', '#c89a5a']), floor: false, drag: 0.97, streak: true }); }
       if (Math.floor(e.t / 0.25) !== Math.floor((e.t - sim) / 0.25)) for (const h of G.heroes) { if (h.down) continue; const dx = (h.x - (e.x + e.face * 70)) * e.face, dy = h.y - e.y;
-        if (dx > 0 && dx < 190 && Math.abs(dy) < dx * 0.42 + 10) { if (Game.hurtHero(h, 0.05, e)) {} h.vx += e.face * 120; } }
+        if (dx > 0 && dx < 190 && Math.abs(dy) < dx * 0.42 + 10) { Game.hurtHero(h, 0.07, e); h.vx += e.face * 120; } }
       if (e.t > (e.phase === 2 ? 1.5 : 1.2)) { G.hazards = G.hazards.filter(z => z.k !== 'cone'); set(e, 'idle'); } }
     else if (e.state === 'riddle') { e.anim = 'riddle'; riddleStep(e, sim); }
-    else if (e.state === 'stun') { e.anim = 'stun'; if (Math.random() < 0.2) FX.add({ k: 'spark', x: e.x + rr(-30, 40), y: e.y - rr(60, 100), life: 0.25, rot: rnd() }); if (e.t > (e.stunT || 1.5)) set(e, 'idle'); }
+    else if (e.state === 'stun') { e.anim = 'stun'; if (Math.random() < 0.2) FX.add({ k: 'spark', x: e.x + rr(-30, 40), y: e.y - rr(60, 100), life: 0.25, rot: rnd() }); if (e.t > (e.stunT || 1.5)) { e.stunT = 0; set(e, 'idle'); } }
     else if (e.state === 'judge') { e.anim = 'riddle'; if (!G.hazards.some(z => z.k === 'beam')) set(e, 'idle'); }
     e.x = clamp(e.x, x0 + 30, x1 - 30); e.y = clamp(e.y, y0 + 8, y1);
   }
@@ -103,7 +103,7 @@ const EsfingeJefe = (() => {
     if (!G.hazards) return; const R = G.room;
     for (const z of G.hazards) {
       if (z.k === 'aim') { z.t += sim; z.dead = z.t > z.T + 0.6; }
-      else if (z.k === 'beam') { z.t += sim; if (z.t > 0) { z.x += z.vx * 260 * sim; for (const h of G.heroes) if (!h.down && Math.abs(h.x - z.x) < 8 && Math.abs(h.y - z.y) < 70 && h.inv <= 0) { if (Game.hurtHero(h, 0.22, z)) { G.shake = 6; } } }
+      else if (z.k === 'beam') { z.t += sim; if (z.t > 0) { z.x += z.vx * 260 * sim; for (const h of G.heroes) if (!h.down && Math.abs(h.x - z.x) < 8 && Math.abs(h.y - z.y) < 70 && h.inv <= 0) { if (Game.hurtHero(h, 0.3, z)) { G.shake = 6; } } }
         z.dead = z.x < -20 || z.x > R.RW + 20; }
     }
   }

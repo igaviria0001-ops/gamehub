@@ -7,7 +7,7 @@
    ========================================================================= */
 const Boss = (() => {
   const G = Game.G;
-  const HP = 900;
+  const HP = 2600;
   function start() {
     const R = G.room;
     const e = { kind: 'lamassu', x: R.RW / 2, y: R.bounds[2] + 60, vx: 0, vy: 0, face: 1, anim: 'idle', at: 0, hp: HP, max: HP, state: 'enter', t: 0, hurt: 0, last: [-9, -9], alpha: 0, r: 30, tele: null, mark: 0, slow: 0, boss: true, cd: 1.2, phase: 1, seq: 0 };
@@ -43,12 +43,12 @@ const Boss = (() => {
       if (e.t > (e.phase === 2 ? 0.7 : 0.95)) { set(e, 'charge'); G.shake = 4; } }
     else if (e.state === 'charge') { e.anim = 'charge'; const sp = e.phase === 2 ? 380 : 330; e.x += e.dir[0] * sp * sim; e.y += e.dir[1] * sp * sim;
       fxBoss(e);
-      for (const h of G.heroes) if (!h.down && Math.hypot(h.x - e.x, (h.y - e.y) * 1.6) < 34 && Game.hurtHero(h, 0.22, e)) { h.vx += e.dir[0] * 260; h.vy += e.dir[1] * 200; G.shake = 8; }
+      for (const h of G.heroes) if (!h.down && Math.hypot(h.x - e.x, (h.y - e.y) * 1.6) < 34 && Game.hurtHero(h, 0.3, e)) { h.vx += e.dir[0] * 260; h.vy += e.dir[1] * 200; G.shake = 8; }
       const hitWall = e.x < x0 + 20 || e.x > x1 - 20 || e.y < y0 + 10 || e.y > y1 - 4;
       if (hitWall || e.t > 1.3) { e.x = clamp(e.x, x0 + 20, x1 - 20); e.y = clamp(e.y, y0 + 10, y1 - 4);
         if (hitWall) { set(e, 'stun'); G.shake = 12; G.hitStop = 0.1; FX.burst(e.x + e.face * 30, e.y, 30, 24, ['#e8dcc0', '#cdb68a', '#a08060'], 150, { g: 260 }); FX.text(e.x, e.y - 120, '¡ATURDIDO!', '#ffe9a8', true); }
         else set(e, 'idle'); } }
-    else if (e.state === 'stun') { e.anim = 'stun'; if (Math.random() < 0.2) FX.add({ k: 'spark', x: e.x + rr(-20, 30), y: e.y - rr(90, 120), life: 0.25, rot: rnd() }); if (e.t > 1.5) set(e, 'idle'); }
+    else if (e.state === 'stun') { e.anim = 'stun'; if (Math.random() < 0.2) FX.add({ k: 'spark', x: e.x + rr(-20, 30), y: e.y - rr(90, 120), life: 0.25, rot: rnd() }); if (e.t > (e.stunT || 1.5)) { e.stunT = 0; set(e, 'idle'); } }
     else if (e.state === 'rear') { e.anim = 'rear'; if (e.t > 0.75) { set(e, 'slam'); G.shake = 10; G.hazards.push({ k: 'ring', x: e.x + e.face * 26, y: e.y, r: 10, sp: 170, max: 150, hit: new Set() });
         if (e.phase === 2) Game.later(0.35, () => G.hazards.push({ k: 'ring', x: e.x + e.face * 26, y: e.y, r: 10, sp: 200, max: 170, hit: new Set() }));
         FX.burst(e.x + e.face * 26, e.y, 0, 26, ['#e8dcc0', '#cdb68a'], 140, { g: 260 }); } }
@@ -66,9 +66,9 @@ const Boss = (() => {
   function update(sim) {
     if (!G.hazards) return;
     for (const z of G.hazards) {
-      if (z.k === 'ring') { z.r += z.sp * sim; for (const h of G.heroes) { if (h.down || z.hit.has(h)) continue; const d = Math.hypot(h.x - z.x, (h.y - z.y) * 2.2); if (Math.abs(d - z.r) < 7) { z.hit.add(h); if (h.z < 6 && Game.hurtHero(h, 0.14, z)) G.shake = 5; } } z.dead = z.r > z.max; }
-      else if (z.k === 'feather') { z.x += z.vx * sim; z.y += z.vy * sim; z.life -= sim; for (const h of G.heroes) if (!h.down && Math.hypot(h.x - z.x, (h.y - 30) - z.y) < 10) { if (Game.hurtHero(h, 0.07, z)) z.life = 0; } z.dead = z.life <= 0 || z.x < 0 || z.x > G.room.RW; }
-      else if (z.k === 'seal') { z.t += sim; if (z.t >= z.T && !z.boom) { z.boom = true; G.shake = 6; for (const h of G.heroes) if (!h.down && Math.hypot(h.x - z.x, (h.y - z.y) * 2) < z.r + 4) Game.hurtHero(h, 0.18, z);
+      if (z.k === 'ring') { z.r += z.sp * sim; for (const h of G.heroes) { if (h.down || z.hit.has(h)) continue; const d = Math.hypot(h.x - z.x, (h.y - z.y) * 2.2); if (Math.abs(d - z.r) < 7) { z.hit.add(h); if (h.z < 6 && Game.hurtHero(h, 0.2, z)) G.shake = 5; } } z.dead = z.r > z.max; }
+      else if (z.k === 'feather') { z.x += z.vx * sim; z.y += z.vy * sim; z.life -= sim; for (const h of G.heroes) if (!h.down && Math.hypot(h.x - z.x, (h.y - 30) - z.y) < 10) { if (Game.hurtHero(h, 0.1, z)) z.life = 0; } z.dead = z.life <= 0 || z.x < 0 || z.x > G.room.RW; }
+      else if (z.k === 'seal') { z.t += sim; if (z.t >= z.T && !z.boom) { z.boom = true; G.shake = 6; for (const h of G.heroes) if (!h.down && Math.hypot(h.x - z.x, (h.y - z.y) * 2) < z.r + 4) Game.hurtHero(h, 0.24, z);
           FX.burst(z.x, z.y, 0, 20, ['#ffe9a0', '#ffffff', '#ffc24a'], 120, { add: true, g: -60, floor: false }); } z.dead = z.t > z.T + 0.4; }
     }
     G.hazards = G.hazards.filter(z => !z.dead);
