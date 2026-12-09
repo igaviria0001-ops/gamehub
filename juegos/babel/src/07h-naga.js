@@ -105,6 +105,7 @@ const NagaJefe = (() => {
   function reward(b) {
     G.parts += 8; G.gold += 100; G.boss = null;
     for (let i = 0; i < 14; i++) G.loot.push({ x: b.x + rr(-60, 60), y: b.y + 30 + rr(-10, 20), t: 0, kind: i < 6 ? 'part' : 'gold', vz: rr(80, 160), z: 10 });
+    if (typeof Equipo !== 'undefined') Equipo.bossDrop('naga'); else
     for (const [i, h] of G.heroes.entries()) { const slot = (G.gear[i].cape || 0) < 1 ? 'cape' : (G.gear[i].hands || 0) < 1 ? 'hands' : null;
       if (slot) { G.gear[i] = Object.assign({}, G.gear[i], { [slot]: 1 }); h.spr = Hero.get(h.kind, i, G.gear[i]); FX.text(h.x, h.y - 80, slot === 'cape' ? 'CAPA DE ESCAMAS DE LA NAGA' : 'BRAZALES DE LA NAGA', '#c8ffd8', true); } }
     G.foes = G.foes.filter(e => e.kind !== 'naga' && e.kind !== 'nhead');

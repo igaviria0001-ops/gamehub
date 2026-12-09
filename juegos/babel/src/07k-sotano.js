@@ -96,6 +96,7 @@ const Sotano = (() => {
   }
   function openTreasure(o, h, cx, cy) {
     if (Torre.RS.u[o.slot]) return; Torre.RS.u[o.slot] = 1; Game.play(h, 'a1'); G.shake = 5;
+    if (typeof Equipo !== 'undefined') { Equipo.drop(h.id, 'sotano'); for (let k = 0; k < 14; k++) G.loot.push({ x: cx + rr(-10, 10), y: cy + rr(-4, 8), t: rr(0, 0.4), kind: k < 3 ? 'part' : 'gold', vz: rr(90, 160), z: 10 }); FX.burst(cx, cy - 14, 10, 30, ['#d9b8ff', '#ffffff', '#ffd767'], 130, { add: true, g: 60 }); return; }
     const i = h.id, gear = G.gear[i], slots = ['head', 'chest', 'cape', 'hands', 'feet', 'weapon'], up = slots.filter(s => (gear[s] || 0) === 1), s0 = up.length ? pick(up) : pick(slots.filter(s => (gear[s] || 0) < 2).concat(['weapon']));
     G.gear[i] = Object.assign({}, gear, { [s0]: Math.min(2, (gear[s0] || 0) + 1) }); h.spr = Hero.get(h.kind, i, G.gear[i]);
     const SN = { head: 'CASCO', chest: 'PECHO', cape: 'CAPA', hands: 'BRAZALES', feet: 'BOTAS', weapon: 'ARMA' }; FX.text(h.x, h.y - 80, SN[s0] + (G.gear[i][s0] === 2 ? ' MÍTICO' : ' NUEVO'), '#d9b8ff', true);

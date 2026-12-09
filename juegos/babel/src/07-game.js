@@ -101,10 +101,11 @@ const Game = (() => {
   }
   function hurtHero(h, amt, from) {
     if (h.down || h.inv > 0 || h.z > 10 || G.asc) return false;
+    if (Game.hurtMod) amt = Game.hurtMod(h, amt); // el pecho y los juegos protegen
     if (h.crystal > 0) { h.crystal = 0; h.inv = 0.4; FX.burst(h.x, h.y, 30, 14, ['#bfefff', '#ffffff', '#9fd8ff'], 90, { add: true, g: 60 }); FX.text(h.x, h.y - 70, '¡CRISTAL!', '#bfefff'); return true; }
     const lost = Math.min(amt, h.hp); h.hp = Math.max(0, h.hp - amt); h.hurt = 0.35; h.inv = 0.45; G.shake = Math.max(G.shake, 4); G.hurtFlash[h.id] = 0.35;
     h.vx += Math.sign(h.x - from.x || 1) * 120; FX.text(h.x, h.y - 66, '-' + Math.round(lost * 100), '#ff8a7a');
-    if (h.hp <= 0) { h.down = true; h.revive = 0; h.anim = 'hurt'; h.at = 1; FX.text(h.x, h.y - 76, '¡CAÍDO!', '#ff9a8a', true); FX.burst(h.x, h.y, 10, 12, ['#e8d8b0', '#c8a878'], 60, { g: 200 }); }
+    if (h.hp <= 0) { h.down = true; h.revive = 0; if (G.boss) G.bossFall = true; h.anim = 'hurt'; h.at = 1; FX.text(h.x, h.y - 76, '¡CAÍDO!', '#ff9a8a', true); FX.burst(h.x, h.y, 10, 12, ['#e8d8b0', '#c8a878'], 60, { g: 200 }); }
     else if (!busy(h) || ['shoot', 'charge', 'rain', 'brew', 'mark'].includes(h.anim)) play(h, 'hurt');
     return true;
   }
@@ -190,6 +191,7 @@ const Game = (() => {
       for (let i = 0; i < 14; i++) later(0.35 + i * 0.07, () => { const x = cx + rr(-38, 38), y = cy + rr(-16, 16); G.shots.push({ k: 'rain', x, y, z: 120, vz: -520, from: h }); }); }
     else if (h.kind === 'alch') { play(h, 'brew'); h.sp = SPCD.alch; G.cauldrons.push({ x: h.x + h.face * 14, y: h.y + 2, t: 0, life: 5, by: h }); FX.text(h.x, h.y - 70, 'CALDERO', '#9fffc0'); }
     else if (h.kind === 'dancer') { play(h, 'whirl'); h.sp = SPCD.dancer; h.whirlT = 0; h.inv = Math.max(h.inv, 0.3); FX.text(h.x, h.y - 70, 'TORBELLINO', '#ffe0b0'); }
+    if (h.sp > 0 && Game.spcdMod) h.sp *= Game.spcdMod(h); // los guantes acortan la espera
   }
   /* ---------- técnica de pareja ---------- */
   function pareja(h) {
@@ -209,7 +211,8 @@ const Game = (() => {
   function ascension() { if (G.asc) return; G.lazo = 100; G.asc = { t: 0, hit: false }; }
   function dodge(h, dx, dy) {
     if (h.dashCd > 0 || h.down || h.fly) return; let l = Math.hypot(dx, dy); if (l < 0.2) { dx = h.face; dy = 0; l = 1; }
-    h.dash = 0.17; h.dashCd = 0.32; h.inv = Math.max(h.inv, 0.26); h.vx = dx / l * 340; h.vy = dy / l * 250; if (Math.abs(dx) > 0.2) h.face = Math.sign(dx); h.buffer = false;
+    const dm = Game.dodgeMod ? Game.dodgeMod(h) : 1;
+    h.dash = 0.17; h.dashCd = 0.32 / dm; h.inv = Math.max(h.inv, 0.26); h.vx = dx / l * 340 * dm; h.vy = dy / l * 250 * dm; if (Math.abs(dx) > 0.2) h.face = Math.sign(dx); h.buffer = false;
     play(h, 'roll'); FX.burst(h.x, h.y, 2, 6, ['#e8d8b0', '#c8b890'], 40, { g: 200 }); if (Game.onEvent) Game.onEvent('esquive', h);
   }
   /* ---------- botones: quién = 0 J1, 1 J2 ---------- */
@@ -455,6 +458,7 @@ const Game = (() => {
     if (typeof Torre !== 'undefined') Torre.load(save, G.floor); // (partidas de antes del mapa: a la sala que corresponde)
     G.heroes = [hero(kinds[0], 0, 0, 0), hero(kinds[1], 0, 0, 1)];
     G.heroes.forEach((h, i) => { h.spr = Hero.get(h.kind, i, G.gear[i]); if (save && save.hp) h.hp = save.hp[i]; });
+    if (typeof Equipo !== 'undefined') Equipo.load(save); // piezas puestas, mochila y baúl (las partidas viejas se convierten)
     const sp = G.floor.seq[G.floor.idx];
     enterRoom(G.floor.idx, save ? save.reward : null, !!(save && save.cleared), puppet);
     if (!puppet && Game.arrive && sp.kind !== 'subida') Game.arrive(Torre.cardFor(G.floor.idx)); // llegan subiendo la escalera
@@ -466,7 +470,7 @@ const Game = (() => {
     const pk = sp.kind === 'subida' || sp.kind === 'boss' ? 'boss' : sp.kind === 'camp' || sp.kind === 'fight' ? sp.kind : 'hall';
     const room = Room.build(pk, 100 + F.n * 37 + idx * 11 + ((F.seed || 0) % 997), sp.next ? sp.next.length : sp.doors || 2, F.world); room.n = F.n; G.room = room; G.hazards = [];
     G.foes = []; G.shots = []; G.loot = []; G.ghosts = []; G.pools = []; G.cauldrons = []; G.asc = null; timers = []; G.rt = 0;
-    G.reward = reward || null; G.cleared = false; G.clearT = 0; G.wave = 0; G.queue = []; G.boss = null; G.sub = null; G.roomWaves = null;
+    G.reward = reward || null; G.cleared = false; G.clearT = 0; G.wave = 0; G.queue = []; G.boss = null; G.sub = null; G.roomWaves = null; G.bossFall = false;
     const cx = room.RW / 2, cy = room.bounds[3] - 24;
     G.heroes.forEach((h, i) => { h.x = cx + (i ? 22 : -22); h.y = cy; h.vx = 0; h.vy = -60; h.face = i ? -1 : 1; h.anim = 'run'; h.down = false; h.z = 0; h.vault = null; h.fly = null; if (sp.kind === 'camp') h.hp = 1; });
     if (G.trans && G.trans.ph && Torre.place) Torre.place(); // llegan por la escalera del frente
@@ -507,10 +511,11 @@ const Game = (() => {
       doors.forEach((d, i) => { d.open = true; d.reward = !nx ? null : nx.kind === 'boss' ? 'jefe' : nx.kind === 'subida' ? 'subida' : pool[i]; }); }
     if (Game.onCleared) Game.onCleared();
   }
-  function grant(r, who) {
+  function grant(r, who, src) {
     const [a, b] = G.heroes;
     if (r === 'oro') { G.gold += 40; FX.text(G.room.RW / 2, G.room.bounds[2] + 80, '+40 ORO', '#ffd767', true); }
     else if (r === 'salud') { for (const h of G.heroes) { h.down = false; h.hp = Math.min(1, h.hp + 0.5); FX.burst(h.x, h.y, 20, 14, ['#ff8a8a', '#ffd0d0'], 60, { add: true, g: 40 }); } FX.text((a.x + b.x) / 2, Math.min(a.y, b.y) - 70, '+SALUD', '#ff9a9a', true); }
+    else if (r === 'equipo' && typeof Equipo !== 'undefined') Equipo.drop(who === 0 || who === 1 ? who : ri(0, 1), src || 'premio');
     else if (r === 'equipo') { const i = who === 0 || who === 1 ? who : ri(0, 1), slots = ['head', 'chest', 'cape', 'hands', 'feet', 'weapon'].filter(s => (G.gear[i][s] || 0) < 1); const s0 = slots.length ? pick(slots) : pick(['head', 'chest', 'cape', 'hands', 'feet', 'weapon']);
       G.gear[i] = Object.assign({}, G.gear[i], { [s0]: Math.min(2, (G.gear[i][s0] || 0) + 1) }); const h = G.heroes[i]; h.spr = Hero.get(h.kind, i, G.gear[i]);
       const SN = { head: 'CASCO', chest: 'PECHO', cape: 'CAPA', hands: 'BRAZALES', feet: 'BOTAS', weapon: 'ARMA' }; FX.text(h.x, h.y - 76, 'NUEVO: ' + SN[s0] + (G.gear[i][s0] === 2 ? ' MÍTICO' : ' DEL LAMASSU'), '#d9b8ff', true);

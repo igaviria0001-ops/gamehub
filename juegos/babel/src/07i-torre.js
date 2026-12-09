@@ -191,7 +191,7 @@ const Torre = (() => {
     G.gold -= o.cost; RS.u[o.slot] = 1; Game.play(h, 'a1');
     FX.burst(o.x, o.y - 24, 20, 16, ['#ffd767', '#ffffff'], 70, { add: true, g: 30 }); FX.add({ k: 'ring', x: o.x, y: o.y, r0: 3, r1: 26, w: 2, col: 'rgba(255,220,150,A)', life: 0.35 });
     if (o.k === 'elixir') { for (const x of G.heroes) { x.down = false; x.hp = Math.min(1, x.hp + 0.5); FX.burst(x.x, x.y, 20, 14, ['#ff8a8a', '#ffd0d0'], 60, { add: true, g: 40 }); } FX.text(h.x, h.y - 76, '+50 VIDA A LOS DOS', '#ff9a9a', true); }
-    else if (o.k === 'equipo') Game.grant('equipo', h.id);
+    else if (o.k === 'equipo') Game.grant('equipo', h.id, 'mercader');
     else if (o.k === 'don') Dones.offerFor(h.id);
     else if (o.k === 'llave') { G.keys = (G.keys || 0) + 1; FX.text(h.x, h.y - 76, '+1 LLAVE', '#ffd24a', true); }
     else if (o.k === 'incienso') { Game.addLazo(50); FX.text(h.x, h.y - 76, '+LAZO', '#ffe9a8', true); }
@@ -269,7 +269,7 @@ const Torre = (() => {
     if (o.trap) { // ¡era una trampa!
       G.banner = { s: '¡ERA UNA TRAMPA!', t: 0, life: 2 }; FX.burst(o.x, o.y - 10, 10, 30, ['#6a4a8a', '#2a1a3a', '#b08ae0'], 120, { g: 80 });
       G.cleared = false; for (const d of G.room.doors) d.open = false; G.roomWaves = Game.wavesFor(Math.max(1, sp.lvl || 1)).slice(0, 2); G.wave = 0; Game.nextWave(0.6); coins(o.x, o.y, 6); return; }
-    if (o.locked) { coins(o.x, o.y, 10, 1); Game.grant('equipo', h.id); }
+    if (o.locked) { coins(o.x, o.y, 10, 1); Game.grant('equipo', h.id, 'llave'); }
     else coins(o.x, o.y, 9 + Math.floor(Math.random() * 6), Math.random() < 0.6 ? 1 : 0);
   }
 
@@ -348,7 +348,7 @@ const Torre = (() => {
     const o = slot({ k: 'trade' });
     inter(R, { x: cx, y: 256, r: 30, o, label: () => (RS.u[o.slot] ? null : 'CAMBIAR 4 PARTES POR EQUIPO'), sub: () => 'Partes: ' + G.parts, use: h => {
       if (RS.u[o.slot]) return; if (G.parts < 4) { say(e, LINES.sPoor[0]); FX.text(h.x, h.y - 70, 'FALTAN PARTES', '#ff9a8a'); return; }
-      G.parts -= 4; RS.u[o.slot] = 1; Game.play(h, 'a1'); Game.grant('equipo', h.id); say(e, LINES.sTrade[0]); } });
+      G.parts -= 4; RS.u[o.slot] = 1; Game.play(h, 'a1'); Game.grant('equipo', h.id, 'escriba'); say(e, LINES.sTrade[0]); } });
   }
 
   /* ---------- la grieta y la sala secreta ---------- */
@@ -419,7 +419,7 @@ const Torre = (() => {
     } else {
       R.props.push({ x: cx, y, shadow: 9, draw: img => { img(Util.pedestal(), cx, y, 12, 31); if (!RS.u[o2.slot]) img(Util.item('equipo'), cx, y - 36 + Math.sin((G.rt || 0) * 2) * 1.6, 8, 8); } });
       const o2 = slot({ k: 'item', x: cx, y }); solid(R, cx - 9, y - 6, cx + 9, y + 1); R.items = [o2];
-      inter(R, { x: cx, y: y + 8, r: 30, o: o2, label: () => (RS.u[o2.slot] ? null : 'TOMAR LA RELIQUIA'), sub: () => 'Una pieza de equipo', use: h => { if (RS.u[o2.slot]) return; RS.u[o2.slot] = 1; Game.play(h, 'a1'); Game.grant('equipo', h.id); } });
+      inter(R, { x: cx, y: y + 8, r: 30, o: o2, label: () => (RS.u[o2.slot] ? null : 'TOMAR LA RELIQUIA'), sub: () => 'Una pieza de equipo', use: h => { if (RS.u[o2.slot]) return; RS.u[o2.slot] = 1; Game.play(h, 'a1'); Game.grant('equipo', h.id, 'reliquia'); } });
       R.lights.push({ x: cx, y: y - 30, r: 150, c: [220, 190, 255], a: 0.9 });
     }
   }

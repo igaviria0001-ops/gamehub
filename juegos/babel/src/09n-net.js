@@ -94,7 +94,7 @@ const NetGame = (() => {
       tc: G.torch ? [G.torch.by, r1(G.torch.x), r1(G.torch.y), r1(G.torch.t)] : 0,
       u: G.sub ? [r1(G.sub.y), r1(G.sub.chain), r2(G.sub.prog), G.sub.jam == null ? -1 : G.sub.jam, G.sub.fixed, G.sub.done ? 1 : 0, r2(G.sub.t)] : 0,
       sl: NetPlay.slow('sl', { gear: G.gear, dones: G.dones, doors: (R.doors || []).map(d => [d.open ? 1 : 0, d.reward || '', d.to == null ? -1 : d.to, d.kind || '']), kinds: G.kinds, ctrl: G.ctrl,
-        ro: Torre.state(), path: G.floor.path, res: G.rescued || [],
+        ro: Torre.state(), path: G.floor.path, res: G.rescued || [], eq: G.eq, bag: G.bag, ic: G.itemCard ? { it: G.itemCard.it, who: G.itemCard.who, put: G.itemCard.put, kind: G.itemCard.kind } : null,
         bo: G.boonOffer ? { cards: G.boonOffer.cards, order: G.boonOffer.order, step: G.boonOffer.step } : null }),
     };
   }
@@ -108,6 +108,8 @@ const NetGame = (() => {
     if (Array.isArray(sl.kinds) && sl.kinds.length === 2) G.kinds = sl.kinds;
     if (Array.isArray(sl.gear)) { G.gear = sl.gear; G.heroes.forEach((h, i) => { const k = JSON.stringify(G.gear[i] || {}); if (k !== gearKey[i]) { gearKey[i] = k; h.spr = Hero.get(h.kind, i, G.gear[i] || {}); } }); }
     if (Array.isArray(sl.dones)) G.dones = sl.dones;
+    if (Array.isArray(sl.eq)) G.eq = sl.eq; if (Array.isArray(sl.bag)) G.bag = sl.bag;
+    if (sl.ic && sl.ic.it && (!G.itemCard || G.itemCard.it.id !== sl.ic.it.id)) G.itemCard = Object.assign({ t: 0 }, sl.ic); else if ('ic' in sl && !sl.ic) G.itemCard = null;
     if (sl.ro) Torre.applyState(sl.ro); // lo usado en la sala (y la grieta rota: abre la puerta secreta)
     if (Array.isArray(sl.path) && G.floor) G.floor.path = sl.path.slice(-60);
     if (Array.isArray(sl.res)) G.rescued = sl.res;
@@ -263,7 +265,7 @@ const NetGame = (() => {
     if (!p) { NetPlay.again(c => Object.assign({}, c, { mode: 'nueva', save: null, go: true })); return; }
     let s = JSON.parse(JSON.stringify(p)); const names = NetPlay.cfg.names || [];
     if (s.nombres && s.nombres[0] === names[1] && s.nombres[1] === names[0] && names[0] !== names[1]) {
-      const sw = a => (Array.isArray(a) && a.length === 2 ? [a[1], a[0]] : a); s.kinds = sw(s.kinds); s.gear = sw(s.gear); s.dones = sw(s.dones); s.hp = sw(s.hp); s.nombres = sw(s.nombres);
+      const sw = a => (Array.isArray(a) && a.length === 2 ? [a[1], a[0]] : a); s.kinds = sw(s.kinds); s.gear = sw(s.gear); s.eq = sw(s.eq); s.mochila = sw(s.mochila); s.baul = sw(s.baul); s.dones = sw(s.dones); s.hp = sw(s.hp); s.nombres = sw(s.nombres);
     }
     NetPlay.again(c => Object.assign({}, c, { mode: 'seguir', save: s, kinds: s.kinds, pid: s.id, go: true }));
   }

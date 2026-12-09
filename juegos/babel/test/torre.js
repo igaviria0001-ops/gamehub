@@ -16,9 +16,9 @@ const ok = (c, m) => { if (!c) { console.log('FALLA: ' + m); process.exitCode = 
   for (let i = 0; i < 12; i++) { await p.waitForTimeout(700); const s = await p.evaluate(() => { const e = __babel.Game.G.boss; return e ? e.state : 'none'; }); seen.add(s); if (i === 8) await p.evaluate(() => { __babel.Game.G.boss.hp = 3; }); }
   for (let i = 0; i < 10 && !(await p.evaluate(() => __babel.Game.G.cleared)); i++) await p.waitForTimeout(600);
   ok(seen.size >= 3, 'el Lamassu cambia de ataque: ' + [...seen].join(', '));
-  const after = await p.evaluate(() => { const G = __babel.Game.G; return { cleared: G.cleared, door: G.room.doors.map(d => d.reward).join(','), weapon: G.gear[0].weapon || 0 }; });
+  const after = await p.evaluate(() => { const G = __babel.Game.G; return { cleared: G.cleared, door: G.room.doors.map(d => d.reward).join(','), weapon: [0, 1].every(i => Object.values(G.eq[i]).some(it => it.set === 'lamassu')) ? 1 : 0 }; });
   ok(after.cleared && /subida/.test(after.door), 'jefe vencido: puertas a La Subida (' + after.door + ')');
-  ok(after.weapon >= 1, 'arma del Lamassu para los dos');
+  ok(after.weapon >= 1, 'una pieza del juego del Lamassu para cada uno');
   // 2 · la Subida (acortada)
   await p.evaluate(() => { __babel.Game.setControl('human', 'ai'); __babel.Game.enterRoom(__babel.Game.G.floor.subidaId); const S = __babel.Game.G.sub; S.T = 6; S.jamAt = [0.3, 0.6, 0.85]; });
   let jams = 0;

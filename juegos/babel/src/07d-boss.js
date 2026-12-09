@@ -76,7 +76,7 @@ const Boss = (() => {
   function reward(e) {
     G.parts += 6; G.gold += 60; G.boss = null;
     for (let i = 0; i < 10; i++) G.loot.push({ x: e.x + rr(-30, 30), y: e.y + rr(-10, 10), t: 0, kind: i < 4 ? 'part' : 'gold', vz: rr(80, 160), z: 10 });
-    for (const [i, h] of G.heroes.entries()) { if ((G.gear[i].weapon || 0) < 1) { G.gear[i] = Object.assign({}, G.gear[i], { weapon: 1 }); h.spr = Hero.get(h.kind, i, G.gear[i]); FX.text(h.x, h.y - 80, 'ARMA DEL LAMASSU', '#ffe9a8', true); } }
+    if (typeof Equipo !== 'undefined') Equipo.bossDrop('lamassu'); else for (const [i, h] of G.heroes.entries()) { if ((G.gear[i].weapon || 0) < 1) { G.gear[i] = Object.assign({}, G.gear[i], { weapon: 1 }); h.spr = Hero.get(h.kind, i, G.gear[i]); FX.text(h.x, h.y - 80, 'ARMA DEL LAMASSU', '#ffe9a8', true); } }
     Game.roomCleared();
   }
   /* al morir */

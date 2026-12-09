@@ -110,6 +110,7 @@ const EsfingeJefe = (() => {
   function reward(e) {
     G.parts += 7; G.gold += 80; G.boss = null;
     for (let i = 0; i < 12; i++) G.loot.push({ x: e.x + rr(-40, 40), y: e.y + rr(-10, 10), t: 0, kind: i < 5 ? 'part' : 'gold', vz: rr(80, 160), z: 10 });
+    if (typeof Equipo !== 'undefined') Equipo.bossDrop('esfinge'); else
     for (const [i, h] of G.heroes.entries()) { const slot = (G.gear[i].head || 0) < 1 ? 'head' : (G.gear[i].chest || 0) < 1 ? 'chest' : null;
       if (slot) { G.gear[i] = Object.assign({}, G.gear[i], { [slot]: 1 }); h.spr = Hero.get(h.kind, i, G.gear[i]); FX.text(h.x, h.y - 80, slot === 'head' ? 'TOCADO DE LA ESFINGE' : 'PECHERA DE LA ESFINGE', '#ffe9a8', true); } }
     Game.roomCleared();
