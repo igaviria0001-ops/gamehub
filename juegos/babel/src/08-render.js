@@ -89,6 +89,7 @@ const Render = (() => {
       ctx.globalAlpha = 0.55 * a; ctx.fillStyle = '#2f8a58'; ctx.beginPath(); ctx.ellipse(sx(p.x), sy(p.y), p.r * V.s, p.r * 0.45 * V.s, 0, 0, TAU); ctx.fill();
       ctx.globalAlpha = 0.8 * a; ctx.fillStyle = '#8fffb8'; for (let k = 0; k < 5; k++) { const ang = G.time * 0.7 + k * 1.3, rr2 = p.r * (0.3 + 0.12 * k); ctx.fillRect(sx(Math.round(p.x + Math.cos(ang) * rr2)), sy(Math.round(p.y + Math.sin(ang) * rr2 * 0.45)), V.s, V.s); } ctx.globalAlpha = 1; }
     if (typeof Torre !== 'undefined') Torre.drawLow(img);
+    if (typeof Reglas !== 'undefined') Reglas.drawLow(ctx, V, sx, sy);
     // sombras y aros de los jugadores (en el suelo)
     for (const p of R.props) if (p.shadow !== 0) img(shadowSpr(p.shadow || 12), p.x, p.y, p.shadow || 12, 4, 0.3);
     const ha = h => (typeof Torre !== 'undefined' ? Torre.heroAlpha(h) : 1);
@@ -102,6 +103,7 @@ const Render = (() => {
     for (const e of G.foes) list.push({ y: e.y, k: 'foe', o: e });
     for (const l of G.loot) list.push({ y: l.y, k: 'loot', o: l });
     for (const c of G.cauldrons) list.push({ y: c.y, k: 'cauldron', o: c });
+    if (typeof Reglas !== 'undefined') for (const o of Reglas.depthItems()) list.push({ y: o.y, k: 'prop', o });
     list.sort((a, b) => a.y - b.y);
     for (const it of list) {
       const o = it.o;
@@ -126,7 +128,7 @@ const Render = (() => {
     // capa de efectos en pixel art
     fxg.setTransform(1, 0, 0, 1, 0, 0); fxg.clearRect(0, 0, fxc.width, fxc.height);
     const fx0 = Math.floor(V.cx), fy0 = Math.floor(V.cy); fxg.setTransform(1, 0, 0, 1, -fx0, -fy0);
-    FX.drawLow(fxg); Boss.drawLow(fxg); EsfingeJefe.drawLow(fxg); if (G.asc) ascWorld(fxg);
+    FX.drawLow(fxg); Boss.drawLow(fxg); EsfingeJefe.drawLow(fxg); NagaJefe.drawLow(fxg); if (G.asc) ascWorld(fxg);
     ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(fxc, Math.round((fx0 - V.cx) * V.s), Math.round((fy0 - V.cy) * V.s), fxc.width * V.s, fxc.height * V.s);
     ctx.globalCompositeOperation = 'source-over';
     FX.drawParts(ctx, V, false);
@@ -175,7 +177,7 @@ const Render = (() => {
       return;
     }
     const fr = heroFrame(h, h.anim, h.at);
-    let rise = h.z; if (G.asc) rise += Math.min(1, G.asc.t / 0.35) * 18 * (G.asc.t < 2.3 ? 1 : Math.max(0, (2.7 - G.asc.t) / 0.4));
+    let rise = h.z - (h.sink || 0) * 14; if (G.asc) rise += Math.min(1, G.asc.t / 0.35) * 18 * (G.asc.t < 2.3 ? 1 : Math.max(0, (2.7 - G.asc.t) / 0.4));
     for (const o of G.ghosts) if (o.h === h) { const gf = heroFrame(h, o.anim, o.at); ctx.globalCompositeOperation = 'lighter'; drawFlip(gf.w, o.x, o.y - o.z, o.face, 0.35 * (1 - o.t / 0.25)); ctx.globalCompositeOperation = 'source-over'; }
     const blink = h.hurt > 0 && Math.floor(G.time * 30) % 2 === 0;
     img(h.face > 0 ? fr.r : fr.l, h.x, h.y - rise, h.face > 0 ? Hero.OX : Hero.FW - Hero.OX, Hero.OY, h.inv > 0 && !blink && h.hurt <= 0 && h.dash <= 0 && !h.fly ? 0.75 : null);
@@ -187,6 +189,8 @@ const Render = (() => {
   function drawFlip(c, x, y, face, a) { ctx.save(); ctx.globalAlpha = a * amul; ctx.translate(sx(x), sy(y)); ctx.scale(face, 1); ctx.drawImage(c, -Hero.OX * V.s, -Hero.OY * V.s, c.width * V.s, c.height * V.s); ctx.restore(); }
   function drawBoss(e) {
     if (e.kind === 'sphinx') return drawArt(e, Esfinge);
+    if (e.kind === 'naga') return NagaJefe.drawBody(img, e);
+    if (e.kind === 'nhead') return NagaJefe.drawHead(img, e);
     const S = Lamassu.init()[e.phase === 2 ? 'g' : 'n'], loopy = e.anim === 'walk' || e.anim === 'idle' || e.anim === 'charge' || e.anim === 'stun' || e.anim === 'wind';
     const fr = frameOf(S, e.anim, loopy ? e.at * (e.anim === 'charge' ? 3 : 1.2) : e.t / (e.anim === 'die' ? 2 : e.anim === 'rear' ? 0.75 : 0.6), loopy);
     const a = e.alpha == null ? 1 : clamp(e.alpha, 0, 1), ox = e.face > 0 ? Lamassu.OX : Lamassu.FW - Lamassu.OX;

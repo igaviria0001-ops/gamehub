@@ -94,8 +94,8 @@ const Torre = (() => {
      ===================================================================== */
   const HINT = {
     babilonia: ['El Lamassu embiste en línea recta. Apártense de su camino, no se queden quietos.', 'Cuando abre las alas llueven plumas de bronce: rueden por debajo.', 'El sello del Lamassu marca el suelo un instante antes de caer.'],
-    egipto: ['La Esfinge pide símbolos. Búsquenlos en las losas del suelo y písenlos juntos.', 'Si uno pisa mal, la Esfinge juzga a los dos. Mírense antes de pisar.', 'Los escarabajos vienen en enjambre: un golpe fuerte los dispersa.'],
-    angkor: ['Los yaksha pegan muy fuerte pero son lentos: atáquenlos por la espalda.', 'Los macacos saltan desde lejos. Esperen el salto y rueden.', 'En la selva todo crece. No se demoren entre las raíces.'],
+    egipto: ['La Esfinge pide símbolos. Búsquenlos en las losas del suelo y písenlos juntos.', 'Si uno pisa mal, la Esfinge juzga a los dos. Mírense antes de pisar.', 'La arena hunde al que se queda quieto. Si se hunden, ¡rueden!'],
+    angkor: ['La Naga tiene siete cabezas. Cuando una muerde y queda tendida en el suelo, ¡córtenla!', 'Cuando la Naga golpea con la cola, una ola cruza el suelo: rueden a través.', 'En la selva las raíces atrapan al que se queda quieto. Rodar suelta.'],
   };
   const LINES = {
     shopBuy: ['¡Buena compra!', 'Que les sirva allá arriba.', 'Vuelvan cuando quieran. Si siguen vivos.', 'Trato hecho.'],
@@ -121,6 +121,7 @@ const Torre = (() => {
   const slot = o => { o.slot = RS.u.length; RS.u.push(0); return o; };
   const price = (base, F) => Math.round(base * (1 + 0.3 * (F.n - 1)) / 5) * 5;
   function furnish(R, sp, F) {
+    if (sp.kind !== 'camp') mapT = 0;
     RS = { u: [], say: null }; R.inter = []; R.npcs = []; R.solids = []; R.traps = null; R.crack = null; R.node = sp;
     const q = mulberry((F.seed + sp.id * 7919) | 0);
     if (sp.kind === 'shop') shop(R, sp, F, q);
@@ -132,6 +133,7 @@ const Torre = (() => {
     else if (sp.kind === 'secret') secret(R, sp, F, q);
     else if (sp.kind === 'camp') camp(R, sp, F, q);
     if (sp.secret != null) crack(R, sp, F, q);
+    if (typeof Reglas !== 'undefined') Reglas.furnish(R, sp, F, q);
     if (pending && pending.idx === sp.id && Array.isArray(pending.u)) { applyState({ u: pending.u }); } pending = null;
   }
   const lin = (g, x0, y0, x1, y1, st) => { const gr = g.createLinearGradient(x0, y0, x1, y1); st.forEach((s, i) => gr.addColorStop(i / (st.length - 1), s)); return gr; };
@@ -436,7 +438,7 @@ const Torre = (() => {
     for (const n of Rm.npcs) { if (!n.lines) continue; const near = G.heroes.some(h => !h.down && dist(h, n) < 110);
       if (near && G.rt - n.last > (n.said ? 14 : 0.6) && (!RS.say || G.rt - RS.say[2] > 4)) { n.said = (n.said || 0) + 1; say(n, n.lines[(n.said - 1) % n.lines.length]); } }
     if (Rm.prisoner && !G.cleared && G.rt - Rm.prisoner.last > 7 && (!RS.say || G.rt - RS.say[2] > 4)) say(Rm.prisoner, pick2(LINES.pre));
-    trapsStep();
+    trapsStep(); if (typeof Reglas !== 'undefined') Reglas.step(sim);
   }
   function cosmetic(real) {
     const Rm = R(); if (!Rm || !Rm.node) return; const t = G.rt || 0;
@@ -444,6 +446,7 @@ const Torre = (() => {
     if (Rm.shrineCol && Math.random() < 0.35) FX.cpart({ x: RW / 2 + rr(-80, 80), y: 236 + rr(-20, 26), z: 2, vx: 0, vy: 0, vz: rr(14, 34), g: 0, life: rr(1.2, 2.2), col: Rm.shrineCol, add: true, size: 1, floor: false, drag: 1 });
     if (Rm.node.kind === 'rest' && Math.random() < 0.3) FX.cpart({ x: RW / 2 + rr(-18, 18), y: 244, z: rr(24, 40), vx: rr(-14, 14), vy: rr(-3, 3), vz: rr(10, 30), g: 90, life: 0.8, col: pick(['#bfefff', '#ffffff', '#7fd0ff']), add: true, size: 1, floor: false, drag: 1 });
     if (Rm.glints && Math.random() < 0.12) { const [x, y] = pick(Rm.glints); FX.add({ k: 'spark', x: x + rr(-30, 30), y: y + rr(-4, 12), life: 0.25, rot: Math.random() }); }
+    if (typeof Reglas !== 'undefined') Reglas.cosmetic();
     if (Rm.node.kind === 'secret' && Math.random() < 0.08) FX.cpart({ x: rr(80, RW - 80), y: rr(150, 360), z: rr(20, 90), vx: rr(-3, 3), vy: 0, vz: -rr(1, 4), g: 0, life: rr(3, 5), col: '#d8c8ff', add: true, size: 1, floor: false, drag: 1 });
     void t; void real;
   }
@@ -517,7 +520,7 @@ const Torre = (() => {
     if (h.y > FRONT) return clamp(1 - (h.y - FRONT) / 34, 0.25, 1);
     return 1;
   }
-  function heroClip(h) { const T = G.trans; if (!T || T.ph !== 'out' || !T.door || T.door.x == null || h.y >= WALL + 4) return null; const d = T.door; return [d.x - d.w, doorTop(d), d.w * 2, RH]; }
+  function heroClip(h) { if (h.sink > 0.02 && !G.trans) return [h.x - 60, h.y - 160, 120, 161]; const T = G.trans; if (!T || T.ph !== 'out' || !T.door || T.door.x == null || h.y >= WALL + 4) return null; const d = T.door; return [d.x - d.w, doorTop(d), d.w * 2, RH]; }
 
   /* =====================================================================
      DIBUJO
