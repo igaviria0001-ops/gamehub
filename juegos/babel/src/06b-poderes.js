@@ -206,6 +206,13 @@ const Poderes = (() => {
     for (let i = 0; i < 10; i++) FX.cpart({ sh: 'drop', x, y, z, vx: rr(-80, 80), vy: rr(-20, 20), vz: rr(40, 140), g: 420, col: pick(['#7fe8a8', '#c8ffd8']), life: rr(0.4, 0.7), drag: 0.97 });
     FX.cadd({ k: 'star', x: Math.round(x), y: Math.round(y - z), s: 18, c: '#c8ffd8', life: 0.25 }); FX.cadd({ k: 'ring', x, y, r0: 6, r1: 60, w: 4, col: 'rgba(160,255,190,A)', life: 0.45 });
     bloom(x, y - z, 40, '#a8ffc8', 1, 0.3); FX.clight(x, y - z, 220, [150, 255, 190], 1, 0.5); decals.push({ k: 'wet', x, y, r: 26, t: 0, life: 3 }); });
+  // flecha que rebota en una columna de espejos
+  R('mirror', o => { FX.cadd({ k: 'star', x: Math.round(o.x), y: Math.round(o.y - (o.z || 30)), s: 10 + (o.n || 1) * 2, c: '#e8f6ff', life: 0.18 }); bloom(o.x, o.y - (o.z || 30), 26, '#d8f0ff', 1, 0.2);
+    for (let i = 0; i < 6; i++) FX.cpart({ sh: 'star', x: o.x + rr(-8, 8), y: o.y, z: (o.z || 30) + rr(-12, 12), vx: rr(-30, 30), vy: 0, vz: rr(-20, 30), g: 0, col: pick(['#ffffff', '#c8e8ff', '#ffe8a0']), add: true, life: rr(0.3, 0.5), floor: false, ph: rnd() * 9 });
+    FX.clight(o.x, o.y - 30, 110, [210, 235, 255], 0.8, 0.2); });
+  // caer de un salto en la Cima: polvo de estrellas
+  R('land', o => { FX.cadd({ k: 'ring', x: o.x, y: o.y, r0: 3, r1: 20, w: 2, col: 'rgba(200,190,255,A)', life: 0.3 });
+    for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; FX.cpart({ sh: 'star', x: o.x + Math.cos(a) * 6, y: o.y + Math.sin(a) * 2, z: 1, vx: Math.cos(a) * 40, vy: Math.sin(a) * 14, vz: rr(10, 30), g: 0, col: pick(['#d8c8ff', '#ffffff']), add: true, life: rr(0.3, 0.6), floor: false, ph: rnd() * 9 }); } });
   R('pick', o => { const gold = !o.k; FX.cadd({ k: 'ring', x: o.x, y: o.y, r0: 2, r1: 12, w: 1, col: gold ? 'rgba(255,215,103,A)' : 'rgba(217,184,255,A)', life: 0.2 });
     for (let i = 0; i < 5; i++) FX.cpart({ sh: 'star', x: o.x + rr(-6, 6), y: o.y, z: rr(10, 30), vx: rr(-20, 20), vy: 0, vz: rr(20, 60), g: 0, col: gold ? pick(['#ffd767', '#fff2c0']) : pick(['#d9b8ff', '#ffffff']), add: true, life: rr(0.3, 0.5), floor: false, ph: rnd() * 9 }); });
 
@@ -442,6 +449,8 @@ const Poderes = (() => {
   /* ---------- sobre cada héroe: aura de las piezas míticas ---------- */
   function heroOver(h, fr, rise, api) {
     if (!ready || h.down) return; const G = GG(), eq = eqOf(h), c = h.face > 0 ? fr.r : fr.l, ox = h.face > 0 ? Hero.OX : Hero.FW - Hero.OX;
+    if (h.cold > 0.05 || h.frozen > 0) { const k = h.frozen > 0 ? 1 : h.cold; api.tinted(c, '#a8dcf4', 0.42 * k, h.x, h.y - rise, ox, Hero.OY); if (h.frozen > 0) api.tinted(c, '#ffffff', 0.1 + 0.05 * Math.sin(G.time * 6), h.x, h.y - rise, ox, Hero.OY, 'lighter');
+      if (h.cold > 0.5 && h.frozen <= 0 && Math.floor(G.time * 4) % 2 === 0) api.img(Dones.sigil('escarcha'), h.x, h.y - 84 - rise, 9, 9, 0.9); }
     const chest = eq.chest && eq.chest.rar === 4, head = eq.head && eq.head.rar === 4;
     if (chest || head) api.tinted(c, Col.str(mythCol(G.time)), 0.1 + 0.06 * Math.sin(G.time * 3), h.x, h.y - rise, ox, Hero.OY, 'lighter');
     if (h.crystal > 0) api.tinted(c, '#9fe8ff', 0.16 + 0.08 * Math.sin(G.time * 8), h.x, h.y - rise, ox, Hero.OY, 'lighter');
@@ -517,7 +526,15 @@ const Poderes = (() => {
       for (let i = 0; i < 6; i++) glowAt(c, d.x, d.y - i * 24, d.r * (1.6 - i * 0.12), a * (1 - i * 0.12)); glowAt('#ffffff', d.x, d.y - 12, d.r * 0.8, a * 0.6); }
     if (typeof Ascension !== 'undefined') Ascension.glow(glowAt);
   }
-  function screen(ctx, V) { if (typeof Ascension !== 'undefined') Ascension.screen(ctx, V); }
+  function screen(ctx, V) {
+    const G = GG(), W = G.wind;
+    if (W && !G.asc) { const on = W.t > W.warn && W.t < W.warn + W.T, warn = W.t <= W.warn, a = warn ? 0.5 + 0.5 * Math.sin(W.t * 18) : on ? Math.min(1, (W.warn + W.T - W.t) / 0.4) : 0;
+      if (a > 0.02) { ctx.setTransform(1, 0, 0, 1, 0, 0); const s = Math.max(2, Math.round(V.Hd / 110)), x0 = W.dir > 0 ? V.Wd * 0.06 : V.Wd * 0.94, y = V.Hd * 0.5;
+        ctx.globalAlpha = a; for (let k = 0; k < 3; k++) { const x = x0 + W.dir * k * s * 4 + (on ? W.dir * ((G.time * 60) % (s * 4)) : 0); ctx.fillStyle = k === 1 ? '#ffffff' : '#c8dcf0';
+          for (let i = 0; i < 4; i++) { ctx.fillRect(Math.round(x + W.dir * i * s), Math.round(y - (3 - i) * s), s, s); ctx.fillRect(Math.round(x + W.dir * i * s), Math.round(y + (3 - i) * s), s, s); } }
+        ctx.globalAlpha = 1; } }
+    if (typeof Ascension !== 'undefined') Ascension.screen(ctx, V);
+  }
   function clear() { decals = []; overs = []; blooms = []; }
-  return { init, PC, PRGB, cosmetic, depthItems, thornSpr, stateFx, drawGround, drawOver, drawAdd, foeOver, heroOver, foeDie, bossBody, lights, glow, screen, clear, patronSpray, dissolve, decals: () => decals, overs: () => overs, push: (k, o) => (k === 'decal' ? decals : overs).push(o) };
+  return { init, PC, PRGB, cosmetic, depthItems, thornSpr, iceImg: () => S.ice[0], stateFx, drawGround, drawOver, drawAdd, foeOver, heroOver, foeDie, bossBody, lights, glow, screen, clear, patronSpray, dissolve, decals: () => decals, overs: () => overs, push: (k, o) => (k === 'decal' ? decals : overs).push(o) };
 })();

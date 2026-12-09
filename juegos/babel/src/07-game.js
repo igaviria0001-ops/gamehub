@@ -219,6 +219,7 @@ const Game = (() => {
     if (h.dashCd > 0 || h.down || h.fly) return; let l = Math.hypot(dx, dy); if (l < 0.2) { dx = h.face; dy = 0; l = 1; }
     const dm = Game.dodgeMod ? Game.dodgeMod(h) : 1;
     h.dash = 0.17; h.dashCd = 0.32 / dm; h.inv = Math.max(h.inv, 0.26); h.vx = dx / l * 340 * dm; h.vy = dy / l * 250 * dm; if (Math.abs(dx) > 0.2) h.face = Math.sign(dx); h.buffer = false;
+    if (G.room && G.room.id === 'cima' && !h.vault) { h.dash = 0.26; h.leap = 0.44; h.inv = Math.max(h.inv, 0.4); } // la Cima: gravedad baja, la rodada es un salto largo
     play(h, 'roll'); FX.burst(h.x, h.y, 2, 6, ['#e8d8b0', '#c8b890'], 40, { g: 200 }); if (Game.onEvent) Game.onEvent('esquive', h);
   }
   /* ---------- botones: quién = 0 J1, 1 J2 ---------- */

@@ -42,7 +42,7 @@ const FX = (() => {
 
   function update(dt) {
     for (const p of parts) {
-      p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vz -= p.g * dt;
+      p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vz -= p.g * dt * (FX.lowG && p.g > 0 ? 0.4 : 1);
       if (p.floor && p.z < 0) { p.z = 0; if (p.sh === 'chunk') { p.vz = Math.abs(p.vz) > 40 ? -p.vz * 0.3 : 0; p.vx *= 0.4; p.vy *= 0.4; } else { p.vz *= -0.35; p.vx *= 0.6; p.vy *= 0.6; } }
       const k = Math.pow(p.drag, dt * 60); p.vx *= k; p.vy *= k; if (p.spin) p.rot = (p.rot || 0) + p.spin * dt;
     }

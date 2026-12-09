@@ -4433,7 +4433,7 @@ const FX = (() => {
 
   function update(dt) {
     for (const p of parts) {
-      p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vz -= p.g * dt;
+      p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vz -= p.g * dt * (FX.lowG && p.g > 0 ? 0.4 : 1);
       if (p.floor && p.z < 0) { p.z = 0; if (p.sh === 'chunk') { p.vz = Math.abs(p.vz) > 40 ? -p.vz * 0.3 : 0; p.vx *= 0.4; p.vy *= 0.4; } else { p.vz *= -0.35; p.vx *= 0.6; p.vy *= 0.6; } }
       const k = Math.pow(p.drag, dt * 60); p.vx *= k; p.vy *= k; if (p.spin) p.rot = (p.rot || 0) + p.spin * dt;
     }
@@ -4751,6 +4751,13 @@ const Poderes = (() => {
     for (let i = 0; i < 10; i++) FX.cpart({ sh: 'drop', x, y, z, vx: rr(-80, 80), vy: rr(-20, 20), vz: rr(40, 140), g: 420, col: pick(['#7fe8a8', '#c8ffd8']), life: rr(0.4, 0.7), drag: 0.97 });
     FX.cadd({ k: 'star', x: Math.round(x), y: Math.round(y - z), s: 18, c: '#c8ffd8', life: 0.25 }); FX.cadd({ k: 'ring', x, y, r0: 6, r1: 60, w: 4, col: 'rgba(160,255,190,A)', life: 0.45 });
     bloom(x, y - z, 40, '#a8ffc8', 1, 0.3); FX.clight(x, y - z, 220, [150, 255, 190], 1, 0.5); decals.push({ k: 'wet', x, y, r: 26, t: 0, life: 3 }); });
+  // flecha que rebota en una columna de espejos
+  R('mirror', o => { FX.cadd({ k: 'star', x: Math.round(o.x), y: Math.round(o.y - (o.z || 30)), s: 10 + (o.n || 1) * 2, c: '#e8f6ff', life: 0.18 }); bloom(o.x, o.y - (o.z || 30), 26, '#d8f0ff', 1, 0.2);
+    for (let i = 0; i < 6; i++) FX.cpart({ sh: 'star', x: o.x + rr(-8, 8), y: o.y, z: (o.z || 30) + rr(-12, 12), vx: rr(-30, 30), vy: 0, vz: rr(-20, 30), g: 0, col: pick(['#ffffff', '#c8e8ff', '#ffe8a0']), add: true, life: rr(0.3, 0.5), floor: false, ph: rnd() * 9 });
+    FX.clight(o.x, o.y - 30, 110, [210, 235, 255], 0.8, 0.2); });
+  // caer de un salto en la Cima: polvo de estrellas
+  R('land', o => { FX.cadd({ k: 'ring', x: o.x, y: o.y, r0: 3, r1: 20, w: 2, col: 'rgba(200,190,255,A)', life: 0.3 });
+    for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; FX.cpart({ sh: 'star', x: o.x + Math.cos(a) * 6, y: o.y + Math.sin(a) * 2, z: 1, vx: Math.cos(a) * 40, vy: Math.sin(a) * 14, vz: rr(10, 30), g: 0, col: pick(['#d8c8ff', '#ffffff']), add: true, life: rr(0.3, 0.6), floor: false, ph: rnd() * 9 }); } });
   R('pick', o => { const gold = !o.k; FX.cadd({ k: 'ring', x: o.x, y: o.y, r0: 2, r1: 12, w: 1, col: gold ? 'rgba(255,215,103,A)' : 'rgba(217,184,255,A)', life: 0.2 });
     for (let i = 0; i < 5; i++) FX.cpart({ sh: 'star', x: o.x + rr(-6, 6), y: o.y, z: rr(10, 30), vx: rr(-20, 20), vy: 0, vz: rr(20, 60), g: 0, col: gold ? pick(['#ffd767', '#fff2c0']) : pick(['#d9b8ff', '#ffffff']), add: true, life: rr(0.3, 0.5), floor: false, ph: rnd() * 9 }); });
 
@@ -4987,6 +4994,8 @@ const Poderes = (() => {
   /* ---------- sobre cada héroe: aura de las piezas míticas ---------- */
   function heroOver(h, fr, rise, api) {
     if (!ready || h.down) return; const G = GG(), eq = eqOf(h), c = h.face > 0 ? fr.r : fr.l, ox = h.face > 0 ? Hero.OX : Hero.FW - Hero.OX;
+    if (h.cold > 0.05 || h.frozen > 0) { const k = h.frozen > 0 ? 1 : h.cold; api.tinted(c, '#a8dcf4', 0.42 * k, h.x, h.y - rise, ox, Hero.OY); if (h.frozen > 0) api.tinted(c, '#ffffff', 0.1 + 0.05 * Math.sin(G.time * 6), h.x, h.y - rise, ox, Hero.OY, 'lighter');
+      if (h.cold > 0.5 && h.frozen <= 0 && Math.floor(G.time * 4) % 2 === 0) api.img(Dones.sigil('escarcha'), h.x, h.y - 84 - rise, 9, 9, 0.9); }
     const chest = eq.chest && eq.chest.rar === 4, head = eq.head && eq.head.rar === 4;
     if (chest || head) api.tinted(c, Col.str(mythCol(G.time)), 0.1 + 0.06 * Math.sin(G.time * 3), h.x, h.y - rise, ox, Hero.OY, 'lighter');
     if (h.crystal > 0) api.tinted(c, '#9fe8ff', 0.16 + 0.08 * Math.sin(G.time * 8), h.x, h.y - rise, ox, Hero.OY, 'lighter');
@@ -5062,9 +5071,17 @@ const Poderes = (() => {
       for (let i = 0; i < 6; i++) glowAt(c, d.x, d.y - i * 24, d.r * (1.6 - i * 0.12), a * (1 - i * 0.12)); glowAt('#ffffff', d.x, d.y - 12, d.r * 0.8, a * 0.6); }
     if (typeof Ascension !== 'undefined') Ascension.glow(glowAt);
   }
-  function screen(ctx, V) { if (typeof Ascension !== 'undefined') Ascension.screen(ctx, V); }
+  function screen(ctx, V) {
+    const G = GG(), W = G.wind;
+    if (W && !G.asc) { const on = W.t > W.warn && W.t < W.warn + W.T, warn = W.t <= W.warn, a = warn ? 0.5 + 0.5 * Math.sin(W.t * 18) : on ? Math.min(1, (W.warn + W.T - W.t) / 0.4) : 0;
+      if (a > 0.02) { ctx.setTransform(1, 0, 0, 1, 0, 0); const s = Math.max(2, Math.round(V.Hd / 110)), x0 = W.dir > 0 ? V.Wd * 0.06 : V.Wd * 0.94, y = V.Hd * 0.5;
+        ctx.globalAlpha = a; for (let k = 0; k < 3; k++) { const x = x0 + W.dir * k * s * 4 + (on ? W.dir * ((G.time * 60) % (s * 4)) : 0); ctx.fillStyle = k === 1 ? '#ffffff' : '#c8dcf0';
+          for (let i = 0; i < 4; i++) { ctx.fillRect(Math.round(x + W.dir * i * s), Math.round(y - (3 - i) * s), s, s); ctx.fillRect(Math.round(x + W.dir * i * s), Math.round(y + (3 - i) * s), s, s); } }
+        ctx.globalAlpha = 1; } }
+    if (typeof Ascension !== 'undefined') Ascension.screen(ctx, V);
+  }
   function clear() { decals = []; overs = []; blooms = []; }
-  return { init, PC, PRGB, cosmetic, depthItems, thornSpr, stateFx, drawGround, drawOver, drawAdd, foeOver, heroOver, foeDie, bossBody, lights, glow, screen, clear, patronSpray, dissolve, decals: () => decals, overs: () => overs, push: (k, o) => (k === 'decal' ? decals : overs).push(o) };
+  return { init, PC, PRGB, cosmetic, depthItems, thornSpr, iceImg: () => S.ice[0], stateFx, drawGround, drawOver, drawAdd, foeOver, heroOver, foeDie, bossBody, lights, glow, screen, clear, patronSpray, dissolve, decals: () => decals, overs: () => overs, push: (k, o) => (k === 'decal' ? decals : overs).push(o) };
 })();
 
 /* ===== 06c-ascension.js ===== */
@@ -5448,6 +5465,7 @@ const Game = (() => {
     if (h.dashCd > 0 || h.down || h.fly) return; let l = Math.hypot(dx, dy); if (l < 0.2) { dx = h.face; dy = 0; l = 1; }
     const dm = Game.dodgeMod ? Game.dodgeMod(h) : 1;
     h.dash = 0.17; h.dashCd = 0.32 / dm; h.inv = Math.max(h.inv, 0.26); h.vx = dx / l * 340 * dm; h.vy = dy / l * 250 * dm; if (Math.abs(dx) > 0.2) h.face = Math.sign(dx); h.buffer = false;
+    if (G.room && G.room.id === 'cima' && !h.vault) { h.dash = 0.26; h.leap = 0.44; h.inv = Math.max(h.inv, 0.4); } // la Cima: gravedad baja, la rodada es un salto largo
     play(h, 'roll'); FX.burst(h.x, h.y, 2, 6, ['#e8d8b0', '#c8b890'], 40, { g: 200 }); if (Game.onEvent) Game.onEvent('esquive', h);
   }
   /* ---------- botones: quién = 0 J1, 1 J2 ---------- */
@@ -7363,13 +7381,24 @@ const Torre = (() => {
      más seguido.
    Las raíces viajan en línea como peligros (k:'root'); el hundimiento va en
    la instantánea de cada héroe.
+   Fase 11 — los pisos de arriba:
+   · Andes: ráfagas de viento de lado. Un aviso (polvo y flechas en el borde)
+     y luego 3 s de viento que empuja a todos, tuerce las flechas y alarga la
+     rodada a favor del viento.
+   · Norte: el frío congela al que se queda quieto lejos del fuego; moverse o
+     acercarse a una canasta de fuego calienta. Congelado no se mueve hasta
+     rodar (y duele un poco).
+   · Persia: columnas de espejitos en las salas de pelea; las flechas rebotan
+     en ellas y salen más fuertes (hasta tres rebotes).
+   · La Cima: gravedad baja. La rodada se vuelve un salto largo (por el aire
+     no te tocan) y todo lo que vuela cae más despacio.
    ========================================================================= */
 const Reglas = (() => {
   const G = Game.G;
   let warned = {};
   /* ---------- amueblar (los dos aparatos igual) ---------- */
   function furnish(R, sp, F, q) {
-    R.sands = null; G.rootT = 3.5; for (const h of G.heroes) { h.sink = 0; h.rooted = 0; h.inSand = false; }
+    R.sands = null; R.mpillars = null; G.rootT = 3.5; G.wind = null; G.windT = 4.5; FX.lowG = R.id === 'cima'; for (const h of G.heroes) { h.sink = 0; h.rooted = 0; h.inSand = false; h.cold = 0; h.frozen = 0; h.leap = 0; }
     const fightish = sp.kind === 'fight' || (sp.kind === 'meet' && sp.role === 'prisionero');
     if (F.world === 'egipto' && fightish) {
       const n = q() < 0.5 ? 2 : 3, list = [];
@@ -7378,6 +7407,27 @@ const Reglas = (() => {
         if ((R.pools || []).some(p => Math.abs(p.x - z.x) < p.rx + z.rx + 10 && Math.abs(p.y - z.y) < p.ry + z.ry + 10)) continue; list.push(z); }
       R.sands = list; paintSands(R);
     }
+    if (F.world === 'persia' && fightish) { // columnas de espejitos (las flechas rebotan)
+      const n = q() < 0.5 ? 2 : 3, list = [];
+      for (let i = 0; i < 60 && list.length < n; i++) { const z = { x: Math.round(110 + q() * (R.RW - 220)), y: Math.round(R.bounds[2] + 50 + q() * (R.bounds[3] - R.bounds[2] - 100)), r: 9 };
+        if (Math.abs(z.x - R.RW / 2) < 80) continue; if (list.some(o => Math.hypot(o.x - z.x, o.y - z.y) < 90)) continue;
+        if ((R.pools || []).some(p => Math.abs(p.x - z.x) < p.rx + 26 && Math.abs(p.y - z.y) < p.ry + 22)) continue; list.push(z); }
+      R.mpillars = list; R.solids = R.solids || [];
+      for (const z of list) { R.props.push({ x: z.x, y: z.y, img: mirrorPillar(), ox: 12, oy: 58, shadow: 11 }); R.solids.push({ x0: z.x - 9, y0: z.y - 6, x1: z.x + 9, y1: z.y + 3 }); }
+    }
+  }
+  /* columna de espejitos persa (ayeneh-kari): facetas de espejo, base y capitel de oro */
+  let mpImg = null;
+  function mirrorPillar() {
+    if (mpImg) return mpImg; const C = (n, i) => Pal.c(n, i);
+    return (mpImg = Pix.bake(24, 60, g => { g.translate(12, 58);
+      g.fillStyle = C('gold', 2); g.fillRect(-10, -5, 20, 5); g.fillStyle = C('gold', 4); g.fillRect(-10, -5, 20, 1); g.fillStyle = C('cobalt', 1); g.fillRect(-8, -8, 16, 3);
+      g.fillStyle = C('mirror', 1); g.fillRect(-7, -48, 14, 40);
+      for (let y = -48; y < -8; y += 3) for (let x = -7 + ((y / 3) & 1); x < 7; x += 3) { const k = (x * 7 + y * 13) & 3; g.fillStyle = C('mirror', k === 0 ? 3 : k === 1 ? 2 : k === 2 ? 1 : 0); g.fillRect(x, y, 2, 2); }
+      g.fillStyle = 'rgba(255,255,255,0.5)'; g.fillRect(-6, -46, 2, 36); g.fillStyle = 'rgba(20,30,60,0.35)'; g.fillRect(3, -48, 4, 40);
+      g.fillStyle = C('gold', 3); g.fillRect(-10, -54, 20, 6); g.fillStyle = C('gold', 5); g.fillRect(-10, -54, 20, 1); g.fillStyle = C('tile', 3); g.fillRect(-8, -52, 16, 2);
+      g.fillStyle = C('gold', 4); g.beginPath(); g.moveTo(-6, -54); g.quadraticCurveTo(0, -62, 6, -54); g.closePath(); g.fill(); },
+      { pal: Pal.set('gold', 'cobalt', 'mirror', 'tile'), dither: 0, outline: true, rim: 0.4 }));
   }
   function paintSands(R) {
     const g = R.bg.getContext('2d');
@@ -7399,6 +7449,7 @@ const Reglas = (() => {
   /* ---------- cada cuadro (anfitrión) ---------- */
   function step(sim) {
     const R = G.room; if (!R || !R.node) return;
+    windStep(R, sim); coldStep(R, sim); mirrorStep(R, sim); leapStep(R, sim);
     if (R.sands) {
       for (const h of G.heroes) { if (h.down || h.fly || h.vault) { h.sink = 0; continue; }
         const z = inSand(h, R); h.inSand = !!z;
@@ -7428,14 +7479,67 @@ const Reglas = (() => {
     for (const h of G.heroes) if (h.rooted > 0) { h.rooted -= sim; if (h.dash > 0 || h.down) { if (h.dash > 0) FX.burst(h.x, h.y, 6, 10, ['#6a4a30', '#4f7a2e'], 80, { g: 200 }); h.rooted = 0; } }
     if (G.hazards && G.cleared) for (const z of G.hazards) if (z.k === 'root' && z.max > z.t + 2) z.max = z.t + 2; // al despejar se secan
   }
+  const fighting = () => !!(G.roomWaves && !G.cleared && Game.live().length);
+  // aviso de una regla, centrado sobre los dos (que no se salga de la pantalla)
+  const hint = (s, col) => { const m = Game.mid(); FX.text(m.x, Math.min(G.heroes[0].y, G.heroes[1].y) - 92, s, col, true); };
+  /* ---------- Andes: el viento ---------- */
+  function windStep(R, sim) {
+    if (R.id !== 'andes') { G.wind = null; return; }
+    if (!G.wind) { if (!fighting()) return; G.windT = (G.windT == null ? 5 : G.windT) - sim; if (G.windT <= 0) G.wind = { dir: rnd() < 0.5 ? -1 : 1, t: 0, warn: 1.1, T: 3.2 }; return; }
+    const W = G.wind; W.t += sim; const on = W.t > W.warn && W.t < W.warn + W.T, f = W.dir;
+    if (on) {
+      if (!warned.wind) { warned.wind = true; hint('¡VIENTO! TUERCE FLECHAS Y EMPUJA', '#e8f4ff'); }
+      for (const h of G.heroes) if (!h.down && !h.fly) { const with_ = Math.sign(h.vx) === f, push = h.dash > 0 ? (with_ ? 230 : 60) : h.z > 4 ? 170 : 44; h.x += f * push * sim; }
+      for (const e of G.foes) if (!e.boss && e.state !== 'die' && !e.inert) e.x += f * (Game.brute(e) ? 14 : 36) * sim;
+      for (const s of G.shots) { if (s.k === 'arrow') s.vx += f * 480 * sim; else if (s.k === 'flask' || s.k === 'crystal') { s.tx += f * 50 * sim; s.x0 += f * 30 * sim; } }
+    }
+    if (W.t > W.warn + W.T) { G.wind = null; G.windT = rr(5, 8); }
+  }
+  /* ---------- Norte: el frío ---------- */
+  function coldStep(R, sim) {
+    if (R.id !== 'norte') { for (const h of G.heroes) { h.cold = 0; h.frozen = 0; } return; }
+    const fires = R.props.filter(p => p.fire);
+    for (const h of G.heroes) { if (h.down) { h.cold = 0; h.frozen = 0; continue; }
+      const warm = fires.some(p => Math.hypot(p.x - h.x, (p.y - h.y) * 1.4) < (p.fire === 'camp' ? 70 : 50)), still = Math.hypot(h.vx, h.vy) < 35 && h.dash <= 0;
+      if (h.frozen > 0) { h.frozen -= sim; if (h.dash > 0) { h.frozen = 0; FX.play('shatter', { x: h.x, y: h.y }); } continue; }
+      h.cold = clamp((h.cold || 0) + (warm ? -sim * 0.9 : still && fighting() ? sim * 0.21 : -sim * 0.28), 0, 1);
+      if (h.cold > 0.55 && !warned.cold) { warned.cold = true; hint('¡QUIETO TE CONGELAS! MUÉVETE O BUSCA EL FUEGO', '#c8eeff'); }
+      if (h.cold >= 1) { h.frozen = 1.3; h.cold = 0.55; FX.text(h.x, h.y - 70, '¡CONGELADO! · RUEDA', '#c8eeff'); Game.hurtHero(h, 0.06, { x: h.x, y: h.y - 1 }); h.inv = 0; G.shake = Math.max(G.shake, 3); }
+      if (G.ctrl[h.id] === 'ai' && h.frozen > 0.2 && h.dashCd <= 0) Game.dodge(h, rr(-1, 1), rr(-1, 1)); }
+  }
+  /* ---------- Persia: las flechas rebotan en las columnas de espejos ---------- */
+  function mirrorStep(R, sim) {
+    if (!R.mpillars) return;
+    for (const s of G.shots) { if (s.k !== 'arrow') continue;
+      for (const P of R.mpillars) { const fy = s.y + 30, dx = s.x - P.x, dy = (fy - P.y) * 1.4, d = Math.hypot(dx, dy); if (d > P.r + 2 || (s.bounces || 0) >= 3 || s.lastP === P && G.time - (s.lastPT || 0) < 0.15) continue;
+        const nx = dx / (d || 1), ny = dy / (d || 1), dot = s.vx * nx + s.vy * ny; if (dot >= 0) continue;
+        s.vx -= 2 * dot * nx; s.vy -= 2 * dot * ny * 0.7; s.x = P.x + nx * (P.r + 3); s.bounces = (s.bounces || 0) + 1; s.lastP = P; s.lastPT = G.time; s.power *= 1.3; s.crit = true; s.life = Math.max(s.life, 0.5); s.hitSet = new Set();
+        FX.play('mirror', { x: P.x, y: P.y, z: 30, n: s.bounces }); if (!warned.mirror) { warned.mirror = true; hint('¡LAS FLECHAS REBOTAN EN LOS ESPEJOS!', '#d8f0ff'); } } }
+  }
+  /* ---------- la Cima: la rodada es un salto largo ---------- */
+  function leapStep(R, sim) {
+    for (const h of G.heroes) { if (!(h.leap > 0)) continue; h.leap -= sim; if (h.vault || h.fly) { h.leap = 0; continue; }
+      const p = 1 - h.leap / 0.44; h.z = Math.sin(clamp(p, 0, 1) * PI) * 22; if (h.leap <= 0) { h.leap = 0; h.z = 0; FX.play('land', { x: h.x, y: h.y }); } }
+  }
   // adornos (cada aparato): arena que salpica alrededor del que se hunde
   function cosmetic() {
+    windFx(1 / 60);
+    if (G.room && G.room.mpillars && Math.random() < 0.08) { const P = pick(G.room.mpillars); FX.cpart({ sh: 'star', x: P.x + rr(-6, 6), y: P.y + 1, z: rr(14, 50), vx: 0, vy: 0, vz: 0, g: 0, col: pick(['#ffffff', '#d8f0ff']), add: true, life: rr(0.3, 0.6), floor: false, ph: rnd() * 9 }); }
     for (const h of G.heroes) { if (h.sink > 0.08 && Math.random() < 0.5) FX.cpart({ x: h.x + rr(-9, 9), y: h.y + rr(-2, 3), z: 1, vx: rr(-14, 14), vy: rr(-4, 4), vz: rr(10, 34), g: 160, life: 0.5, col: pick(['#d8b070', '#a07840', '#f0d090']), size: 1, floor: true, drag: 1 });
+      if (h.cold > 0.35 && !h.down && Math.random() < 0.08 + h.cold * 0.1) FX.cpart({ sh: 'puff', x: h.x + h.face * 6, y: h.y, z: 36, vx: h.face * 10, vy: 0, vz: 8, g: 0, r: 1, r1: 3, col: '#e8f4ff', al: 0.6, life: 0.6, floor: false, drag: 0.95 });
+      if (h.frozen > 0 && Math.random() < 0.3) FX.cpart({ sh: 'star', x: h.x + rr(-9, 9), y: h.y, z: rr(4, 44), vx: 0, vy: 0, vz: 0, g: 0, col: '#ffffff', add: true, life: 0.4, floor: false, ph: rnd() * 9 });
       if (h.rooted > 0 && Math.random() < 0.2) FX.cpart({ x: h.x + rr(-8, 8), y: h.y, z: rr(4, 20), vx: 0, vy: 0, vz: -rr(4, 10), g: 40, life: 0.6, col: pick(['#7ccf5a', '#a8b848']), size: 1, floor: true, drag: 1 }); }
   }
-  // velocidad: la arena frena (más cuanto más hundido) y las raíces sujetan
+  // velocidad: la arena frena (más cuanto más hundido), las raíces sujetan, el hielo congela y el frío entorpece
   const prevSpd = Game.heroSpd;
-  Game.heroSpd = h => (prevSpd ? prevSpd(h) : 1) * (h.rooted > 0 ? 0 : 1) * (h.inSand || h.sink > 0 ? 0.72 * (1 - 0.55 * (h.sink || 0)) : 1);
+  Game.heroSpd = h => (prevSpd ? prevSpd(h) : 1) * (h.rooted > 0 || h.frozen > 0 ? 0 : 1) * (h.inSand || h.sink > 0 ? 0.72 * (1 - 0.55 * (h.sink || 0)) : 1) * (1 - 0.25 * Math.max(0, (h.cold || 0) - 0.5));
+  // el viento en las ráfagas (cada aparato): polvo y rayas que cruzan la sala
+  function windFx(real) {
+    const W = G.wind, R = G.room; if (!W || !R) return; const on = W.t > W.warn && W.t < W.warn + W.T, B = FX.budget;
+    const n = on ? 26 : W.t < W.warn ? 4 : 0;
+    if (Math.random() < n * real * B * 2) { const x0 = W.dir > 0 ? R.bounds[0] - 30 : R.bounds[1] + 30; FX.cpart({ sh: 'spark', x: x0, y: rr(R.bounds[2], R.bounds[3]), z: rr(2, 60), vx: W.dir * rr(380, 520), vy: rr(-10, 10), vz: rr(-6, 6), g: 0, col: pick(['#ffffff', '#e8f0ff', '#f0e8d0']), add: true, life: rr(0.8, 1.3), drag: 1, floor: false }); }
+    if (on && Math.random() < 10 * real * B) FX.cpart({ x: rr(R.bounds[0], R.bounds[1]), y: rr(R.bounds[2], R.bounds[3]), z: 1, vx: W.dir * rr(120, 200), vy: rr(-10, 10), vz: rr(10, 30), g: 80, col: pick(['#c8a870', '#a88c70', '#e8d090']), size: 1, life: rr(0.5, 1), drag: 0.98 });
+  }
   /* ---------- dibujo ---------- */
   // en el suelo: ondas de la arena y el aviso de las raíces (grietas que se abren)
   function drawLow(ctx, V, sx, sy) {
@@ -7466,6 +7570,7 @@ const Reglas = (() => {
     for (const z of G.hazards) if (z.k === 'root' && (z.boom || z.t >= z.T)) { const grow = clamp((z.t - z.T) / 0.18, 0, 1), fade = clamp((z.max - z.t) / 1.2, 0, 1);
       out.push({ y: z.y, draw: img => { const s = rootSprite()[Math.round(z.x) % 2]; img(s, z.x, z.y, 22, 38, fade * (0.25 + 0.75 * grow)); } }); }
     for (const h of G.heroes) if (h.rooted > 0 && !h.down) out.push({ y: h.y + 1, draw: img => img(rootSprite()[1], h.x, h.y + 4, 22, 38, Math.min(1, h.rooted * 2) * 0.9) });
+    for (const h of G.heroes) if (h.frozen > 0 && !h.down && typeof Poderes !== 'undefined') out.push({ y: h.y + 1, draw: img => img(Poderes.iceImg(), h.x, h.y + 3, 22, 28, Math.min(1, h.frozen * 3)) });
     return out;
   }
   return { furnish, step, cosmetic, drawLow, depthItems, inSand, reset() { warned = {}; } };
@@ -8677,7 +8782,7 @@ const NetGame = (() => {
     if (!on() || !G.floor || !G.room || G.demo) return null; const R = G.room;
     return {
       rm: [G.floor.n, G.floor.idx, G.roomN || 0, G.floor.seed || 0],
-      h: G.heroes.map(h => [r1(h.x), r1(h.y), r1(h.z), h.face, h.anim, r2(h.at), r2(h.hp), h.down ? 1 : 0, r2(h.revive), r2(Math.max(0, h.hurt)), r2(Math.max(0, h.inv)), r2(Math.max(0, h.sp)), r2(Math.max(0, h.block)), r2(Math.max(0, h.crystal)), r2(Math.max(0, h.dash)), h.fly ? 1 : 0, Math.round(h.vx), Math.round(h.vy), r2(Math.max(0, h.dashCd)), r2(h.sink || 0), r2(Math.max(0, h.rooted || 0))]),
+      h: G.heroes.map(h => [r1(h.x), r1(h.y), r1(h.z), h.face, h.anim, r2(h.at), r2(h.hp), h.down ? 1 : 0, r2(h.revive), r2(Math.max(0, h.hurt)), r2(Math.max(0, h.inv)), r2(Math.max(0, h.sp)), r2(Math.max(0, h.block)), r2(Math.max(0, h.crystal)), r2(Math.max(0, h.dash)), h.fly ? 1 : 0, Math.round(h.vx), Math.round(h.vy), r2(Math.max(0, h.dashCd)), r2(h.sink || 0), r2(Math.max(0, h.rooted || 0)), r2(h.cold || 0), r2(Math.max(0, h.frozen || 0))]),
       f: G.foes.map(e => [idOf(e), e.kind, e.boss ? 1 : 0, r1(e.x), r1(e.y), e.face, e.anim, r2(e.at), r2(e.t), Math.round(e.hp), Math.round(e.max), e.state, r2(e.alpha == null ? 1 : e.alpha), r2(Math.max(0, e.hurt)), r2(Math.max(0, e.mark || 0)), stMask(e), e.phase || 0, e.dir ? [r2(e.dir[0]), r2(e.dir[1])] : 0]),
       s: G.shots.map(x => [idOf(x), x.k, r1(x.x), r1(x.y), r1(x.z || 0), Math.round(x.vx || 0), Math.round(x.vy || 0), r1(x.rot || 0), x.pierce ? 1 : 0]),
       l: G.loot.map(x => [idOf(x), x.kind === 'part' ? 1 : 0, r1(x.x), r1(x.y), r1(x.z)]),
@@ -8686,6 +8791,7 @@ const NetGame = (() => {
       z: (G.hazards || []).map(x => [idOf(x), x.k, r1(x.x), r1(x.y), r1(x.r || 0), r1(x.max || 0), Math.round(x.vx || 0), Math.round(x.vy || 0), r2(x.t || 0), r2(x.T || 0), x.boom === true ? 1 : x.boom || 0]),
       g: [r1(G.lazo), G.gold, G.parts, G.cleared ? 1 : 0, r2(G.shake), r2(Math.max(0, G.flash)), r2(Math.max(0, G.hurtFlash[0])), r2(Math.max(0, G.hurtFlash[1])), r2(Math.max(0, G.slow)), r2(G.wipe || 0), r2(G.rt || 0), G.keys || 0],
       a: G.asc ? [r2(G.asc.t), G.asc.hit ? 1 : 0] : 0,
+      wd: G.wind ? [G.wind.dir, r2(G.wind.t), G.wind.warn, G.wind.T] : 0,
       q: G.ascReq ? [G.ascReq.by, r2(G.ascReq.t)] : 0,
       b: G.banner ? [G.banner.s, r2(G.banner.t), G.banner.life] : 0,
       tr: G.trans && G.trans.ph ? [Torre.PH.indexOf(G.trans.ph), r2(G.trans.t), G.trans.di == null ? -1 : G.trans.di].concat(G.trans.card ? [G.trans.card.k || '', G.trans.card.title || '', G.trans.card.sub || ''] : []) : 0,
@@ -8732,7 +8838,7 @@ const NetGame = (() => {
       const near = Math.abs(a[0] - b[0]) < 120 && Math.abs(a[1] - b[1]) < 120;
       h.x = near ? lerp(a[0], b[0], k) : b[0]; h.y = near ? lerp(a[1], b[1], k) : b[1]; h.z = near ? lerp(a[2], b[2], k) : b[2];
       h.face = b[3]; h.at = a[4] === b[4] && b[5] >= a[5] ? lerp(a[5], b[5], k) : b[5]; h.anim = b[4];
-      h.hp = b[6]; h.down = !!b[7]; h.revive = b[8]; h.hurt = b[9]; h.inv = b[10]; h.sp = b[11]; h.block = b[12]; h.crystal = b[13]; h.dash = b[14]; h.fly = b[15] ? h.fly || {} : null; h.vx = b[16]; h.vy = b[17]; h.dashCd = b[18]; h.sink = b[19] || 0; h.rooted = b[20] || 0; });
+      h.hp = b[6]; h.down = !!b[7]; h.revive = b[8]; h.hurt = b[9]; h.inv = b[10]; h.sp = b[11]; h.block = b[12]; h.crystal = b[13]; h.dash = b[14]; h.fly = b[15] ? h.fly || {} : null; h.vx = b[16]; h.vy = b[17]; h.dashCd = b[18]; h.sink = b[19] || 0; h.rooted = b[20] || 0; h.cold = b[21] || 0; h.frozen = b[22] || 0; });
     // criaturas y jefe
     const fa = byId(A.f), seen = new Set(), list = [];
     for (const b of B.f) { const id = b[0]; seen.add(id); let e = fmap.get(id);
@@ -8757,7 +8863,7 @@ const NetGame = (() => {
     // lo del juego
     const g = B.g; G.lazo = lerp(A.g[0], g[0], k); G.gold = g[1]; G.parts = g[2]; G.cleared = !!g[3]; G.shake = Math.max(G.shake * 0.9, g[4]); G.flash = g[5];
     for (const i of [0, 1]) G.hurtFlash[i] = NetPlay.local(i) >= 0 ? g[6 + i] : 0; G.slow = g[8]; G.wipe = g[9];
-    G.asc = B.a ? { t: B.a[0], hit: !!B.a[1] } : null; G.ascReq = B.q ? { by: B.q[0], t: B.q[1] } : null;
+    G.asc = B.a ? { t: B.a[0], hit: !!B.a[1] } : null; G.wind = Array.isArray(B.wd) ? { dir: B.wd[0], t: B.wd[1], warn: B.wd[2], T: B.wd[3] } : null; G.ascReq = B.q ? { by: B.q[0], t: B.q[1] } : null;
     G.banner = B.b ? { s: B.b[0], t: B.b[1], life: B.b[2] } : null;
     if (Array.isArray(B.tr)) { const tr = B.tr; G.trans = { ph: Torre.PH[tr[0]] || 'in', t: tr[1], di: tr[2], door: tr[2] >= 0 && G.room.doors ? G.room.doors[tr[2]] : null, card: tr.length > 3 ? { k: tr[3], title: tr[4], sub: tr[5] } : null }; } else G.trans = null;
     G.torch = B.tc ? { by: B.tc[0], x: B.tc[1], y: B.tc[2], t: B.tc[3] } : null;

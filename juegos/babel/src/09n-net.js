@@ -84,7 +84,7 @@ const NetGame = (() => {
     if (!on() || !G.floor || !G.room || G.demo) return null; const R = G.room;
     return {
       rm: [G.floor.n, G.floor.idx, G.roomN || 0, G.floor.seed || 0],
-      h: G.heroes.map(h => [r1(h.x), r1(h.y), r1(h.z), h.face, h.anim, r2(h.at), r2(h.hp), h.down ? 1 : 0, r2(h.revive), r2(Math.max(0, h.hurt)), r2(Math.max(0, h.inv)), r2(Math.max(0, h.sp)), r2(Math.max(0, h.block)), r2(Math.max(0, h.crystal)), r2(Math.max(0, h.dash)), h.fly ? 1 : 0, Math.round(h.vx), Math.round(h.vy), r2(Math.max(0, h.dashCd)), r2(h.sink || 0), r2(Math.max(0, h.rooted || 0))]),
+      h: G.heroes.map(h => [r1(h.x), r1(h.y), r1(h.z), h.face, h.anim, r2(h.at), r2(h.hp), h.down ? 1 : 0, r2(h.revive), r2(Math.max(0, h.hurt)), r2(Math.max(0, h.inv)), r2(Math.max(0, h.sp)), r2(Math.max(0, h.block)), r2(Math.max(0, h.crystal)), r2(Math.max(0, h.dash)), h.fly ? 1 : 0, Math.round(h.vx), Math.round(h.vy), r2(Math.max(0, h.dashCd)), r2(h.sink || 0), r2(Math.max(0, h.rooted || 0)), r2(h.cold || 0), r2(Math.max(0, h.frozen || 0))]),
       f: G.foes.map(e => [idOf(e), e.kind, e.boss ? 1 : 0, r1(e.x), r1(e.y), e.face, e.anim, r2(e.at), r2(e.t), Math.round(e.hp), Math.round(e.max), e.state, r2(e.alpha == null ? 1 : e.alpha), r2(Math.max(0, e.hurt)), r2(Math.max(0, e.mark || 0)), stMask(e), e.phase || 0, e.dir ? [r2(e.dir[0]), r2(e.dir[1])] : 0]),
       s: G.shots.map(x => [idOf(x), x.k, r1(x.x), r1(x.y), r1(x.z || 0), Math.round(x.vx || 0), Math.round(x.vy || 0), r1(x.rot || 0), x.pierce ? 1 : 0]),
       l: G.loot.map(x => [idOf(x), x.kind === 'part' ? 1 : 0, r1(x.x), r1(x.y), r1(x.z)]),
@@ -93,6 +93,7 @@ const NetGame = (() => {
       z: (G.hazards || []).map(x => [idOf(x), x.k, r1(x.x), r1(x.y), r1(x.r || 0), r1(x.max || 0), Math.round(x.vx || 0), Math.round(x.vy || 0), r2(x.t || 0), r2(x.T || 0), x.boom === true ? 1 : x.boom || 0]),
       g: [r1(G.lazo), G.gold, G.parts, G.cleared ? 1 : 0, r2(G.shake), r2(Math.max(0, G.flash)), r2(Math.max(0, G.hurtFlash[0])), r2(Math.max(0, G.hurtFlash[1])), r2(Math.max(0, G.slow)), r2(G.wipe || 0), r2(G.rt || 0), G.keys || 0],
       a: G.asc ? [r2(G.asc.t), G.asc.hit ? 1 : 0] : 0,
+      wd: G.wind ? [G.wind.dir, r2(G.wind.t), G.wind.warn, G.wind.T] : 0,
       q: G.ascReq ? [G.ascReq.by, r2(G.ascReq.t)] : 0,
       b: G.banner ? [G.banner.s, r2(G.banner.t), G.banner.life] : 0,
       tr: G.trans && G.trans.ph ? [Torre.PH.indexOf(G.trans.ph), r2(G.trans.t), G.trans.di == null ? -1 : G.trans.di].concat(G.trans.card ? [G.trans.card.k || '', G.trans.card.title || '', G.trans.card.sub || ''] : []) : 0,
@@ -139,7 +140,7 @@ const NetGame = (() => {
       const near = Math.abs(a[0] - b[0]) < 120 && Math.abs(a[1] - b[1]) < 120;
       h.x = near ? lerp(a[0], b[0], k) : b[0]; h.y = near ? lerp(a[1], b[1], k) : b[1]; h.z = near ? lerp(a[2], b[2], k) : b[2];
       h.face = b[3]; h.at = a[4] === b[4] && b[5] >= a[5] ? lerp(a[5], b[5], k) : b[5]; h.anim = b[4];
-      h.hp = b[6]; h.down = !!b[7]; h.revive = b[8]; h.hurt = b[9]; h.inv = b[10]; h.sp = b[11]; h.block = b[12]; h.crystal = b[13]; h.dash = b[14]; h.fly = b[15] ? h.fly || {} : null; h.vx = b[16]; h.vy = b[17]; h.dashCd = b[18]; h.sink = b[19] || 0; h.rooted = b[20] || 0; });
+      h.hp = b[6]; h.down = !!b[7]; h.revive = b[8]; h.hurt = b[9]; h.inv = b[10]; h.sp = b[11]; h.block = b[12]; h.crystal = b[13]; h.dash = b[14]; h.fly = b[15] ? h.fly || {} : null; h.vx = b[16]; h.vy = b[17]; h.dashCd = b[18]; h.sink = b[19] || 0; h.rooted = b[20] || 0; h.cold = b[21] || 0; h.frozen = b[22] || 0; });
     // criaturas y jefe
     const fa = byId(A.f), seen = new Set(), list = [];
     for (const b of B.f) { const id = b[0]; seen.add(id); let e = fmap.get(id);
@@ -164,7 +165,7 @@ const NetGame = (() => {
     // lo del juego
     const g = B.g; G.lazo = lerp(A.g[0], g[0], k); G.gold = g[1]; G.parts = g[2]; G.cleared = !!g[3]; G.shake = Math.max(G.shake * 0.9, g[4]); G.flash = g[5];
     for (const i of [0, 1]) G.hurtFlash[i] = NetPlay.local(i) >= 0 ? g[6 + i] : 0; G.slow = g[8]; G.wipe = g[9];
-    G.asc = B.a ? { t: B.a[0], hit: !!B.a[1] } : null; G.ascReq = B.q ? { by: B.q[0], t: B.q[1] } : null;
+    G.asc = B.a ? { t: B.a[0], hit: !!B.a[1] } : null; G.wind = Array.isArray(B.wd) ? { dir: B.wd[0], t: B.wd[1], warn: B.wd[2], T: B.wd[3] } : null; G.ascReq = B.q ? { by: B.q[0], t: B.q[1] } : null;
     G.banner = B.b ? { s: B.b[0], t: B.b[1], life: B.b[2] } : null;
     if (Array.isArray(B.tr)) { const tr = B.tr; G.trans = { ph: Torre.PH[tr[0]] || 'in', t: tr[1], di: tr[2], door: tr[2] >= 0 && G.room.doors ? G.room.doors[tr[2]] : null, card: tr.length > 3 ? { k: tr[3], title: tr[4], sub: tr[5] } : null }; } else G.trans = null;
     G.torch = B.tc ? { by: B.tc[0], x: B.tc[1], y: B.tc[2], t: B.tc[3] } : null;
