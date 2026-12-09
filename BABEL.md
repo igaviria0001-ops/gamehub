@@ -34,7 +34,7 @@ Quinto juego de GameHub. RPG de acción **cooperativo** para dos: suben juntos l
 | 4 | La torre jugable (salas, dones, Ascensión, piso 1 + Lamassu, Subida, partidas guardadas) | ✔ |
 | 5 | En línea con dos celulares | ✔ (falta la prueba real de Ignacio con dos celulares) |
 | 6 | **Gráficos III** · mundo I (Babilonia, Egipto, Angkor) | ✔ (se pule en Gráficos VII) |
-| 7 | Pisos 2 y 3 (Esfinge, Naga) | en curso (Esfinge hecha) |
+| 7 | Pisos 2 y 3 (Esfinge, Naga) · **7a: la torre de verdad** (mapa con caminos, puertas que se cruzan, mercader, santuario, tesoro, trampas, encuentros, secretas) | en curso (Esfinge y dificultad hechas) |
 | 8 | El RPG (equipo, forja, tejedora, mochila) | — |
 | 9 | **Gráficos IV** · poderes y efectos | — |
 | 10 | **Gráficos V** · mundo II (Andes, Escandinavia, Persia, Cima) | — |
@@ -58,16 +58,21 @@ Quinto juego de GameHub. RPG de acción **cooperativo** para dos: suben juntos l
 
 ## Estado actual y siguiente paso (se actualiza al pausar)
 
-**Última actualización: 8 dic 2026, 20:50 (hora de Bogotá).** Versión 0.7 + la Esfinge.
+**Última actualización: 8 dic 2026, 21:30 (hora de Bogotá).**
 
-- **Fase 7 (pisos 2 y 3) en curso.** Hecho: la **Esfinge** (`04e-esfinge.js` dibujo, `07g-esfinge.js` combate): salto con marca roja y onda, aliento de arena en cono, **el acertijo** (pide 1 o 2 jeroglíficos arriba en la pantalla; cada héroe se para en una losa correcta → queda rendida y todo golpe es crítico; si fallan, el juicio: rayos que barren la sala), segunda fase con tormenta de arena y escarabajos; premio: tocado/pechera de la Esfinge. Jefes generalizados: `Render.drawArt(e, módulo)`, `Game.BOSS_TITLE`, `Game.onBossHit` según el jefe; en línea las losas/jeroglíficos viajan como `G.hazards` (`plate`, `ask`, `aim`, `cone`, `beam`).
-- **Falta de la fase 7, en este orden:**
-  1. **Regla de Egipto:** «la arena se mueve y hunde al que se queda quieto» (quieto ~2 s → se hunde: más lento, luego daño; moverse o rodar lo saca; se ve hundido con remolino de arena).
-  2. **Regla de Angkor:** «la selva crece y cierra caminos si tardan» (raíces que brotan cada tanto y cierran franjas —se cortan a golpes—; si tardan mucho en despejar, una de las dos puertas queda tapada por raíces).
-  3. **La Naga de siete cabezas** (Angkor): cada cabeza con un Patrono distinto (sol, marea, tormenta, raíz, escarcha, eco, sombra), con su propia vida; atacan dos o tres a la vez y al golpear el suelo quedan abajo (ahí se les pega); cortar una cambia los ataques de las demás; las raíces encierran a un héroe y el otro lo libera a golpes. Premio: escamas y un colmillo por cabeza cortada. Cuello hecho de segmentos horneados a lo largo de una curva; cada cabeza se ordena por profundidad aparte; en línea las cabezas viajan como `G.hazards` (k='head').
-  4. **Sótanos** integrados en los pisos (una escalera/trampilla en una sala ya despejada lleva a un sótano opcional con un reto y un cofre): Babilonia «la cisterna bajo los jardines», Egipto «una tumba pintada», Angkor «un cenote turquesa». Cada uno con su pintor de sala.
-  5. Capturas, pruebas (`torre.js` con Esfinge y Naga, `netbabel.js`), bitácora, doc de diseño y artefacto.
-- **Después:** fases 8 a 17 de la tabla, en orden, cada una con el detalle del doc de diseño (fuente de verdad). Al terminar cada fase: probar, anotar en la bitácora, commit y push a `juego-babel`, republicar el artefacto con `juegos/babel/dist/babel.html` y anotar en el doc.
+**Lo que pidió Ignacio a las 20:50 (manda sobre el orden de antes):** (1) estaba demasiado fácil, se ganaba atacando sin pensar; (2) la Ascensión doble mataba al jefe de un golpe; (3) cambiar cómo se entra a las salas: que cada puerta se sienta una puerta de verdad que uno cruza, **más salas** y **variadas** (mercaderes con su ambiente y ofertas, trampas, salas secretas…), **más habitantes** con quienes interactuar y más cosas distintas en cada piso.
+
+- **Hecho (1) y (2)** (commit «más difícil…»): las criaturas se alinean con el héroe antes de golpear (antes fallaban casi siempre: por eso era fácil), más vida y daño, atacan más seguido, ya no se las aleja ni interrumpe a golpecitos (solo con golpe fuerte); el lazo se llena más despacio; la Ascensión al jefe le quita 15 % de la vida máxima y lo aturde 2,2 s (a las criaturas las sigue barriendo). Lamassu 2600, Esfinge 3200. Medido con un «machacador» que nunca esquiva: pierde 55–90 % de vida por sala en el piso 1 y cae ante los jefes; esquivando se pasa bien.
+- **Siguiente: «La torre de verdad» (nueva fase 7a, antes que la Naga):**
+  1. **Mapa del piso** (`07i-torre.js`): grafo con semilla por partida (`G.floor.seed`, se guarda): campamento → 5 filas de 2–3 salas con caminos que se separan → jefe → Subida. Tipos: combate (con premio: don/oro/salud/equipo), **mercader**, **santuario** de un Patrono, **tesoro**, **trampas**, **encuentro** (habitante), **descanso**, **secreta** (detrás de una grieta en un muro: 3 golpes la abren) y luego el sótano. Cada sala puede tener 1 a 3 puertas al fondo (una por camino); cada puerta muestra el tipo de la sala que sigue (ícono + nombre, y el premio si es combate). Mini-mapa (botón/tecla M y unos segundos al entrar).
+  2. **Puertas de verdad:** al despejar, las rejas suben con polvo; al cruzar, los dos caminan hacia la puerta y entran (se van perdiendo en la sombra), pantalla oscura con el nombre de la sala siguiente, y aparecen **entrando por la escalera del frente** de la nueva sala (hueco con escalones en el parapeto, en los tres pintores).
+  3. **Interacción:** cerca de algo usable sale el letrero «ATAQUE: …» y el botón de ataque lo usa (comprar, abrir, ofrendar, hablar). En línea: lo resuelve el anfitrión (llega como un toque más).
+  4. **Mercader** con su puesto (toldo de tela del mundo, alfombra, vasijas, cajas), el vendedor animado con frases propias de su cultura y 4 ofertas sobre pedestales con precio (elixir, pieza de equipo, bendición = don, llave, incienso = lazo). Precios según el piso.
+  5. **Santuario:** altar de un Patrono: ofrenda de oro o de sangre (vida) a cambio de un don de ese dios. **Tesoro:** cofres (algunos con candado: llave del mercader). **Descanso:** fuente que cura una vez.
+  6. **Trampas:** losas con púas que suben con aviso y lanzadores de dardos en los muros; cofre al fondo.
+  7. **Encuentros con habitantes** (4 papeles × 3 mundos, dibujados con un pintor de personajes con parámetros): el que cambia cosas (partes↔oro), el que bendice (pararse los dos en su círculo unos segundos), el prisionero (romper la jaula; luego aparece en el campamento) y el apostador (doble o nada). Nombres y frases de cada cultura (escriba de Ur, sacerdotisa de Ishtar, embalsamador, jugador de senet, monje, vendedor de especias…).
+  8. Guardado (semilla, sala, visitadas, lo comprado/abierto) y en línea (mapa por semilla; lo usado viaja en `sl`).
+- **Después, lo que faltaba de la fase 7:** regla de Egipto (la arena hunde al que se queda quieto), regla de Angkor (la selva crece y cierra caminos si tardan), la **Naga de siete cabezas**, los **sótanos** (cisterna, tumba pintada, cenote). Luego las fases 8 a 17 en orden (detalle en el doc de diseño).
 
 ## Bitácora
 
