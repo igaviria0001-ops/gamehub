@@ -18,7 +18,8 @@ const Util = (() => {
     blood: Col.ramp('#9a1f2e', 4, { lo: 0.1, hi: 0.6 }),
   });
   /* ---------- puesto del mercader ---------- */
-  const STALL = { babilonia: { cloth: ['wool', 'lapis'], wood: 'wood' }, egipto: { cloth: ['linen', 'faience'], wood: 'wood' }, angkor: { cloth: ['silk', 'gold'], wood: 'straw' } };
+  const STALL = { babilonia: { cloth: ['wool', 'lapis'], wood: 'wood' }, egipto: { cloth: ['linen', 'faience'], wood: 'wood' }, angkor: { cloth: ['silk', 'gold'], wood: 'straw' },
+    andes: { cloth: ['wool', 'straw'], wood: 'wood' }, norte: { cloth: ['lapis', 'linen'], wood: 'wood' }, persia: { cloth: ['faience', 'silk'], wood: 'bronze' }, cima: { cloth: ['lapis', 'gold'], wood: 'stone' } };
   // part: 'back' = la pared de tela y los estantes (detrás del mercader) · 'front' = postes, mostrador y toldo
   function stall(world, part = 'front') {
     return get('stall' + world + part, () => Pix.bake(136, 120, g => {
@@ -37,7 +38,7 @@ const Util = (() => {
       g.fillStyle = lin(g, 0, -40, 0, -14, [C(S.wood, 3), C(S.wood, 1)]); g.fillRect(-52, -40, 104, 26); g.fillStyle = C(S.wood, 4); g.fillRect(-52, -40, 104, 2);
       for (let x = -48; x < 48; x += 12) { g.fillStyle = C(S.wood, 0); g.fillRect(x, -38, 1, 24); }
       g.fillStyle = C(c2, 3); g.fillRect(-52, -34, 104, 4); g.fillStyle = C('gold', 4); for (let x = -50; x < 52; x += 6) g.fillRect(x, -33, 2, 2);
-      const goods = world === 'egipto' ? ['jar', 'scroll', 'grain', 'jar', 'scroll', 'grain'] : world === 'angkor' ? ['fruit', 'spice', 'fruit', 'spice', 'jar', 'fruit'] : ['jar', 'cloth', 'jar', 'cloth', 'seal', 'jar'];
+      const goods = world === 'egipto' ? ['jar', 'scroll', 'grain', 'jar', 'scroll', 'grain'] : world === 'angkor' || world === 'persia' ? ['fruit', 'spice', 'fruit', 'spice', 'jar', 'fruit'] : world === 'andes' ? ['cloth', 'grain', 'jar', 'cloth', 'grain', 'jar'] : world === 'norte' ? ['seal', 'cloth', 'jar', 'seal', 'cloth', 'jar'] : ['jar', 'cloth', 'jar', 'cloth', 'seal', 'jar'];
       goods.forEach((k, i) => { const x = -42 + i * 17, y = -40;
         if (k === 'jar') { g.fillStyle = C('clay', 2 + (i % 2)); g.beginPath(); g.ellipse(x, y - 6, 5, 6, 0, 0, TAU); g.fill(); g.fillStyle = C('clay', 4); g.fillRect(x - 2, y - 14, 4, 3); g.fillStyle = C(world === 'egipto' ? 'faience' : 'lapis', 3); g.fillRect(x - 4, y - 7, 8, 1); }
         else if (k === 'cloth') { g.fillStyle = C(i % 4 ? 'wool' : 'lapis', 3); g.fillRect(x - 6, y - 7, 12, 7); g.fillStyle = C('gold', 4); g.fillRect(x - 6, y - 4, 12, 1); }

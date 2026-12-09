@@ -19,7 +19,7 @@ const Torre = (() => {
   const KN = { camp: 'CAMPAMENTO', fight: 'COMBATE', shop: 'MERCADER', shrine: 'SANTUARIO', treasure: 'TESORO', traps: 'TRAMPAS', meet: 'ENCUENTRO', rest: 'DESCANSO', secret: 'SALA SECRETA', sotano: 'EL SÓTANO', boss: 'JEFE', subida: 'LA SUBIDA' };
   const LUGAR = { camp: 'Campamento', fight: 'Combate', shop: 'Mercader', shrine: 'Santuario', treasure: 'Tesoro', traps: 'Trampas', meet: 'Encuentro', rest: 'Descanso', secret: 'Sala secreta', sotano: 'Sótano', boss: 'Sala del jefe', subida: 'La Subida' };
   const HIDDEN = { secret: 1, sotano: 1 };
-  const WORLD_NAME = { babilonia: 'Babilonia', egipto: 'Egipto', angkor: 'Angkor' };
+  const WORLD_NAME = { babilonia: 'Babilonia', egipto: 'Egipto', angkor: 'Angkor', andes: 'Los Andes', norte: 'Escandinavia', persia: 'Persia', cima: 'La Cima' };
   const OUT = 0.75, DARK = 1.0, IN = 1.05;
 
   /* =====================================================================
@@ -142,7 +142,7 @@ const Torre = (() => {
   const lin = (g, x0, y0, x1, y1, st) => { const gr = g.createLinearGradient(x0, y0, x1, y1); st.forEach((s, i) => gr.addColorStop(i / (st.length - 1), s)); return gr; };
   // alfombra pintada en el suelo (bordes, flecos, motivos de cada mundo)
   function rug(R, cx, cy, w, h, world) {
-    const g = R.bg.getContext('2d'), c = world === 'egipto' ? ['#2aa8b8', '#e8dcc0', '#b8482e'] : world === 'angkor' ? ['#d2473a', '#e8b84a', '#4f7a2e'] : ['#b8343a', '#2c55b0', '#e8b84a'];
+    const g = R.bg.getContext('2d'), c = world === 'egipto' ? ['#2aa8b8', '#e8dcc0', '#b8482e'] : world === 'angkor' ? ['#d2473a', '#e8b84a', '#4f7a2e'] : world === 'andes' ? ['#b8302a', '#e0a030', '#22263a'] : world === 'norte' ? ['#3a4a6a', '#c8d8ea', '#c83a2a'] : world === 'persia' ? ['#2a40b8', '#e8a020', '#1aa0b0'] : world === 'cima' ? ['#2a2060', '#e8c060', '#7a4ab8'] : ['#b8343a', '#2c55b0', '#e8b84a'];
     g.save(); g.fillStyle = 'rgba(20,10,10,0.35)'; g.fillRect(cx - w / 2 + 2, cy - h / 2 + 3, w, h);
     g.fillStyle = c[0]; g.fillRect(cx - w / 2, cy - h / 2, w, h); g.fillStyle = c[1]; g.fillRect(cx - w / 2 + 3, cy - h / 2 + 2, w - 6, 1); g.fillRect(cx - w / 2 + 3, cy + h / 2 - 3, w - 6, 1);
     g.fillStyle = c[2]; g.fillRect(cx - w / 2 + 6, cy - h / 2 + 5, w - 12, h - 10); g.fillStyle = c[0]; g.fillRect(cx - w / 2 + 8, cy - h / 2 + 7, w - 16, h - 14);

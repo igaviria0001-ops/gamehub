@@ -26,17 +26,17 @@ const Sotano = (() => {
       g.fillStyle = C('bronze', 2); g.beginPath(); g.moveTo(-6, -18); g.lineTo(6, -18); g.lineTo(3, -13); g.lineTo(-3, -13); g.closePath(); g.fill(); g.fillStyle = C('gold', 4); g.fillRect(-6, -18, 12, 1);
       if (!lit) { g.fillStyle = C('wood', 1); g.fillRect(-2, -21, 4, 4); } }, { pal: Pal.set('bronze', 'gold', 'wood'), dither: 0, outline: true, rim: 0.3 });
     const torch = Pix.bake(10, 20, g => { g.translate(5, 19); g.fillStyle = C('wood', 2); g.fillRect(-1, -14, 3, 14); g.fillStyle = C('wood', 4); g.fillRect(-1, -14, 1, 14); g.fillStyle = C('bronze', 3); g.fillRect(-2, -16, 5, 3); }, { pal: Pal.set('wood', 'bronze'), dither: 0, outline: true, rim: 0.3 });
-    const column = world => Pix.bake(30, 90, g => { g.translate(15, 88); const st = world === 'egipto' ? 'sand' : world === 'angkor' ? 'khmer' : 'glaze';
+    const column = world => Pix.bake(30, 90, g => { g.translate(15, 88); const st = world === 'egipto' ? 'sand' : world === 'angkor' ? 'khmer' : world === 'andes' ? 'andstone' : world === 'norte' ? 'pine' : world === 'persia' ? 'tile' : world === 'cima' ? 'marble' : 'glaze';
       g.fillStyle = C(st, 1); g.fillRect(-11, -6, 22, 6); g.fillStyle = Col.str(Col.mix(Pal.R[st][2], [10, 8, 20], 0.2)); g.fillRect(-8, -82, 16, 76);
       for (let y = -80; y < -6; y += 6) { g.fillStyle = C(st, 1); g.fillRect(-8, y, 16, 1); if ((y / 6) % 2) g.fillRect(0, y, 1, 6); else { g.fillRect(-4, y, 1, 6); g.fillRect(4, y, 1, 6); } }
       g.fillStyle = C(st, 3); g.fillRect(-8, -82, 2, 76); g.fillStyle = C(st, 2); g.fillRect(-12, -88, 24, 6); g.fillStyle = C('gold', 3); g.fillRect(-12, -88, 24, 1);
-      g.fillStyle = 'rgba(20,40,40,0.5)'; g.fillRect(-8, -16, 16, 10); }, { pal: Pal.set('glaze', 'sand', 'khmer', 'gold'), dither: 0.25, outline: true, rim: 0.25 });
+      g.fillStyle = 'rgba(20,40,40,0.5)'; g.fillRect(-8, -16, 16, 10); }, { pal: Pal.set('glaze', 'sand', 'khmer', 'gold', 'andstone', 'pine', 'tile', 'marble'), dither: 0.25, outline: true, rim: 0.25 });
     const sarco = Pix.bake(70, 40, g => { g.translate(35, 38);
       g.fillStyle = C('stone', 1); g.fillRect(-32, -12, 64, 12); g.fillStyle = C('gold', 3); g.beginPath(); g.moveTo(-30, -12); g.quadraticCurveTo(-34, -22, -24, -26); g.lineTo(24, -26); g.quadraticCurveTo(34, -22, 30, -12); g.closePath(); g.fill();
       g.fillStyle = C('gold', 5); g.fillRect(-22, -25, 44, 2); g.fillStyle = C('faience', 3); for (let x = -18; x < 20; x += 6) g.fillRect(x, -22, 3, 8); g.fillStyle = C('ink', 1); g.beginPath(); g.ellipse(-26, -19, 5, 6, 0, 0, TAU); g.fill();
       g.fillStyle = C('gold', 4); g.beginPath(); g.ellipse(-26, -19, 4, 5, 0, 0, TAU); g.fill(); g.fillStyle = C('ink', 0); g.fillRect(-28, -21, 1, 1); g.fillRect(-25, -21, 1, 1); }, { pal: Pal.set('stone', 'gold', 'faience', 'ink'), dither: 0.2, outline: true, rim: 0.3 });
     art = { sconce: [sconce(0), sconce(1)], torch, column: {}, sarco };
-    for (const w of ['babilonia', 'egipto', 'angkor']) art.column[w] = column(w);
+    for (const w of ['babilonia', 'egipto', 'angkor', 'andes', 'norte', 'persia', 'cima']) art.column[w] = column(w);
     return art;
   }
 

@@ -57,7 +57,7 @@ const Subida = (() => {
     FX.text(R.RW / 2, y0 + 120, 'SI SE TRABA UN TORNO: LOS DOS + PAREJA', '#9fe8ff', true);
   }
   Game.startSubida = start;
-  Game.onFloorEnd = () => { const n = G.floor.n + 1, w = { babilonia: 'Babilonia', egipto: 'Egipto', angkor: 'Angkor' }[['babilonia', 'egipto', 'angkor'][(n - 1) % 3]];
+  Game.onFloorEnd = () => { const n = G.floor.n + 1, w = { babilonia: 'Babilonia', egipto: 'Egipto', angkor: 'Angkor', andes: 'Los Andes', norte: 'Escandinavia', persia: 'Persia', cima: 'La Cima' }[Game.floorPlan(n, G.floor.seed).world];
     G.trans = { ph: 'out', t: 0, door: null, fn: () => Game.nextFloor(), card: { k: 'camp', title: 'PISO ' + n, sub: w + ' · el campamento' } }; };
   /* ---------- cada cuadro ---------- */
   function update(sim, real) {

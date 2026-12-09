@@ -35,11 +35,20 @@ const Game = (() => {
     jackal: { hp: 160, r: 12, spd: 54, reach: 36, wind: 0.5, dmg: 0.24, atk: 0.3, wait: 0.55, type: 'brute', shadow: 14, eye: '#ffcf40', markY: 76, wa: 0.55, cols: ['#22263a', '#ffd24a', '#e8dcc0', '#2aa8b8'] },
     macaque: { hp: 68, r: 11, spd: 100, reach: 52, wind: 0.3, dmg: 0.13, atk: 0.26, wait: 0.36, type: 'lunger', shadow: 13, eye: '#ffbe50', markY: 46, wa: 0.4, cols: ['#9a6a34', '#e8b878', '#e07a8e', '#3a2410'] },
     yaksha: { hp: 200, r: 14, spd: 44, reach: 38, wind: 0.6, dmg: 0.28, atk: 0.34, wait: 0.65, type: 'brute', shadow: 17, eye: '#ff7a3c', markY: 96, wa: 0.66, cols: ['#7d7a64', '#bdb89a', '#4f7a2e', '#ffd24a'] },
+    // fase 10: los Andes, el Norte y Persia
+    bronce: { hp: 190, r: 13, spd: 46, reach: 38, wind: 0.55, dmg: 0.27, atk: 0.32, wait: 0.6, type: 'brute', shadow: 15, eye: '#ffd678', markY: 74, wa: 0.6, cols: ['#c8a060', '#b8302a', '#efe4c8', '#222630'] },
+    puma: { hp: 80, r: 13, spd: 104, reach: 54, wind: 0.32, dmg: 0.15, atk: 0.26, wait: 0.38, type: 'lunger', shadow: 17, eye: '#ffc850', markY: 46, wa: 0.42, cols: ['#8a7f6e', '#c8bca4', '#2fb0a4', '#4a4234'] },
+    draugr: { hp: 210, r: 13, spd: 44, reach: 38, wind: 0.6, dmg: 0.28, atk: 0.34, wait: 0.65, type: 'brute', shadow: 15, eye: '#96e6ff', markY: 76, wa: 0.66, cols: ['#6c7684', '#9fdcf4', '#3a4a6a', '#c8d8e8'] },
+    lobo: { hp: 74, r: 12, spd: 112, reach: 54, wind: 0.3, dmg: 0.14, atk: 0.26, wait: 0.34, type: 'lunger', shadow: 16, eye: '#ffdc78', markY: 44, wa: 0.4, cols: ['#8a8a90', '#c8c8cc', '#4a4a50', '#9fdcf4'] },
+    inmortal: { hp: 200, r: 12, spd: 46, reach: 46, wind: 0.6, dmg: 0.27, atk: 0.3, wait: 0.6, type: 'brute', shadow: 14, eye: '#ffd68c', markY: 78, wa: 0.62, cols: ['#6a2a8a', '#e8a020', '#d8a040', '#2a1a20'] },
+    pavo: { hp: 70, r: 11, spd: 100, reach: 56, wind: 0.38, dmg: 0.14, atk: 0.26, wait: 0.4, type: 'lunger', shadow: 13, eye: '#fff0a0', markY: 48, wa: 0.46, cols: ['#3ab8d8', '#1aa0b0', '#e8a020', '#ffffff'] },
   };
   const brute = e => (FOE[e.kind] || {}).type === 'brute';
   // qué criaturas hay en cada mundo: [la pesada, la que se lanza]
-  const WORLD_FOES = { babilonia: ['golem', 'mush'], egipto: ['jackal', 'scarab'], angkor: ['yaksha', 'macaque'] };
-  const foesOf = () => WORLD_FOES[(G.floor && G.floor.world) || 'babilonia'] || WORLD_FOES.babilonia;
+  const WORLD_FOES = { babilonia: ['golem', 'mush'], egipto: ['jackal', 'scarab'], angkor: ['yaksha', 'macaque'], andes: ['bronce', 'puma'], norte: ['draugr', 'lobo'], persia: ['inmortal', 'pavo'] };
+  // en la Cima pelean los ecos de las criaturas de todos los pisos: cada sala trae una pareja distinta (según la sala)
+  const ECHO = [['golem', 'mush'], ['jackal', 'scarab'], ['yaksha', 'macaque'], ['bronce', 'puma'], ['draugr', 'lobo'], ['inmortal', 'pavo']];
+  const foesOf = () => { const w = (G.floor && G.floor.world) || 'babilonia'; if (w === 'cima') { const k = ((G.floor.idx || 0) * 7 + (G.floor.seed || 0)) % ECHO.length; return ECHO[Math.abs(k)]; } return WORLD_FOES[w] || WORLD_FOES.babilonia; };
   const WAVES = [[['golem', 2], ['mush', 2]], [['mush', 4], ['golem', 1]], [['golem', 3], ['mush', 4]]];
 
   function hero(kind, x, y, id) {
@@ -66,7 +75,7 @@ const Game = (() => {
   function spawn(kind) {
     const R = G.room, F = FOE[kind], fromGate = rnd() < 0.55;
     const x = fromGate ? R.RW / 2 + rr(-30, 30) : pick([R.bounds[0] + 8, R.bounds[1] - 8]), y = fromGate ? R.bounds[2] + 2 : rr(R.bounds[2] + 50, R.bounds[3] - 50);
-    G.foes.push({ kind, x, y, vx: 0, vy: 0, face: x < R.RW / 2 ? 1 : -1, anim: 'walk', at: rr(0, 1), hp: F.hp * hpMul(), max: F.hp * hpMul(), state: 'enter', t: 0, hurt: 0, last: [-9, -9], alpha: 0, r: F.r, tele: null, mark: 0, slow: 0 });
+    G.foes.push({ kind, x, y, vx: 0, vy: 0, face: x < R.RW / 2 ? 1 : -1, anim: 'walk', at: rr(0, 1), hp: F.hp * hpMul(), max: F.hp * hpMul(), state: 'enter', t: 0, hurt: 0, last: [-9, -9], alpha: 0, r: F.r, tele: null, mark: 0, slow: 0, echo: R.id === 'cima' });
     FX.burst(x, y, 4, 10, ['#d8c49a', '#b89a6a'], 40, { g: 120 });
   }
   const hpMul = () => 1 + 0.35 * ((G.floor ? G.floor.n : 1) - 1);
@@ -341,7 +350,7 @@ const Game = (() => {
     for (const h of G.heroes) if ((h.dash > 0 || h.fly) && sim > 0 && Math.random() < 0.7) G.ghosts.push({ x: h.x, y: h.y, z: h.z, h, anim: h.anim, at: h.at, face: h.face, t: 0 });
     for (const o of G.ghosts) o.t += real; G.ghosts = G.ghosts.filter(o => o.t < 0.25);
     if (Math.random() < 0.25) FX.cpart({ x: rr(R.bounds[0], R.bounds[1]), y: rr(R.bounds[2], R.bounds[3]), z: rr(10, 60), vx: rr(-3, 3), vy: 0, vz: rr(2, 6), g: 0, life: rr(2, 4), col: '#fff0c0', add: true, size: 1, floor: false, drag: 1 });
-    for (const p of R.props) if (p.fire && Math.random() < 0.3) FX.cpart({ x: p.x + rr(-3, 3), y: p.y, z: 30, vx: rr(-6, 6), vy: 0, vz: rr(18, 40), g: -10, life: rr(0.5, 1), col: pick(['#ffb040', '#ff7a20', '#ffe080']), add: true, size: 1, floor: false, drag: 0.98 });
+    for (const p of R.props) if (p.fire && Math.random() < 0.3) FX.cpart({ x: p.x + rr(-3, 3), y: p.y, z: 30, vx: rr(-6, 6), vy: 0, vz: rr(18, 40), g: -10, life: rr(0.5, 1), col: pick(p.star ? ['#9fb8ff', '#e0e8ff', '#ffffff'] : ['#ffb040', '#ff7a20', '#ffe080']), add: true, size: 1, floor: false, drag: 0.98 });
     // vida del lugar: pétalos en Babilonia, arena que sopla en Egipto, hojas que caen y luciérnagas en Angkor
     const wid = R.id, X = () => rr(R.bounds[0], R.bounds[1]), Y = () => rr(R.bounds[2], R.bounds[3]);
     if (wid === 'babilonia' && Math.random() < 0.05) FX.cpart({ x: X(), y: Y() - 40, z: rr(60, 110), vx: rr(8, 20), vy: rr(2, 6), vz: -rr(8, 16), g: 0, life: rr(3, 5), col: pick(['#e690b6', '#f4b8d0', '#ffffff']), floor: true, drag: 1 });
@@ -439,9 +448,10 @@ const Game = (() => {
     const [x0, x1, y0, y1] = G.room.bounds; e.x = clamp(e.x, x0 - 4, x1 + 4); e.y = clamp(e.y, y0 - 8, y1);
   }
   /* ---------- la torre: salas, puertas y recompensas ---------- */
+  const WORLDS = ['babilonia', 'egipto', 'angkor', 'andes', 'norte', 'persia', 'cima']; // un mundo por piso; la Cima es el último
   const REWARDS = { don: 'DON', oro: 'ORO', salud: 'SALUD', equipo: 'EQUIPO', jefe: 'JEFE', subida: 'LA SUBIDA' };
   function floorPlan(n, seed) {
-    const world = ['babilonia', 'egipto', 'angkor'][(n - 1) % 3];
+    const world = WORLDS[Math.min(n, WORLDS.length) - 1];
     if (typeof Torre !== 'undefined') return Torre.plan(n, world, seed);
     return { n, world, idx: 0, seq: [{ kind: 'camp' }, { kind: 'fight', lvl: 1 }, { kind: 'fight', lvl: 2 }, { kind: 'fight', lvl: 3, doors: 1 }, { kind: 'boss' }, { kind: 'subida' }] };
   }

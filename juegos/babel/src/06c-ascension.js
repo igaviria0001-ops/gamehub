@@ -15,7 +15,7 @@ const Ascension = (() => {
   const GG = () => Game.G;
   const HIT = 1.15, END = 2.7;
   const S = {}; let ready = false, hitDone = false;
-  const SYM = { babilonia: ['ishtar', 'roseta'], egipto: ['ankh', 'udjat'], angkor: ['loto', 'naga'] };
+  const SYM = { babilonia: ['ishtar', 'roseta'], egipto: ['ankh', 'udjat'], angkor: ['loto', 'naga'], andes: ['chakana', 'inti'], norte: ['drakkar', 'arbol'], persia: ['girih', 'boteh'], cima: ['estrella', 'zigurat'] };
   const NAME = { sol: 'Sol', marea: 'Marea', tormenta: 'Tormenta', raiz: 'Raíz', escarcha: 'Escarcha', eco: 'Eco', sombra: 'Sombra' };
   function init() {
     if (ready) return; ready = true; const pal = Pal.set('gold');
@@ -25,6 +25,14 @@ const Ascension = (() => {
     S.ankh = bake(g => { g.lineWidth = 2; g.beginPath(); g.ellipse(0, -3.5, 2.6, 3.2, 0, 0, TAU); g.stroke(); g.fillRect(-1, -0.5, 2, 7.5); g.fillRect(-5, 0, 10, 2); });
     S.udjat = bake(g => { g.lineWidth = 1.4; g.beginPath(); g.ellipse(0, -1, 6, 3, 0, 0, TAU); g.stroke(); g.beginPath(); g.arc(0, -1, 1.8, 0, TAU); g.fill(); g.beginPath(); g.moveTo(-6, -5); g.quadraticCurveTo(0, -8, 6, -5); g.stroke(); g.beginPath(); g.moveTo(-1, 2); g.lineTo(-2, 6); g.moveTo(1, 2); g.quadraticCurveTo(4, 7, 6, 4); g.stroke(); });
     S.loto = bake(g => { for (const [a, l] of [[0, 6.5], [-0.6, 5.5], [0.6, 5.5], [-1.15, 4.2], [1.15, 4.2]]) { g.save(); g.rotate(a); g.beginPath(); g.moveTo(0, 5); g.quadraticCurveTo(-2.8, 5 - l * 0.6, 0, 5 - l * 1.6); g.quadraticCurveTo(2.8, 5 - l * 0.6, 0, 5); g.fill(); g.restore(); } g.fillRect(-5, 5, 10, 1.6); });
+    S.chakana = bake(g => { for (const [w, h] of [[7, 2.4], [4.8, 4.8], [2.4, 7]]) g.fillRect(-w, -h, w * 2, h * 2); g.fillStyle = '#c47e24'; g.fillRect(-1.5, -1.5, 3, 3); });
+    S.inti = bake(g => { for (let k = 0; k < 12; k++) { const a = k / 12 * TAU; g.beginPath(); g.moveTo(Math.cos(a - 0.2) * 3.5, Math.sin(a - 0.2) * 3.5); g.lineTo(Math.cos(a) * 7, Math.sin(a) * 7); g.lineTo(Math.cos(a + 0.2) * 3.5, Math.sin(a + 0.2) * 3.5); g.fill(); } g.beginPath(); g.arc(0, 0, 4, 0, TAU); g.fill(); g.fillStyle = '#c47e24'; g.fillRect(-2, -1, 1, 1); g.fillRect(1, -1, 1, 1); g.fillRect(-1, 1, 2, 1); });
+    S.drakkar = bake(g => { g.beginPath(); g.moveTo(-7, 1); g.quadraticCurveTo(0, 6, 7, 1); g.lineTo(6, -1); g.lineTo(-6, -1); g.closePath(); g.fill(); g.fillRect(-0.6, -7, 1.4, 7); g.beginPath(); g.moveTo(1, -6); g.lineTo(5, -3); g.lineTo(1, -1); g.closePath(); g.fill(); g.beginPath(); g.moveTo(-7, 1); g.quadraticCurveTo(-8, -4, -5, -5); g.lineTo(-6, -1); g.fill(); });
+    S.arbol = bake(g => { g.fillRect(-1, -2, 2, 8); g.beginPath(); g.arc(0, -3, 5.5, PI, TAU); g.fill(); g.fillRect(-6, -3, 12, 2); for (const s of [-1, 1]) { g.beginPath(); g.moveTo(0, 5); g.quadraticCurveTo(s * 4, 5, s * 6, 7); g.lineWidth = 1.2; g.stroke(); } });
+    S.girih = bake(g => { for (const r of [0, PI / 4]) { g.save(); g.rotate(r); g.fillRect(-4.6, -4.6, 9.2, 9.2); g.restore(); } g.fillStyle = '#c47e24'; g.beginPath(); g.arc(0, 0, 2.2, 0, TAU); g.fill(); });
+    S.boteh = bake(g => { g.beginPath(); g.moveTo(3, -7); g.quadraticCurveTo(7, 0, 1, 6); g.quadraticCurveTo(-6, 6, -5, 0); g.quadraticCurveTo(-4, -4, 1, -3); g.quadraticCurveTo(3, -4, 3, -7); g.fill(); g.fillStyle = '#c47e24'; g.beginPath(); g.ellipse(-1, 1, 2, 2.6, 0.4, 0, TAU); g.fill(); });
+    S.estrella = bake(g => { g.beginPath(); for (let k = 0; k < 14; k++) { const a = k / 14 * TAU - PI / 2, r = k % 2 ? 2.8 : 7; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.closePath(); g.fill(); });
+    S.zigurat = bake(g => { for (let i = 0; i < 4; i++) g.fillRect(-6 + i * 1.6, 5 - i * 3, 12 - i * 3.2, 2.6); g.fillStyle = '#c47e24'; g.fillRect(-0.6, -7, 1.2, 2); });
     S.naga = bake(g => { g.beginPath(); g.moveTo(-6, 6); g.quadraticCurveTo(-7, -2, 0, -7); g.quadraticCurveTo(7, -2, 6, 6); g.quadraticCurveTo(0, 2, -6, 6); g.fill(); g.fillStyle = '#c47e24'; g.fillRect(-2, -3, 1, 1); g.fillRect(1, -3, 1, 1); g.fillRect(-0.5, -1, 1, 5); });
   }
   /* los dos Patronos principales (el que más dones tiene cada uno) */
@@ -51,8 +59,12 @@ const Ascension = (() => {
     g.lineWidth = 1; g.strokeStyle = cB; g.globalAlpha = 0.95 * k;
     if (w === 'babilonia') { for (const off of [0, PI / 4]) { g.beginPath(); for (let i = 0; i <= 4; i++) { const [x, y] = P(R * 0.86, -rot + off + i / 4 * TAU); i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); } } // la estrella de Ishtar
     else if (w === 'egipto') { for (let i = 0; i < 16; i++) { const an = rot * 0.6 + i / 16 * TAU, [x0, y0] = P(R * 0.42, an), [x1, y1] = P(R * (i % 2 ? 0.7 : 0.86), an); g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); } } // el sol con rayos
-    else { for (let i = 0; i < 8; i++) { const an = -rot * 0.7 + i / 8 * TAU, [x0, y0] = P(R * 0.4, an), [x1, y1] = P(R * 0.88, an), [xa, ya] = P(R * 0.66, an - 0.28), [xb, yb] = P(R * 0.66, an + 0.28); // el loto
+    else if (w === 'angkor') { for (let i = 0; i < 8; i++) { const an = -rot * 0.7 + i / 8 * TAU, [x0, y0] = P(R * 0.4, an), [x1, y1] = P(R * 0.88, an), [xa, ya] = P(R * 0.66, an - 0.28), [xb, yb] = P(R * 0.66, an + 0.28); // el loto
       g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(xa, ya, x1, y1); g.quadraticCurveTo(xb, yb, x0, y0); g.stroke(); } }
+    else if (w === 'andes') { const st = [[3, 1], [3, 2], [2, 2], [2, 3], [1, 3]]; g.beginPath(); for (let q4 = 0; q4 < 4; q4++) for (const [a, b] of st) { const an = Math.atan2(b, a) + q4 * PI / 2 + rot * 0.4, r = Math.hypot(a, b) / 3.2 * R * 0.86, [x, y] = P(r, an); g.lineTo(x, y); } g.closePath(); g.stroke(); } // la chakana
+    else if (w === 'norte') { for (let i = 0; i < 3; i++) { const an = rot * 0.5 + i / 3 * TAU; g.beginPath(); for (let k = 0; k <= 24; k++) { const t = k / 24 * TAU, [x, y] = P(R * (0.45 + 0.28 * Math.cos(t)), an + 0.6 * Math.sin(t)); k ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); } } // nudos entrelazados
+    else if (w === 'persia') { for (const off of [0, PI / 8]) { g.beginPath(); for (let k = 0; k <= 8; k++) { const [x, y] = P(R * (k % 2 ? 0.62 : 0.86), -rot * 0.5 + off + k / 8 * TAU); k ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); } } // estrella de ocho
+    else { g.beginPath(); for (let k = 0; k <= 7; k++) { const [x, y] = P(R * 0.86, rot * 0.4 + (k * 3 / 7) * TAU - PI / 2); k ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); } // la estrella de siete (la Cima)
     if (flare > 0) { g.globalAlpha = 0.5 * flare; g.fillStyle = '#fff6e0'; FX.disc(g, c.x, c.y, R * (1 + (1 - flare) * 0.6), 0.42); }
     g.globalAlpha = 1; return true;
   }

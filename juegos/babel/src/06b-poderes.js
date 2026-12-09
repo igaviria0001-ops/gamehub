@@ -252,10 +252,30 @@ const Poderes = (() => {
     for (const p of G.pools) if (P(6)) FX.cpart({ sh: 'puff', x: p.x + rr(-p.r * 0.6, p.r * 0.6), y: p.y + rr(-p.r * 0.2, p.r * 0.2), z: 0, vx: 0, vy: 0, vz: 8, g: 0, r: 1, r1: 2, col: '#8fffb8', al: 0.7, life: 0.4, drag: 1, floor: false });
     // botín: destellos
     for (const l of G.loot) if (P(3)) FX.cpart({ sh: 'star', x: l.x + rr(-3, 3), y: l.y, z: (l.z || 0) + rr(2, 8), vx: 0, vy: 0, vz: 4, g: 0, col: l.kind === 'part' ? '#e8d8ff' : '#fff2c0', add: true, life: 0.35, floor: false, ph: rnd() * 9 });
+    // ecos de la Cima: polvo de estrellas que se les escapa
+    for (const e of G.foes) if (e.state !== 'die' && isEcho(e) && P(5)) FX.cpart({ sh: 'star', x: e.x + rr(-8, 8), y: e.y, z: rr(6, hgt(e)), vx: 0, vy: 0, vz: rr(10, 24), g: 0, col: pick(['#b8a8ff', '#ffffff']), add: true, life: rr(0.4, 0.8), floor: false, ph: rnd() * 9 });
+    worldLife(G.room, real, P);
     // jefes cayendo: estallidos de luz
     for (const e of G.foes) if (e.boss && e.state === 'die' && (e.t || 0) < 1.7 && P(7)) { const H = e.kind === 'naga' ? 40 : 60, x = e.x + rr(-34, 34), z = rr(10, H + 20);
       FX.cadd({ k: 'star', x: Math.round(x), y: Math.round(e.y - z), s: ri(8, 14), c: '#fff0c0', life: 0.2 }); FX.cburst(x, e.y, z, 6, ['#fff2c0', '#ffd27a'], 90, { add: true, g: 60, floor: false }); FX.clight(x, e.y - z, 120, [255, 220, 150], 0.8, 0.25); }
     if (typeof Ascension !== 'undefined') Ascension.cosmetic(real);
+  }
+  /* ---------- la vida de cada lugar (mundos de la fase 10) ---------- */
+  function worldLife(R, real, P) {
+    if (!R) return; const X = () => rr(R.bounds[0], R.bounds[1]), Y = () => rr(R.bounds[2], R.bounds[3]), W = R.RW;
+    if (R.id === 'andes') { // nubes que pasan bajo el borde y por los lados; polvo dorado de la puna
+      if (P(1.4)) FX.cpart({ sh: 'puff', x: rr(-30, W + 30), y: R.RH - 2, z: rr(0, 8), vx: rr(5, 12), vy: 0, vz: 0, g: 0, r: 7, r1: 13, col: '#ffffff', al: 0.55, life: rr(5, 8), floor: false, drag: 1 });
+      if (P(0.8)) { const left = Math.random() < 0.5; FX.cpart({ sh: 'puff', x: left ? rr(0, 20) : rr(W - 20, W), y: Y(), z: 0, vx: 0, vy: rr(-4, 4), vz: 0, g: 0, r: 5, r1: 10, col: '#f4f8ff', al: 0.5, life: rr(4, 7), floor: false, drag: 1 }); }
+      if (P(1)) FX.cpart({ x: X(), y: Y(), z: rr(4, 30), vx: rr(10, 22), vy: rr(-2, 2), vz: rr(-2, 2), g: 0, col: '#e8d090', size: 1, life: rr(2, 4), floor: false, drag: 1 }); }
+    else if (R.id === 'norte') { // nieve que cae
+      if (P(18)) FX.cpart({ x: X() - 20, y: Y() - 40, z: rr(70, 130), vx: rr(2, 10), vy: rr(0, 4), vz: -rr(12, 24), g: 0, col: Math.random() < 0.7 ? '#ffffff' : '#c8e0f4', size: Math.random() < 0.15 ? 2 : 1, life: rr(5, 8), floor: true, drag: 1 }); }
+    else if (R.id === 'persia') { // pétalos de rosa y destellos en los espejos
+      if (P(1.6)) FX.cpart({ sh: 'leaf', x: X(), y: Y() - 40, z: rr(60, 110), vx: rr(6, 16), vy: rr(1, 5), vz: -rr(8, 14), g: 0, col: pick(['#d8466a', '#f08aa0', '#ffffff']), spin: rr(-6, 6), life: rr(4, 6), floor: true, drag: 1 });
+      if (R.mirrors && R.mirrors.length && P(4)) { const m = pick(R.mirrors); FX.cpart({ sh: 'star', x: m.x + rr(-m.w / 2, m.w / 2), y: Room.WALL + 1, z: Room.WALL + 1 - (m.y + rr(-m.h / 2, m.h / 2)), vx: 0, vy: 0, vz: 0, g: 0, col: pick(['#ffffff', '#d8f0ff', '#ffe8a0']), add: true, life: rr(0.3, 0.6), floor: false, ph: rnd() * 9 }); } }
+    else if (R.id === 'cima') { // estrellas que titilan, motas que suben, una estrella fugaz de vez en cuando
+      if (P(6)) FX.cpart({ sh: 'star', x: rr(0, W), y: Room.WALL + 1, z: rr(20, Room.WALL), vx: 0, vy: 0, vz: 0, g: 0, col: pick(['#ffffff', '#d8c8ff', '#b8d8ff']), add: true, life: rr(0.4, 1), floor: false, ph: rnd() * 9 });
+      if (P(2)) FX.cpart({ x: X(), y: Y(), z: 0, vx: rr(-3, 3), vy: 0, vz: rr(8, 18), g: 0, col: pick(['#b8a8ff', '#ffe9a8']), add: true, size: 1, life: rr(2, 4), floor: false, drag: 1 });
+      if (P(0.25)) { const x = rr(0, W), sp = rr(220, 320); FX.cpart({ sh: 'spark', x, y: Room.WALL + 1, z: rr(70, 110), vx: -sp, vy: 0, vz: -sp * 0.35, g: 0, col: '#ffffff', add: true, life: rr(0.5, 0.8), drag: 1, floor: false }); } }
   }
   // partículas de cada estado (lo llama Dones.fxFoe: anfitrión y remoto)
   function stateFx(e) {
@@ -327,7 +347,18 @@ const Poderes = (() => {
     if (typeof Ascension !== 'undefined') for (const o of Ascension.depthItems()) out.push(o);
     return out;
   }
-  function drawOver(g) { if (!ready) return false; return !!(typeof Ascension !== 'undefined' && GG().asc && (Ascension.over(g), true)); }
+  function drawOver(g) { if (!ready) return false; const G = GG(); let used = false;
+    if (G.room && G.room.id === 'andes') used = condor(g, G.time, G.room.RW) || used;
+    if (typeof Ascension !== 'undefined' && G.asc) { Ascension.over(g); used = true; }
+    return used; }
+  // un cóndor que planea por el cielo de los Andes de vez en cuando
+  function condor(g, T, W) {
+    const per = 16, t = (T % per) / per; if (t > 0.55) return false; const k = t / 0.55, x = Math.round(lerp(-40, W + 40, k)), y = Math.round(24 + Math.sin(k * 5) * 6), fl = Math.sin(T * 2.2), span = 16;
+    g.fillStyle = '#16141c'; g.fillRect(x - 4, y - 1, 9, 3); g.fillRect(x + 4, y - 2, 3, 2);
+    for (const s of [-1, 1]) { g.beginPath(); g.moveTo(x, y); g.lineTo(x + s * span * 0.5, y - 2 - fl * 2); g.lineTo(x + s * span, y - fl * 4); g.lineTo(x + s * span * 0.8, y + 1 - fl * 3); g.lineTo(x + s * 3, y + 2); g.closePath(); g.fill(); }
+    g.fillStyle = '#f0f0f0'; g.fillRect(x + 3, y - 1, 2, 1); g.fillStyle = '#8a8a90'; g.fillRect(x - 10, y - fl * 2, 4, 1); g.fillRect(x + 7, y - fl * 2, 4, 1);
+    return true;
+  }
   /* ---------- aditivo (lienzo chico): estelas de golpe, Muro de escudo, Torbellino, flechas que caen, estados ---------- */
   function drawAdd(g) {
     if (!ready) return; const G = GG(), T = G.time;
@@ -361,10 +392,18 @@ const Poderes = (() => {
       if (e.boss && e.state === 'die') { /* (los rayos del jefe que cae van en bossRays) */ }
     }
     for (const e of G.foes) if (e.boss && e.state === 'die') bossRays(g, e, T);
+    if (G.room && G.room.id === 'norte') aurora(g, T, G.room.RW);
     if (typeof Ascension !== 'undefined') Ascension.add(g);
   }
   /* Muro de escudo: un domo de luz delante del Guardián, con rosetas babilonias y un filo brillante; sube con un rebote y,
      al parar un golpe, una onda lo recorre */
+  // la aurora del Norte: tres cintas que ondulan en el cielo
+  function aurora(g, T, W) {
+    const cols = [[64, 232, 160], [120, 255, 200], [170, 110, 255]];
+    for (let i = 0; i < 3; i++) { const y0 = 12 + i * 9, c = cols[i];
+      for (let x = 0; x < W; x += 2) { const y = y0 + Math.sin(x * 0.011 + T * 0.35 + i * 1.7) * 7 + Math.sin(x * 0.03 - T * 0.6) * 2, h = 10 + Math.sin(x * 0.02 + T * 0.5 + i) * 5, a = (0.12 + 0.1 * Math.sin(x * 0.015 + T * 0.8 + i * 2)) * (i === 2 ? 0.7 : 1);
+        g.fillStyle = Col.str(c, a); g.fillRect(x, Math.round(y), 2, Math.round(h)); g.fillStyle = Col.str(c, a * 1.6); g.fillRect(x, Math.round(y + h - 2), 2, 1); } }
+  }
   function wall(g, h, ag, T) {
     const face = h.face, rise = Math.min(1, ag / 0.16), up = rise < 1 ? ease.back(rise) : 1, end = h.block < 0.2 ? h.block / 0.2 : 1, H = 50 * up, col = Col.hex(PC[patOf(h, 'especial')] || '#ffcc60'), hi = Col.mix(col, [255, 255, 255], 0.65);
     const rip = h._ripple && T - h._ripple < 0.4 ? (T - h._ripple) / 0.4 : -1, cx = h.x + face * 2, cy = h.y + 2, RX = 26, RY = 20, N = 15;
@@ -384,8 +423,11 @@ const Poderes = (() => {
   }
 
   /* ---------- sobre cada criatura (a resolución completa, en su lugar de profundidad) ---------- */
+  // en la Cima las criaturas son ecos de los otros pisos
+  const isEcho = e => !e.boss && (e.echo || (GG().room && GG().room.id === 'cima'));
   function foeOver(e, c, ox, oy, api) {
     if (!ready) return; const s = e.st || {}, G = GG(), T = G.time, H = hgt(e);
+    if (isEcho(e)) { api.tinted(c, '#3a2a8a', 0.42, e.x, e.y, ox, oy); api.tinted(c, '#b8a8ff', 0.16 + 0.1 * Math.sin(T * 4 + e.x * 0.1), e.x, e.y, ox, oy, 'lighter'); }
     const ag = {}; for (const k of ['quemado', 'mojado', 'electrizado', 'enredado', 'congelado', 'resonante', 'maldito']) ag[k] = age(e, k, s[k] > 0);
     if (s.mojado > 0) { api.tinted(c, '#2a80d8', 0.3, e.x, e.y, ox, oy); api.tinted(c, '#9fe0ff', 0.1 + 0.05 * Math.sin(T * 4 + e.x), e.x, e.y, ox, oy, 'lighter'); }
     if (s.maldito > 0) { api.tinted(c, '#1c0a2c', 0.36 + 0.08 * Math.sin(T * 5), e.x, e.y, ox, oy); api.tinted(c, '#a274e8', 0.08 + 0.08 * Math.sin(T * 7), e.x, e.y, ox, oy, 'lighter'); }
@@ -407,12 +449,13 @@ const Poderes = (() => {
   /* ---------- caídas: la criatura se deshace en sus pixeles ---------- */
   const PXD = new WeakMap();
   function pixData(c) { let d = PXD.get(c); if (d) return d; const im = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < im.length; i += 4) if (im[i] > 0) n++; d = { w: c.width, h: c.height, d: im, n }; PXD.set(c, d); return d; }
-  const DIE = { golem: 'clay', mush: 'ash', scarab: 'shell', jackal: 'sand', macaque: 'ash', yaksha: 'stone', sombra: 'shade', lamassu: 'bronze', sphinx: 'sand' };
+  const DIE = { golem: 'clay', mush: 'ash', scarab: 'shell', jackal: 'sand', macaque: 'ash', yaksha: 'stone', sombra: 'shade', lamassu: 'bronze', sphinx: 'sand',
+    bronce: 'ash', puma: 'stone', draugr: 'frost', lobo: 'ash', inmortal: 'sand', pavo: 'glass' };
   /* la criatura se deshace: cada bloque de pixeles (del tamaño del paso) sale con su color, así al principio se ve la figura
      entera y después se desarma: el barro y la piedra se desmoronan en pedazos que caen al piso, la arena se la lleva el
      viento, la ceniza sube, la sombra se disuelve en humo */
   function dissolve(e, c, ox, oy, lift, target) {
-    const D = pixData(c), st = clamp(Math.ceil(Math.sqrt(D.n / ((target || 240) * FX.budget))), 1, 4), style = DIE[e.kind] || 'ash', G = GG();
+    const D = pixData(c), st = clamp(Math.ceil(Math.sqrt(D.n / ((target || 240) * FX.budget))), 1, 4), style = isEcho(e) ? 'echo' : DIE[e.kind] || 'ash', G = GG();
     const away = e._kd != null ? e._kd : (G.heroes[0] ? Math.sign(e.x - (G.heroes[0].x + G.heroes[1].x) / 2) || 1 : 1);
     let top = D.h, bot = 0; for (let y = 0; y < D.h; y += st) for (let x = 0; x < D.w; x += st) if (D.d[(y * D.w + x) * 4 + 3]) { if (y < top) top = y; if (y > bot) bot = y; }
     const hh = Math.max(1, bot - top);
@@ -420,6 +463,9 @@ const Poderes = (() => {
       const col = Col.str([D.d[i], D.d[i + 1], D.d[i + 2]]), wx = e.x - ox + x, z = oy - y - st + 1 + (lift || 0), up = 1 - (y - top) / hh, dx = (x - ox) / 24;
       if (style === 'clay' || style === 'stone' || style === 'bronze') FX.cpart({ sh: 'chunk', x: wx, y: e.y + rr(-3, 3), z, vx: dx * rr(10, 40) + away * rr(0, 30) * up, vy: rr(-14, 14), vz: rr(-10, 50) * up, g: 520, size: st, col, dk: style === 'clay' ? '#5a2a14' : style === 'stone' ? '#3a3a30' : '#5a3818', life: rr(1.1, 1.9), drag: 0.95 });
       else if (style === 'sand') FX.cpart({ sh: 'chunk', x: wx, y: e.y + rr(-3, 3), z, vx: away * rr(20, 90) * (0.4 + up) + dx * 10, vy: rr(-6, 6), vz: rr(-6, 20), g: 90, size: Math.max(1, st - 1), col: Math.random() < 0.45 ? pick(['#e8c890', '#d8b070', '#f4dca8']) : col, life: rr(0.5, 1.2), drag: 0.97, floor: true });
+      else if (style === 'frost') FX.cpart({ sh: 'chunk', x: wx, y: e.y + rr(-3, 3), z, vx: dx * rr(14, 50) + away * rr(0, 26) * up, vy: rr(-10, 10), vz: rr(0, 50) * up, g: 480, size: st, col: Math.random() < 0.35 ? pick(['#c8eeff', '#9fdcf4', '#ffffff']) : col, dk: '#3a5a7a', life: rr(0.9, 1.6), drag: 0.95 });
+      else if (style === 'glass') FX.cpart({ sh: 'shard', x: wx, y: e.y, z, vx: dx * rr(40, 110), vy: rr(-20, 20), vz: rr(30, 140), g: 460, size: Math.max(1, st - 1), spin: rr(-18, 18), rot: rnd() * TAU, col, add: Math.random() < 0.3, life: rr(0.5, 1), drag: 0.96 });
+      else if (style === 'echo') FX.cpart({ sh: Math.random() < 0.3 ? 'star' : 'chunk', x: wx, y: e.y, z, vx: dx * 10, vy: 0, vz: rr(14, 50) + up * 20, g: -20, size: st, col: pick(['#b8a8ff', '#8a7aff', '#ffffff', '#d8c8ff']), add: true, life: rr(0.5, 1), drag: 0.96, floor: false, ph: rnd() * 9 });
       else if (style === 'shade') FX.cpart({ sh: 'puff', x: wx, y: e.y, z, vx: dx * 16, vy: 0, vz: rr(14, 40) * (0.5 + up), g: 0, r: 1, r1: 3, col: '#1a1028', hi: '#6a5aa8', al: 0.7, life: rr(0.4, 0.8), drag: 0.96, floor: false });
       else if (style === 'shell') FX.cpart({ sh: 'chunk', x: wx, y: e.y, z, vx: dx * rr(30, 80), vy: rr(-12, 12), vz: rr(30, 110), g: 420, size: st, col, dk: '#0c3a34', life: rr(0.6, 1.1), drag: 0.95 });
       else FX.cpart({ sh: 'chunk', x: wx, y: e.y, z, vx: dx * rr(6, 20) + away * rr(0, 14), vy: rr(-6, 6), vz: rr(16, 46) + up * 30, g: -24, size: st, col, life: rr(0.45, 0.95) * (0.6 + up * 0.6), drag: 0.97, floor: false }); // ceniza que sube
@@ -427,6 +473,7 @@ const Poderes = (() => {
     }
     const gold = style === 'bronze' || style === 'shell';
     for (let i = 0; i < (e.boss ? 30 : 6); i++) FX.cpart({ sh: 'star', x: e.x + rr(-12, 12) * (e.boss ? 3 : 1), y: e.y, z: rr(4, oy * 0.6), vx: rr(-30, 30), vy: 0, vz: rr(20, 70), g: 0, col: gold ? pick(['#ffd767', '#fff2c0']) : pick(['#fff2c0', '#ffffff']), add: true, life: rr(0.4, 0.9), floor: false, ph: rnd() * 9 });
+    if (style === 'frost') for (let i = 0; i < 5; i++) FX.cpart({ sh: 'puff', x: e.x + rr(-12, 12), y: e.y, z: rr(4, oy * 0.5), vx: rr(-20, 20), vy: 0, vz: rr(4, 16), g: 0, r: 2, r1: 8, col: '#dff4ff', al: 0.5, life: rr(0.7, 1.1), drag: 0.92, floor: false });
     if (style === 'clay' || style === 'stone' || style === 'sand') for (let i = 0; i < 4; i++) FX.cpart({ sh: 'puff', x: e.x + rr(-12, 12), y: e.y + 2, z: 2, vx: rr(-30, 30), vy: rr(-5, 5), vz: rr(4, 14), g: 0, r: 2, r1: 8, col: style === 'sand' ? '#e8d0a0' : style === 'stone' ? '#b8b4a0' : '#c8a080', al: 0.5, life: rr(0.6, 1), drag: 0.9, floor: false });
     FX.cadd({ k: 'ring', x: e.x, y: e.y, r0: 4, r1: e.boss ? 90 : 30, w: 2, col: 'rgba(255,226,170,A)', life: 0.35 });
     bloom(e.x, e.y - oy * 0.35, e.boss ? 90 : 26, '#fff0d0', 0.9, e.boss ? 0.5 : 0.18);
@@ -456,6 +503,7 @@ const Poderes = (() => {
       if (s.quemado > 0) L(e.x, e.y - H * 0.4, e.boss ? 140 : 60, [255, 140, 50], 0.55 + 0.15 * Math.sin(T * 15 + e.x));
       if (s.electrizado > 0) L(e.x, e.y - H * 0.5, e.boss ? 120 : 50, [140, 200, 255], Math.floor(T * 20 + e.x) % 3 ? 0.25 : 0.6);
       if (s.congelado > 0) L(e.x, e.y - H * 0.4, e.boss ? 110 : 46, [170, 230, 255], 0.35); }
+    if (G.room && G.room.id === 'norte') { L(G.room.RW / 2 + Math.sin(T * 0.25) * 220, Room.WALL + 30, 340, [110, 255, 190], 0.16 + 0.07 * Math.sin(T * 0.7)); L(G.room.RW / 2 - Math.sin(T * 0.2) * 180, Room.WALL + 60, 260, [170, 120, 255], 0.08 + 0.05 * Math.sin(T * 0.9)); }
     if (typeof Ascension !== 'undefined') Ascension.lights(L);
   }
   function glow(glowAt) {

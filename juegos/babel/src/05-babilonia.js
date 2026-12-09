@@ -236,6 +236,10 @@ const Room = (() => {
   function build(kind = 'fight', seed = 77, nDoors = 2, world) {
     if (world === 'egipto' && typeof Egipto !== 'undefined') return Egipto.build(kind, seed, nDoors);
     if (world === 'angkor' && typeof Angkor !== 'undefined') return Angkor.build(kind, seed, nDoors);
+    if (world === 'andes' && typeof Andes !== 'undefined') return Andes.build(kind, seed, nDoors);
+    if (world === 'norte' && typeof Norte !== 'undefined') return Norte.build(kind, seed, nDoors);
+    if (world === 'persia' && typeof Persia !== 'undefined') return Persia.build(kind, seed, nDoors);
+    if (world === 'cima' && typeof Cima !== 'undefined') return Cima.build(kind, seed, nDoors);
     const spec = makeSpec(kind, seed, nDoors);
     const bg = Pix.canvas(RW, RH), g = bg.getContext('2d');
     paint(g, spec);
