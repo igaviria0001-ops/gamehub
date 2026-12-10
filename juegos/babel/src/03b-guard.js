@@ -12,7 +12,7 @@
     cape(g, S, P, M, { torso: D.torso });
     // brazo de atrás (lanza)
     limb(g, [S.shB, S.armB.j, S.armB.e], 3.4, M.c('skin', 2), M.c('skin', 3), M.c('skin', 0));
-    limb(g, [S.shB, mixp(S.shB, S.armB.j, 0.6)], 4, M.c('crimson', 1), M.c('crimson', 2), M.c('crimson', 0));
+    const cl = M.dy('crimson'); limb(g, [S.shB, mixp(S.shB, S.armB.j, 0.6)], 4, M.c(cl, 1), M.c(cl, 2), M.c(cl, 0));
     M.at('weapon'); if (!P.tuck) [spear, trident, halberd, scythe][M.wt % 4](g, S.armB.e, P.spear != null ? P.spear : -1.15, tw, M);
     M.at(null); bracer(g, S.armB, 1, M, M.tier('hands'));
     // pierna de atrás
@@ -21,7 +21,7 @@
     M.at('chest');
     g.save(); g.translate(S.hip[0], S.hip[1]); g.rotate(S.lean);
     const sk = P.skirt || 0;
-    poly(g, [[-7, -2], [7, -2], [8.5 + sk, 11], [0, 12.5], [-8 + sk, 11]], lin(g, 0, -2, 0, 11, [M.c('crimson', 3), M.c('crimson', 2), M.c('crimson', 1)]), M.c('crimson', 0));
+    poly(g, [[-7, -2], [7, -2], [8.5 + sk, 11], [0, 12.5], [-8 + sk, 11]], lin(g, 0, -2, 0, 11, [M.c(cl, 3), M.c(cl, 2), M.c(cl, 1)]), M.c(cl, 0));
     g.fillStyle = M.c('gold', 4); g.fillRect(-7.5 + sk, 10, 15.5, 1);
     for (let i = -3; i <= 3; i++) { const x = i * 2.3, sw = Math.sin((P.wave || 0) * 0.5 + i) * 0.6 + sk;
       poly(g, [[x - 1.2, -2], [x + 1.2, -2], [x + 1.3 + sw, 7], [x - 1.1 + sw, 7]], i % 2 ? M.c('leather', 2) : M.c('leather', 3)); g.fillStyle = M.c(MET(tc), 4); g.fillRect(x - 1 + sw, 6, 2, 1); }
@@ -43,7 +43,7 @@
     g.restore(); M.at(null);
     // brazo de adelante + escudo
     limb(g, [S.shF, S.armF.j, S.armF.e], 3.4, M.c('skin', 3), M.c('skin', 4), M.c('skin', 1));
-    limb(g, [S.shF, mixp(S.shF, S.armF.j, 0.6)], 4.2, M.c('crimson', 2), M.c('crimson', 3), M.c('crimson', 0));
+    limb(g, [S.shF, mixp(S.shF, S.armF.j, 0.6)], 4.2, M.c(cl, 2), M.c(cl, 3), M.c(cl, 0));
     bracer(g, S.armF, 0, M, M.tier('hands'));
     M.at('weapon'); if (!P.tuck) shield(g, S.armF.e, P.shieldOut || 0, S.lean, tw, M); else shield(g, Hero.add(S.hip, [6, -6]), 0, 0.6, tw, M); M.at(null);
     ell(g, S.shF[0] - 1, S.shF[1] - 1.5, 1.8, 1.8, M.c('gold', 5));
@@ -58,7 +58,7 @@
     g.fillStyle = M.c(m, 6); g.fillRect(Math.round(hx - 3), Math.round(hy - 7), 4, 1);
     g.strokeStyle = t === 1 ? M.c('lapis', 2) : M.c(m, 1); g.lineWidth = t === 1 ? 1.6 : 1; g.beginPath(); g.moveTo(hx - 6.6, hy - 1); g.quadraticCurveTo(hx + 1, hy - 3, hx + 7, hy - 1.8); g.stroke();
     // cresta
-    const cw = Math.sin(P.wave || 0) * 0.8 + (P.cape || 0) * 0.3, cc = t === 2 ? 'violet' : t === 1 ? 'bone' : 'red';
+    const cw = Math.sin(P.wave || 0) * 0.8 + (P.cape || 0) * 0.3, cc = t === 2 ? 'violet' : t === 1 ? 'bone' : M.dy('red'); // (el penacho de crin también se tiñe)
     poly(g, [[hx + 5, hy - 7.5], [hx + 2, hy - 15], [hx - 6 - cw, hy - 13 + cw * 0.5], [hx - 11 - cw * 1.5, hy - 9], [hx - 11 - cw * 2, hy - 2], [hx - 8, hy - 8], [hx - 4, hy - 8.2]],
       lin(g, hx, hy - 15, hx - 6, hy - 4, [M.c(cc, 4), M.c(cc, 3), M.c(cc, 1)]));
     g.strokeStyle = M.c(cc, 4); g.lineWidth = 1; g.beginPath(); g.moveTo(hx + 3, hy - 10.5); g.quadraticCurveTo(hx - 2, hy - 13.5, hx - 7, hy - 11.5); g.stroke();

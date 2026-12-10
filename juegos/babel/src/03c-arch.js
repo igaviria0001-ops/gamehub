@@ -15,17 +15,17 @@
     for (let i = 0; i < 3; i++) poly(g, [[-1.5 + i * 1.6, -6], [-2.4 + i * 1.6, -10.5], [-0.2 + i * 1.6, -9.5]], i === 1 ? M.c(tw === 2 ? 'violet' : 'red', 3) : M.c('bone', 3));
     g.restore();
     limb(g, [S.shB, S.armB.j, S.armB.e], 3, M.c('skin2', 2), M.c('skin2', 3), M.c('skin2', 0)); bracer(g, S.armB, 1, M, M.tier('hands'));
-    limb(g, [S.hipB, S.legB.j, S.legB.e], 4, M.c('hair', 1), M.c('hair', 2), M.c('hair', 0)); boot(g, S.legB, 1, M, M.tier('feet'));
+    limb(g, [S.hipB, S.legB.j, S.legB.e], 4, M.c(M.dy('hair', 'D'), 1), M.c(M.dy('hair', 'D'), 2), M.c(M.dy('hair', 'D'), 0)); boot(g, S.legB, 1, M, M.tier('feet'));
     // túnica
     M.at('chest'); g.save(); g.translate(S.hip[0], S.hip[1]); g.rotate(S.lean);
-    const tun = tc === 2 ? 'mythic' : tc === 1 ? 'jade' : 'leather';
+    const tun = tc === 2 ? 'mythic' : tc === 1 ? 'jade' : M.dy('leather');
     poly(g, [[-6.2, 4], [6.4, 4], [7.2, -8], [6, -D.torso + 1], [0, -D.torso - 2], [-5.5, -D.torso + 1], [-7, -8]], lin(g, -5, -D.torso, 6, 4, [M.c(tun, 4), M.c(tun, 3), M.c(tun, 2)]), M.c(tun, 0));
     g.strokeStyle = M.c(tun, 1); g.lineWidth = 1; g.beginPath(); g.moveTo(0.5, -D.torso + 2); g.lineTo(1, 3); g.stroke();
     if (tc >= 1) { g.fillStyle = M.c(tc === 2 ? 'violet' : 'gold', 4); for (let y = -12; y < 3; y += 3) g.fillRect(1, y, 1, 1); g.fillRect(-6, 3, 13, 1); }
     g.fillStyle = M.c('cape', 2); g.fillRect(-6.5, -2.6, 13, 2.6); g.fillStyle = M.c('gold', 5); g.fillRect(2, -3, 3, 3);
     poly(g, [[-5, -D.torso + 1], [1, -D.torso + 4.5], [6, -D.torso + 1], [5.5, -D.torso - 1], [0, -D.torso + 1.5], [-4.5, -D.torso - 1]], M.c('linen', 3)); g.fillStyle = M.c('linen', 4); g.fillRect(-1, -D.torso + 1, 4, 1);
     g.restore();
-    limb(g, [S.hipF, S.legF.j, S.legF.e], 4.2, M.c('hair', 2), M.c('hair', 3), M.c('hair', 0)); boot(g, S.legF, 0, M, M.tier('feet'));
+    const pa = M.dy('hair', 'D'); limb(g, [S.hipF, S.legF.j, S.legF.e], 4.2, M.c(pa, 2), M.c(pa, 3), M.c(pa, 0)); boot(g, S.legF, 0, M, M.tier('feet'));
     M.at(null); M.at('head'); head(g, S, P, mark, M); M.at(null);
     limb(g, [S.shF, S.armF.j, S.armF.e], 3, M.c('skin2', 3), M.c('skin2', 4), M.c('skin2', 1)); bracer(g, S.armF, 0, M, M.tier('hands'));
     M.at('weapon'); if (!P.tuck) [bow, longbow, crossbow, recurve][M.wt % 4](g, S.armF.e, S.armB.e, P.draw || 0, P.arrow, tw, M, mark); M.at(null);

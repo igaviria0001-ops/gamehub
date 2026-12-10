@@ -545,6 +545,7 @@ const Game = (() => {
     if (typeof Torre !== 'undefined') Torre.load(save, G.floor); // (partidas de antes del mapa: a la sala que corresponde)
     G.heroes = [hero(kinds[0], 0, 0, 0), hero(kinds[1], 0, 0, 1)];
     G.heroes.forEach((h, i) => { h.spr = Hero.get(h.kind, i, G.gear[i]); if (save && save.hp) h.hp = save.hp[i]; });
+    if (typeof Habitantes !== 'undefined') Habitantes.load(save); // la tejedora y la maestra; el tinte y el tejido de cada héroe (antes del equipo: van en lo que se dibuja)
     if (typeof Equipo !== 'undefined') Equipo.load(save); // piezas puestas, mochila y baúl (las partidas viejas se convierten)
     if (typeof Oficios !== 'undefined') Oficios.load(); // nivel y talentos de cada oficio (de este aparato)
     const sp = G.floor.seq[G.floor.idx];

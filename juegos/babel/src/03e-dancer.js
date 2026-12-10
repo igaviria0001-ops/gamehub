@@ -56,11 +56,11 @@
     g.fillStyle = M.c('gold', 4); const bb = mixp(S.armB.j, S.armB.e, 0.7); g.fillRect(Math.round(bb[0]) - 1, Math.round(bb[1]) - 1, 3, 2);
     if (!P.tuck && M.wt % 4 !== 3) [blade, chakram, fan, blade][M.wt % 4](g, S.armB.e, P.bB != null ? P.bB : -0.6, tw, M, null, 1);
     // pierna de atrás (pantalón suelto)
-    const pant = tc === 2 ? 'star' : 'linen';
+    const pant = tc === 2 ? 'star' : M.dy('linen', 'L');
     limb(g, [S.hipB, S.legB.j, S.legB.e], 5.2, M.c(pant, tc === 2 ? 1 : 1), M.c(pant, 2), M.c(pant, 0)); boot(g, S.legB, 1, M, M.tier('feet'));
     // torso: top corto, vientre, faja
     M.at('chest'); g.save(); g.translate(S.hip[0], S.hip[1]); g.rotate(S.lean);
-    const top = tc === 2 ? 'mythic' : tc === 1 ? 'jade' : 'crimson';
+    const top = tc === 2 ? 'mythic' : tc === 1 ? 'jade' : M.dy('crimson');
     poly(g, [[-5.5, -1], [5.5, -1], [5.8, -7], [-5.6, -7]], lin(g, 0, -7, 0, -1, [M.c('skin', 3), M.c('skin', 2)]));
     g.fillStyle = M.c('skin', 1); g.fillRect(0, -5, 1, 2);
     poly(g, [[-5.8, -7], [6, -7], [6.6, -D.torso + 1], [0, -D.torso - 1.5], [-5.5, -D.torso + 1]], lin(g, -5, -D.torso, 6, -7, [M.c(top, 4), M.c(top, 3), M.c(top, 1)]), M.c(top, 0));

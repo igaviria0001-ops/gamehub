@@ -16,6 +16,15 @@ const Hero = (() => {
     jade: Col.ramp('#3fae7a', 6, { lo: 0.1, hi: 0.85 }),
     cloth: Col.ramp('#5a4a6e', 5, { lo: 0.08, hi: 0.6 })
   });
+  /* los tintes de la tejedora (colores de tintes de verdad de cada cultura): una rampa para la tela, una oscura
+     (pantalones) y una clara. Los nombres, de dónde salen y cómo se ganan están en 07v-habitantes. */
+  const TINTE = { cochinilla: ['#b4183c'], anil: ['#2b3a8c'], chilca: ['#4f8a2c'], qolle: ['#dca21c', 14], babilonia: ['#1f45c8'], egipcio: ['#1b93b8'], jade: ['#2a9c6c'],
+    amaru: ['#e2521c', 16], aurora: ['#22c49a', 40], azafran: ['#f0901a', 14], noche: ['#33246e', 26], purpura: ['#74185e'], oro: ['#d8a43a', 18] };
+  const hexOf = c => '#' + c.map(v => clamp(Math.round(v), 0, 255).toString(16).padStart(2, '0')).join('');
+  for (const id in TINTE) { const [hx, sh] = TINTE[id], c = Col.hex(hx), o = sh != null ? { shift: sh } : {};
+    Pal.R['tinte_' + id] = Col.ramp(hx, 6, Object.assign({ lo: 0.09, hi: 0.8 }, o));
+    Pal.R['tinteD_' + id] = Col.ramp(hexOf(c.map(v => v * 0.6)), 5, Object.assign({ lo: 0.05, hi: 0.46 }, o));
+    Pal.R['tinteL_' + id] = Col.ramp(hexOf(Col.mix(c, [255, 255, 255], 0.38)), 5, Object.assign({ lo: 0.3, hi: 0.93 }, o)); }
   const rot = (x, y, a) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
   const add = (a, b) => [a[0] + b[0], a[1] + b[1]];
   const mixp = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t)];
@@ -95,12 +104,42 @@ const Hero = (() => {
     const tier = M.tier('cape'); if (M.at) M.at('cape');
     g.fillStyle = tier === 2 ? lin(g, 0, ca[1], 0, by, [M.c('star', 3), M.c('star', 1), M.c('star', 0)]) : lin(g, 0, ca[1], 0, by + 4, [M.c('cape', 4), M.c('cape', 2), M.c('cape', 1)]); g.fill();
     if (tier === 2) { g.save(); g.clip(); const q = mulberry(7); for (let i = 0; i < 14; i++) { g.fillStyle = i % 3 ? M.c('violet', 4) : '#ffffff'; g.fillRect(Math.round(lerp(bx, cb[0], q())), Math.round(lerp(ca[1], by + 6, q())), 1, 1); } g.restore(); }
+    if (M.weave && M.weave !== 'liso') { g.save(); g.clip(); weave(g, M, tier, ca, [ca[0] - 5 - c * 0.4, ca[1] + 10], [bx + 2, by - 8 + Math.sin(w + 1) * 1.5], [bx, by], [bx + 6, by + 3 + Math.sin(w + 2)], tip); g.restore(); } // el tejido de la tejedora
     g.strokeStyle = tier === 2 ? M.c('star', 4) : M.c('cape', 5); g.lineWidth = 1;
     for (const k of [0.3, 0.6]) { g.beginPath(); g.moveTo(lerp(ca[0], cb[0], k) - 2, ca[1] + 5); g.quadraticCurveTo(lerp(bx, tip[0], k) - 1, lerp(ca[1], by, 0.6), lerp(bx, tip[0], k), lerp(by, tip[1], k) - 2); g.stroke(); }
     g.strokeStyle = tier === 2 ? M.c('violet', 3) : tier === 1 ? M.c('gold', 5) : M.c('cape', 6); g.lineWidth = tier ? 1.4 : 1;
     g.beginPath(); g.moveTo(bx, by); g.quadraticCurveTo(bx + 6, by + 3 + Math.sin(w + 2), tip[0], tip[1]); g.stroke();
     if (tier === 1) for (let k = 0.2; k < 1; k += 0.3) { const x = lerp(bx, tip[0], k), y = lerp(by, tip[1], k) - 1; g.fillStyle = M.c('lapis', 3); g.fillRect(Math.round(x), Math.round(y), 2, 1); }
     if (M.at) M.at(null);
+  }
+  /* el tejido de la capa (la tejedora de los Andes): una franja tejida junto al ruedo, o un motivo en el paño.
+     El paño sigue siendo del color del jugador; los hilos son del tinte de la ropa (o de oro si no hay tinte). */
+  function weave(g, M, tier, ca, c1, c2, B, H1, tip) {
+    const A = k => (tier === 2 ? M.c('violet', 2 + k) : M.dyed ? M.c('dye', 2 + k) : M.c('gold', 3 + k)), Bn = k => M.c('bone', 3 + k);
+    // el borde de afuera (del hombro al ruedo) y el ruedo, como una línea de puntos con su largo
+    const cub = t => { const u = 1 - t; return [0, 1].map(i => u * u * u * ca[i] + 3 * u * u * t * c1[i] + 3 * u * t * t * c2[i] + t * t * t * B[i]); };
+    const qua = t => { const u = 1 - t; return [0, 1].map(i => u * u * B[i] + 2 * u * t * H1[i] + t * t * tip[i]); };
+    const P = []; for (let i = 0; i <= 28; i++) P.push(cub(i / 28)); for (let i = 1; i <= 14; i++) P.push(qua(i / 14));
+    const L = [0]; for (let i = 1; i < P.length; i++) L.push(L[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+    const tot = L[L.length - 1];
+    const at = (s, off) => { s = clamp(s, 0, tot); let i = 1; while (i < P.length - 1 && L[i] < s) i++;
+      const a = P[i - 1], b = P[i], k = (s - L[i - 1]) / Math.max(1e-6, L[i] - L[i - 1]), tx = b[0] - a[0], ty = b[1] - a[1], l = Math.hypot(tx, ty) || 1;
+      return [lerp(a[0], b[0], k) + ty / l * off, lerp(a[1], b[1], k) - tx / l * off]; }; // hacia adentro de la capa
+    const px = (p, c) => { g.fillStyle = c; g.fillRect(Math.round(p[0]), Math.round(p[1]), 1, 1); };
+    const s0 = 4, run = (step, fn) => { for (let s = s0; s <= tot; s += step) fn(s); };
+    const line = (off, c, every) => run(every || 1, s => px(at(s, off), c));
+    const plus = (p, cc, ce) => { px(p, cc); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) px([p[0] + dx, p[1] + dy], ce); };
+    const k = M.weave;
+    if (k === 'tocapu') { line(1, A(1)); run(3, s => { const c = Math.round(s / 3) % 2 ? A(2) : Bn(1); for (const o of [2.5, 3.5]) { px(at(s, o), c); px(at(s + 1, o), c); } px(at(s + 2, 3), A(0)); }); line(5, A(1)); }
+    else if (k === 'escalonado') { line(1, A(1)); const st = [0, 1, 2, 3, 2, 1]; run(1, s => { px(at(s, 2.5 + st[Math.round(s / 2) % 6] * 0.8), A(2)); if (Math.round(s) % 4 === 2) px(at(s, 6), Bn(1)); }); }
+    else if (k === 'chakana') { line(1, A(1)); line(2.2, Bn(0), 2); const c = at(tot * 0.42, 4.5), cx = Math.round(c[0]), cy = Math.round(c[1]);
+      ['..aaa..', '..aba..', 'aaabaaa', 'abbbbba', 'aaabaaa', '..aba..', '..aaa..'].forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== '.') { g.fillStyle = ch === 'a' ? A(1) : Bn(1); g.fillRect(cx - 3 + x, cy - 3 + y, 1, 1); } })); }
+    else if (k === 'roseta') { line(1, A(1)); run(5, s => plus(at(s + 2, 3.5), Bn(2), A(2))); line(6, A(0), 2); }
+    else if (k === 'ondas') { run(1, s => { px(at(s, 2.6 + Math.sin(s * 0.9) * 1.3), A(2)); px(at(s, 5.4 + Math.sin(s * 0.9 + PI) * 1.1), Bn(1)); }); line(0.6, A(0)); }
+    else if (k === 'loto') { line(1, A(1)); run(4, s => { px(at(s + 2, 2.2), A(2)); px(at(s + 1, 3.4), A(2)); px(at(s + 3, 3.4), A(2)); px(at(s + 2, 3.8), Bn(2)); px(at(s + 2, 5), A(1)); }); }
+    else if (k === 'nudos') { run(1, s => { const a = Math.sin(s * 0.7) * 1.8, over = Math.floor(s * 0.7 / PI) % 2, pa = at(s, 3.5 + a), pb = at(s, 3.5 - a); if (over) { px(pb, Bn(1)); px(pa, A(2)); } else { px(pa, A(2)); px(pb, Bn(1)); } }); line(0.6, A(0)); line(6.4, A(0)); }
+    else if (k === 'girih') { line(1, A(1)); run(5, s => { const p = at(s + 2, 4); plus(p, Bn(2), A(2)); for (const [dx, dy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) px([p[0] + dx * 2, p[1] + dy * 2], A(1)); }); line(7, A(1)); }
+    else if (k === 'estrellas') { const q = mulberry(23); line(1, A(1)); for (let i = 0; i < 18; i++) { const p = at(lerp(s0, tot, q()), lerp(2, 9, q())); if (i % 5 === 0) plus(p, '#ffffff', A(1)); else px(p, i % 3 ? A(2) : '#ffffff'); } }
   }
   /* ojo: pixel exacto después del horneado */
   function eyeAt(mark, x, y) { mark.eye = [Math.round(x), Math.round(y)]; }
@@ -119,16 +158,21 @@ const Hero = (() => {
   const LOOK_PAL = ['faience', 'silk', 'turq', 'weave', 'iron', 'frost', 'cloak', 'fur'];
   function materials(player, gear) {
     const map = { cape: player ? 'capeJ2' : 'capeJ1' }, look = (gear && gear.look) || null; let cur = null;
-    const M = { tier: s => (gear && gear[s]) || 0, wt: (gear && gear.wt) || 0, player, gear, at: s => { cur = s; } };
+    // el tinte de la tejedora: la tela de cada oficio (M.dy) se dibuja con la rampa del tinte (normal, oscura para pantalones, clara)
+    const dye = gear && gear.dye && Pal.R['tinte_' + gear.dye] ? gear.dye : null;
+    if (dye) { map.dye = 'tinte_' + dye; map.dyeD = 'tinteD_' + dye; map.dyeL = 'tinteL_' + dye; }
+    const M = { tier: s => (gear && gear[s]) || 0, wt: (gear && gear.wt) || 0, player, gear, at: s => { cur = s; }, dyed: !!dye, weave: (gear && gear.weave) || null,
+      dy: (n, v) => (dye ? 'dye' + (v || '') : n) };
     M.c = (n, i) => { let k = map[n] || n; if (cur && look && look[cur] && M.tier(cur) === 1) { const R = WL[look[cur]]; if (R && R[n] && Pal.R[R[n]]) k = R[n]; } return Pal.c(k, i); };
     return M;
   }
   const cache = new Map();
   function get(kind, player, gear) {
     gear = Object.assign({ head: 0, chest: 0, cape: 0, hands: 0, feet: 0, weapon: 0 }, gear || {}); if (!gear.wt) delete gear.wt; if (gear.look && !Object.keys(gear.look).length) delete gear.look; // (tipo de arma y aspecto de cada pieza)
+    if (!gear.dye || gear.dye === 'natural' || !Pal.R['tinte_' + gear.dye]) delete gear.dye; if (!gear.weave || gear.weave === 'liso') delete gear.weave; // (tinte y tejido de la tejedora)
     const k = kind + player + JSON.stringify(gear); if (cache.has(k)) return cache.get(k);
     const O = OF[kind], M = materials(player, gear), out = {};
-    const pal = Pal.set(...O.pal, player ? 'capeJ2' : 'capeJ1', 'gold', 'lapis', 'leather', 'mythic', 'star', 'violet', 'skin', 'bone', 'steel', 'bronze', 'wood', 'clay', ...(gear.look ? LOOK_PAL.filter(n => Pal.R[n]) : [])).concat([[255, 236, 190], [255, 255, 240], [200, 240, 255]], O.extra || []);
+    const pal = Pal.set(...O.pal, player ? 'capeJ2' : 'capeJ1', 'gold', 'lapis', 'leather', 'mythic', 'star', 'violet', 'skin', 'bone', 'steel', 'bronze', 'wood', 'clay', ...(gear.look ? LOOK_PAL.filter(n => Pal.R[n]) : []), ...(gear.dye ? ['tinte_' + gear.dye, 'tinteD_' + gear.dye, 'tinteL_' + gear.dye] : [])).concat([[255, 236, 190], [255, 255, 240], [200, 240, 255]], O.extra || []);
     for (const name in O.anims) {
       const A = O.anims[name]; out[name] = [];
       for (let i = 0; i < A.n; i++) {
@@ -144,6 +188,6 @@ const Hero = (() => {
     }
     cache.set(k, out); return out;
   }
-  const H = { FW, FH, OX, OY, OF, get, rot, add, mixp, ik, line, limb, ell, lin, poly, key, runPose, rollPose, skeleton, smear, boot, bracer, cape, eyeAt };
+  const H = { FW, FH, OX, OY, OF, get, rot, add, mixp, ik, line, limb, ell, lin, poly, key, runPose, rollPose, skeleton, smear, boot, bracer, cape, eyeAt, TINTE, weave };
   return H;
 })();

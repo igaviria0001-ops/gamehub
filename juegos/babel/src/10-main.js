@@ -131,7 +131,7 @@ const Main = (() => {
   }
   function step(now) {
     const real = Math.min(0.05, (now - last) / 1000); last = now; FX.frameTime(real);
-    Render.quiet = (stage !== 0 && !(online && stage === 4)) || Equipo.isOpen(); Hud.update(); if ((stage !== 4 || online) && !(window.__babel && window.__babel.hold) && !(Equipo.isOpen() && !online)) { Game.update(real); Dones.tick(real); Equipo.tick(real); Partidas.tick(); } Render.draw(real);
+    Render.quiet = (stage !== 0 && !(online && stage === 4)) || Equipo.isOpen(); Hud.update(); if ((stage !== 4 || online) && !(window.__babel && window.__babel.hold) && !(Equipo.isOpen() && !online)) { try { Game.update(real); Dones.tick(real); Equipo.tick(real); Partidas.tick(); } catch (e) { if (errN++ < 3) console.error(e); } } Render.draw(real); // (si la lógica falla, la imagen igual se dibuja: nunca se queda pegada)
     const ctx = cv.getContext('2d');
     if (stage === 4) { Hud.draw(ctx); drawMenu(ctx); } else if (stage) drawMenu(ctx); else { if (!Game.G.asc && !Game.G.fin) Hud.draw(ctx); Equipo.drawCard(ctx); Dones.draw(ctx); Torre.drawMap(ctx); Torre.drawTrans(ctx); if (typeof Final !== 'undefined') Final.drawTop(ctx, Render.V); Equipo.draw(ctx); if (Hud.touch && !Game.G.fin) { drawPauseBtn(ctx); if (!Equipo.isOpen()) drawBagBtn(ctx); } if (fade > 0) { fade -= real; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = `rgba(6,4,12,${fade * 1.4})`; ctx.fillRect(0, 0, cv.width, cv.height); } }
   }
@@ -219,4 +219,4 @@ const Main = (() => {
   (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(boot);
   return { netBegin, get online() { return online; }, skip(k0 = 'guard', k1, isTwo = false) { two = isTwo; picks = [k0, k1 || Game.PARTNER[k0]]; begin(picks[0], picks[1]); }, continuar, salir, set stage(v) { stage = v; }, get stage() { return stage; }, get ready() { return ready; } };
 })();
-window.__babel = { Game, Render, Hud, FX, Poderes, Main, Hero, Dones, Boss, Subida, Final: typeof Final !== 'undefined' ? Final : null, Partidas, Torre, Util, Equipo, Oficios, NetGame: typeof NetGame !== 'undefined' ? NetGame : null, touch: v => Hud.setTouch(v) };
+window.__babel = { Game, Render, Hud, FX, Poderes, Main, Hero, Dones, Boss, Subida, Final: typeof Final !== 'undefined' ? Final : null, Partidas, Torre, Util, Equipo, Oficios, Habitantes: typeof Habitantes !== 'undefined' ? Habitantes : null, NetGame: typeof NetGame !== 'undefined' ? NetGame : null, touch: v => Hud.setTouch(v) };

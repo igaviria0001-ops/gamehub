@@ -46,13 +46,13 @@
   function draw(g, P, mark, M) {
     const S = skeleton(P, D), tc = M.tier('chest'), tw = M.tier('weapon');
     cape(g, S, P, M, { torso: D.torso, len: 3 });
-    limb(g, [S.shB, S.armB.j, S.armB.e], 3.2, M.c('cloth', 1), M.c('cloth', 2), M.c('cloth', 0)); bracer(g, S.armB, 1, M, M.tier('hands'));
+    limb(g, [S.shB, S.armB.j, S.armB.e], 3.2, M.c(M.dy('cloth'), 1), M.c(M.dy('cloth'), 2), M.c(M.dy('cloth'), 0)); bracer(g, S.armB, 1, M, M.tier('hands'));
     if (P.flaskB && !P.tuck && M.wt % 4 !== 2) [flask, flask, flask, amphora][M.wt % 4](g, S.armB.e[0], S.armB.e[1] - 3, tw, M, null);
     if (P.ladle) { line(g, [S.armB.e, Hero.add(S.armB.e, [10, 9])], 1.4, M.c('wood', 2)); ell(g, S.armB.e[0] + 10, S.armB.e[1] + 9, 2, 1.2, M.c('bronze', 3)); }
-    limb(g, [S.hipB, S.legB.j, S.legB.e], 4, M.c('cloth', 0), M.c('cloth', 1), M.c('hair', 0)); boot(g, S.legB, 1, M, M.tier('feet'));
+    limb(g, [S.hipB, S.legB.j, S.legB.e], 4, M.c(M.dy('cloth'), 0), M.c(M.dy('cloth'), 1), M.c('hair', 0)); boot(g, S.legB, 1, M, M.tier('feet'));
     // abrigo: faldones de adelante y atrás
     M.at('chest'); g.save(); g.translate(S.hip[0], S.hip[1]); g.rotate(S.lean);
-    const sw = Math.sin((P.wave || 0) * 0.7) * 1 + (P.coat || 0), coat = tc === 2 ? 'star' : 'cloth';
+    const sw = Math.sin((P.wave || 0) * 0.7) * 1 + (P.coat || 0), coat = tc === 2 ? 'star' : M.dy('cloth');
     poly(g, [[-7, -3], [6, -3], [7 + sw, 13], [1 + sw, 14], [-8 + sw * 1.4, 12]], lin(g, 0, -3, 0, 14, [M.c(coat, 3), M.c(coat, 2), M.c(coat, 1)]), M.c(coat, 0));
     g.strokeStyle = M.c('cape', 3); g.lineWidth = 1; g.beginPath(); g.moveTo(-8 + sw * 1.4, 12); g.lineTo(7 + sw, 13); g.stroke();
     // torso con delantal y bandolera de frascos
@@ -66,9 +66,9 @@
     // bolsa al costado
     poly(g, [[3, -2], [8.5, -2], [9, 4], [3.5, 4.5]], M.c('leather', 2), M.c('leather', 0)); g.fillStyle = M.c('gold', 5); g.fillRect(5, -1, 2, 1);
     g.restore();
-    limb(g, [S.hipF, S.legF.j, S.legF.e], 4.2, M.c('cloth', 1), M.c('cloth', 2), M.c('hair', 0)); boot(g, S.legF, 0, M, M.tier('feet'));
+    limb(g, [S.hipF, S.legF.j, S.legF.e], 4.2, M.c(M.dy('cloth'), 1), M.c(M.dy('cloth'), 2), M.c('hair', 0)); boot(g, S.legF, 0, M, M.tier('feet'));
     M.at(null); M.at('head'); head(g, S, P, mark, M); M.at(null);
-    limb(g, [S.shF, S.armF.j, S.armF.e], 3.2, M.c('cloth', 2), M.c('cloth', 3), M.c('cloth', 0)); bracer(g, S.armF, 0, M, M.tier('hands'));
+    limb(g, [S.shF, S.armF.j, S.armF.e], 3.2, M.c(M.dy('cloth'), 2), M.c(M.dy('cloth'), 3), M.c(M.dy('cloth'), 0)); bracer(g, S.armF, 0, M, M.tier('hands'));
     if (P.flaskF !== false && !P.tuck) [flask, censer, blowgun, amphora][M.wt % 4](g, S.armF.e[0] + 1, S.armF.e[1] - 3, tw, M, mark);
     if (P.smear) smear(g, S.armF.e, Object.assign({ col: M.tier('weapon') === 2 ? [220, 190, 255] : [190, 255, 210] }, P.smear));
   }

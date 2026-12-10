@@ -72,10 +72,14 @@ const Oficios = (() => {
     tell(i);
     FX.text(h.x, h.y - 84, TREE[h.kind][branch].n.toUpperCase() + ' ' + r.tal[branch], '#ffe9a8', true); return true;
   }
+  // la maestra de armas enseña a olvidar: los puntos vuelven (en el aparato de ese héroe)
+  function forget(i) { const h = G.heroes[i]; if (!h) return false; const r = rec(h.kind); if (!(r.tal[0] + r.tal[1])) return false; const n = r.tal[0] + r.tal[1];
+    r.tal = [0, 0]; put(h.kind, r); G.tal = G.tal || [[0, 0], [0, 0]]; G.tal[i] = [0, 0]; tell(i);
+    FX.text(h.x, h.y - 84, '+' + n + ' PUNTO' + (n === 1 ? '' : 'S') + ' PARA REPARTIR', '#9ff0e4', true); FX.burst(h.x, h.y - 30, 16, 20, ['#9ff0e4', '#ffffff'], 80, { add: true, g: -20 }); return true; }
   if (typeof NetPlay !== 'undefined') NetPlay.onMsg(d => { if (d && d.t === 'tal' && NetPlay.isHost && G.net && (d.who === 0 || d.who === 1) && Array.isArray(d.tal)) {
     G.tal = G.tal || [[0, 0], [0, 0]]; G.tal[d.who] = d.tal.map(v => clamp(v | 0, 0, 5)).slice(0, 2); if (d.lvl) { netLv[d.who] = clamp(d.lvl | 0, 1, MAX); refresh(); } } });
   // niveles para mandar en «sl» (el anfitrión: el suyo y el que le contó el otro)
   const lvls = () => [0, 1].map(i => lv[i] || 1);
   function info(i) { const h = G.heroes[i], r = rec(h.kind), L = levelOf(r.xp); return { kind: h.kind, lvl: L.lvl, into: L.into, next: L.next, pts: pts(r), tal: r.tal.slice(), tree: TREE[h.kind] }; }
-  return { load, gain, fromHost, spend, info, rec, levelOf, TREE, MAX, tal, lvl: i => lv[i] || 1, lvls, refresh, tell };
+  return { load, gain, fromHost, spend, forget, info, rec, levelOf, TREE, MAX, tal, lvl: i => lv[i] || 1, lvls, refresh, tell };
 })();

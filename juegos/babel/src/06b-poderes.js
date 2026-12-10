@@ -230,7 +230,7 @@ const Poderes = (() => {
   // un regalo: una luz sale del que da (sacerdotisa, mercader, cofre, fuente, altar… o el cielo) y vuela en arco hasta el héroe;
   // al llegar: columna de luz, anillo, estrellas y el sello de lo que es (pieza: color de su rareza; don: su Patrono; vida, llave, lazo)
   R('gift', o => {
-    const k = o.k || 'item', r = clamp(o.r | 0, 0, 4), c = k === 'item' ? RARC[r] : k === 'boon' ? (PC[o.p] || '#ffe9a8') : k === 'heal' ? '#ff9ab0' : k === 'key' ? '#ffd24a' : '#ffe9a8';
+    const k = o.k || 'item', r = clamp(o.r | 0, 0, 4), c = k === 'item' ? RARC[r] : k === 'boon' ? (PC[o.p] || '#ffe9a8') : k === 'heal' ? '#ff9ab0' : k === 'key' ? '#ffd24a' : k === 'dye' && /^#[0-9a-f]{6}$/i.test(o.c || '') ? o.c : '#ffe9a8';
     const x0 = o.x0 == null ? o.x : o.x0, y0 = o.y0 == null ? o.y - 170 : o.y0, cc = Col.hex(c), trail = [];
     FX.cburst(x0, y0, 10, 10, [c, '#ffffff'], 70, { add: true, g: 0, floor: false }); FX.clight(x0, y0, 70, cc, 0.8, 0.4);
     FX.cadd({ k: 'arc', life: 0.55, draw: (g, p, A) => { const u = ease.io(Math.min(1, p / 0.92)), x = lerp(x0, o.x, u), y = lerp(y0, o.y - 30, u) - Math.sin(u * PI) * 46;
@@ -287,12 +287,12 @@ const Poderes = (() => {
   function cosmetic(real) {
     const G = GG(); dt = real; if (!ready) return;
     for (const d of decals) d.t += real; decals = decals.filter(d => d.t < d.life);
-    // los rastros del Paso siguen vivos: llamas, gotas, chispas, hojas, escarcha, ecos o sombra a lo largo de la rodada
-    for (const d of decals) if (d.k === 'path' && d.t < d.life - 0.3 && P(0.55)) { const u = rnd(), x = lerp(d.x0, d.x1, u) + rr(-3, 3), y = lerp(d.y0, d.y1, u) + rr(-2, 2);
-      if (d.p === 'sol') FX.cpart({ sh: 'flame', x, y, z: 1, vx: rr(-6, 6), vy: 0, vz: rr(18, 40), g: -20, size: ri(1, 2), add: true, life: rr(0.35, 0.6), drag: 0.92, floor: false }); else patronSpray(d.p, x, y, 1, 1); }
     for (const o of overs) o.t += real; overs = overs.filter(o => o.t < o.life);
     for (const o of blooms) o.t += real; blooms = blooms.filter(o => o.t < o.life);
     if (!G.room) return; const B = FX.budget, P = (rate) => Math.random() < rate * real * B;
+    // los rastros del Paso (antes esto iba arriba de P y fallaba en cada cuadro: la pantalla se congelaba al rodar con el don) siguen vivos: llamas, gotas, chispas, hojas, escarcha, ecos o sombra a lo largo de la rodada
+    for (const d of decals) if (d.k === 'path' && d.t < d.life - 0.3 && P(0.55)) { const u = rnd(), x = lerp(d.x0, d.x1, u) + rr(-3, 3), y = lerp(d.y0, d.y1, u) + rr(-2, 2);
+      if (d.p === 'sol') FX.cpart({ sh: 'flame', x, y, z: 1, vx: rr(-6, 6), vy: 0, vz: rr(18, 40), g: -20, size: ri(1, 2), add: true, life: rr(0.35, 0.6), drag: 0.92, floor: false }); else patronSpray(d.p, x, y, 1, 1); }
     // golpes con don o arma legendaria/mítica: chispas a lo largo de la estela
     for (const h of G.heroes) { if (h.down) continue; const k = swingK(h), p = patOf(h, 'ataque');
       if (k >= 0 && k < 0.5 && (p || rarOf(h, 'weapon') >= 3)) { const g = SW[h.kind][h.anim], c = [h.x + h.face * g.c[0], h.y - heroLift(h) + g.c[1]];

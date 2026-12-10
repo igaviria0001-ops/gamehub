@@ -70,6 +70,7 @@ const Util = (() => {
       g.fillStyle = lin(g, -12, -36, 12, 0, [C(L.robe, 4), C(L.robe, 3), C(L.robe, 2)]); g.fill(); g.strokeStyle = C(L.robe, 0); g.lineWidth = 1; g.stroke();
       g.strokeStyle = C(L.robe, 1); for (const x of [-5, 0, 5]) { g.beginPath(); g.moveTo(x * 0.6, -30); g.lineTo(x * 1.1, -3); g.stroke(); }
       if (L.robe2) { g.fillStyle = C(L.robe2, 3); g.fillRect(-11, -8, 23, 3); g.beginPath(); g.moveTo(-9, -36 + br); g.lineTo(-3, -36 + br); g.lineTo(9, -6); g.lineTo(4, -6); g.closePath(); g.fill(); }
+      if (L.mail) { for (let r = 0; r < 4; r++) for (let x = -8 + (r % 2); x < 8; x += 2) { g.fillStyle = C('steel', (x + r) % 4 ? 3 : 5); g.fillRect(x, -34 + br + r * 3, 1, 2); } }
       if (L.sash) { g.fillStyle = C(L.sash, 4); g.fillRect(-9, -24 + br, 18, 3); }
       // brazos
       const handY = -22 + br - arm * 3;
@@ -84,6 +85,14 @@ const Util = (() => {
       else if (L.hold === 'incienso') { g.fillStyle = C('bronze', 3); g.fillRect(hx - 2, hy, 6, 4); g.strokeStyle = 'rgba(220,220,230,0.8)'; g.lineWidth = 1; g.beginPath(); g.moveTo(hx + 1, hy - 1); g.quadraticCurveTo(hx + 4 - arm * 3, hy - 8, hx, hy - 14); g.stroke(); }
       else if (L.hold === 'balanza') { g.fillStyle = C('gold', 4); g.fillRect(hx, hy - 12, 1, 12); g.fillRect(hx - 6, hy - 12, 13, 1); g.fillRect(hx - 6, hy - 10 + arm, 4, 1); g.fillRect(hx + 4, hy - 10 - arm, 4, 1); }
       else if (L.hold === 'quipu') { g.fillStyle = C('wool', 4); g.fillRect(hx - 4, hy - 2, 10, 2); for (let k = 0; k < 5; k++) { g.fillStyle = C(k % 2 ? 'weave' : 'weave2', 3); g.fillRect(hx - 3 + k * 2, hy, 1, 7 + (k % 3)); g.fillStyle = C('bone', 4); g.fillRect(hx - 3 + k * 2, hy + 2 + (k % 3), 1, 1); } }
+      // el huso de hilar (la tejedora): varilla, la bola de hilo y el tortero que gira; el hilo sube a la otra mano
+      else if (L.hold === 'huso') { const sp = frame ? 1 : 0; g.strokeStyle = C('bone', 4); g.lineWidth = 1; g.beginPath(); g.moveTo(hx + 1, hy - 3); g.lineTo(hx - 9, hy - 2 - arm); g.stroke();
+        g.fillStyle = C('wood', 3); g.fillRect(hx, hy - 2, 1, 16); g.fillStyle = C('weave2', 4); g.beginPath(); g.ellipse(hx + 0.5, hy + 5, 2.6, 4, 0, 0, TAU); g.fill(); g.fillStyle = C('weave2', 2); g.fillRect(hx - 1, hy + 3 + sp, 3, 1); g.fillRect(hx - 1, hy + 6 + sp, 3, 1);
+        g.fillStyle = C('wood', 2); g.fillRect(hx - 3, hy + 11, 7, 2); g.fillStyle = C('weave', 3); g.fillRect(hx - 3 + sp * 4, hy + 11, 2, 1); }
+      // el sable persa (la maestra de armas): alzado, la hoja curva brilla
+      else if (L.hold === 'shamshir') { g.fillStyle = C('gold', 4); g.fillRect(hx - 3, hy - 2, 8, 2); g.fillStyle = C('leather', 2); g.fillRect(hx, hy, 2, 4); g.fillStyle = C('gold', 5); g.fillRect(hx, hy + 4, 2, 1);
+        g.strokeStyle = C('steel', 2); g.lineWidth = 2.2; g.beginPath(); g.moveTo(hx + 1, hy - 2); g.quadraticCurveTo(hx + 1, hy - 18, hx + 8, hy - 25 + arm); g.stroke();
+        g.strokeStyle = C('steel', 5); g.lineWidth = 0.8; g.beginPath(); g.moveTo(hx, hy - 4); g.quadraticCurveTo(hx, hy - 18, hx + 7, hy - 25 + arm); g.stroke(); }
       if (L.hold === 'cadenas') { g.fillStyle = C('steel', 3); for (let i = 0; i < 5; i++) g.fillRect(-11 + i * 5, -18 + br + (i % 2), 3, 2); }
       // cabeza
       g.fillStyle = C(L.skin, 3); g.beginPath(); g.ellipse(0, -43 + br, 6, 7, 0, 0, TAU); g.fill(); g.strokeStyle = C(L.skin, 0); g.stroke();
@@ -105,8 +114,19 @@ const Util = (() => {
       else if (L.hat === 'capucha') { g.fillStyle = C(hc, 2); g.beginPath(); g.moveTo(-8, -34 + br); g.quadraticCurveTo(-10, -54 + br, 0, -55 + br); g.quadraticCurveTo(10, -54 + br, 8, -34 + br); g.lineTo(5, -34 + br); g.lineTo(5, -45 + br); g.quadraticCurveTo(0, -49 + br, -5, -45 + br); g.lineTo(-5, -34 + br); g.closePath(); g.fill(); g.fillStyle = C(hc, 4); g.fillRect(-6, -52 + br, 5, 2); }
       else if (L.hat === 'piel') { g.fillStyle = C(hc, 2); g.fillRect(-7, -52 + br, 14, 7); g.fillStyle = C(hc, 4); for (let x = -7; x < 7; x += 2) g.fillRect(x, -53 + br + (x % 4 ? 1 : 0), 1, 2); g.fillStyle = C(hc, 1); g.fillRect(-7, -46 + br, 14, 1); }
       // la Cima: diadema con una estrella de siete puntas
+      // la montera del Cusco: ala ancha y plana con flecos de colores; debajo, dos trenzas largas
+      else if (L.hat === 'montera') { g.fillStyle = C('hair', 1); g.fillRect(-7, -44 + br, 2, 15); g.fillRect(5, -44 + br, 2, 15); g.fillStyle = C('hair', 2); for (let y = -42; y < -30; y += 3) { g.fillRect(-7, y + br, 1, 1); g.fillRect(6, y + 1 + br, 1, 1); }
+        g.fillStyle = C('weave2', 3); g.fillRect(-7, -30 + br, 2, 2); g.fillRect(5, -30 + br, 2, 2);
+        g.fillStyle = C(hc, 1); g.beginPath(); g.ellipse(0, -49 + br, 11, 2.6, 0, 0, TAU); g.fill(); g.fillStyle = C(hc, 3); g.beginPath(); g.ellipse(0, -49.6 + br, 10.4, 1.9, 0, 0, TAU); g.fill();
+        g.fillStyle = C(hc, 2); g.fillRect(-5, -54 + br, 10, 4); g.fillStyle = C('weave2', 4); g.fillRect(-5, -52 + br, 10, 1); g.fillStyle = C('bone', 5); g.fillRect(-1, -52 + br, 2, 1);
+        for (let x = -10; x <= 10; x += 2) { g.fillStyle = C(x % 4 ? 'weave2' : 'bone', 4); g.fillRect(x, -47 + br, 1, 1 + (Math.abs(x) % 3 ? 1 : 0)); } }
+      // el yelmo persa: casco en punta con penacho, protector de nariz y la cota de malla que cae a los lados
+      else if (L.hat === 'yelmo') { g.fillStyle = C('steel', 2); g.fillRect(-8, -47 + br, 3, 11); g.fillRect(5, -47 + br, 3, 11); g.fillStyle = C('steel', 4); for (let y = -46; y < -36; y += 2) { g.fillRect(-7 + (y % 4 ? 1 : 0), y + br, 1, 1); g.fillRect(6 - (y % 4 ? 1 : 0), y + br, 1, 1); }
+        g.fillStyle = C('steel', 3); g.beginPath(); g.moveTo(-7, -47 + br); g.quadraticCurveTo(-7, -54 + br, 0, -58 + br); g.quadraticCurveTo(7, -54 + br, 7, -47 + br); g.closePath(); g.fill();
+        g.fillStyle = C('steel', 5); g.fillRect(-4, -54 + br, 2, 4); g.fillStyle = C('gold', 4); g.fillRect(-7, -48 + br, 14, 2); g.fillStyle = C('turq', 3); g.fillRect(-1, -48 + br, 2, 2);
+        g.fillStyle = C('steel', 4); g.fillRect(0, -47 + br, 1, 4); g.fillStyle = C('wool', 3); g.fillRect(-1, -62 + br, 2, 4); g.fillStyle = C('wool', 4); g.fillRect(0, -64 + br, 3, 2); }
       else if (L.hat === 'estrella') { g.fillStyle = C(hc, 4); g.fillRect(-6, -49 + br, 12, 2); g.fillStyle = C(hc, 5); g.beginPath(); for (let k = 0; k < 14; k++) { const a = k / 14 * TAU - PI / 2, r = k % 2 ? 1.6 : 4; g.lineTo(Math.cos(a) * r, -53 + br + Math.sin(a) * r); } g.closePath(); g.fill(); g.fillStyle = '#ffffff'; g.fillRect(-1, -54 + br, 1, 1); }
-    }, { pal: Pal.set(look.robe, look.robe2 || look.robe, look.skin, look.beard || 'hair', look.hatCol || 'gold', 'gold', 'linen', 'wood', 'straw', 'bone', 'ink', 'bronze', 'steel', 'silk', ...(look.hold === 'quipu' || look.hat === 'chullo' || look.hat === 'llauto' ? ['wool', 'weave', 'weave2'] : [])), dither: 0.2, outline: true, rim: 0.32 }));
+    }, { pal: Pal.set(look.robe, look.robe2 || look.robe, look.skin, look.beard || 'hair', look.hatCol || 'gold', 'gold', 'linen', 'wood', 'straw', 'bone', 'ink', 'bronze', 'steel', 'silk', ...(look.hold === 'quipu' || look.hat === 'chullo' || look.hat === 'llauto' || look.hat === 'montera' || look.hold === 'huso' ? ['wool', 'weave', 'weave2'] : []), ...(look.hat === 'yelmo' || look.hold === 'shamshir' ? ['wool', 'turq', 'leather'] : [])), dither: 0.2, outline: true, rim: 0.32 }));
   }
   /* los habitantes de cada mundo (nombre, aspecto, frases) */
   const PEOPLE = {
@@ -142,6 +162,7 @@ const Util = (() => {
       sacerdote: { name: 'Sacerdotisa del Inti', look: { robe: 'gold', robe2: 'weave', skin: 'skin2', hat: 'tiara', hold: 'incienso' } },
       prisionero: { name: 'Un chasqui perdido', look: { robe: 'weave2', robe2: 'weave', skin: 'skin2', hat: 'llauto', hatCol: 'weave2', hold: 'cadenas' } },
       apostador: { name: 'Huamán, el de la pichca', look: { robe: 'weave', skin: 'skin2', hat: 'chullo', hatCol: 'gold', hold: 'dados' } },
+      tejedora: { name: 'Mama Qori, la tejedora', look: { robe: 'weave', robe2: 'weave2', skin: 'skin2', hat: 'montera', hatCol: 'wool', hold: 'huso', sash: 'weave2' } },
     },
     norte: {
       mercader: { name: 'Sigrun, mercader de ámbar', look: { robe: 'cloak', robe2: 'fur', skin: 'skin', hat: 'piel', hatCol: 'fur', hold: 'cesta' },
@@ -158,6 +179,7 @@ const Util = (() => {
       sacerdote: { name: 'Guardiana del fuego sagrado', look: { robe: 'linen', robe2: 'gold', skin: 'skin2', hat: 'velo', hatCol: 'linen', hold: 'incienso' } },
       prisionero: { name: 'Un jardinero del Shah', look: { robe: 'turq', skin: 'skin2', hat: 'turbante', hatCol: 'linen', hold: 'cadenas' } },
       apostador: { name: 'Darío, el de las tablas', look: { robe: 'silk', robe2: 'gold', skin: 'skin2', hat: 'turbante', hatCol: 'gold', beard: 'hair', hold: 'dados' } },
+      maestra: { name: 'Gordafarid, la maestra de armas', look: { robe: 'turq', robe2: 'steel', skin: 'skin2', hat: 'yelmo', hatCol: 'steel', hold: 'shamshir', sash: 'gold', mail: 1 } },
     },
     cima: {
       mercader: { name: 'El mercader de estrellas', look: { robe: 'star', robe2: 'violet', skin: 'skin2', hat: 'estrella', hatCol: 'gold', hold: 'cesta' },
@@ -293,5 +315,69 @@ const Util = (() => {
     g.fillStyle = C('steel', 1); g.beginPath(); g.moveTo(-14, -16); g.lineTo(10, -16); g.quadraticCurveTo(17, -15, 16, -12); g.lineTo(6, -12); g.lineTo(4, -8); g.lineTo(-6, -8); g.lineTo(-8, -12); g.lineTo(-14, -12); g.closePath(); g.fill();
     g.fillStyle = C('steel', 4); g.fillRect(-14, -16, 24, 2); g.fillStyle = '#ff8a3a'; g.fillRect(-3, -18, 7, 2); g.fillStyle = '#ffe080'; g.fillRect(-1, -18, 3, 1);
   }, { pal: Pal.set('wood', 'steel').concat([[255, 138, 58], [255, 224, 128]]), dither: 0, outline: true, rim: 0.3 }));
-  return { get, stall, person, PEOPLE, anvil, chest, heap, urn, pedestal, item, fountain, altar, cage, spikes, bowl, table, sign, SIGN_COL };
+  /* ---------- el telar de cintura de la tejedora (los Andes) ----------
+     un poste con su travesaño y madejas teñidas colgando; la urdimbre tendida hasta la barra del pecho,
+     la parte ya tejida con franjas y rombos (pallay), los palos de lizo; adelante tres ollas de tinte
+     y una canasta con ovillos. El vapor de las ollas lo pone la sala (Habitantes). */
+  const loom = () => get('loom', () => Pix.bake(92, 60, g => { g.translate(46, 56);
+    // la urdimbre: hilos crudos del poste a la barra
+    const A = [-34, -34], Bp = [18, -16], N = 9;
+    for (let k = 0; k < N; k++) { const o = (k - (N - 1) / 2) * 1.1; g.strokeStyle = C('linen', k % 2 ? 4 : 3); g.lineWidth = 1; g.beginPath(); g.moveTo(A[0], A[1] + o * 0.8); g.lineTo(Bp[0], Bp[1] + o * 1.15); g.stroke(); }
+    // lo ya tejido (de la barra hacia atrás): franjas a lo largo y rombos en la del medio
+    const T0 = 0.48, P = t => [lerp(A[0], Bp[0], t), lerp(A[1], Bp[1], t)], h0 = 5.2, h1 = 6.1;
+    const S = ['weave', 'weave2', 'hair', 'weave', 'jade', 'weave2', 'weave'];
+    for (let k = 0; k < S.length; k++) { const a = P(T0), b = P(1), fa = (k / S.length - 0.5) * 2, fb = ((k + 1) / S.length - 0.5) * 2;
+      g.fillStyle = C(S[k], S[k] === 'hair' ? 1 : 3); g.beginPath(); g.moveTo(a[0], a[1] + fa * h0); g.lineTo(b[0], b[1] + fa * h1); g.lineTo(b[0], b[1] + fb * h1); g.lineTo(a[0], a[1] + fb * h0); g.closePath(); g.fill(); }
+    for (let t = T0 + 0.04; t < 0.98; t += 0.075) { const p = P(t); g.fillStyle = C('weave2', 5); g.fillRect(Math.round(p[0]), Math.round(p[1]) - 1, 1, 1); g.fillRect(Math.round(p[0]) - 1, Math.round(p[1]), 3, 1); g.fillRect(Math.round(p[0]), Math.round(p[1]) + 1, 1, 1); g.fillStyle = C('weave', 1); g.fillRect(Math.round(p[0]), Math.round(p[1]), 1, 1); }
+    { const p = P(T0); g.fillStyle = C('bone', 5); g.fillRect(Math.round(p[0]), Math.round(p[1]) - 6, 1, 12); }
+    // palos de lizo y la barra del pecho
+    for (const t of [0.22, 0.34]) { const p = P(t); g.fillStyle = C('wood', 2); g.fillRect(Math.round(p[0]), Math.round(p[1]) - 7, 2, 13); g.fillStyle = C('wood', 4); g.fillRect(Math.round(p[0]), Math.round(p[1]) - 7, 1, 13); }
+    g.fillStyle = C('wood', 2); g.fillRect(Bp[0], Bp[1] - 8, 3, 16); g.fillStyle = C('wood', 4); g.fillRect(Bp[0], Bp[1] - 8, 1, 16);
+    g.strokeStyle = C('leather', 2); g.lineWidth = 2; g.beginPath(); g.moveTo(Bp[0] + 2, Bp[1] - 7); g.quadraticCurveTo(Bp[0] + 12, Bp[1] - 2, Bp[0] + 2, Bp[1] + 7); g.stroke();
+    // el poste con su travesaño y las madejas
+    g.fillStyle = C('wood', 1); g.fillRect(-38, -50, 5, 50); g.fillStyle = C('wood', 3); g.fillRect(-38, -50, 2, 50);
+    g.fillStyle = C('wood', 2); g.fillRect(-44, -50, 22, 3); g.fillStyle = C('wood', 4); g.fillRect(-44, -50, 22, 1);
+    [['weave', -42], ['weave2', -30], ['lapis', -25]].forEach(([c, x]) => { g.fillStyle = C(c, 2); g.beginPath(); g.ellipse(x, -40, 2.2, 7, 0, 0, TAU); g.fill(); g.fillStyle = C(c, 4); g.fillRect(x - 1, -45, 1, 10); g.fillStyle = C(c, 1); g.fillRect(x - 2, -34, 5, 1); });
+    g.fillStyle = C('stone', 2); g.fillRect(-42, -2, 13, 3);
+    // las ollas de tinte (rojo de cochinilla, azul de añil, amarillo de q'olle)
+    [['weave', -24], ['lapis', -12], ['weave2', 0]].forEach(([c, x], i) => { const y = i === 1 ? -1 : 0;
+      g.fillStyle = C('clay', 1); g.beginPath(); g.ellipse(x, y - 5, 6.4, 5.6, 0, 0, TAU); g.fill(); g.fillStyle = C('clay', 3); g.beginPath(); g.ellipse(x - 1.4, y - 6, 4.2, 4, 0, 0, TAU); g.fill();
+      g.fillStyle = C('clay', 4); g.fillRect(x - 5, y - 11, 10, 2); g.fillStyle = C(c, 2); g.beginPath(); g.ellipse(x, y - 11, 4.4, 1.6, 0, 0, TAU); g.fill(); g.fillStyle = C(c, 4); g.fillRect(x - 2, y - 12, 3, 1);
+      g.fillStyle = C(c, 3); g.fillRect(x + 3, y - 9, 1, 3); });
+    // la canasta con ovillos
+    g.fillStyle = C('straw', 1); g.beginPath(); g.ellipse(32, -4, 9, 5, 0, 0, TAU); g.fill(); g.fillStyle = C('straw', 3); g.fillRect(23, -9, 18, 6); g.fillStyle = C('straw', 2); for (let x = 24; x < 41; x += 3) g.fillRect(x, -9, 1, 6);
+    [['weave', 27], ['jade', 32], ['weave2', 37], ['lapis', 31]].forEach(([c, x], i) => { const y = i === 3 ? -15 : -11; g.fillStyle = C(c, 2); g.beginPath(); g.arc(x, y, 3.2, 0, TAU); g.fill(); g.fillStyle = C(c, 4); g.fillRect(x - 2, y - 1, 3, 1); g.fillRect(x - 1, y - 2, 2, 1); });
+  }, { pal: Pal.set('wood', 'linen', 'weave', 'weave2', 'jade', 'lapis', 'hair', 'bone', 'leather', 'clay', 'straw', 'stone'), dither: 0.12, outline: true, rim: 0.35 }));
+  /* ---------- el armero de la maestra (Persia) ----------
+     bastidor de madera tallada con un arco apuntado y azulejos; una lanza, la maza con cabeza de toro
+     (la gorz de Rostam), un sable en su vaina y un arco colgados; un escudo redondo (sipar) apoyado, y el
+     poste de práctica con su muñeco de paja y un yelmo viejo. */
+  const armory = () => get('armory', () => Pix.bake(84, 66, g => { g.translate(42, 62);
+    // el bastidor
+    g.fillStyle = C('wood', 1); g.fillRect(-34, -46, 4, 46); g.fillRect(4, -46, 4, 46); g.fillStyle = C('wood', 3); g.fillRect(-34, -46, 1, 46); g.fillRect(4, -46, 1, 46);
+    g.fillStyle = C('wood', 2); g.beginPath(); g.moveTo(-36, -44); g.lineTo(-36, -48); g.quadraticCurveTo(-13, -58, 10, -48); g.lineTo(10, -44); g.quadraticCurveTo(-13, -52, -36, -44); g.closePath(); g.fill();
+    g.fillStyle = C('turq', 3); for (let x = -30; x < 6; x += 5) g.fillRect(x, -50 + Math.abs(x + 13) * 0.12, 2, 2); g.fillStyle = C('gold', 4); g.fillRect(-14, -54, 2, 2);
+    g.fillStyle = C('wood', 2); g.fillRect(-36, -30, 46, 3); g.fillRect(-36, -12, 46, 3); g.fillStyle = C('wood', 4); g.fillRect(-36, -30, 46, 1); g.fillRect(-36, -12, 46, 1);
+    // la lanza
+    g.fillStyle = C('wood', 3); g.fillRect(-28, -60, 2, 60); g.fillStyle = C('steel', 4); g.beginPath(); g.moveTo(-27, -66); g.lineTo(-24.5, -58); g.lineTo(-29.5, -58); g.closePath(); g.fill(); g.fillStyle = C('wool', 3); g.fillRect(-29, -57, 4, 2);
+    // la maza con cabeza de toro
+    g.fillStyle = C('wood', 2); g.fillRect(-19, -40, 2, 38); g.fillStyle = C('steel', 3); g.beginPath(); g.ellipse(-18, -42, 4, 3.4, 0, 0, TAU); g.fill(); g.fillStyle = C('steel', 5); g.fillRect(-20, -44, 2, 1);
+    g.fillStyle = C('steel', 4); g.fillRect(-23, -46, 2, 3); g.fillRect(-15, -46, 2, 3); g.fillStyle = C('gold', 4); g.fillRect(-19, -38, 2, 1);
+    // el sable en su vaina, en diagonal
+    g.strokeStyle = C('leather', 1); g.lineWidth = 3; g.beginPath(); g.moveTo(-10, -4); g.quadraticCurveTo(-11, -22, -2, -36); g.stroke(); g.strokeStyle = C('gold', 4); g.lineWidth = 1; g.beginPath(); g.moveTo(-11, -14); g.lineTo(-8, -14); g.moveTo(-9, -26); g.lineTo(-6, -26); g.stroke();
+    g.fillStyle = C('gold', 4); g.fillRect(-4, -40, 6, 2); g.fillStyle = C('leather', 2); g.fillRect(-1, -45, 2, 5); g.fillStyle = C('gold', 5); g.fillRect(-1, -46, 2, 1);
+    // el arco colgado del travesaño
+    g.strokeStyle = C('wood', 3); g.lineWidth = 1.6; g.beginPath(); g.moveTo(2, -29); g.quadraticCurveTo(-4, -20, 2, -12); g.stroke(); g.strokeStyle = C('bone', 4); g.lineWidth = 0.6; g.beginPath(); g.moveTo(2, -29); g.lineTo(2, -12); g.stroke();
+    // el escudo redondo (sipar), apoyado adelante
+    const sx = 13, sy = -11; g.fillStyle = C('gold', 2); g.beginPath(); g.ellipse(sx, sy, 9.6, 10.4, 0, 0, TAU); g.fill(); g.fillStyle = C('turq', 2); g.beginPath(); g.ellipse(sx, sy, 8, 8.8, 0, 0, TAU); g.fill();
+    g.fillStyle = C('turq', 4); g.beginPath(); g.ellipse(sx - 1.5, sy - 2, 5, 5, 0, 0, TAU); g.fill(); g.strokeStyle = C('gold', 4); g.lineWidth = 1; for (let k = 0; k < 8; k++) { const a = k / 8 * TAU; g.beginPath(); g.moveTo(sx + Math.cos(a) * 3, sy + Math.sin(a) * 3.3); g.lineTo(sx + Math.cos(a) * 7, sy + Math.sin(a) * 7.6); g.stroke(); }
+    g.fillStyle = C('gold', 5); g.beginPath(); g.arc(sx, sy, 2.4, 0, TAU); g.fill(); g.fillStyle = '#ffffff'; g.fillRect(sx - 1, sy - 2, 1, 1);
+    // el poste de práctica: palo, brazos, muñeco de paja atado y un yelmo viejo
+    g.fillStyle = C('wood', 1); g.fillRect(29, -44, 3, 44); g.fillStyle = C('wood', 3); g.fillRect(29, -44, 1, 44); g.fillStyle = C('wood', 2); g.fillRect(21, -34, 19, 2);
+    g.fillStyle = C('straw', 2); g.beginPath(); g.ellipse(30.5, -26, 6, 9, 0, 0, TAU); g.fill(); g.fillStyle = C('straw', 4); g.beginPath(); g.ellipse(29, -28, 3.6, 6, 0, 0, TAU); g.fill();
+    g.fillStyle = C('leather', 2); g.fillRect(24, -30, 13, 2); g.fillRect(24, -22, 13, 2); g.fillStyle = C('straw', 4); g.fillRect(36, -27, 2, 1); g.fillRect(23, -20, 2, 1);
+    g.fillStyle = C('steel', 2); g.beginPath(); g.moveTo(25.5, -44); g.quadraticCurveTo(25.5, -51, 30.5, -53); g.quadraticCurveTo(35.5, -51, 35.5, -44); g.closePath(); g.fill(); g.fillStyle = C('steel', 4); g.fillRect(27, -50, 2, 4); g.fillStyle = C('gold', 3); g.fillRect(25, -45, 11, 1);
+    g.fillStyle = C('stone', 2); g.fillRect(-38, -2, 76, 2);
+  }, { pal: Pal.set('wood', 'steel', 'gold', 'turq', 'leather', 'straw', 'wool', 'bone', 'stone'), dither: 0.12, outline: true, rim: 0.4 }));
+  return { get, stall, person, PEOPLE, anvil, loom, armory, chest, heap, urn, pedestal, item, fountain, altar, cage, spikes, bowl, table, sign, SIGN_COL };
 })();

@@ -52,7 +52,9 @@ const Torre = (() => {
     { const rw = sh(['don', 'oro', 'equipo']); content.push(rw.slice(0, W[0]).map(r => fight(1, r))); }
     { const sp = sh(['shop', 'traps', 'meet', 'treasure']).slice(0, 2); content.push(sh([fight(1, pk(['don', 'oro', 'salud']))].concat(sp.map(k => special(k, 2))))); }
     { const rw = sh(['don', 'equipo', 'salud', 'oro']), r3 = rw.slice(0, W[2]).map(r => fight(2, r));
-      if (n === 1 || q() < 0.5) { r3[Math.floor(q() * r3.length)] = { kind: 'meet', role: 'prisionero', lvl: 2 }; prisoner = true; } content.push(r3); } // en el piso 1 siempre: el herrero
+      if (n === 1 || q() < 0.5) { r3[Math.floor(q() * r3.length)] = { kind: 'meet', role: 'prisionero', lvl: 2 }; prisoner = true; } // en el piso 1 siempre: el herrero
+      else if (world === 'andes' || world === 'persia') { r3[(seed >>> 5) % r3.length] = { kind: 'meet', role: 'prisionero', lvl: 2 }; prisoner = true; } // la tejedora y la maestra (sin tocar la semilla)
+      content.push(r3); }
     { let ks = sh(['shrine', 'treasure', 'traps', 'meet', 'fight']).slice(0, 3);
       if (!shops) { const i = ks.findIndex(k => k !== 'fight'); ks[i] = 'shop'; }
       content.push(ks.map(k => (k === 'fight' ? fight(2, pk(['don', 'equipo'])) : special(k, 4)))); }
@@ -316,12 +318,14 @@ const Torre = (() => {
   function meet(R, sp, F, q) {
     const cx = RW / 2, role = sp.role || 'escriba';
     if (role === 'prisionero') {
-      const p = npc(R, F.world, 'prisionero', cx, 212, { lines: LINES.pre });
+      const hk = typeof Habitantes !== 'undefined' ? Habitantes.captive(F) : null, HL = hk ? Habitantes.LINES[hk] : null; // (la tejedora o la maestra)
+      const p = hk ? npc(R, Habitantes.KIND[hk].world, hk, cx, 212, { lines: HL.pre, look: Object.assign({}, look(Habitantes.KIND[hk].world, hk).look, { hold: 'cadenas' }) }) : npc(R, F.world, 'prisionero', cx, 212, { lines: LINES.pre });
       const o = slot({ k: 'cage' });
       R.props.push({ x: cx, y: 214, shadow: 18, draw: img => img(Util.cage(!!RS.u[o.slot]), cx, 214, 20, 58) }); solid(R, cx - 18, 200, cx + 18, 215);
       inter(R, { x: cx, y: 224, r: 34, o, label: () => (RS.u[o.slot] ? null : 'LIBERAR AL PRISIONERO'), sub: () => p.name, use: h => {
         if (RS.u[o.slot]) return; RS.u[o.slot] = 1; Game.play(h, 'a2'); G.shake = 5; FX.burst(cx, 190, 20, 24, ['#c8a060', '#ffe0a0'], 120, { g: 200 });
-        say(p, LINES.free[0]); coins(cx, 226, 10); G.keys = (G.keys || 0) + 1; FX.text(cx, 160, '+1 LLAVE', '#ffd24a', true);
+        say(p, HL ? HL.free : LINES.free[0]); coins(cx, 226, 10); G.keys = (G.keys || 0) + 1; FX.text(cx, 160, '+1 LLAVE', '#ffd24a', true); FX.play('gift', { x: Math.round(h.x), y: Math.round(h.y), x0: cx, y0: 178, k: 'key' });
+        if (hk) { p.look = Object.assign({}, p.look, { hold: hk === 'tejedora' ? 'huso' : 'shamshir' }); Habitantes.rescue(hk, p); return; }
         const herrero = !(G.rescued || []).some(x => x.herrero) && !G.herrero;
         if (herrero) { G.herrero = true; FX.text(cx, 140, '¡ES EL HERRERO! · ABRE LA FORJA EN EL CAMPAMENTO', '#ffd890', true); }
         G.rescued = (G.rescued || []).concat([{ w: F.world, r: 'prisionero', herrero: herrero || undefined }]).slice(-3); } });
@@ -432,21 +436,26 @@ const Torre = (() => {
     }
   }
 
-  /* ---------- el campamento: los que rescataron esperan junto al fuego ---------- */
+  /* ---------- el campamento: los que rescataron esperan junto al fuego ----------
+     Cada oficio en su lugar (lejos del camino del fuego a las puertas): la forja atrás a la izquierda,
+     el telar de la tejedora atrás a la derecha, el patio de la maestra adelante a la izquierda, el baúl
+     adelante a la derecha; los demás rescatados, en las orillas. */
   function camp(R, sp, F, q) {
     showMap(4.6);
     // el baúl del campamento: ahí se cambia el equipo
-    const bx = RW / 2 + 74, by = 304; R.props.push({ x: bx, y: by, shadow: 14, draw: img => img(Util.chest(false, false), bx, by, 24, 38) }); R.solids.push({ x0: bx - 18, y0: by - 10, x1: bx + 18, y1: by + 1 });
-    inter(R, { x: bx, y: by + 8, r: 32, o: { k: 'baul' }, label: () => 'EQUIPO Y MOCHILA', sub: () => 'Ver y cambiar las piezas', use: h => { if (typeof Equipo !== 'undefined' && (!G.net || typeof NetPlay === 'undefined' || NetPlay.local(h.id) >= 0)) Equipo.open(h.id); } });
-    if (G.herrero) { const ax = RW / 2 - 96, ay = 300; R.props.push({ x: ax, y: ay, img: Util.anvil(), ox: 18, oy: 22, shadow: 14 }); R.solids.push({ x0: ax - 14, y0: ay - 8, x1: ax + 14, y1: ay + 1 });
-      const hb = npc(R, F.world === 'babilonia' ? 'babilonia' : 'babilonia', 'herrero', ax - 26, ay - 6, { lines: ['El bronce espera. Tráiganme partes de jefe.', 'Con lo que dejan los jefes forjo piezas de su juego.', 'Una pieza buena se puede mejorar dos veces.'], greet: true });
-      inter(R, { x: ax, y: ay + 8, r: 34, o: { k: 'forja' }, label: () => 'LA FORJA', sub: () => hb.name, use: h => { if (typeof Equipo !== 'undefined' && (!G.net || typeof NetPlay === 'undefined' || NetPlay.local(h.id) >= 0)) Equipo.openForge(h.id); } }); }
+    const bx = 452, by = 336; R.props.push({ x: bx, y: by, shadow: 14, draw: img => img(Util.chest(false, false), bx, by, 24, 38) }); R.solids.push({ x0: bx - 18, y0: by - 10, x1: bx + 18, y1: by + 1 });
+    inter(R, { x: bx, y: by + 8, r: 32, o: { k: 'baul', ui: 1 }, label: () => 'EQUIPO Y MOCHILA', sub: () => 'Ver y cambiar las piezas', use: h => { if (typeof Equipo !== 'undefined' && (!G.net || typeof NetPlay === 'undefined' || NetPlay.local(h.id) >= 0)) Equipo.open(h.id); } });
+    if (G.herrero || (G.rescued || []).some(x => x.herrero)) { const ax = 198, ay = 228; R.props.push({ x: ax, y: ay, img: Util.anvil(), ox: 18, oy: 22, shadow: 14 }); R.solids.push({ x0: ax - 14, y0: ay - 8, x1: ax + 14, y1: ay + 1 });
+      const hb = npc(R, 'babilonia', 'herrero', ax - 28, ay - 6, { lines: ['El bronce espera. Tráiganme partes de jefe.', 'Con lo que dejan los jefes forjo piezas de su juego.', 'Una pieza buena se puede mejorar dos veces.'], greet: true });
+      R.lights.push({ x: ax, y: ay - 14, r: 70, c: [255, 140, 60], a: 0.45, flick: true });
+      inter(R, { x: ax, y: ay + 8, r: 34, o: { k: 'forja', ui: 1 }, label: () => 'LA FORJA', sub: () => hb.name, use: h => { if (typeof Equipo !== 'undefined' && (!G.net || typeof NetPlay === 'undefined' || NetPlay.local(h.id) >= 0)) Equipo.openForge(h.id); } }); }
+    if (typeof Habitantes !== 'undefined') Habitantes.camp(R, F, { npc, inter, solid, rug, say });
     const list = (G.rescued || []).filter(x => !x.herrero).slice(-3); if (!list.length) return;
-    list.forEach((p, i) => { const x = [236, 436, 336][i], y = [300, 300, 336][i], n = npc(R, p.w, p.r, x, y, { lines: LINES.rescued });
+    list.forEach((p, i) => { const x = [606, 70, 580][i], y = [236, 200, 180][i], n = npc(R, p.w, p.r, x, y, { lines: LINES.rescued });
       const o = slot({ k: 'gift' });
       inter(R, { x, y: y + 8, r: 30, o, label: () => (RS.u[o.slot] ? null : 'HABLAR'), sub: () => n.name, use: h => {
-        if (RS.u[o.slot]) return; RS.u[o.slot] = 1; say(n, pick2(LINES.rescued));
-        if (i === 0) { G.keys = (G.keys || 0) + 1; FX.text(x, y - 70, '+1 LLAVE', '#ffd24a', true); } else coins(x, y + 6, 8); void h; } }); });
+        if (RS.u[o.slot]) return; RS.u[o.slot] = 1; say(n, pick2(LINES.rescued)); Game.giftFrom(x, y - 34);
+        if (i === 0) { G.keys = (G.keys || 0) + 1; FX.text(x, y - 70, '+1 LLAVE', '#ffd24a', true); FX.play('gift', { x: Math.round(h.x), y: Math.round(h.y), x0: x, y0: y - 34, k: 'key' }); } else { coins(x, y + 6, 8); FX.play('gift', { x: Math.round(h.x), y: Math.round(h.y), x0: x, y0: y - 34, k: 'gold' }); } } }); });
   }
 
   /* =====================================================================
@@ -517,7 +526,7 @@ const Torre = (() => {
   }
   // la pieza que da la Viajera (del mundo; el arma, del tipo que ya usa quien la recibe)
   function viajeraPiece(i, rar) { if (typeof Equipo === 'undefined') return; const F = G.floor, set = Equipo.WORLD_SET[F.world] || 'jardines', s = pick2(Equipo.SLOTS), cur = G.eq[i] && G.eq[i].weapon;
-    Game.giftFrom(fort.ox, fort.oy - 26); Equipo.give(i, Equipo.make(set, s, rar, s === 'weapon' && cur ? cur.wt | 0 : 0), 'viajera'); }
+    Game.giftFrom(fort.ox, fort.oy - 26); Equipo.give(i, Equipo.make(set, s, rar, s === 'weapon' && cur ? cur.wt | 0 : 0), 'viajera'); if (typeof Habitantes !== 'undefined') Habitantes.luck(fort.ox, fort.oy - 26); }
   function ambush(reward) { const F = G.floor; G.cleared = false; for (const d of G.room.doors) d.open = false; G.roomWaves = Game.wavesFor(F.n >= 4 ? 3 : 2).slice(0, 2); G.wave = 0; Game.nextWave(0.9); G.reward = reward; }
   function decide(h) {
     const f = fort, v = f.v, ox = f.ox, oy = f.oy; G.shake = 8;

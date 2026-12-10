@@ -29,7 +29,7 @@ const NetGame = (() => {
   Game.press = (id, who) => {
     if (!(NetPlay.isClient && on())) return _press(id, who);
     const k = ACT.indexOf(id); if (k < 0 || NetPlay.local(who) < 0) return;
-    if (id === 'ataque') { const h = G.heroes[who], it = h && Torre.nearInter(h); if (it && it.o && it.o.k === 'baul') { Equipo.open(who); return; } if (it && it.o && it.o.k === 'forja') { Equipo.openForge(who); return; } } // el baúl: la pantalla de equipo se abre en este aparato
+    if (id === 'ataque') { const h = G.heroes[who], it = h && Torre.nearInter(h); if (it && it.o && it.o.ui) { it.use(h); return; } } // el baúl, la forja, el telar, el patio de armas: la pantalla se abre en este aparato
     cnt[who][k] = (cnt[who][k] + 1) & 255; if (id === 'esquive') predDodge(who);
   };
   Game.release = (id, who) => { if (!(NetPlay.isClient && on())) return _release(id, who); };
@@ -101,7 +101,7 @@ const NetGame = (() => {
       tc: G.torch ? [G.torch.by, r1(G.torch.x), r1(G.torch.y), r1(G.torch.t)] : 0,
       u: G.sub ? [r1(G.sub.y), r1(G.sub.chain), r2(G.sub.prog), G.sub.jam == null ? -1 : G.sub.jam, G.sub.fixed, G.sub.done ? 1 : 0, r2(G.sub.t), Subida.KINDS.indexOf(G.sub.kind), r2(G.sub.a || 0), r2(G.sub.b || 0), r2(G.sub.after || 0)] : 0,
       sl: NetPlay.slow('sl', { gear: G.gear, dones: G.dones, doors: (R.doors || []).map(d => [d.open ? 1 : 0, d.reward || '', d.to == null ? -1 : d.to, d.kind || '']), kinds: G.kinds, ctrl: G.ctrl,
-        xr: G.xpRun || [0, 0], tal: G.tal, lv: Oficios.lvls(),
+        xr: G.xpRun || [0, 0], tal: G.tal, lv: Oficios.lvls(), hab: G.hab || {}, tej: G.tej || [{}, {}], hb: G.herrero || (G.rescued || []).some(x => x.herrero) ? 1 : 0,
         ro: Torre.state(), path: G.floor.path, res: G.rescued || [], eq: G.eq, bag: G.bag, ic: G.itemCard ? { it: G.itemCard.it, who: G.itemCard.who, put: G.itemCard.put, kind: G.itemCard.kind } : null,
         bo: G.boonOffer ? { cards: G.boonOffer.cards, order: G.boonOffer.order, step: G.boonOffer.step } : null }),
     };
@@ -117,6 +117,7 @@ const NetGame = (() => {
     if (Array.isArray(sl.gear)) { G.gear = sl.gear; G.heroes.forEach((h, i) => { const k = JSON.stringify(G.gear[i] || {}); if (k !== gearKey[i]) { gearKey[i] = k; h.spr = Hero.get(h.kind, i, G.gear[i] || {}); } }); }
     if (Array.isArray(sl.dones)) G.dones = sl.dones;
     if (sl.xr) Oficios.fromHost(sl.xr, sl.lv); if (Array.isArray(sl.tal)) G.tal = sl.tal;
+    if (typeof Habitantes !== 'undefined') Habitantes.fromHost(sl.hab, sl.tej); if ('hb' in sl) G.herrero = !!sl.hb; // (la tejedora, la maestra y el herrero: también en el campamento de este aparato)
     if (Array.isArray(sl.eq)) G.eq = sl.eq; if (Array.isArray(sl.bag)) G.bag = sl.bag;
     if (sl.ic && sl.ic.it && (!G.itemCard || G.itemCard.it.id !== sl.ic.it.id)) G.itemCard = Object.assign({ t: 0 }, sl.ic); else if ('ic' in sl && !sl.ic) G.itemCard = null;
     if (sl.ro) Torre.applyState(sl.ro); // lo usado en la sala (y la grieta rota: abre la puerta secreta)
@@ -267,7 +268,7 @@ const NetGame = (() => {
     Game.startRun(kinds, save, NetPlay.isClient);
     G.net = true; G.ctrl = ['human', 'human']; G.demo = false;
     if (NetPlay.isClient) { roomN = -1; G.foes = []; G.shots = []; G.loot = []; G.boss = null; G.boonOffer = null;
-      for (const st of NetPlay.mine) Oficios.tell(st); } // mis talentos y mi nivel al anfitrión
+      for (const st of NetPlay.mine) { Oficios.tell(st); if (typeof Habitantes !== 'undefined') Habitantes.tell(st); } } // mis talentos, mi nivel, mi tinte y mis habitantes al anfitrión
   }
   // el anfitrión elige: una partida guardada (si el otro era el J1 de esa partida, se cambian los lugares) o una nueva
   function choose(p) {

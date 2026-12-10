@@ -78,6 +78,7 @@ const Equipo = (() => {
   function sync(i) { // lo puesto → lo que se dibuja
     ensure(); const eq = G.eq[i], g = {}, look = {}; for (const s of DRAWN) if (eq[s]) { g[s] = eq[s].rar >= 4 ? 2 : 1; const w = worldOf(eq[s]); if (g[s] === 1 && w !== 'babilonia') look[s] = w; }
     if (eq.weapon && eq.weapon.wt) g.wt = eq.weapon.wt | 0; if (Object.keys(look).length) g.look = look; // (el aspecto del mundo de cada pieza)
+    const tj = G.tej && G.tej[i]; if (tj && tj.t) g.dye = tj.t; if (tj && tj.p) g.weave = tj.p; // (el tinte y el tejido de la tejedora)
     G.gear[i] = g; const h = G.heroes[i]; if (h) h.spr = Hero.get(h.kind, i, g);
   }
   // partidas de antes de la fase 8: cada nivel de G.gear se vuelve una pieza
@@ -218,6 +219,12 @@ const Equipo = (() => {
     else if (op === 'forjar') { const c = forgeCost(); if (!SET[k] || !(G.vencidos || []).includes(k) || !SLOTS.includes(idx) || G.parts < c.p || G.gold < c.o) return; G.parts -= c.p; G.gold -= c.o; give(i, make(k, idx, 2), 'forja'); forgeFx(i); return; }
     else if (op === 'mejorar') { const it = eq[k]; if (!it || (it.lvl || 0) >= 2) return; const c = upCost(it); if (G.parts < c.p || G.gold < c.o) return; G.parts -= c.p; G.gold -= c.o; it.lvl = (it.lvl || 0) + 1; G.eq[i] = Object.assign({}, eq); forgeFx(i); }
     else if (op === 'fundir') { fuse(i, k, idx); return; }
+    else if (op === 'templar') { // la maestra de armas: el arma puesta pasa a otro tipo (o, sin arma, una común de ese tipo)
+      const wt = clamp(k | 0, 0, 3), it = eq.weapon, n = G.floor ? G.floor.n : 1, c = it ? { p: 6, o: 40 + 20 * (n - 1) } : { p: 0, o: 30 + 10 * (n - 1) };
+      if ((it && (it.wt | 0) === wt) || G.parts < c.p || G.gold < c.o) return; G.parts -= c.p; G.gold -= c.o; const h = G.heroes[i];
+      if (it) { const n2 = Object.assign({}, it, { wt }); G.eq[i] = Object.assign({}, eq, { weapon: n2 }); G.itemCard = { it: n2, who: i, t: 0, put: true, kind: h ? h.kind : 'guard' }; }
+      else give(i, make(WORLD_SET[(G.floor && G.floor.world) || 'babilonia'] || 'jardines', 'weapon', 0, wt), 'maestra');
+      if (h) { G.shake = 5; FX.burst(h.x, h.y - 22, 24, 26, ['#e8f6ff', '#9fe0ff', '#ffffff', '#7fe0d8'], 130, { add: true, g: 60 }); FX.add({ k: 'ring', x: h.x, y: h.y, r0: 4, r1: 40, w: 3, col: 'rgba(160,240,230,A)', life: 0.4 }); FX.text(h.x, h.y - 90, '¡TEMPLADA!', '#9ff0e4', true); } }
     else if (op === 'mover') { const from = listOf(i, k), to = k === 'bag' ? G.baul[i] : G.bag[i]; const it = from && from[idx]; if (!it || (k === 'baul' && to.length >= 8)) return; from.splice(idx, 1); to.push(it); }
     sync(i);
   }
@@ -517,6 +524,6 @@ const Equipo = (() => {
   }
   // en línea: el anfitrión hace lo que pide el otro
   if (typeof NetPlay !== 'undefined') NetPlay.onMsg(dm => { if (dm && dm.t === 'equip' && NetPlay.isHost && G.net && (dm.who === 0 || dm.who === 1) && NetPlay.local(dm.who) < 0) act(dm.who, String(dm.op), dm.k, dm.op === 'forjar' || dm.op === 'fundir' ? String(dm.idx) : dm.idx | 0); });
-  return { WNAME, TRAIT, traitsOf, SLOTS, RAR, SET, WORLD_SET, make, give, drop, bossDrop, load, saveData, sync, name, desc, val, icon, tick, drawCard, hasSet, setCount, fromGear, ensure, open, close, isOpen: () => !!UI || !!FUI, draw: ctx => { draw(ctx); forgeDraw(ctx); },
+  return { WNAME, WHOW, TRAIT, traitsOf, SLOTS, RAR, SET, WORLD_SET, make, give, drop, bossDrop, load, saveData, sync, name, desc, val, icon, tick, drawCard, hasSet, setCount, fromGear, ensure, open, close, isOpen: () => !!UI || !!FUI, draw: ctx => { draw(ctx); forgeDraw(ctx); },
     tap: (x, y) => (FUI ? forgeTap(x, y) : tap(x, y)), key: e => (FUI ? forgeKey(e) : key(e)), act, openForge, forgeOpen, forgeCost, upCost };
 })();

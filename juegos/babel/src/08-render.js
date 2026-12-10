@@ -38,8 +38,10 @@ const Render = (() => {
   function shadowSpr(rx) { rx = Math.round(rx); if (spr.shadow[rx]) return spr.shadow[rx]; const ry = Math.max(2, Math.round(rx * 0.36));
     return (spr.shadow[rx] = Pix.bake(rx * 2 + 2, ry * 2 + 2, g => { g.fillStyle = '#000'; g.beginPath(); g.ellipse(rx + 1, ry + 1, rx, ry, 0, 0, TAU); g.fill(); }, { dither: 0, outline: false })); }
 
+  // si el aparato no da (el presupuesto de efectos tocó fondo), la pantalla baja de 3x a 2x una vez: el pixel art casi no cambia
+  let dprCap = 3;
   function resize(w, h) {
-    V.W = w; V.H = h; V.dpr = Math.min(window.devicePixelRatio || 1, 3);
+    V.W = w; V.H = h; V.dpr = Math.min(window.devicePixelRatio || 1, dprCap);
     V.Wd = Math.round(w * V.dpr); V.Hd = Math.round(h * V.dpr);
     cv.width = V.Wd; cv.height = V.Hd;
     const ideal = V.Hd / 340; V.s = V.dpr >= 2 ? Math.max(1, ideal) : Math.max(1, Math.round(ideal)); V.LW = V.Wd / V.s; V.LH = V.Hd / V.s;
@@ -78,6 +80,7 @@ const Render = (() => {
   function frameOf(set, anim, at, loop) { const fr = set[anim] || set.idle, n = fr.length, k = Math.floor((at || 0) * n); return fr[loop ? ((k % n) + n) % n : clamp(k, 0, n - 1)]; }
 
   function draw(real) {
+    if (FX.budget <= 0.45 && dprCap > 2 && (window.devicePixelRatio || 1) > 2) { dprCap = 2; resize(V.W, V.H); if (typeof Hud !== 'undefined') Hud.relayout(); }
     const G = Game.G, R = G.room, T = G.time;
     camera(real);
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; ctx.globalCompositeOperation = 'source-over';
@@ -182,7 +185,7 @@ const Render = (() => {
     for (const o of FX.fx) { if (o.k === 'bolt') for (const p of o.pts) glowAt('#6fb8ff', p.x, p.y, 40, 0.9 * (1 - o.t / o.life)); if (o.k === 'spark') glowAt('#fff0c0', o.x, o.y, 14, 1 - o.t / o.life); }
     FX.drawParts(ctx, V, true);
     // rayos de sol que entran en diagonal
-    if (R.sun) sunShafts(T);
+    if (R.sun && FX.budget > 0.6) sunShafts(T); // (si el aparato va lento, sin rayos de sol)
     ctx.globalCompositeOperation = 'source-over';
     if (G.sub) Subida.drawTop(ctx, V);
     if (typeof AmaruJefe !== 'undefined') AmaruJefe.drawTop(ctx, V);
@@ -291,7 +294,7 @@ const Render = (() => {
   }
   function grade(R) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.globalCompositeOperation = 'soft-light'; ctx.fillStyle = Col.str(R.grade.tint, R.grade.amt * 4); ctx.fillRect(0, 0, V.Wd, V.Hd);
+    if (FX.budget > 0.6) { ctx.globalCompositeOperation = 'soft-light'; ctx.fillStyle = Col.str(R.grade.tint, R.grade.amt * 4); ctx.fillRect(0, 0, V.Wd, V.Hd); } // (el tono de color: lo primero que se apaga si va lento)
     ctx.globalCompositeOperation = 'source-over';
     const vg = ctx.createRadialGradient(V.Wd / 2, V.Hd / 2, Math.min(V.Wd, V.Hd) * 0.42, V.Wd / 2, V.Hd / 2, Math.max(V.Wd, V.Hd) * 0.72);
     vg.addColorStop(0, 'rgba(8,4,14,0)'); vg.addColorStop(1, `rgba(8,4,14,${R.grade.vig})`); ctx.fillStyle = vg; ctx.fillRect(0, 0, V.Wd, V.Hd);

@@ -8,7 +8,7 @@
    primero). Una partida:
      { id, mode: 'solo' | 'dos' | 'linea', kinds: [k0, k1], creada, t,
        piso, idx, cleared, reward, oro, partes, gear, dones, lazo, hp,
-       semilla, camino, llaves, rescatados, sala }  (desde la torre de verdad: el mapa
+       semilla, camino, llaves, rescatados, sala, habitantes }  (habitantes: la tejedora y la maestra, 07v)  (desde la torre de verdad: el mapa
        del piso sale de la semilla; idx es la sala del mapa; sala = lo usado en ella)
    Nunca se borra nada solo: borrar lo decide el jugador (dos toques).
    ========================================================================= */
@@ -22,7 +22,7 @@ const Partidas = (() => {
   function abrir(p, extra) { cur = Object.assign({ id: p.id, mode: p.mode, kinds: p.kinds.slice(), creada: p.creada || Date.now() }, p.nombres ? { nombres: p.nombres.slice(0, 2) } : {}, extra || {}); dirty = true; return p; }
   function snapshot() {
     return Object.assign({}, cur, { t: Date.now(), piso: G.floor.n, idx: G.floor.idx, cleared: !!G.cleared, reward: G.reward || null, oro: G.gold, partes: G.parts, tiempo: Math.round(G.playT || 0), caidas: G.caidas || 0,
-      gear: G.gear, dones: G.dones, lazo: Math.round(G.lazo), hp: G.heroes.map(h => (h.down ? 0.3 : Math.max(0.3, +h.hp.toFixed(3)))) }, typeof Torre !== 'undefined' ? Torre.saveData() : {}, typeof Equipo !== 'undefined' ? Equipo.saveData() : {});
+      gear: G.gear, dones: G.dones, lazo: Math.round(G.lazo), hp: G.heroes.map(h => (h.down ? 0.3 : Math.max(0.3, +h.hp.toFixed(3)))) }, typeof Torre !== 'undefined' ? Torre.saveData() : {}, typeof Equipo !== 'undefined' ? Equipo.saveData() : {}, typeof Habitantes !== 'undefined' ? Habitantes.saveData() : {});
   }
   let onWrite = null;
   function write() {
