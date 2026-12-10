@@ -27,7 +27,8 @@ const Habitantes = (() => {
   const KIND = {
     tejedora: { world: 'andes', lugar: 'EL TELAR', corto: 'LA TEJEDORA', col: '#ff9a6a' },
     maestra: { world: 'persia', lugar: 'EL PATIO DE ARMAS', corto: 'LA MAESTRA DE ARMAS', col: '#7fe0d8' },
-    cuidadora: { world: 'norte', lugar: 'EL CORRAL', corto: 'LA CUIDADORA DE BESTIAS', col: '#9ff6ff' } };
+    cuidadora: { world: 'norte', lugar: 'EL CORRAL', corto: 'LA CUIDADORA DE BESTIAS', col: '#9ff6ff' },
+    monje: { world: 'angkor', lugar: 'EL HUERTO DE LAS POCIONES', corto: 'EL MONJE JARDINERO', col: '#9fe87a' } };
   const LINES = {
     tejedora: { pre: ['¡Sáquenme de aquí! ¡Tengo lana por teñir!', '¡Cuidado, ahí vienen los guardias!'],
       free: '¡Libre! Soy Mama Qori. En el campamento les tiño la ropa y les tejo la capa.',
@@ -40,7 +41,8 @@ const Habitantes = (() => {
     cuidadora: { pre: ['¡Mis animales! ¿Quién los va a cuidar ahora?', '¡Cuidado, que vuelven!'],
       free: 'Soy Ylva. En el campamento armo un corral: ahí vivirán las mascotas que encuentren.',
       camp: ['Las mascotas se esconden en los sótanos y en las salas secretas. Búsquenlas.', 'Cada una ayuda a su manera. Ninguna pelea por ustedes.',
-        'El cuervo ve lo que ustedes no ven.', 'Elijan con cuál subir. Las demás me hacen compañía.'] } };
+        'El cuervo ve lo que ustedes no ven.', 'Elijan con cuál subir. Las demás me hacen compañía.'] },
+    monje: { pre: ['¡Las raíces me tienen atrapado! ¡Y los guardias!', '¡Cuidado!'], free: 'Gracias. Soy Sopheak. En el campamento les preparo una poción antes de cada subida.', camp: [] } };
   const BOSS_N = { lamassu: 'al Lamassu', esfinge: 'a la Esfinge', naga: 'a la Naga', amaru: 'al Amaru', lobo: 'al Gran Lobo', simurgh: 'a la Simurgh', arquitecto: 'al Arquitecto' };
   const TINTES = [
     { id: 'natural', n: 'Sin teñir', d: 'Los colores de siempre del oficio' },
@@ -160,6 +162,7 @@ const Habitantes = (() => {
       T.inter(R, { x: cx, y: cy + 10, r: 46, o: { k: 'corral', ui: 1 }, label: () => 'EL CORRAL', sub: () => n.name + ' · las mascotas', use: h => openLocal('corral', h) });
       R.corral = { x0: cx - 40, x1: cx + 40, y0: cy - 30, y1: cy - 12 };
     }
+    if (typeof Viva !== 'undefined') Viva.camp(R, F, T); // el altar de las maldiciones y el huerto del monje
   }
   function openLocal(k, h) { if (isLocal(h.id) && G.ctrl[h.id] === 'human') open(k, h.id); }
   // cada cuadro (cosmético, en cada aparato): vapor de las ollas, el sable que destella; el hilo de oro al terminar la torre

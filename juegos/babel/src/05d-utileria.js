@@ -129,7 +129,7 @@ const Util = (() => {
         g.fillStyle = C('steel', 5); g.fillRect(-4, -54 + br, 2, 4); g.fillStyle = C('gold', 4); g.fillRect(-7, -48 + br, 14, 2); g.fillStyle = C('turq', 3); g.fillRect(-1, -48 + br, 2, 2);
         g.fillStyle = C('steel', 4); g.fillRect(0, -47 + br, 1, 4); g.fillStyle = C('wool', 3); g.fillRect(-1, -62 + br, 2, 4); g.fillStyle = C('wool', 4); g.fillRect(0, -64 + br, 3, 2); }
       else if (L.hat === 'estrella') { g.fillStyle = C(hc, 4); g.fillRect(-6, -49 + br, 12, 2); g.fillStyle = C(hc, 5); g.beginPath(); for (let k = 0; k < 14; k++) { const a = k / 14 * TAU - PI / 2, r = k % 2 ? 1.6 : 4; g.lineTo(Math.cos(a) * r, -53 + br + Math.sin(a) * r); } g.closePath(); g.fill(); g.fillStyle = '#ffffff'; g.fillRect(-1, -54 + br, 1, 1); }
-    }, { pal: Pal.set(look.robe, look.robe2 || look.robe, look.skin, look.beard || 'hair', look.hatCol || 'gold', 'gold', 'linen', 'wood', 'straw', 'bone', 'ink', 'bronze', 'steel', 'silk', ...(look.hold === 'quipu' || look.hat === 'chullo' || look.hat === 'llauto' || look.hat === 'montera' || look.hold === 'huso' ? ['wool', 'weave', 'weave2'] : []), ...(look.hat === 'yelmo' || look.hold === 'shamshir' ? ['wool', 'turq', 'leather'] : [])), dither: 0.2, outline: true, rim: 0.32 }));
+    }, { pal: Pal.set(look.robe, look.robe2 || look.robe, look.sash || look.robe, look.skin, look.beard || 'hair', look.hatCol || 'gold', 'gold', 'linen', 'wood', 'straw', 'bone', 'ink', 'bronze', 'steel', 'silk', ...(look.hold === 'quipu' || look.hat === 'chullo' || look.hat === 'llauto' || look.hat === 'montera' || look.hold === 'huso' ? ['wool', 'weave', 'weave2'] : []), ...(look.hat === 'yelmo' || look.hold === 'shamshir' ? ['wool', 'turq', 'leather'] : [])), dither: 0.2, outline: true, rim: 0.32 }));
   }
   /* los habitantes de cada mundo (nombre, aspecto, frases) */
   const PEOPLE = {
@@ -156,6 +156,7 @@ const Util = (() => {
       escriba: { name: 'El tallador de piedra', look: { robe: 'straw', skin: 'skin2', hat: 'rapado', hold: 'baston' } },
       sacerdote: { name: 'Un monje del templo', look: { robe: 'gold', robe2: 'silk', skin: 'skin2', hat: 'rapado', hold: 'incienso' } },
       prisionero: { name: 'Una bailarina apsara', look: { robe: 'silk', robe2: 'gold', skin: 'skin2', hat: 'tiara', hold: 'cadenas' } },
+      monje: { name: 'Sopheak, el monje jardinero', look: { robe: 'gold', robe2: 'silk', skin: 'skin2', hat: 'rapado', hold: 'cesta', sash: 'jade' } },
       apostador: { name: 'Vibol, el de las conchas', look: { robe: 'straw', robe2: 'silk', skin: 'skin2', hat: 'turbante', hatCol: 'silk', hold: 'dados' } },
     },
     andes: {

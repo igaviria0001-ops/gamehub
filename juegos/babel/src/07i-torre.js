@@ -53,7 +53,7 @@ const Torre = (() => {
     { const sp = sh(['shop', 'traps', 'meet', 'treasure']).slice(0, 2); content.push(sh([fight(1, pk(['don', 'oro', 'salud']))].concat(sp.map(k => special(k, 2))))); }
     { const rw = sh(['don', 'equipo', 'salud', 'oro']), r3 = rw.slice(0, W[2]).map(r => fight(2, r));
       if (n === 1 || q() < 0.5) { r3[Math.floor(q() * r3.length)] = { kind: 'meet', role: 'prisionero', lvl: 2 }; prisoner = true; } // en el piso 1 siempre: el herrero
-      else if (world === 'andes' || world === 'persia' || world === 'norte') { r3[(seed >>> 5) % r3.length] = { kind: 'meet', role: 'prisionero', lvl: 2 }; prisoner = true; } // la tejedora, la maestra y la cuidadora (sin tocar la semilla)
+      else if (world === 'angkor' || world === 'andes' || world === 'persia' || world === 'norte') { r3[(seed >>> 5) % r3.length] = { kind: 'meet', role: 'prisionero', lvl: 2 }; prisoner = true; } // los habitantes con oficio (sin tocar la semilla)
       content.push(r3); }
     { let ks = sh(['shrine', 'treasure', 'traps', 'meet', 'fight']).slice(0, 3);
       if (!shops) { const i = ks.findIndex(k => k !== 'fight'); ks[i] = 'shop'; }
@@ -332,7 +332,7 @@ const Torre = (() => {
       inter(R, { x: cx, y: 224, r: 34, o, label: () => (RS.u[o.slot] ? null : 'LIBERAR AL PRISIONERO'), sub: () => p.name, use: h => {
         if (RS.u[o.slot]) return; RS.u[o.slot] = 1; Game.play(h, 'a2'); G.shake = 5; FX.burst(cx, 190, 20, 24, ['#c8a060', '#ffe0a0'], 120, { g: 200 });
         say(p, HL ? HL.free : LINES.free[0]); coins(cx, 226, 10); G.keys = (G.keys || 0) + 1; FX.text(cx, 160, '+1 LLAVE', '#ffd24a', true); FX.play('gift', { x: Math.round(h.x), y: Math.round(h.y), x0: cx, y0: 178, k: 'key' });
-        if (hk) { p.look = Object.assign({}, p.look, { hold: { tejedora: 'huso', maestra: 'shamshir', cuidadora: 'cayado' }[hk] }); Habitantes.rescue(hk, p); return; }
+        if (hk) { p.look = Object.assign({}, p.look, { hold: { tejedora: 'huso', maestra: 'shamshir', cuidadora: 'cayado', monje: 'cesta' }[hk] }); Habitantes.rescue(hk, p); return; }
         const herrero = !(G.rescued || []).some(x => x.herrero) && !G.herrero;
         if (herrero) { G.herrero = true; FX.text(cx, 140, '¡ES EL HERRERO! · ABRE LA FORJA EN EL CAMPAMENTO', '#ffd890', true); }
         G.rescued = (G.rescued || []).concat([{ w: F.world, r: 'prisionero', herrero: herrero || undefined }]).slice(-3); } });

@@ -120,7 +120,7 @@ const Hud = (() => {
     for (const [x, c] of [[lx - 3, Game.PCOL[0].ring], [lx + lw - 2, Game.PCOL[1].ring]]) { ctx.fillStyle = '#140c14'; ctx.fillRect(x - 1, ly - 4, 7, 9); ctx.fillStyle = Col.str(c); ctx.fillRect(x, ly - 3, 5, 7); ctx.fillStyle = '#fff'; ctx.fillRect(x + 1, ly - 2, 1, 2); }
     Pix.text(ctx, full ? 'LAZO LISTO · PAREJA' : 'LAZO', hw / 2, ly + 6, { col: full ? '#ffe9a8' : '#e9dcc0', outline: '#140c14', align: 'center' });
     Pix.text(ctx, `PISO ${G.room.n} · ${G.room.name}`, hw / 2, ly + 16, { col: '#c9b48a', outline: '#140c14', align: 'center' });
-    Pix.text(ctx, `ORO ${G.gold} · PARTES ${G.parts}` + (G.keys ? ` · LLAVES ${G.keys}` : ''), hw / 2, ly + 26, { col: '#e8d39a', outline: '#140c14', align: 'center' });
+    Pix.text(ctx, `ORO ${G.gold} · PARTES ${G.parts}` + (G.keys ? ` · LLAVES ${G.keys}` : '') + (typeof Viva !== 'undefined' && Viva.nCurses() ? ` · MALDICIONES ${Viva.nCurses()}` : ''), hw / 2, ly + 26, { col: '#e8d39a', outline: '#140c14', align: 'center' });
     if (typeof Sotano !== 'undefined') Sotano.hud(ctx, hw / 2, ly + 37);
     if (touchUI && G.floor && G.floor.rows) { const t = 'MAPA', w = Pix.textW(t) + 8, x = Math.round(hw / 2 - Pix.textW(`PISO ${G.room.n} · ${G.room.name}`) / 2 - 10 - w), y = ly + 14;
       ctx.fillStyle = 'rgba(14,10,22,0.8)'; ctx.fillRect(x, y, w, 11); ctx.fillStyle = Pal.c('gold', 4); ctx.fillRect(x, y, w, 1); Pix.text(ctx, t, x + 4, y + 2, { col: '#ffe9a8' }); }

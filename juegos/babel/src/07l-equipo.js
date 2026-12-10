@@ -112,7 +112,7 @@ const Equipo = (() => {
   // rareza al azar según de dónde sale (pesos de común → mítica) y el piso
   const SRC = { cofre: [50, 40, 9, 1, 0], llave: [0, 55, 35, 10, 0], mercader: [0, 70, 26, 4, 0], premio: [35, 45, 17, 3, 0], sotano: [0, 0, 60, 34, 6], reliquia: [0, 20, 55, 25, 0], escriba: [0, 80, 20, 0, 0] };
   function roll(src) {
-    const w = (SRC[src] || SRC.premio).slice(), n = G.floor ? G.floor.n : 1; if (n > 1) { w[0] = Math.max(0, w[0] - 12 * (n - 1)); w[2] += 6 * (n - 1); w[3] += 3 * (n - 1); }
+    let w = (SRC[src] || SRC.premio).slice(); const n = G.floor ? G.floor.n : 1; if (Game.lootBias) w = Game.lootBias(w); // (las maldiciones: mejor botín) if (n > 1) { w[0] = Math.max(0, w[0] - 12 * (n - 1)); w[2] += 6 * (n - 1); w[3] += 3 * (n - 1); }
     const tot = w.reduce((a, b) => a + b, 0); let r = rnd() * tot; for (let k = 0; k < 5; k++) { r -= w[k]; if (r < 0) return k; } return 1;
   }
   function drop(i, src, set, slot) {
@@ -125,7 +125,7 @@ const Equipo = (() => {
     const src = G.foes.find(e => e.boss && !e.inert) || G.foes.find(e => e.boss); if (src) Game.giftFrom(src.x, src.y - 60); // las piezas salen del jefe vencido
     const clean = !G.bossFall; G.vencidos = Array.from(new Set((G.vencidos || []).concat([set])));
     for (const i of [0, 1]) { const have = SLOTS.filter(s => G.eq[i][s] && G.eq[i][s].set === set), free = SLOTS.filter(s => !have.includes(s)), slot = pick(free.length ? free : SLOTS);
-      const rar = clean ? (rnd() < 0.25 ? 4 : 3) : rnd() < 0.5 ? 1 : 2; give(i, make(set, slot, rar, slot === 'weapon' && G.eq[i].weapon ? G.eq[i].weapon.wt | 0 : 0), 'jefe'); }
+      const nc = Game.curseN ? Game.curseN() : 0, rar = clean ? (rnd() < 0.25 + 0.1 * nc ? 4 : 3) : nc && rnd() < 0.12 * nc ? 3 : rnd() < 0.5 ? 1 : 2; give(i, make(set, slot, rar, slot === 'weapon' && G.eq[i].weapon ? G.eq[i].weapon.wt | 0 : 0), 'jefe'); } // (con maldiciones, mejor)
     if (clean) G.banner = { s: '¡SIN CAER NI UNA VEZ! · PIEZAS DE GRAN RAREZA', t: 0, life: 2.6 };
   }
   /* ---------- efectos ---------- */

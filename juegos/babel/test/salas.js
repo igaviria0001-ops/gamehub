@@ -66,7 +66,7 @@ const ok = (c, m) => { if (!c) { console.log('FALLA: ' + m); process.exitCode = 
   await p.screenshot({ path: OUT + 'f-gamble.png' });
   // campamento con el rescatado
   await go('camp'); ok(await p.evaluate(() => __babel.Game.G.room.npcs.length === 1), 'el rescatado espera en el campamento');
-  const npcI = await p.evaluate(() => __babel.Game.G.room.inter.findIndex(i => i.o.k !== 'baul' && i.o.k !== 'forja')); // el baúl y la forja van primero
+  const npcI = await p.evaluate(() => __babel.Game.G.room.inter.findIndex(i => i.o.k === 'gift')); // (el rescatado: el baúl, la forja y el altar también están)
   if (npcI < 0) ok(await p.evaluate(() => __babel.Game.G.herrero && __babel.Game.G.room.inter.some(i => i.o.k === 'forja')), 'el rescatado es el herrero: espera junto a su forja');
   else { await useAt(npcI); ok(await p.evaluate(() => __babel.Torre.RS.u.some(v => v === 1)), 'y da un regalo'); }
   await p.screenshot({ path: OUT + 'f-camp.png' });
