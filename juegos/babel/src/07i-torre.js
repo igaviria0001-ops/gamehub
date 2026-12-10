@@ -53,7 +53,7 @@ const Torre = (() => {
     { const sp = sh(['shop', 'traps', 'meet', 'treasure']).slice(0, 2); content.push(sh([fight(1, pk(['don', 'oro', 'salud']))].concat(sp.map(k => special(k, 2))))); }
     { const rw = sh(['don', 'equipo', 'salud', 'oro']), r3 = rw.slice(0, W[2]).map(r => fight(2, r));
       if (n === 1 || q() < 0.5) { r3[Math.floor(q() * r3.length)] = { kind: 'meet', role: 'prisionero', lvl: 2 }; prisoner = true; } // en el piso 1 siempre: el herrero
-      else if (world === 'andes' || world === 'persia') { r3[(seed >>> 5) % r3.length] = { kind: 'meet', role: 'prisionero', lvl: 2 }; prisoner = true; } // la tejedora y la maestra (sin tocar la semilla)
+      else if (world === 'andes' || world === 'persia' || world === 'norte') { r3[(seed >>> 5) % r3.length] = { kind: 'meet', role: 'prisionero', lvl: 2 }; prisoner = true; } // la tejedora, la maestra y la cuidadora (sin tocar la semilla)
       content.push(r3); }
     { let ks = sh(['shrine', 'treasure', 'traps', 'meet', 'fight']).slice(0, 3);
       if (!shops) { const i = ks.findIndex(k => k !== 'fight'); ks[i] = 'shop'; }
@@ -145,6 +145,7 @@ const Torre = (() => {
     else if (sp.kind === 'camp') camp(R, sp, F, q);
     if (sp.secret != null) crack(R, sp, F, q);
     if (typeof Reglas !== 'undefined') Reglas.furnish(R, sp, F, q);
+    if (typeof Mascotas !== 'undefined') Mascotas.furnish(R, sp, F); // (una mascota escondida, si es su sala)
     if (pending && pending.idx === sp.id && Array.isArray(pending.u)) { applyState({ u: pending.u }); } pending = null;
   }
   const lin = (g, x0, y0, x1, y1, st) => { const gr = g.createLinearGradient(x0, y0, x1, y1); st.forEach((s, i) => gr.addColorStop(i / (st.length - 1), s)); return gr; };
@@ -306,6 +307,12 @@ const Torre = (() => {
     for (const L of R().traps.launch) { const k = Math.floor((t - L.off) / DART.period); if (k < 0) continue; const age = t - L.off - k * DART.period; if (age < fly) out.push({ L, x: L.x + L.dir * age * DART.speed, y: L.y, age, id: L.off * 100 + k }); }
     return out;
   }
+  // ¿se va a disparar algo donde está (x, y) dentro de dt segundos? (el monito del templo avisa) → { x, y, k } o null
+  function trapAhead(x, y, dt) { const Rm = R(); if (!Rm || !Rm.traps) return null; const t = G.rt || 0;
+    const c = Math.round((x - TP.x0) / TP.dx), r = Math.round((y - TP.y0) / TP.dy);
+    if (c >= 0 && c < TP.nx && r >= 0 && r < TP.ny && plateState(c, r, t) < 2 && plateState(c, r, t + dt) === 2) return { x: TP.x0 + c * TP.dx, y: TP.y0 + r * TP.dy, k: 'losa' };
+    for (const d of dartsAt(t + dt)) if (Math.abs(d.y - y) < 12 && Math.abs(d.x - x) < 70 && Math.sign(x - d.x) === d.L.dir) return { x: d.L.x, y: d.y, k: 'dardo' };
+    return null; }
   function trapsStep() {
     const T = R().traps; if (!T) return; const t = G.rt;
     for (const h of G.heroes) { if (h.down || h.z > 4 || h.inv > 0) continue;
@@ -325,7 +332,7 @@ const Torre = (() => {
       inter(R, { x: cx, y: 224, r: 34, o, label: () => (RS.u[o.slot] ? null : 'LIBERAR AL PRISIONERO'), sub: () => p.name, use: h => {
         if (RS.u[o.slot]) return; RS.u[o.slot] = 1; Game.play(h, 'a2'); G.shake = 5; FX.burst(cx, 190, 20, 24, ['#c8a060', '#ffe0a0'], 120, { g: 200 });
         say(p, HL ? HL.free : LINES.free[0]); coins(cx, 226, 10); G.keys = (G.keys || 0) + 1; FX.text(cx, 160, '+1 LLAVE', '#ffd24a', true); FX.play('gift', { x: Math.round(h.x), y: Math.round(h.y), x0: cx, y0: 178, k: 'key' });
-        if (hk) { p.look = Object.assign({}, p.look, { hold: hk === 'tejedora' ? 'huso' : 'shamshir' }); Habitantes.rescue(hk, p); return; }
+        if (hk) { p.look = Object.assign({}, p.look, { hold: { tejedora: 'huso', maestra: 'shamshir', cuidadora: 'cayado' }[hk] }); Habitantes.rescue(hk, p); return; }
         const herrero = !(G.rescued || []).some(x => x.herrero) && !G.herrero;
         if (herrero) { G.herrero = true; FX.text(cx, 140, '¡ES EL HERRERO! · ABRE LA FORJA EN EL CAMPAMENTO', '#ffd890', true); }
         G.rescued = (G.rescued || []).concat([{ w: F.world, r: 'prisionero', herrero: herrero || undefined }]).slice(-3); } });
@@ -451,7 +458,7 @@ const Torre = (() => {
       inter(R, { x: ax, y: ay + 8, r: 34, o: { k: 'forja', ui: 1 }, label: () => 'LA FORJA', sub: () => hb.name, use: h => { if (typeof Equipo !== 'undefined' && (!G.net || typeof NetPlay === 'undefined' || NetPlay.local(h.id) >= 0)) Equipo.openForge(h.id); } }); }
     if (typeof Habitantes !== 'undefined') Habitantes.camp(R, F, { npc, inter, solid, rug, say });
     const list = (G.rescued || []).filter(x => !x.herrero).slice(-3); if (!list.length) return;
-    list.forEach((p, i) => { const x = [606, 70, 580][i], y = [236, 200, 180][i], n = npc(R, p.w, p.r, x, y, { lines: LINES.rescued });
+    list.forEach((p, i) => { const x = [606, 580, 252][i], y = [236, 180, 160][i], n = npc(R, p.w, p.r, x, y, { lines: LINES.rescued });
       const o = slot({ k: 'gift' });
       inter(R, { x, y: y + 8, r: 30, o, label: () => (RS.u[o.slot] ? null : 'HABLAR'), sub: () => n.name, use: h => {
         if (RS.u[o.slot]) return; RS.u[o.slot] = 1; say(n, pick2(LINES.rescued)); Game.giftFrom(x, y - 34);
@@ -829,6 +836,6 @@ const Torre = (() => {
   Game.onWipe = () => { const F = G.floor, sp = F.seq[F.idx], lost = Math.floor((G.gold || 0) * 0.25); G.gold -= lost;
     G.trans = { ph: 'dark', t: 0, fn: () => Game.enterRoom(F.idx, sp.reward), card: { k: sp.kind, title: 'DE NUEVO', sub: lost ? `En la caída se perdieron ${lost} de oro` : 'La torre no perdona' } }; };
   Object.assign(Game, { doorStep, transWalk, transBounds, roomStep: step, interact, aiIdle, startSpecial: start, arrive });
-  return { plan, legacy, lugar, furnish, slot, inter, start, step, cosmetic, nearInter, interact, doorStep, arrive, place, transWalk, transBounds, heroAlpha, heroClip, drawLow, glow, drawDarts, drawTop, drawTrans, drawMap, toggleMap, showMap, mapTick, mapHit, state, applyState, saveData, load, aiIdle, cardFor, KN, LUGAR, PH,
+  return { plan, legacy, lugar, furnish, slot, inter, start, step, cosmetic, nearInter, interact, doorStep, arrive, place, transWalk, transBounds, heroAlpha, heroClip, drawLow, glow, drawDarts, drawTop, drawTrans, drawMap, toggleMap, showMap, mapTick, mapHit, state, applyState, saveData, load, aiIdle, cardFor, trapAhead, KN, LUGAR, PH,
     get mapOpen() { return mapOpen; }, get RS() { return RS; } };
 })();

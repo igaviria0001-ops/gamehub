@@ -93,6 +93,9 @@ const Util = (() => {
       else if (L.hold === 'shamshir') { g.fillStyle = C('gold', 4); g.fillRect(hx - 3, hy - 2, 8, 2); g.fillStyle = C('leather', 2); g.fillRect(hx, hy, 2, 4); g.fillStyle = C('gold', 5); g.fillRect(hx, hy + 4, 2, 1);
         g.strokeStyle = C('steel', 2); g.lineWidth = 2.2; g.beginPath(); g.moveTo(hx + 1, hy - 2); g.quadraticCurveTo(hx + 1, hy - 18, hx + 8, hy - 25 + arm); g.stroke();
         g.strokeStyle = C('steel', 5); g.lineWidth = 0.8; g.beginPath(); g.moveTo(hx, hy - 4); g.quadraticCurveTo(hx, hy - 18, hx + 7, hy - 25 + arm); g.stroke(); }
+      // el cayado de la cuidadora de bestias, con un cuervito posado en la punta
+      else if (L.hold === 'cayado') { g.fillStyle = C('wood', 2); g.fillRect(hx, hy - 24, 2, 38); g.strokeStyle = C('wood', 3); g.lineWidth = 2; g.beginPath(); g.arc(hx - 2, hy - 24, 3, 0, PI, true); g.stroke();
+        g.fillStyle = C('ink', 1); g.beginPath(); g.ellipse(hx - 5, hy - 29 + (frame ? 0.5 : 0), 2.6, 2, 0, 0, TAU); g.fill(); g.fillRect(hx - 9, hy - 29, 3, 1); g.fillStyle = C('bone', 4); g.fillRect(hx - 3, hy - 30, 2, 1); g.fillStyle = '#9ff6ff'; g.fillRect(hx - 4, hy - 30, 1, 1); }
       if (L.hold === 'cadenas') { g.fillStyle = C('steel', 3); for (let i = 0; i < 5; i++) g.fillRect(-11 + i * 5, -18 + br + (i % 2), 3, 2); }
       // cabeza
       g.fillStyle = C(L.skin, 3); g.beginPath(); g.ellipse(0, -43 + br, 6, 7, 0, 0, TAU); g.fill(); g.strokeStyle = C(L.skin, 0); g.stroke();
@@ -170,6 +173,7 @@ const Util = (() => {
       escriba: { name: 'El maestro de runas', look: { robe: 'wool', robe2: 'cloak', skin: 'skin', hat: 'capucha', hatCol: 'cloak', beard: 'hair', hold: 'baston' } },
       sacerdote: { name: 'La völva', look: { robe: 'cloak', robe2: 'fur', skin: 'skin', hat: 'capucha', hatCol: 'fur', hold: 'baston' } },
       prisionero: { name: 'Un remero del drakkar', look: { robe: 'wool', skin: 'skin', beard: 'hair', hat: 'rapado', hold: 'cadenas' } },
+      cuidadora: { name: 'Ylva, la cuidadora de bestias', look: { robe: 'cloak', robe2: 'fur', skin: 'skin', hat: 'piel', hatCol: 'fur', hold: 'cayado', sash: 'leather' } },
       apostador: { name: 'Bjarni, el de los dados de hueso', look: { robe: 'leather', robe2: 'fur', skin: 'skin', beard: 'hair', hat: 'piel', hatCol: 'fur', hold: 'dados' } },
     },
     persia: {
@@ -379,5 +383,26 @@ const Util = (() => {
     g.fillStyle = C('steel', 2); g.beginPath(); g.moveTo(25.5, -44); g.quadraticCurveTo(25.5, -51, 30.5, -53); g.quadraticCurveTo(35.5, -51, 35.5, -44); g.closePath(); g.fill(); g.fillStyle = C('steel', 4); g.fillRect(27, -50, 2, 4); g.fillStyle = C('gold', 3); g.fillRect(25, -45, 11, 1);
     g.fillStyle = C('stone', 2); g.fillRect(-38, -2, 76, 2);
   }, { pal: Pal.set('wood', 'steel', 'gold', 'turq', 'leather', 'straw', 'wool', 'bone', 'stone'), dither: 0.12, outline: true, rim: 0.4 }));
-  return { get, stall, person, PEOPLE, anvil, loom, armory, chest, heap, urn, pedestal, item, fountain, altar, cage, spikes, bowl, table, sign, SIGN_COL };
+  /* ---------- el corral de la cuidadora (dos partes: el fondo con la paja, el bebedero y la percha; y la cerca de adelante con su puerta)
+     así las mascotas que no van con nadie se ven adentro, entre las dos ---------- */
+  const corral = part => get('corral' + part, () => Pix.bake(104, 54, g => { g.translate(52, 50);
+    const post = (x, y, h) => { g.fillStyle = C('wood', 1); g.fillRect(x - 2, y - h, 4, h); g.fillStyle = C('wood', 3); g.fillRect(x - 2, y - h, 1, h); g.fillStyle = C('wood', 4); g.fillRect(x - 2, y - h, 4, 1); };
+    const rail = (x0, y0, x1, y1) => { g.strokeStyle = C('wood', 2); g.lineWidth = 2.4; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.strokeStyle = C('wood', 4); g.lineWidth = 0.8; g.beginPath(); g.moveTo(x0, y0 - 1); g.lineTo(x1, y1 - 1); g.stroke(); };
+    if (part === 'back') {
+      g.fillStyle = C('straw', 1); g.beginPath(); g.moveTo(-46, -34); g.lineTo(46, -34); g.lineTo(50, -2); g.lineTo(-50, -2); g.closePath(); g.fill();
+      for (let i = 0; i < 90; i++) { const x = -46 + (i * 37 % 92), y = -32 + (i * 13 % 30); g.fillStyle = C('straw', 2 + (i % 3)); g.fillRect(x, y, 2 + (i % 2), 1); }
+      for (const x of [-46, -15, 15, 46]) post(x, -32, 16); rail(-46, -44, 46, -44); rail(-46, -38, 46, -38);
+      post(-48, -2, 14); post(48, -2, 14); rail(-46, -44, -48, -14); rail(46, -44, 48, -14);
+      // percha para los que vuelan y el bebedero
+      g.fillStyle = C('wood', 2); g.fillRect(-32, -48, 2, 18); g.fillRect(-38, -48, 14, 2); g.fillStyle = C('wood', 4); g.fillRect(-38, -48, 14, 1);
+      g.fillStyle = C('wood', 1); g.fillRect(22, -16, 18, 6); g.fillStyle = C('lapis', 3); g.fillRect(23, -16, 16, 2); g.fillStyle = C('lapis', 5); g.fillRect(25, -16, 4, 1);
+      g.fillStyle = C('clay', 2); g.beginPath(); g.ellipse(-8, -12, 5, 2.4, 0, 0, TAU); g.fill(); g.fillStyle = C('straw', 4); g.fillRect(-11, -14, 6, 1); }
+    else { for (const x of [-48, -20, 20, 48]) post(x, 0, 14); rail(-48, -11, -24, -11); rail(-48, -5, -24, -5); rail(20, -11, 48, -11); rail(20, -5, 48, -5);
+      // la puerta abierta (de tablas, con su cruz)
+      g.fillStyle = C('wood', 2); g.beginPath(); g.moveTo(-20, -12); g.lineTo(-4, -18); g.lineTo(-4, -6); g.lineTo(-20, -1); g.closePath(); g.fill(); g.strokeStyle = C('wood', 4); g.lineWidth = 1; g.beginPath(); g.moveTo(-20, -12); g.lineTo(-4, -6); g.moveTo(-20, -1); g.lineTo(-4, -18); g.stroke();
+      g.fillStyle = C('steel', 3); g.fillRect(-21, -10, 2, 2); g.fillRect(-21, -4, 2, 2);
+      // runa tallada en el poste (el Norte)
+      g.fillStyle = '#7ff0ff'; g.fillRect(48, -9, 1, 4); g.fillRect(47, -8, 1, 1); g.fillRect(49, -7, 1, 1); }
+  }, { pal: Pal.set('wood', 'straw', 'lapis', 'clay', 'steel').concat([[127, 240, 255]]), dither: 0.12, outline: true, rim: 0.35 }));
+  return { get, stall, person, PEOPLE, anvil, loom, armory, corral, chest, heap, urn, pedestal, item, fountain, altar, cage, spikes, bowl, table, sign, SIGN_COL };
 })();

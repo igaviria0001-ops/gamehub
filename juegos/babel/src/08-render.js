@@ -135,6 +135,7 @@ const Render = (() => {
     if (typeof SimurghJefe !== 'undefined') for (const o of SimurghJefe.depthItems()) list.push({ y: o.y, k: 'prop', o });
     if (typeof ArqJefe !== 'undefined') for (const o of ArqJefe.depthItems()) list.push({ y: o.y, k: 'prop', o });
     if (G.sub) for (const o of Subida.depthItems()) list.push({ y: o.y, k: 'prop', o });
+    if (typeof Mascotas !== 'undefined') for (const o of Mascotas.depthItems()) list.push({ y: o.y, k: 'prop', o });
     list.sort((a, b) => a.y - b.y);
     for (const it of list) {
       const o = it.o;
