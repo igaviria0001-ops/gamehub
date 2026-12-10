@@ -101,7 +101,7 @@ const NetGame = (() => {
       tc: G.torch ? [G.torch.by, r1(G.torch.x), r1(G.torch.y), r1(G.torch.t)] : 0,
       u: G.sub ? [r1(G.sub.y), r1(G.sub.chain), r2(G.sub.prog), G.sub.jam == null ? -1 : G.sub.jam, G.sub.fixed, G.sub.done ? 1 : 0, r2(G.sub.t), Subida.KINDS.indexOf(G.sub.kind), r2(G.sub.a || 0), r2(G.sub.b || 0), r2(G.sub.after || 0)] : 0,
       sl: NetPlay.slow('sl', { gear: G.gear, dones: G.dones, doors: (R.doors || []).map(d => [d.open ? 1 : 0, d.reward || '', d.to == null ? -1 : d.to, d.kind || '']), kinds: G.kinds, ctrl: G.ctrl,
-        xr: G.xpRun || [0, 0], tal: G.tal, lv: Oficios.lvls(), hab: G.hab || {}, tej: G.tej || [{}, {}], pet: G.pet || [null, null], cu: G.curse || null, po: G.pocion || [null, null], aw: typeof Viva !== 'undefined' ? Viva.netAwards() : null, hb: G.herrero || (G.rescued || []).some(x => x.herrero) ? 1 : 0,
+        xr: G.xpRun || [0, 0], tal: G.tal, lv: Oficios.lvls(), hab: G.hab || {}, tej: G.tej || [{}, {}], pet: G.pet || [null, null], cu: G.curse || null, po: G.pocion || [null, null], aw: typeof Viva !== 'undefined' ? Viva.netAwards() : null, ev: typeof Viva !== 'undefined' ? Viva.netEv() : null, hb: G.herrero || (G.rescued || []).some(x => x.herrero) ? 1 : 0,
         ro: Torre.state(), path: G.floor.path, res: G.rescued || [], eq: G.eq, bag: G.bag, ic: G.itemCard ? { it: G.itemCard.it, who: G.itemCard.who, put: G.itemCard.put, kind: G.itemCard.kind } : null,
         bo: G.boonOffer ? { cards: G.boonOffer.cards, order: G.boonOffer.order, step: G.boonOffer.step } : null }),
     };
@@ -117,7 +117,7 @@ const NetGame = (() => {
     if (Array.isArray(sl.gear)) { G.gear = sl.gear; G.heroes.forEach((h, i) => { const k = JSON.stringify(G.gear[i] || {}); if (k !== gearKey[i]) { gearKey[i] = k; h.spr = Hero.get(h.kind, i, G.gear[i] || {}); } }); }
     if (Array.isArray(sl.dones)) G.dones = sl.dones;
     if (sl.xr) Oficios.fromHost(sl.xr, sl.lv); if (Array.isArray(sl.tal)) G.tal = sl.tal;
-    if (typeof Habitantes !== 'undefined') Habitantes.fromHost(sl.hab, sl.tej); if (typeof Mascotas !== 'undefined') Mascotas.fromHost(sl.pet); if (typeof Viva !== 'undefined') Viva.fromHost(sl.cu, sl.po, sl.aw); if ('hb' in sl) G.herrero = !!sl.hb; // (la tejedora, la maestra y el herrero: también en el campamento de este aparato)
+    if (typeof Habitantes !== 'undefined') Habitantes.fromHost(sl.hab, sl.tej); if (typeof Mascotas !== 'undefined') Mascotas.fromHost(sl.pet); if (typeof Viva !== 'undefined') { Viva.fromHost(sl.cu, sl.po, sl.aw); if (sl.ev) Viva.fromEv(sl.ev.ev, sl.ev.rt); } if ('hb' in sl) G.herrero = !!sl.hb; // (la tejedora, la maestra y el herrero: también en el campamento de este aparato)
     if (Array.isArray(sl.eq)) G.eq = sl.eq; if (Array.isArray(sl.bag)) G.bag = sl.bag;
     if (sl.ic && sl.ic.it && (!G.itemCard || G.itemCard.it.id !== sl.ic.it.id)) G.itemCard = Object.assign({ t: 0 }, sl.ic); else if ('ic' in sl && !sl.ic) G.itemCard = null;
     if (sl.ro) Torre.applyState(sl.ro); // lo usado en la sala (y la grieta rota: abre la puerta secreta)

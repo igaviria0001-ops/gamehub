@@ -16,8 +16,8 @@
    ========================================================================= */
 const Torre = (() => {
   const G = Game.G, RW = 672, RH = 416, WALL = 118, FRONT = 398;
-  const KN = { camp: 'CAMPAMENTO', fight: 'COMBATE', shop: 'MERCADER', shrine: 'SANTUARIO', treasure: 'TESORO', traps: 'TRAMPAS', meet: 'ENCUENTRO', rest: 'DESCANSO', secret: 'SALA SECRETA', sotano: 'EL SÓTANO', boss: 'JEFE', subida: 'LA SUBIDA', fortuna: 'LA VIAJERA', final: 'LA CIMA' };
-  const LUGAR = { camp: 'Campamento', fight: 'Combate', shop: 'Mercader', shrine: 'Santuario', treasure: 'Tesoro', traps: 'Trampas', meet: 'Encuentro', rest: 'Descanso', secret: 'Sala secreta', sotano: 'Sótano', boss: 'Sala del jefe', subida: 'La Subida', fortuna: 'La Viajera', final: 'La cima de la torre' };
+  const KN = { camp: 'CAMPAMENTO', fight: 'COMBATE', shop: 'MERCADER', shrine: 'SANTUARIO', treasure: 'TESORO', traps: 'TRAMPAS', meet: 'ENCUENTRO', rest: 'DESCANSO', secret: 'SALA SECRETA', sotano: 'EL SÓTANO', boss: 'JEFE', subida: 'LA SUBIDA', fortuna: 'LA VIAJERA', final: 'LA CIMA', reto: 'SALA DE RETO', ambulante: 'MERCADER AMBULANTE' };
+  const LUGAR = { camp: 'Campamento', fight: 'Combate', shop: 'Mercader', shrine: 'Santuario', treasure: 'Tesoro', traps: 'Trampas', meet: 'Encuentro', rest: 'Descanso', secret: 'Sala secreta', sotano: 'Sótano', boss: 'Sala del jefe', subida: 'La Subida', fortuna: 'La Viajera', final: 'La cima de la torre', reto: 'Sala de reto', ambulante: 'Mercader ambulante' };
   const HIDDEN = { secret: 1, sotano: 1 };
   const WORLD_NAME = { babilonia: 'Babilonia', egipto: 'Egipto', angkor: 'Angkor', andes: 'Los Andes', norte: 'Escandinavia', persia: 'Persia', cima: 'La Cima' };
   const OUT = 0.75, DARK = 1.0, IN = 1.05;
@@ -64,6 +64,13 @@ const Torre = (() => {
     const hf = Math.imul((seed ^ 0x2545f491) >>> 0, 2654435761) >>> 0, fa = 2 + (hf % 2), fb = 4 + ((hf >>> 4) % 3);
     if (n === fa || n === fb) { const offer = ['cofre', 'trato', 'rueda'][((hf >>> 8) + n) % 3];
       for (const r of [3, 1]) { const i = content[r].findIndex(o => o.kind !== 'fight' && o.kind !== 'shop' && !(o.kind === 'meet' && o.role === 'prisionero')); if (i >= 0) { content[r][i] = { kind: 'fortuna', offer }; break; } } }
+    // los eventos al azar (fase 12): a lo sumo uno por piso desde el 2 (no en la Cima), de la semilla aparte: el resto del mapa no cambia.
+    // eclipse, festival y tormenta le tocan a un combate; el mercader ambulante y la sala de reto toman el lugar de una sala especial.
+    // En los Andes, la mitad de las veces es la sala de reto (su premio: el pichón de cóndor).
+    const he = Math.imul((seed ^ 0x51ed27) >>> 0, 2246822519) >>> 0;
+    if (n >= 2 && world !== 'cima' && he % 100 < 60) { let ev = ['eclipse', 'festival', 'tormenta', 'ambulante', 'reto'][((he >>> 7) + n * 3) % 5]; if (world === 'andes' && (he >>> 13) % 2) ev = 'reto';
+      if (ev === 'ambulante' || ev === 'reto') { for (const r of [1, 3]) { const i = content[r].findIndex(o => o.kind !== 'fight' && o.kind !== 'shop' && o.kind !== 'fortuna' && !(o.kind === 'meet' && o.role === 'prisionero')); if (i >= 0) { content[r][i] = { kind: ev, lvl: 2 }; break; } } }
+      else for (const r of [2, 1, 3]) { const o = content[r].find(o => o.kind === 'fight'); if (o) { o.ev = ev; break; } } }
     void prisoner;
     content.forEach((list, r) => rows.push(list.map((o, c) => add(Object.assign(o, { row: r + 1, col: c })))));
     const boss = add({ kind: 'boss', row: 6, col: 0 }), sub = add({ kind: world === 'cima' ? 'final' : 'subida', row: 7, col: 0 }); // (vencido el Arquitecto, la cima: el final)
@@ -143,6 +150,7 @@ const Torre = (() => {
     else if (sp.kind === 'secret') secret(R, sp, F, q);
     else if (sp.kind === 'sotano' && typeof Sotano !== 'undefined') Sotano.furnish(R, sp, F, q);
     else if (sp.kind === 'camp') camp(R, sp, F, q);
+    else if ((sp.kind === 'reto' || sp.kind === 'ambulante') && typeof Viva !== 'undefined') Viva.furnishEv(R, sp, F, q, { npc, inter, solid, rug, say, slot, price });
     if (sp.secret != null) crack(R, sp, F, q);
     if (typeof Reglas !== 'undefined') Reglas.furnish(R, sp, F, q);
     if (typeof Mascotas !== 'undefined') Mascotas.furnish(R, sp, F); // (una mascota escondida, si es su sala)
@@ -637,7 +645,9 @@ const Torre = (() => {
   function cardFor(id) {
     const F = G.floor, sp = F.seq[id]; if (!sp) return null;
     let sub = '';
-    if (sp.kind === 'fight') sub = 'Recompensa: ' + (Game.REWARDS[sp.reward] || '').toLowerCase();
+    if (sp.kind === 'fight') sub = 'Recompensa: ' + (Game.REWARDS[sp.reward] || '').toLowerCase() + (sp.ev ? ' · ' + ({ eclipse: '¡eclipse!', festival: '¡festival!', tormenta: '¡tormenta!' }[sp.ev] || '') : '');
+    else if (sp.kind === 'reto') sub = 'Contrarreloj: premio raro';
+    else if (sp.kind === 'ambulante') sub = 'Algo raro, una sola vez';
     else if (sp.kind === 'shop') sub = look(F.world, 'mercader').name;
     else if (sp.kind === 'shrine') sub = 'Santuario ' + (Dones.PAT[sp.pat] || {}).de;
     else if (sp.kind === 'meet') sub = look(F.world, sp.role).name;
@@ -803,7 +813,7 @@ const Torre = (() => {
     ctx.globalAlpha = a; ctx.font = `800 ${9.5 * d}px Nunito, sans-serif`; ctx.fillStyle = '#b8a888';
     if (mapOpen) ctx.fillText(Hud.touch ? 'Toca el mapa para cerrarlo' : 'Tab: cerrar el mapa', W / 2, py + ph - 14 * d);
     // leyenda: qué es cada señal (a los lados del mapa)
-    const kinds = ['fight', 'shop', 'shrine', 'treasure', 'traps', 'meet', 'rest'].filter(k => F.seq.some(n => n.kind === k)).concat(['secret', 'sotano'].filter(k => F.path.some(i => F.seq[i].kind === k)));
+    const kinds = ['fight', 'shop', 'shrine', 'treasure', 'traps', 'meet', 'rest', 'reto', 'ambulante', 'fortuna'].filter(k => F.seq.some(n => n.kind === k)).concat(['secret', 'sotano'].filter(k => F.path.some(i => F.seq[i].kind === k)));
     ctx.textAlign = 'left'; ctx.font = `800 ${9 * d}px Nunito, sans-serif`;
     kinds.forEach((k, i) => { const lx = px + 14 * d, ly = py + 52 * d + i * 22 * d; ctx.drawImage(Util.sign(k), Math.round(lx), Math.round(ly - 9 * d), 14 * sc, 14 * sc); ctx.fillStyle = '#d8c8a8'; ctx.fillText(LUGAR[k], lx + 14 * sc + 6 * d, ly + 2 * d); });
     ctx.restore();

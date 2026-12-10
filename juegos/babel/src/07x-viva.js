@@ -56,7 +56,7 @@ const Viva = (() => {
   const prevDmg = Game.dmgMod; Game.dmgMod = (e, from, amt, opts) => { amt = prevDmg ? prevDmg(e, from, amt, opts) : amt; return (from.id === 0 || from.id === 1) && pot(from, 'loto') ? amt * 1.15 : amt; };
   const prevSpd = Game.heroSpd; Game.heroSpd = h => (prevSpd ? prevSpd(h) : 1) * (pot(h, 'jengibre') ? 1.12 : 1);
   const prevDodge = Game.dodgeMod; Game.dodgeMod = h => (prevDodge ? prevDodge(h) : 1) * (pot(h, 'jengibre') ? 1.1 : 1);
-  const prevRoom = Game.onRoom; Game.onRoom = i => { if (prevRoom) prevRoom(i); const R = G.room; if (R && on('tinieblas') && !R.dark) { R.ambient = R.ambient.map(v => Math.round(v * 0.55)); R.grade = Object.assign({}, R.grade, { vig: Math.min(0.95, (R.grade.vig || 0.6) + 0.15) }); } };
+  function darken(R) { if (!R || R.tinieblas || R.dark || !on('tinieblas') || (G.floor && G.floor.seq[G.floor.idx] && G.floor.seq[G.floor.idx].kind === 'camp')) return; R.tinieblas = true; R.ambient = R.ambient.map(v => Math.round(v * 0.55)); R.grade = Object.assign({}, R.grade, { vig: Math.min(0.95, (R.grade.vig || 0.6) + 0.15) }); }
   // el botín: con maldiciones, mejor (y puede salir mítico)
   Game.lootBias = w => { const n = nCurses(); if (!n) return w; w = w.slice(); w[2] += 4 * n; w[3] += 3 * n; w[4] += 1.5 * n; return w; };
   /* ---------- pociones ---------- */
@@ -160,6 +160,7 @@ const Viva = (() => {
     if (!G.floor || !G.heroes || G.demo) return; const n = floorN();
     if (lastN && n !== lastN) onFloorEnd();
     if (G.awards) { G.awards.t += real; if (G.awards.t > 7) G.awards = null; }
+    evTick(real); retoTick(real); festTick();
     if (!hostSide()) { lastN = n; return; }
     // al cargar o al cambiar de sala solo se toma la cuenta (la curación del campamento y el oro guardado no cuentan)
     if (!lastN || G.roomN !== lastRoom) { lastN = n; lastRoom = G.roomN; lastGold = G.gold; for (const h of G.heroes) { lastHp[h.id] = h.hp; lastDown[h.id] = h.down; } return; } lastN = n;
@@ -186,13 +187,100 @@ const Viva = (() => {
       fs = 9.5; ctx.font = `800 ${fs * d}px Nunito, sans-serif`; while (ctx.measureText(p.s).width > cw - ch - 6 * d && fs > 7) { fs -= 0.5; ctx.font = `800 ${fs * d}px Nunito, sans-serif`; } ctx.fillStyle = '#c8b8a0'; ctx.fillText(p.s, ch - 2 * d, 66 * d);
       ctx.restore(); });
     ctx.restore(); }
-  if (typeof Torre !== 'undefined') { const _dt = Torre.drawTop; Torre.drawTop = (ctx, V, sx, sy) => { _dt(ctx, V, sx, sy); drawAwards(ctx, V); }; }
+  if (typeof Torre !== 'undefined') { const _dt = Torre.drawTop; Torre.drawTop = (ctx, V, sx, sy) => { _dt(ctx, V, sx, sy); evDraw(ctx, V, sx, sy); drawAwards(ctx, V); }; }
+  /* =====================================================================
+     LOS EVENTOS AL AZAR (a lo sumo uno por piso; los pone Torre.plan con la semilla):
+     · eclipse (un combate): todo a oscuras; solo brillan los ojos y los Patronos. Paga +30 de oro.
+     · festival (un combate): faroles, guirnaldas y papelitos; todo el oro de la sala vale doble.
+     · tormenta (un combate): lluvia, y rayos que caen con aviso (a criaturas y a héroes).
+     · mercader ambulante (sala): una pieza legendaria, una sola vez, cara.
+     · sala de reto (sala): tres oleadas contra el reloj (50 s). Si ganan: una pieza de las
+       buenas para cada uno (y en los Andes, el pichón de cóndor). Si no: se acaba el tiempo y nada.
+     En línea: G.ev (el evento de la sala) y G.reto viajan en «sl»; los rayos con la receta 'rayo'.
+     ===================================================================== */
+  const EVN = { eclipse: '¡ECLIPSE! · SOLO BRILLAN LOS OJOS', festival: '¡FESTIVAL! · TODO EL ORO VALE DOBLE', tormenta: '¡TORMENTA! · CUIDADO CON LOS RAYOS' };
+  const evHere = () => (G.ev && G.room && G.ev.room === G.roomN ? G.ev.k : null);
+  const prevRoom2 = Game.onRoom; Game.onRoom = i => { if (prevRoom2) prevRoom2(i); const sp = G.floor && G.floor.seq[i], R = G.room; G.ev = null; if (!sp || !R) return;
+    if (sp.ev && EVN[sp.ev]) { G.ev = { k: sp.ev, room: G.roomN, paid: false }; if (!G.cleared) Game.later(1.4, () => { if (evHere() === sp.ev) G.banner = { s: EVN[sp.ev], t: 0, life: 2.6 }; }); } };
+  function dress(R, k) { // cómo se ve la sala (en cada aparato, sale de la semilla)
+    if (k === 'eclipse') { R.ambient = [10, 8, 20]; R.sun = false; R.lights = R.lights.map(l => Object.assign({}, l, { a: l.a * 0.3 })); R.grade = Object.assign({}, R.grade, { tint: [120, 80, 200], amt: 0.1, vig: 0.95 }); }
+    else if (k === 'tormenta') { R.ambient = R.ambient.map((v, j) => Math.round(v * 0.42 + [0, 6, 22][j])); R.sun = false; R.lights = R.lights.map(l => Object.assign({}, l, { a: l.a * 0.7 })); R.grade = Object.assign({}, R.grade, { tint: [110, 150, 230], amt: 0.16, vig: Math.max(R.grade.vig || 0.6, 0.85) }); }
+    else if (k === 'festival') { R.lights.push({ x: 140, y: 170, r: 160, c: [255, 120, 80], a: 0.5, flick: true }, { x: 336, y: 160, r: 180, c: [255, 210, 90], a: 0.5, flick: true }, { x: 532, y: 170, r: 160, c: [120, 200, 255], a: 0.5, flick: true });
+      const cols = ['#e8403a', '#ffc840', '#3ab0e8', '#7ad85a', '#e86ad8'], g = R.bg.getContext('2d');
+      // guirnaldas de banderitas de lado a lado (pintadas en el fondo, sobre el muro)
+      for (const [y0, sag] of [[132, 16], [150, 12]]) for (let x = 30; x < R.RW - 30; x += 9) { const u = (x - 30) / (R.RW - 60), y = y0 + Math.sin(u * PI * 3) * sag * 0.3 + Math.sin(u * PI) * sag * 0.2;
+        g.fillStyle = cols[(x / 9 | 0) % cols.length]; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 7, y); g.lineTo(x + 3.5, y + 7); g.closePath(); g.fill(); g.fillStyle = 'rgba(255,255,255,0.3)'; g.fillRect(x, y, 7, 1); }
+      R.lanterns = [140, 236, 336, 436, 532].map((x, k2) => ({ x, y: 150 + (k2 % 2) * 10, c: cols[k2] })); }
+  }
+  FX.recipe('rayo', o => { if (o.w) { FX.add({ k: 'ring', x: o.x, y: o.y, r0: 28, r1: 6, w: 2, col: 'rgba(160,200,255,A)', life: 0.9 }); FX.add({ k: 'ring', x: o.x, y: o.y, r0: 30, r1: 30, w: 1, col: 'rgba(255,255,255,A)', life: 0.9 }); return; }
+    FX.add({ k: 'bolt', pts: [{ x: o.x + rr(-20, 20), y: o.y - 200 }, { x: o.x + rr(-14, 14), y: o.y - 110 }, { x: o.x + rr(-8, 8), y: o.y - 40 }, { x: o.x, y: o.y }], life: 0.22, seed: ri(1, 9999) });
+    FX.burst(o.x, o.y, 20, 20, ['#ffffff', '#9fd8ff', '#5a8aff'], 120, { add: true, g: 100 }); FX.add({ k: 'ring', x: o.x, y: o.y, r0: 4, r1: 40, w: 3, col: 'rgba(200,230,255,A)', life: 0.35 }); G.flash = Math.max(G.flash || 0, 0.18); G.shake = Math.max(G.shake, 5); });
+  let stormT = 2;
+  function evTick(real) {
+    darken(G.room); const k = evHere(), R = G.room; if (!k || !R) return; if (!R.evDressed) { R.evDressed = true; dress(R, k); } // (en cada aparato)
+    // lo que se ve (cada aparato): lluvia, papelitos
+    if (k === 'tormenta') { for (let n2 = Math.round(real * 140 * (FX.budget || 1)); n2 > 0; n2--) FX.cpart({ sh: 'drop', x: rr(R.bounds[0] - 40, R.bounds[1]), y: rr(R.bounds[2] - 20, R.bounds[3]), z: rr(60, 140), vx: 70, vy: 0, vz: -420, g: 0, life: 0.32, col: pick(['#9fc8ff', '#cfe4ff', '#7aa8e8']), size: 1, floor: true, drag: 1 });
+      if (rnd() < real * 0.35) G.flash = Math.max(G.flash || 0, 0.08); } // (lluvia en diagonal y relámpagos lejanos)
+    if (k === 'festival' && rnd() < real * 14 * (FX.budget || 1)) FX.cpart({ sh: 'leaf', x: rr(R.bounds[0], R.bounds[1]), y: rr(R.bounds[2], R.bounds[3]), z: 120, vx: rr(-10, 10), vy: 0, vz: -rr(20, 40), g: 6, spin: rr(-10, 10), life: rr(2, 3), col: pick(['#e8403a', '#ffc840', '#3ab0e8', '#7ad85a', '#e86ad8']), floor: true, drag: 0.99 });
+    if (!hostSide() || G.cleared) { if (G.cleared && !G.ev.paid && hostSide() && k === 'eclipse') { G.ev.paid = true; G.gold += 30; FX.text(R.RW / 2, R.bounds[2] + 80, '+30 ORO · EL ECLIPSE PASÓ', '#d0b0ff', true); } return; }
+    if (k === 'tormenta') { stormT -= real; if (stormT <= 0) { stormT = rr(1.8, 2.8); const fs = Game.live(), e = fs.length && rnd() < 0.7 ? pick(fs) : null, h = pick(G.heroes.filter(x => !x.down)) || G.heroes[0];
+        const x = clamp((e ? e.x : h.x + rr(-60, 60)), R.bounds[0] + 10, R.bounds[1] - 10), y = clamp((e ? e.y : h.y + rr(-40, 40)), R.bounds[2] + 10, R.bounds[3] - 10);
+        FX.play('rayo', { x: Math.round(x), y: Math.round(y), w: 1 });
+        Game.later(0.9, () => { if (evHere() !== 'tormenta') return; FX.play('rayo', { x: Math.round(x), y: Math.round(y), w: 0 });
+          for (const f of Game.crowd(x, y, 36)) Game.damage(f, 40, { x, y, id: -1 }, 120, { big: true, col: '#cfe8ff' });
+          for (const hh of G.heroes) if (!hh.down && Math.hypot(hh.x - x, (hh.y - y) * 1.4) < 30) Game.hurtHero(hh, 0.14, { x, y }); }); } }
+  }
+  // el festival: todo el oro de la sala vale doble (se suma lo que sube)
+  let festGold = null;
+  function festTick() { if (!hostSide()) return; if (evHere() !== 'festival') { festGold = null; return; } if (festGold == null) festGold = G.gold; if (G.gold > festGold) { const add = G.gold - festGold; G.gold += add; FX.text(G.heroes[0].x, G.heroes[0].y - 100, '¡x2!', '#ffc840'); } festGold = G.gold; }
+  // las faroles del festival (cuelgan y se mecen), y el reloj del reto
+  function evDraw(ctx, V, sx, sy) { const R = G.room; if (!R) return;
+    if (evHere() === 'festival' && R.lanterns) { const T = G.time; for (const L of R.lanterns) { const sw = Math.sin(T * 1.6 + L.x) * 2, x = sx(L.x + sw), y = sy(L.y), s = V.s;
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.5; ctx.drawImage(FX.glow(L.c), x - 18 * s, y - 14 * s, 36 * s, 36 * s); ctx.restore();
+      ctx.fillStyle = L.c; ctx.fillRect(x - 4 * s, y, 8 * s, 10 * s); ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(x - 3 * s, y + s, 2 * s, 8 * s); ctx.fillStyle = '#3a2410'; ctx.fillRect(x - 4 * s, y - s, 8 * s, s); ctx.fillRect(x - 4 * s, y + 10 * s, 8 * s, s); ctx.fillRect(x - 0.5 * s, y - 6 * s, s, 5 * s); } }
+    const Rt = G.reto; if (Rt && Rt.room === G.roomN && Rt.on) { const d = V.dpr, t = Math.max(0, Rt.t), urg = t < 10, txt = Math.floor(t / 60) + ':' + String(Math.ceil(t % 60) === 60 ? 59 : Math.floor(t % 60)).padStart(2, '0');
+      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.textAlign = 'right'; const X = V.Wd - 16 * d, Y = V.Hd * 0.3, fs = (urg ? 28 + Math.sin(G.time * 12) * 2 : 26) * d; ctx.font = `800 ${fs}px Cinzel, serif`; // (a la derecha, bajo el retrato: nada lo tapa)
+      ctx.lineWidth = 5 * d; ctx.strokeStyle = '#140c14'; ctx.strokeText(txt, X, Y); ctx.fillStyle = urg ? '#ff6a4a' : '#ffe9a8'; ctx.fillText(txt, X, Y);
+      ctx.font = `800 ${9 * d}px Nunito, sans-serif`; ctx.lineWidth = 3 * d; const t2 = 'RETO · OLEADA ' + Math.min(G.wave, 3) + ' DE 3'; ctx.strokeText(t2, X, Y + 14 * d); ctx.fillStyle = '#e8d39a'; ctx.fillText(t2, X, Y + 14 * d); ctx.restore(); } }
+  /* ---------- la sala de reto y el mercader ambulante ---------- */
+  const prevSpecial = Game.startSpecial;
+  Game.startSpecial = sp => { if (sp.kind === 'reto') { G.roomWaves = Game.wavesFor(3); Game.nextWave(1.6); G.reto = { room: G.roomN, t: 50, on: true, won: false }; G.banner = { s: 'SALA DE RETO · TRES OLEADAS EN 50 SEGUNDOS', t: 0, life: 2.6 }; return true; }
+    if (sp.kind === 'ambulante') { G.banner = { s: 'EL MERCADER AMBULANTE', t: 0, life: 2.2 }; Game.roomCleared(true); return true; }
+    return prevSpecial ? prevSpecial(sp) : false; };
+  const prevClear = Game.onCleared;
+  Game.onCleared = () => { if (prevClear) prevClear(); const Rt = G.reto; if (!Rt || !Rt.on || Rt.room !== G.roomN || !hostSide()) return; Rt.on = false;
+    if (Rt.t > 0) { Rt.won = true; if (G.room) G.room.retoWon = true; G.banner = { s: '¡RETO SUPERADO! · CON ' + Math.ceil(Rt.t) + ' SEGUNDOS DE SOBRA', t: 0, life: 3 }; G.slow = 0.5;
+      if (typeof Equipo !== 'undefined') { Game.giftFrom(G.room.RW / 2, 170); for (const i of [0, 1]) Equipo.drop(i, 'sotano'); } } };
+  function retoTick(real) { const Rt = G.reto; if (!Rt || Rt.room !== G.roomN) return; if (G.room && Rt.won) G.room.retoWon = true; if (!Rt.on || !hostSide()) return; Rt.t -= real;
+    if (Rt.t <= 0) { Rt.on = false; G.banner = { s: '¡SE ACABÓ EL TIEMPO!', t: 0, life: 2.4 }; for (const e of G.foes) if (e.state !== 'die') { e.hp = 0; e.state = 'die'; e.t = 0; } G.queue = []; G.roomWaves = null; Game.roomCleared(true); } }
+  function furnishEv(R, sp, F, q, T) {
+    if (sp.kind === 'reto') { // el reloj de arena gigante al fondo y dos braseros de más
+      const cx = R.RW / 2, cy = 190; R.props.push({ x: cx, y: cy, shadow: 18, draw: (img, api) => { const ctx = api.ctx, s = api.V.s, x = api.sx(cx), y = api.sy(cy), Rt = G.reto, f = Rt && Rt.room === G.roomN ? clamp(Rt.t / 50, 0, 1) : 1;
+        ctx.fillStyle = '#5a3a1a'; ctx.fillRect(x - 14 * s, y - 52 * s, 28 * s, 4 * s); ctx.fillRect(x - 14 * s, y - 4 * s, 28 * s, 4 * s); ctx.fillRect(x - 13 * s, y - 50 * s, 3 * s, 48 * s); ctx.fillRect(x + 10 * s, y - 50 * s, 3 * s, 48 * s);
+        ctx.fillStyle = 'rgba(200,230,255,0.35)'; ctx.beginPath(); ctx.moveTo(x - 9 * s, y - 48 * s); ctx.lineTo(x + 9 * s, y - 48 * s); ctx.lineTo(x + s, y - 27 * s); ctx.lineTo(x + 9 * s, y - 4 * s); ctx.lineTo(x - 9 * s, y - 4 * s); ctx.lineTo(x - s, y - 27 * s); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#e8c070'; const top = f * 18 * s; ctx.beginPath(); ctx.moveTo(x - top / 2, y - 28 * s - top); ctx.lineTo(x + top / 2, y - 28 * s - top); ctx.lineTo(x, y - 28 * s); ctx.closePath(); ctx.fill();
+        const bot = (1 - f) * 18 * s; ctx.beginPath(); ctx.moveTo(x - bot / 2 - 2 * s, y - 4 * s); ctx.lineTo(x + bot / 2 + 2 * s, y - 4 * s); ctx.lineTo(x, y - 4 * s - bot); ctx.closePath(); ctx.fill(); if (f > 0 && f < 1) ctx.fillRect(x - 0.5 * s, y - 28 * s, s, 24 * s);
+        ctx.fillStyle = '#ffe9a8'; ctx.fillRect(x - 13 * s, y - 52 * s, 26 * s, s); } });
+      T.solid(R, cx - 14, cy - 6, cx + 14, cy + 1); R.lights.push({ x: cx, y: cy - 30, r: 150, c: [255, 200, 120], a: 0.6 }); }
+    if (sp.kind === 'ambulante') { const sx = 220, sy = 236, m = T.npc(R, 'persia', 'ambulante', sx, sy - 14, { greet: true, lines: ['Vengo de muy lejos y me voy mañana. Lo que ven, lo ven una sola vez.', 'Seda, especias… y esto. Esto no lo tiene nadie.', 'El precio es alto porque el camino fue largo.'] });
+      R.props.push({ x: sx, y: sy - 24, img: Util.stall('persia', 'back'), ox: 68, oy: 92, shadow: 0 }, { x: sx, y: sy, img: Util.stall('persia'), ox: 68, oy: 116, shadow: 50 }); T.solid(R, sx - 56, sy - 30, sx + 56, sy + 2);
+      T.rug(R, 430, 282, 150, 44, 'persia');
+      const o = T.slot({ k: 'rare' }), x = 430, y = 284, cost = T.price(150, F), slot0 = Equipo.SLOTS[Math.floor(q() * Equipo.SLOTS.length)];
+      R.props.push({ x, y, shadow: 9, draw: (img, api) => { img(Util.pedestal(), x, y, 12, 31); if (!Torre.RS.u[o.slot]) { api.ctx.save(); api.ctx.globalCompositeOperation = 'lighter'; api.glowAt('#ffc53d', x, y - 34, 18 + Math.sin(G.time * 3) * 3, 0.55); api.ctx.restore(); img(Util.item('equipo'), x, y - 36 + Math.sin((G.rt || 0) * 2.4) * 1.6, 8, 8); } } });
+      T.solid(R, x - 9, y - 6, x + 9, y + 1); R.lights.push({ x, y: y - 30, r: 120, c: [255, 200, 90], a: 0.8 });
+      T.inter(R, { x, y: y + 6, r: 28, o, label: () => (Torre.RS.u[o.slot] ? null : `COMPRAR LO RARO · ${cost} ORO`), sub: () => 'Una pieza legendaria · solo hoy', use: h => {
+        if (Torre.RS.u[o.slot]) return; if (G.gold < cost) { FX.text(x, y - 40, 'FALTA ORO', '#ff9a8a'); return; } G.gold -= cost; Torre.RS.u[o.slot] = 1; Game.play(h, 'a1'); Game.giftFrom(m.x, m.y - 34);
+        const cur = G.eq[h.id] && G.eq[h.id].weapon; Equipo.give(h.id, Equipo.make(Equipo.WORLD_SET[F.world] || 'jardines', slot0, 3, slot0 === 'weapon' && cur ? cur.wt | 0 : 0), 'ambulante'); } });
+      R.ambient = R.ambient.map(v => Math.round(v * 0.8)); R.grade = Object.assign({}, R.grade, { tint: [255, 160, 220], amt: 0.08 }); }
+  }
   // guardar y seguir: las maldiciones y las pociones de este piso; en línea: lo que manda el anfitrión
   const saveData = () => ({ maldicion: G.curse && G.curse.n === floorN() ? { n: G.curse.n, on: G.curse.on } : null, pocion: G.pocion || null });
   function load(save) { G.curse = save && save.maldicion && typeof save.maldicion === 'object' ? { n: save.maldicion.n | 0, on: Object.assign({}, save.maldicion.on || {}), ask: null } : null;
     G.pocion = save && Array.isArray(save.pocion) ? save.pocion.slice(0, 2) : [null, null]; G.stats = null; G.awards = null; lastN = 0; }
+  function fromEv(ev, rt) { if (ev !== undefined) G.ev = ev && EVN[ev.k] ? { k: ev.k, room: G.roomN, paid: true } : null; if (rt !== undefined) G.reto = rt ? Object.assign({}, rt, { room: G.roomN }) : null; }
+  const netEv = () => ({ ev: G.ev && G.ev.room === G.roomN ? { k: G.ev.k } : null, rt: G.reto && G.reto.room === G.roomN ? { t: Math.round(G.reto.t * 10) / 10, on: G.reto.on, won: G.reto.won } : null });
   function fromHost(c, p, a) { if (c !== undefined) G.curse = c; if (Array.isArray(p)) G.pocion = p; if (a && a.list && (!G.awards || G.awards.n !== a.n)) G.awards = Object.assign({}, a, { t: -5 }); else if (a === null && G.awards && G.awards.t > 0.5) G.awards = null; }
   const netAwards = () => (G.awards ? { n: G.awards.n, list: G.awards.list } : null);
   Game.curseN = nCurses;
-  return { CURSES, POCIONES, on, nCurses, touch, drink, pot, camp, awards, open, saveData, load, fromHost, netAwards, isOpen: () => !!UI, get ui() { return UI; }, stats: () => S() };
+  return { CURSES, POCIONES, on, nCurses, touch, drink, pot, camp, awards, open, saveData, load, fromHost, netAwards, furnishEv, fromEv, netEv, evHere, isOpen: () => !!UI, get ui() { return UI; }, stats: () => S() };
 })();
