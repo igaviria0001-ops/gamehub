@@ -123,7 +123,7 @@
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-go]'); if (b) { Snd.click(); go(b.dataset.go); }
   });
-  document.addEventListener('pointerover', e => { if (e.target.closest('button, .slice, .tbanner')) Snd.hover(); });
+  document.addEventListener('pointerover', e => { if (e.target.closest('button, .slice, .tbanner, .labcard')) Snd.hover(); });
 
   /* ---------- portada ---------- */
   let slideT = 0;
@@ -154,10 +154,17 @@
           </div>
         </article>`).join('')}
       </div>
+      <div class="hrow">
       <div class="tbanner" data-go="torneo" role="button" tabindex="0">
         <span class="cup">${ICON.cup}</span>
         <div><b>Torneo combinado</b><p>Mezcla los 4 juegos, modos y escenarios al azar: series, ligas, eliminatorias o rey de la pista, de 2 a 8 jugadores.</p></div>
         <span class="btn small">${tourActive() ? 'Seguir el torneo' : 'Armar uno'} ›</span>
+      </div>${LAB.map(g => `
+      <div class="labcard" data-lab="${g.id}" role="button" tabindex="0" style="${gvars(g)}" aria-label="${esc(g.name)}, en construcción">
+        <img src="assets/shots/${g.shots[0]}.jpg" alt="" decoding="async">
+        <div class="ltxt"><span class="wipt">${g.num} · EN CONSTRUCCIÓN</span>${glogo(g, 'sm')}</div>
+        <button class="btn small play" data-play="${g.id}">${ICON.play} Jugar</button>
+      </div>`).join('')}
       </div>`;
     const S = $('#slices');
     $$('.slice', S).forEach(s => {
@@ -172,6 +179,11 @@
       s.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target === s) { Snd.open(); Launcher.open(s.dataset.g); } });
     });
     $('.tbanner').addEventListener('keydown', e => { if (e.key === 'Enter') go('torneo'); });
+    // juegos en construcción: el botón abre el juego; el resto de la tarjeta, su ficha (con el aviso)
+    $$('.labcard', el).forEach(c => {
+      c.addEventListener('click', e => { if (e.target.closest('[data-play]')) { Snd.open(); Launcher.open(c.dataset.lab); return; } Snd.click(); go('game', c.dataset.lab); });
+      c.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target === c) { Snd.click(); go('game', c.dataset.lab); } });
+    });
     clearInterval(slideT);
     slideT = setInterval(() => {
       if (view !== 'home' || !$('#stage').hidden) return;
@@ -192,9 +204,10 @@
         <button class="btn small ghost back" data-go="home">‹ Volver</button>
         <div><div class="num" style="font:400 13px/1 var(--display);letter-spacing:.2em;color:var(--gc1);margin-bottom:8px">${g.num} · ${esc(g.tag.toUpperCase())}</div>${glogo(g)}</div>
         <p class="lead">${esc(g.desc)}</p>
+        ${g.lab ? `<div class="wipnote"><b>EN CONSTRUCCIÓN</b><span>${esc(g.wip || 'Todavía no está terminado: cambia seguido y puede tener errores.')}</span></div>` : ''}
         <button class="btn gold big bigplay" data-play="${g.id}">${ICON.play} Jugar ${esc(g.short)}</button>
-        <h3>MODOS PARA DOS</h3>
-        <div class="modes">${g.modes.map(m => `<div><b>${esc(m.name)}</b><span>${esc(m.desc)}</span></div>`).join('')}</div>
+        <h3>${g.labModes ? 'CÓMO SE JUEGA' : 'MODOS PARA DOS'}</h3>
+        <div class="modes">${(g.labModes || g.modes).map(m => `<div><b>${esc(m.name)}</b><span>${esc(m.desc)}</span></div>`).join('')}</div>
         <h3>ESCENARIOS</h3>
         <div class="chips">${g.maps.concat(g.arenas || []).map(m => `<span>${esc(m[1])}</span>`).join('')}</div>
         <h3>CONTROLES</h3>
@@ -744,7 +757,7 @@
         <div class="h2">AL JUGAR</div>
         ${tg('fsPlay', SET.fsPlay, 'Pantalla completa automática', 'Al abrir un juego se pone sola la pantalla completa (en celular, también horizontal). Dentro de cada juego, en Opciones, está el botón para ponerla o quitarla a mano.')}
         ${tg('sound', SET.sound, 'Sonidos de GameHub', 'Los clics y la fanfarria del campeón. El sonido de cada juego se maneja en el juego.')}
-        <div class="field"><span class="lbl">Los juegos</span><div class="keys">${GAMES.map(g => `<div><b style="background:${g.c1}">${g.num}</b><span>${esc(g.name)} ${vs[g.id] ? '· versión ' + esc(vs[g.id]) : '· aún sin abrir aquí'} · guarda con su propio nombre</span></div>`).join('')}</div></div>
+        <div class="field"><span class="lbl">Los juegos</span><div class="keys">${GAMES.concat(LAB).map(g => `<div><b style="background:${g.c1}">${g.num}</b><span>${esc(g.name)}${g.lab ? ' (en construcción)' : ''} ${vs[g.id] ? '· versión ' + esc(vs[g.id]) : '· aún sin abrir aquí'} · guarda con su propio nombre</span></div>`).join('')}</div></div>
         <div class="field"><span class="lbl">Borrar datos de GameHub</span><div class="row"><button class="btn small danger" data-clear="tour">Borrar el torneo en curso</button><button class="btn small danger" data-clear="fame">Borrar el salón de la fama</button><button class="btn small danger" data-clear="names">Olvidar nombres recientes</button></div><span class="hint">Esto no borra nada de los juegos.</span></div>
         <div class="field"><span class="lbl">Acerca de</span><p class="note" style="margin:0">GameHub reúne Tira y Afloja, Ventolera, Sortilegio y VÉRTIGO. Cada juego corre aparte, en su propio marco: lo que guarda uno (ajustes, récords, campañas) nunca toca a los otros.</p></div>
       </div>${netPanel()}</div></div>`;

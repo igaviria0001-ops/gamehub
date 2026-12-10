@@ -97,8 +97,9 @@ const GAMES = [
     extras: ['Vuelta al mundo (campaña, también en línea)', 'Gran Premio de 3 copas', 'Persecución de jefes', 'Escuela y 24 desafíos'],
   },
 ];
-/* Juegos en construcción («laboratorio»): todavía no salen en la portada ni en el torneo, pero ya se pueden abrir y jugar en
-   línea desde la sala. Al terminarlos pasan a GAMES (ver GUIA-JUEGO-NUEVO.md §6). */
+/* Juegos en construcción («laboratorio»): salen en la portada en una tarjeta aparte con el letrero «EN CONSTRUCCIÓN» (no en
+   las cuatro tajadas) y en la sala En línea, pero NO en el torneo (que solo mira GAMES). Al terminarlos pasan a GAMES
+   (ver GUIA-JUEGO-NUEVO.md §6). `wip`: el aviso de su ficha; `labModes`: cómo se juega (en vez de los modos de duelo). */
 const LAB = [
   {
     id: 'babel', file: 'games/babel.html', name: 'BABEL', short: 'BABEL', num: '05', lab: true,
@@ -112,7 +113,11 @@ const LAB = [
     modes: [], maps: [['torre', 'La torre']], opts: [], chars: true, charsName: 'oficios',
     keys: [['J1', 'WASD moverse · J ataque · K especial · L esquive · I pareja'], ['J2', 'Flechas moverse · 1 ataque · 2 especial · 3 esquive · 0 pareja']],
     touch: 'En el celular: palanca, ataque, especial, esquive y pareja.',
-    extras: ['En construcción'],
+    wip: 'Ya se puede jugar de principio a fin, pero todavía no está terminado: faltan los menús nuevos, el sonido y el pulido final, cambia seguido y puede tener errores. Lo que ganes queda guardado en este aparato.',
+    labModes: [{ name: 'Dos en un computador', desc: 'Cada uno con su lado del teclado: suben juntos la torre, piso por piso.' },
+      { name: 'Con la máquina', desc: 'Si juegas solo (en el celular, por ejemplo), la máquina maneja al otro héroe.' },
+      { name: 'En línea', desc: 'Dos celulares, cada uno con su héroe, desde la sala En línea. La partida queda guardada en los dos.' }],
+    extras: ['7 pisos: Babilonia, Egipto, Angkor, los Andes, el Norte, Persia y la Cima', '4 oficios', 'Jefes, dones de los dioses y la Subida', 'Equipo, forja y tejidos', 'Mascotas, maldiciones y eventos'],
   },
 ];
 const GAME = Object.fromEntries(GAMES.concat(LAB).map(g => [g.id, g]));

@@ -181,6 +181,22 @@ main { position: relative; flex: 1; min-height: 0; }
 .tbanner b { font: 400 17px/1.1 var(--display); letter-spacing: .02em; }
 .tbanner p { margin: 2px 0 0; color: var(--mute); font-size: 13px; font-weight: 700; }
 .tbanner .btn { margin-left: auto; }
+/* fila de abajo: el torneo y, al lado, los juegos en construcción (con cinta de obra) */
+.hrow { flex: none; display: flex; gap: 12px; margin: 0 4px; }
+.hrow .tbanner { flex: 1.6 1 0; min-width: 0; margin: 0; }
+.labcard { flex: 1 1 0; min-width: 0; position: relative; display: flex; align-items: center; gap: 12px; padding: 12px 12px 10px 18px; border-radius: 18px; overflow: hidden; cursor: pointer; isolation: isolate; background: #0b0812; border: 1px solid color-mix(in srgb, var(--c1) 35%, transparent); box-shadow: 0 10px 34px rgba(0,0,0,.3); outline: none; transition: box-shadow .3s, transform .3s; }
+.labcard::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 6px; z-index: 1; background: repeating-linear-gradient(-45deg, #ffc53d 0 9px, #17110a 9px 18px); opacity: .95; }
+.labcard img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; z-index: -2; transform: scale(1.05); transition: transform 1.2s; }
+.labcard::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(10,8,16,.94) 0%, rgba(10,8,16,.78) 48%, rgba(10,8,16,.25) 100%); }
+.labcard:hover, .labcard:focus-visible { box-shadow: 0 12px 40px rgba(0,0,0,.45), 0 0 0 2px var(--c1), 0 0 30px color-mix(in srgb, var(--c1) 35%, transparent); }
+.labcard:hover img { transform: scale(1.12); }
+.labcard .ltxt { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.labcard .wipt { font-size: 11px; font-weight: 900; letter-spacing: .16em; color: #ffc53d; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.labcard .glogo { font-size: 27px; }
+.labcard .play { margin-left: auto; flex: none; background: linear-gradient(180deg, color-mix(in srgb, var(--c1) 70%, #fff), var(--c1)); color: var(--ink0, #140d1a); border: 0; box-shadow: 0 6px 20px color-mix(in srgb, var(--c1) 40%, transparent); }
+.wipnote { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px 12px 16px; border-radius: 14px; background: linear-gradient(90deg, rgba(255,197,61,.16), rgba(255,197,61,.05)); border: 1px solid rgba(255,197,61,.4); border-left: 6px solid #ffc53d; }
+.wipnote b { font-size: 12px; letter-spacing: .18em; color: #ffc53d; }
+.wipnote span { font-size: 14px; line-height: 1.45; color: rgba(255,255,255,.88); }
 
 /* ---------- ficha de un juego ---------- */
 .detail { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 22px; max-width: 1240px; margin: 0 auto; padding-top: 6px; }
@@ -434,6 +450,8 @@ main { position: relative; flex: 1; min-height: 0; }
   .slice .more > div { gap: 8px; }
   .slice .acts .btn { padding: 9px 16px; font-size: 14px; }
   .tbanner { padding: 8px 10px 8px 12px; } .tbanner p { display: none; } .tbanner .cup { width: 30px; height: 30px; }
+  .hrow .tbanner { flex-grow: 1.15; }
+  .labcard { padding: 9px 10px 7px 12px; gap: 8px; } .labcard .glogo { font-size: 20px; } .labcard .wipt { font-size: 9.5px; letter-spacing: .12em; }
   .evcard { min-height: 250px; }
 }
 /* celular parado: tajadas una debajo de otra */
@@ -448,6 +466,8 @@ main { position: relative; flex: 1; min-height: 0; }
   .slice .content { left: 0; right: 0; }
   .slice.open { min-height: 330px; }
   .tbanner .btn { display: none; }
+  .hrow { flex-direction: column; margin: 0; }
+  .labcard { min-height: 74px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
 
@@ -720,8 +740,9 @@ const GAMES = [
     extras: ['Vuelta al mundo (campaña, también en línea)', 'Gran Premio de 3 copas', 'Persecución de jefes', 'Escuela y 24 desafíos'],
   },
 ];
-/* Juegos en construcción («laboratorio»): todavía no salen en la portada ni en el torneo, pero ya se pueden abrir y jugar en
-   línea desde la sala. Al terminarlos pasan a GAMES (ver GUIA-JUEGO-NUEVO.md §6). */
+/* Juegos en construcción («laboratorio»): salen en la portada en una tarjeta aparte con el letrero «EN CONSTRUCCIÓN» (no en
+   las cuatro tajadas) y en la sala En línea, pero NO en el torneo (que solo mira GAMES). Al terminarlos pasan a GAMES
+   (ver GUIA-JUEGO-NUEVO.md §6). `wip`: el aviso de su ficha; `labModes`: cómo se juega (en vez de los modos de duelo). */
 const LAB = [
   {
     id: 'babel', file: 'games/babel.html', name: 'BABEL', short: 'BABEL', num: '05', lab: true,
@@ -735,7 +756,11 @@ const LAB = [
     modes: [], maps: [['torre', 'La torre']], opts: [], chars: true, charsName: 'oficios',
     keys: [['J1', 'WASD moverse · J ataque · K especial · L esquive · I pareja'], ['J2', 'Flechas moverse · 1 ataque · 2 especial · 3 esquive · 0 pareja']],
     touch: 'En el celular: palanca, ataque, especial, esquive y pareja.',
-    extras: ['En construcción'],
+    wip: 'Ya se puede jugar de principio a fin, pero todavía no está terminado: faltan los menús nuevos, el sonido y el pulido final, cambia seguido y puede tener errores. Lo que ganes queda guardado en este aparato.',
+    labModes: [{ name: 'Dos en un computador', desc: 'Cada uno con su lado del teclado: suben juntos la torre, piso por piso.' },
+      { name: 'Con la máquina', desc: 'Si juegas solo (en el celular, por ejemplo), la máquina maneja al otro héroe.' },
+      { name: 'En línea', desc: 'Dos celulares, cada uno con su héroe, desde la sala En línea. La partida queda guardada en los dos.' }],
+    extras: ['7 pisos: Babilonia, Egipto, Angkor, los Andes, el Norte, Persia y la Cima', '4 oficios', 'Jefes, dones de los dioses y la Subida', 'Equipo, forja y tejidos', 'Mascotas, maldiciones y eventos'],
   },
 ];
 const GAME = Object.fromEntries(GAMES.concat(LAB).map(g => [g.id, g]));
@@ -1859,7 +1884,7 @@ const Online = (() => {
     set(k, v) { try { localStorage.setItem(PRE + k, JSON.stringify(v)); } catch (e) { /* sin guardado */ } },
     del(k) { try { localStorage.removeItem(PRE + k); } catch (e) { /* nada */ } },
   };
-  const BUILD = {"v":"cb7491ca9f","date":"2026-12-10"};
+  const BUILD = {"v":"23efa7cc1c","date":"2026-12-10"};
   try { window.__ghBuild = BUILD; } catch (e) { /* nada */ } // la sala en línea compara versiones entre aparatos
   const SET = Object.assign({ sound: true, fsPlay: true }, Store.get('settings', {}));
   const saveSet = () => Store.set('settings', SET);
@@ -1964,7 +1989,7 @@ const Online = (() => {
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-go]'); if (b) { Snd.click(); go(b.dataset.go); }
   });
-  document.addEventListener('pointerover', e => { if (e.target.closest('button, .slice, .tbanner')) Snd.hover(); });
+  document.addEventListener('pointerover', e => { if (e.target.closest('button, .slice, .tbanner, .labcard')) Snd.hover(); });
 
   /* ---------- portada ---------- */
   let slideT = 0;
@@ -1995,10 +2020,17 @@ const Online = (() => {
           </div>
         </article>`).join('')}
       </div>
+      <div class="hrow">
       <div class="tbanner" data-go="torneo" role="button" tabindex="0">
         <span class="cup">${ICON.cup}</span>
         <div><b>Torneo combinado</b><p>Mezcla los 4 juegos, modos y escenarios al azar: series, ligas, eliminatorias o rey de la pista, de 2 a 8 jugadores.</p></div>
         <span class="btn small">${tourActive() ? 'Seguir el torneo' : 'Armar uno'} ›</span>
+      </div>${LAB.map(g => `
+      <div class="labcard" data-lab="${g.id}" role="button" tabindex="0" style="${gvars(g)}" aria-label="${esc(g.name)}, en construcción">
+        <img src="assets/shots/${g.shots[0]}.jpg" alt="" decoding="async">
+        <div class="ltxt"><span class="wipt">${g.num} · EN CONSTRUCCIÓN</span>${glogo(g, 'sm')}</div>
+        <button class="btn small play" data-play="${g.id}">${ICON.play} Jugar</button>
+      </div>`).join('')}
       </div>`;
     const S = $('#slices');
     $$('.slice', S).forEach(s => {
@@ -2013,6 +2045,11 @@ const Online = (() => {
       s.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target === s) { Snd.open(); Launcher.open(s.dataset.g); } });
     });
     $('.tbanner').addEventListener('keydown', e => { if (e.key === 'Enter') go('torneo'); });
+    // juegos en construcción: el botón abre el juego; el resto de la tarjeta, su ficha (con el aviso)
+    $$('.labcard', el).forEach(c => {
+      c.addEventListener('click', e => { if (e.target.closest('[data-play]')) { Snd.open(); Launcher.open(c.dataset.lab); return; } Snd.click(); go('game', c.dataset.lab); });
+      c.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target === c) { Snd.click(); go('game', c.dataset.lab); } });
+    });
     clearInterval(slideT);
     slideT = setInterval(() => {
       if (view !== 'home' || !$('#stage').hidden) return;
@@ -2033,9 +2070,10 @@ const Online = (() => {
         <button class="btn small ghost back" data-go="home">‹ Volver</button>
         <div><div class="num" style="font:400 13px/1 var(--display);letter-spacing:.2em;color:var(--gc1);margin-bottom:8px">${g.num} · ${esc(g.tag.toUpperCase())}</div>${glogo(g)}</div>
         <p class="lead">${esc(g.desc)}</p>
+        ${g.lab ? `<div class="wipnote"><b>EN CONSTRUCCIÓN</b><span>${esc(g.wip || 'Todavía no está terminado: cambia seguido y puede tener errores.')}</span></div>` : ''}
         <button class="btn gold big bigplay" data-play="${g.id}">${ICON.play} Jugar ${esc(g.short)}</button>
-        <h3>MODOS PARA DOS</h3>
-        <div class="modes">${g.modes.map(m => `<div><b>${esc(m.name)}</b><span>${esc(m.desc)}</span></div>`).join('')}</div>
+        <h3>${g.labModes ? 'CÓMO SE JUEGA' : 'MODOS PARA DOS'}</h3>
+        <div class="modes">${(g.labModes || g.modes).map(m => `<div><b>${esc(m.name)}</b><span>${esc(m.desc)}</span></div>`).join('')}</div>
         <h3>ESCENARIOS</h3>
         <div class="chips">${g.maps.concat(g.arenas || []).map(m => `<span>${esc(m[1])}</span>`).join('')}</div>
         <h3>CONTROLES</h3>
@@ -2585,7 +2623,7 @@ const Online = (() => {
         <div class="h2">AL JUGAR</div>
         ${tg('fsPlay', SET.fsPlay, 'Pantalla completa automática', 'Al abrir un juego se pone sola la pantalla completa (en celular, también horizontal). Dentro de cada juego, en Opciones, está el botón para ponerla o quitarla a mano.')}
         ${tg('sound', SET.sound, 'Sonidos de GameHub', 'Los clics y la fanfarria del campeón. El sonido de cada juego se maneja en el juego.')}
-        <div class="field"><span class="lbl">Los juegos</span><div class="keys">${GAMES.map(g => `<div><b style="background:${g.c1}">${g.num}</b><span>${esc(g.name)} ${vs[g.id] ? '· versión ' + esc(vs[g.id]) : '· aún sin abrir aquí'} · guarda con su propio nombre</span></div>`).join('')}</div></div>
+        <div class="field"><span class="lbl">Los juegos</span><div class="keys">${GAMES.concat(LAB).map(g => `<div><b style="background:${g.c1}">${g.num}</b><span>${esc(g.name)}${g.lab ? ' (en construcción)' : ''} ${vs[g.id] ? '· versión ' + esc(vs[g.id]) : '· aún sin abrir aquí'} · guarda con su propio nombre</span></div>`).join('')}</div></div>
         <div class="field"><span class="lbl">Borrar datos de GameHub</span><div class="row"><button class="btn small danger" data-clear="tour">Borrar el torneo en curso</button><button class="btn small danger" data-clear="fame">Borrar el salón de la fama</button><button class="btn small danger" data-clear="names">Olvidar nombres recientes</button></div><span class="hint">Esto no borra nada de los juegos.</span></div>
         <div class="field"><span class="lbl">Acerca de</span><p class="note" style="margin:0">GameHub reúne Tira y Afloja, Ventolera, Sortilegio y VÉRTIGO. Cada juego corre aparte, en su propio marco: lo que guarda uno (ajustes, récords, campañas) nunca toca a los otros.</p></div>
       </div>${netPanel()}</div></div>`;
