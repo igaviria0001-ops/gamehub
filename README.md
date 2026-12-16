@@ -1,6 +1,6 @@
 # GameHub
 
-**Cuatro juegos para dos en un solo lugar, cada uno en su propio mundo, y un torneo combinado para jugar con los amigos.**
+**Cinco juegos para dos en un solo lugar, cada uno en su propio mundo, y un torneo combinado para jugar con los amigos.**
 
 | | Juego | Qué es |
 |---|---|---|
@@ -9,11 +9,11 @@
 | 03 | **Sortilegio** | Duelo de magos: un elemento en cada mano, 28 fusiones, reacciones con el terreno y el Gran Sortilegio. |
 | 04 | **VÉRTIGO** | Carreras en 3D: derrapes, lancha, alas, objetos y batallas por 10 pistas del mundo, en pantalla dividida. |
 
-Los cuatro se juegan de a dos en el mismo computador (cada uno con su lado del teclado) y también en el celular.
+Los cinco se juegan de a dos en el mismo computador (cada uno con su lado del teclado) y también en el celular.
 
 ## Cómo funciona
 
-- **GameHub es solo el lugar donde viven los cuatro.** Al elegir un juego, se abre completo en su propio marco: no comparte nada con los otros.
+- **GameHub es solo el lugar donde viven los cinco.** Al elegir un juego, se abre completo en su propio marco: no comparte nada con los otros.
 - **Cada juego guarda lo suyo por separado** (ajustes, teclas, récords, campañas) con su propio prefijo: `tya_`, `vto_`, `srt_`, `vtg_`. GameHub guarda lo suyo con `gamehub_`.
 - **Pantalla completa automática** al abrir un juego (en el celular, además, horizontal). Cada juego tiene en *Opciones* su botón para ponerla o quitarla a mano, y suelto también se pone sola con el primer toque (se puede apagar).
 - **Torneo combinado:** de 2 a 8 jugadores, en serie mano a mano, liga, eliminatoria o rey de la pista. Cada prueba se sortea entre los juegos, modos y escenarios que se dejen encendidos; los personajes pueden elegirse, salir al azar o ser los de siempre. Al terminar cada partida, el juego avisa quién ganó y el resultado se anota solo (también se puede anotar a mano).
@@ -45,7 +45,7 @@ docs/                 la página lista para publicar (GitHub Pages: rama main, c
   assets/             galaxia, fotos de los juegos e íconos
   manifest.webmanifest, sw.js, version.json   app instalable, sin internet, avisos de versión
 app/                  código de la portada: index.html, app.css, catalog.js, torneo.js, app.js
-shared/               lo que comparten los cuatro juegos:
+shared/               lo que comparten los cinco juegos:
   hub-link.js         el enlace GameHub ↔ juego  (se copia como src/00h-hub.js)
   fullscreen.js       la pantalla completa       (se copia como src/00i-fs.js)
 juegos/<juego>/       el código de cada juego: src/, assets/, build.js (y vendor/ en VÉRTIGO)
@@ -60,7 +60,7 @@ build.js              arma todo en docs/
 Necesita [Node.js](https://nodejs.org/) 18 o más nuevo.
 
 ```sh
-node build.js            # construye los 4 juegos y la portada en docs/
+node build.js            # construye los 5 juegos y la portada en docs/
 node build.js --solo-app # solo la portada
 ```
 

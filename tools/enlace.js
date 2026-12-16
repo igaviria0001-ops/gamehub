@@ -1,5 +1,5 @@
 // Tarjeta para compartir el enlace (vista previa en WhatsApp, Telegram, Messenger…) y favicon.ico de GameHub.
-//   assets/enlace.jpg   1200×630: galaxia, el ícono «G», la palabra GAMEHUB y fotos de los 4 juegos a los lados.
+//   assets/enlace.jpg   1200×630: galaxia, el ícono «G», la palabra GAMEHUB y fotos de los juegos a los lados.
 //                       Lo importante va en el cuadrado del centro (630×630): algunas apps recortan la foto a un cuadrado.
 //   assets/favicon.ico  16, 32 y 48 px (PNG dentro del ICO), sacado del ícono de 512.
 // Uso: node tools/enlace.js
@@ -42,7 +42,7 @@ body { width: 1200px; height: 630px; overflow: hidden; background: #05030c; posi
 </style>
 <div class="bg"></div><div class="veil"></div>
 ${CARDS.map(([f, n, c, x, y, r]) => `<div class="card ${x < 600 ? 'l' : 'r'}" style="left:${x}px;top:${y}px;transform:rotate(${r}deg)"><img src="${shot(f)}"><b>${n}</b><i style="background:${c}"></i></div>`).join('')}
-<div class="mid"><div class="glow"></div><img class="ic" src="${icon}"><div class="k">4 JUEGOS · 1 UNIVERSO</div>
+<div class="mid"><div class="glow"></div><img class="ic" src="${icon}"><div class="k">5 JUEGOS · 1 UNIVERSO</div>
 <div class="lw"><span class="ld" aria-hidden="true">GAMEHUB</span><span class="lf">GAMEHUB</span></div>
 <div class="t">Juega con tus amigos · <span>¡en línea!</span></div></div>`;
 

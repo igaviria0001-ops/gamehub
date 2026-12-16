@@ -16,7 +16,7 @@
    entrada a la cueva viajan como peligros ('lline', 'lice', 'lcave').
    ========================================================================= */
 const LoboJefe = (() => {
-  const G = Game.G, HP = 4600, BACK = 58; // BACK: a esta distancia los dos héroes están «espalda con espalda»
+  const G = Game.G, HP = 5400, BACK = 58; // BACK: a esta distancia los dos héroes están «espalda con espalda»
   Game.BOSS_TITLE.fenrir = 'EL GRAN LOBO · FENRIR';
   const boss = () => G.foes.find(e => e.kind === 'fenrir');
   const active = () => !!(G.room && G.room.id === 'norte' && G.room.cave && G.room.kind === 'boss');

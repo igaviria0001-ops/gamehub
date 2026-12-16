@@ -107,7 +107,7 @@ const Menus = (() => {
     else if (stage === 6) { const cx = W * 0.25; IU.titulo(ctx, 'BABEL', cx, H * 0.36, Math.min(innerHeight * 0.22, innerWidth * 0.12), { grande: true, sombra: true }); IU.regla(ctx, cx, H * 0.43, W * 0.32); ctx.globalAlpha = 0.65 + 0.35 * Math.sin(T * 3); IU.txt(ctx, 'El anfitrión está eligiendo la partida…', cx, H * 0.52, 13 * m, { c: '#ffe9a8', al: 'center', max: W * 0.44 }); ctx.globalAlpha = 1; }
     else if (stage === 4) drawPausa(ctx, L, st, W, H, d, m);
     else if (stage === 8) drawOpciones(ctx, L, st, W, H, d, m, u);
-    if (stage !== 4 && stage !== 8) { ctx.globalAlpha = 0.6; IU.txt(ctx, 'En construcción · versión ' + GAME_META.version, W - 10 * d, H - 7 * d, 8.5, { c: '#e9d6b8', al: 'right' }); ctx.globalAlpha = 1; }
+    if (stage !== 4 && stage !== 8) { ctx.globalAlpha = 0.6; IU.txt(ctx, 'Versión ' + GAME_META.version, W - 10 * d, H - 7 * d, 8.5, { c: '#e9d6b8', al: 'right' }); ctx.globalAlpha = 1; }
   }
   function drawTitle(ctx, L, st, W, H, d, m, T, u) {
     const cx = (L[0].x + L[0].w / 2) * d, e = easeOut(st.t / 0.9), tam = Math.min(innerHeight * 0.235, innerWidth * 0.118);

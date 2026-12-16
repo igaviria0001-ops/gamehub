@@ -55,7 +55,7 @@ fs.writeFileSync(path.join(OUT, 'index.html'), html);
 fs.writeFileSync(path.join(OUT, 'version.json'), JSON.stringify(BUILD));
 
 // 4) app instalable, sin internet y que siempre trae lo nuevo sin tocar el progreso
-const manifest = { id: './', name: 'GameHub', short_name: 'GameHub', description: 'Cuatro juegos para dos en un solo lugar, y un torneo combinado para jugar con los amigos.', lang: 'es', dir: 'ltr', start_url: './', scope: './',
+const manifest = { id: './', name: 'GameHub', short_name: 'GameHub', description: 'Cinco juegos para dos en un solo lugar, y un torneo combinado para jugar con los amigos.', lang: 'es', dir: 'ltr', start_url: './', scope: './',
   display: 'fullscreen', display_override: ['fullscreen', 'standalone'], orientation: 'any', background_color: '#05030c', theme_color: '#05030c', categories: ['games', 'entertainment'],
   icons: [{ src: 'assets/icons/icon-192.png', sizes: '192x192', type: 'image/png' }, { src: 'assets/icons/icon-512.png', sizes: '512x512', type: 'image/png' }, { src: 'assets/icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }] };
 if (fs.existsSync(path.join(OUT, 'assets', 'shots', 'app-wide.jpg'))) manifest.screenshots = [{ src: 'assets/shots/app-wide.jpg', sizes: '1280x720', type: 'image/jpeg', form_factor: 'wide', label: 'La portada de GameHub' }, ...(fs.existsSync(path.join(OUT, 'assets', 'shots', 'app-narrow.jpg')) ? [{ src: 'assets/shots/app-narrow.jpg', sizes: '720x1280', type: 'image/jpeg', label: 'GameHub en el celular' }] : [])];

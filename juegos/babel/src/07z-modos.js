@@ -42,7 +42,7 @@ const Modos = (() => {
   function llegue(n) { const d = Object.assign({ v: 1, piso: 1 }, Store.get('alcance', {})); if (n > (+d.piso || 1)) { d.piso = n; Store.set('alcance', d); } }
   /* ---------- la partida con que arranca cada modo (la misma forma que una guardada) ---------- */
   function corta(kinds, desde) {
-    desde = clamp(desde | 0 || 1, 1, 5); const semilla = Suerte.semilla(), b = desde - 1, SL = ['weapon', 'chest', 'head', 'feet', 'hands', 'cape'], P = Object.keys(Dones.PAT), eq = [{}, {}], dones = [[], []];
+    desde = clamp(desde | 0 || 1, 1, 7); const semilla = Suerte.semilla(), b = desde - 1, SL = ['weapon', 'chest', 'head', 'feet', 'hands', 'cape'], P = Object.keys(Dones.PAT), eq = [{}, {}], dones = [[], []];
     for (const i of [0, 1]) { const sl = SL.slice().sort(() => rnd() - 0.5), ds = Dones.SLOTS.slice().sort(() => rnd() - 0.5), pt = P.slice().sort(() => rnd() - 0.5), n = Math.min(6, Math.round(b * 1.4));
       for (let k = 0; k < n; k++) { const w = WK[Math.min(b - 1, Math.floor(k / 1.4))], s = sl[k], it = Equipo.make(Equipo.WORLD_SET[w], s, rnd() < 0.16 * b ? 2 : rnd() < 0.6 ? 1 : 0, s === 'weapon' ? Math.floor(rnd() * 4) : 0); eq[i][s] = it; }
       for (let k = 0; k < Math.min(4, b); k++) dones[i].push({ p: pt[k], slot: ds[k] }); }

@@ -65,7 +65,7 @@ const Hero = (() => {
     const legF = ik(hipF, fF, D.thigh, D.shin, 1), legB = ik(hipB, fB, D.thigh, D.shin, 1);
     const hF = P.tuck ? add(hip, [8, -8]) : P.hF, hB = P.tuck ? add(hip, [4, -6]) : P.hB;
     const armF = ik(shF, hF, D.upper, D.fore, -1), armB = ik(shB, hB, D.upper, D.fore, P.bendB || -1);
-    return { hip, lean, T, neck, shF, shB, head, legF, legB, armF, armB, hipF, hipB };
+    return (ultS = { hip, lean, T, neck, shF, shB, head, legF, legB, armF, armB, hipF, hipB });
   }
   /* estela del golpe (smear), dentro del cuadro: se vuelve pixel art con el resto */
   function smear(g, c, m) {
@@ -155,7 +155,31 @@ const Hero = (() => {
     norte: { gold: 'iron', bronze: 'iron', lapis: 'frost', crimson: 'cloak', red: 'cloak', bone: 'fur', jade: 'fur', leather: 'fur' },
     persia: { gold: 'gold', bronze: 'gold', lapis: 'turq', crimson: 'turq', red: 'silk', bone: 'silk', jade: 'turq' },
     cima: { gold: 'mythic', bronze: 'mythic', lapis: 'violet', crimson: 'violet', red: 'violet', bone: 'star', jade: 'star', leather: 'star' } };
-  const LOOK_PAL = ['faience', 'silk', 'turq', 'weave', 'iron', 'frost', 'cloak', 'fur'];
+  /* la FORMA propia de cada mundo (pedido de Ignacio: no solo los colores): encima de la pieza van el tocado y las hombreras de allá.
+     Nemes con cobra de Egipto, corona escalonada de Angkor, plumas y disco de plata de los Andes, piel y alas de cuervo del Norte,
+     yelmo en punta con penacho de Persia, aro de estrellas de la Cima. hx, hy: la cabeza; a, b: los hombros */
+  function tocado(g, w, hx, hy, P, M) {
+    const c = (n, i) => Pal.c(n, i), v = (P.cape || 0) * 0.3 + Math.sin(P.wave || 0) * 0.7, R = (x, y, q, h, k) => { g.fillStyle = k; g.fillRect(Math.round(hx + x), Math.round(hy + y), q, h); };
+    if (w === 'egipto') { poly(g, [[hx - 5, hy - 8], [hx - 9, hy - 1], [hx - 11 - v * 0.4, hy + 9], [hx - 5, hy + 8], [hx - 3.5, hy - 1]], c('faience', 2), c('faience', 0)); for (let k = 0; k < 5; k++) line(g, [[hx - 8.4 - k * 0.5, hy - 2 + k * 2.4], [hx - 4.2, hy - 1.6 + k * 2.3]], 1, c('gold', 5)); line(g, [[hx - 6, hy - 6], [hx + 6, hy - 6.4]], 1.8, c('gold', 5)); poly(g, [[hx + 4, hy - 6], [hx + 5.4, hy - 13], [hx + 8, hy - 12], [hx + 6.6, hy - 9.5], [hx + 7, hy - 6]], c('gold', 4), c('gold', 1)); R(6, -13, 2, 2, c('faience', 4)); }
+    else if (w === 'angkor') { for (let k = 0; k < 4; k++) { const q = 6.4 - k * 1.5, y = hy - 8 - k * 3.2; poly(g, [[hx - q - 0.5, y + 1.6], [hx - q + 1.6, y - 1.6], [hx + q - 1.6, y - 1.6], [hx + q + 0.5, y + 1.6]], c('gold', 5 - (k % 2)), c('gold', 1)); R(-1, -9 - k * 3.2, 2, 1, c(k % 2 ? 'silk' : 'jade', 3)); } line(g, [[hx, hy - 19], [hx, hy - 23.5]], 1.4, c('gold', 5)); R(-1, -24, 2, 2, c('gold', 6)); poly(g, [[hx - 5, hy - 6], [hx - 10, hy - 12], [hx - 8, hy - 4]], c('gold', 4), c('gold', 1)); }
+    else if (w === 'andes') { [[-3, -19, 'weave'], [0, -22, 'bone'], [3, -19, 'weave']].forEach(([x, y, n], i) => { poly(g, [[hx + x * 0.5 - 1, hy - 8], [hx + x - 2 - v, hy + y + 4], [hx + x - v, hy + y], [hx + x + 1.6 - v, hy + y + 5], [hx + x * 0.5 + 1.2, hy - 8]], c(n, i === 1 ? 4 : 3), c(n, 0)); }); line(g, [[hx - 6, hy - 6.4], [hx + 6.4, hy - 6.8]], 2.4, c('weave', 2)); for (let x = -5; x < 6; x += 3) R(x, -8, 1, 2, c('gold', 5)); ell(g, hx + 5, hy - 8, 2.6, 2.6, c('steel', 5)); R(4, -9, 2, 1, c('steel', 5)); line(g, [[hx - 5.6, hy - 3], [hx - 7, hy + 8 + v]], 1.4, c('weave', 3)); }
+    else if (w === 'norte') { poly(g, [[hx - 4, hy - 7], [hx - 13 - v, hy - 17], [hx - 9, hy - 9.5], [hx - 15 - v, hy - 11], [hx - 9, hy - 5], [hx - 5, hy - 3.6]], c('iron', 2), c('iron', 0)); line(g, [[hx - 6, hy - 7.5], [hx - 11 - v, hy - 14.5]], 1, c('iron', 4)); line(g, [[hx - 7, hy - 4.6], [hx + 6.4, hy - 5.2]], 3.4, c('fur', 2)); for (let x = -7; x < 7; x += 2) { R(x, -8 + (x % 4 ? 1 : 0), 1, 2, c('fur', 4)); R(x + 1, -3, 1, 2, c('fur', 1)); } line(g, [[hx + 5.6, hy - 4], [hx + 5.8, hy + 1]], 1.6, c('iron', 4)); }
+    else if (w === 'persia') { poly(g, [[hx - 6.6, hy - 5], [hx - 5.4, hy - 10], [hx, hy - 17], [hx + 5, hy - 10], [hx + 6.6, hy - 5.4]], lin(g, hx - 5, hy - 12, hx + 5, hy - 5, [c('steel', 5), c('steel', 3), c('steel', 1)]), c('steel', 0)); line(g, [[hx, hy - 17], [hx, hy - 22]], 1.4, c('gold', 5)); poly(g, [[hx, hy - 20], [hx - 5 - v, hy - 24], [hx - 9 - v * 1.6, hy - 19], [hx - 4, hy - 19]], c('silk', 3), c('silk', 0)); line(g, [[hx - 6.8, hy - 5], [hx + 6.8, hy - 5.4]], 1.8, c('gold', 5)); R(0, -7, 2, 2, c('turq', 3)); for (let y = -3; y < 6; y += 2) for (let x = -8; x < -4; x += 2) R(x + (y % 4 ? 1 : 0), y, 1, 1, c('steel', 4)); }
+    else if (w === 'cima') { const a0 = (P.wave || 0) * 0.5; for (let k = 0; k < 7; k++) { const a = a0 + k / 7 * TAU, x = Math.cos(a) * 10, y = -13 + Math.sin(a) * 3.2; R(x - 1, y - 1, 3, 1, c('star', 3)); R(x, y - 2, 1, 3, c('star', Math.sin(a) > 0 ? 5 : 3)); } g.strokeStyle = c('mythic', 4); g.lineWidth = 1; g.beginPath(); g.ellipse(hx, hy - 13, 10, 3.2, 0, 0, TAU); g.stroke(); }
+    else if (w === 'babilonia') { for (const s of [0, 1]) { g.strokeStyle = c('gold', 5 - s); g.lineWidth = 1.5; g.beginPath(); g.moveTo(hx + 4 - s * 2, hy - 7 - s * 2.6); g.quadraticCurveTo(hx + 9 - s, hy - 9 - s * 3, hx + 7.4 - s, hy - 13 - s * 3); g.stroke(); } }
+  }
+  function hombros(g, w, a, lean, M) {
+    const c = (n, i) => Pal.c(n, i); g.save(); g.translate(a[0], a[1]); g.rotate(lean); const R = (x, y, q, h, k) => { g.fillStyle = k; g.fillRect(Math.round(x), Math.round(y), q, h); };
+    if (w === 'egipto') { for (let k = 0; k < 3; k++) { g.strokeStyle = c(k === 1 ? 'faience' : 'gold', k === 1 ? 3 : 5); g.lineWidth = 1.5; g.beginPath(); g.arc(-4, -4, 5 + k * 1.7, 0.1, 2); g.stroke(); } }
+    else if (w === 'angkor') { poly(g, [[-4, 0], [-3, -5], [3, -10], [4, -4], [8, -6], [5, 1]], c('gold', 4), c('gold', 1)); R(0, -4, 2, 2, c('jade', 3)); }
+    else if (w === 'andes') { poly(g, [[-4, -3], [4, -3], [5, 4], [-4, 4]], c('weave', 2), c('weave', 0)); R(-2, -1, 2, 2, c('gold', 5)); R(1, -1, 2, 2, c('bone', 4)); R(-2, 2, 2, 1, c('bone', 4)); R(1, 2, 2, 1, c('gold', 5)); }
+    else if (w === 'norte') { ell(g, 0, -2, 6.4, 4, c('fur', 2)); for (let x = -6; x < 6; x += 2) { R(x, -6 + Math.abs(x) * 0.4, 1, 3, c('fur', 4)); R(x + 1, 0, 1, 3, c('fur', 1)); } }
+    else if (w === 'persia') { ell(g, 0, 0, 5.2, 5, c('steel', 2)); ell(g, 0, -0.4, 4.2, 4, c('steel', 4)); ell(g, 0, 0, 2, 2, c('gold', 5)); R(-2, -3, 2, 1, '#ffffff'); }
+    else if (w === 'cima') { poly(g, [[-4, 1], [0, -9], [4, 1]], c('mythic', 3), c('mythic', 1)); R(0, -8, 1, 5, c('star', 5)); R(-2, -4, 5, 1, c('star', 4)); }
+    g.restore();
+  }
+  let ultS = null; // (el esqueleto del último cuadro dibujado: dice dónde quedaron la cabeza y los hombros)
+  const LOOK_PAL = ['linen', 'jade', 'faience', 'silk', 'turq', 'weave', 'iron', 'frost', 'cloak', 'fur'];
   function materials(player, gear) {
     const map = { cape: player ? 'capeJ2' : 'capeJ1' }, look = (gear && gear.look) || null; let cur = null;
     // el tinte de la tejedora: la tela de cada oficio (M.dy) se dibuja con la rampa del tinte (normal, oscura para pantalones, clara)
@@ -179,7 +203,7 @@ const Hero = (() => {
         const P = A.f(i / A.n), mark = {};
         const c = Pix.bake(FW, FH, g => { g.translate(OX, OY);
           if (P.roll) { g.translate(0, -15); g.rotate(P.roll); g.translate(0, 15); }
-          O.draw(g, P, mark, M); }, {
+          O.draw(g, P, mark, M); const L = gear.look, K = ultS; if (K && K.head) { if (gear.head === 1) tocado(g, (L && L.head) || 'babilonia', K.head[0], K.head[1], P, M); if (L && L.chest && gear.chest === 1 && K.shF) hombros(g, L.chest, K.shF, (K.lean || 0) + 0.2, M); } }, {
           pal, dither: 0.28, outline: true, rim: 0.42,
           post: g => { if (mark.eye && !P.roll) { const [x, y] = mark.eye; Pix.px(g, OX + x, OY + y - 1, [24, 14, 26], 1, 2); Pix.px(g, OX + x - 1, OY + y - 2, [40, 24, 30], 2, 1); Pix.px(g, OX + x + 1, OY + y - 1, [255, 246, 230], 1, 1); }
             if (mark.glow) for (const [x, y, col] of mark.glow) Pix.px(g, OX + x, OY + y, col, 1, 1); } });

@@ -99,6 +99,8 @@ const Game = (() => {
     G.foes.push({ kind, x, y, vx: 0, vy: 0, face: x < R.RW / 2 ? 1 : -1, anim: 'walk', at: rr(0, 1), hp: F.hp * hpMul(), max: F.hp * hpMul(), state: 'enter', t: 0, hurt: 0, last: [-9, -9], alpha: 0, r: F.r, tele: null, mark: 0, slow: 0, echo: R.id === 'cima' });
     FX.burst(x, y, 4, 10, ['#d8c49a', '#b89a6a'], 40, { g: 120 });
   }
+  // la dificultad de cada piso, medida con la máquina jugando (test/balance.js): cuánto pegan y cuánto aguantan
+  const DANO = [0.78, 1, 1.1, 1.45, 1.7, 1.95, 1.95];
   const hpMul = () => 1 + 0.35 * ((G.floor ? G.floor.n : 1) - 1);
   const live = () => G.foes.filter(e => e.state !== 'die' && e.state !== 'enter' && !e.inert);
 
@@ -130,6 +132,7 @@ const Game = (() => {
   }
   function hurtHero(h, amt, from) {
     if (h.down || h.inv > 0 || h.z > 10 || G.asc) return false;
+    if (G.floor && !G.duel) amt *= DANO[clamp(G.floor.n, 1, 7) - 1]; // (cada piso pega un poco más)
     if (Game.hurtMod) amt = Game.hurtMod(h, amt); // el pecho y los juegos protegen
     if (Game.preHurt && Game.preHurt(h, amt, from)) return true; // (el pavo real de cristal para un golpe)
     if (h.crystal > 0) { h.crystal = 0; h.inv = 0.4; FX.burst(h.x, h.y, 30, 14, ['#bfefff', '#ffffff', '#9fd8ff'], 90, { add: true, g: 60 }); FX.text(h.x, h.y - 70, '¡CRISTAL!', '#bfefff'); return true; }
@@ -307,7 +310,7 @@ const Game = (() => {
     if (!e) { const tx = R.RW / 2 + (h.id ? 40 : -40), ty = y1 - 70, ax = (tx - h.x) / 60, ay = (ty - h.y) / 60; return Math.hypot(ax, ay) < 0.2 ? [0, 0] : [ax, ay]; }
     const wp = wpn(h), d = dist(e, h), melee = (h.kind === 'guard' || h.kind === 'dancer' || wp === 'incensario') && wp !== 'chakram'; // (cada arma a su distancia)
     h.aiCd -= sim;
-    if (G.foes.some(f => f.state === 'atk' && dist(f, h) < 40) && h.dashCd <= 0 && rnd() < (melee ? 0.25 : 0.5)) { const a = Math.atan2(h.y - e.y, h.x - e.x); dodge(h, Math.cos(a), Math.sin(a)); }
+    if (G.foes.some(f => f.state === 'atk' && dist(f, h) < 40) && h.dashCd <= 0 && rnd() < (melee ? 0.25 : 0.5) * (Game.aiMaña == null ? 0.4 : Game.aiMaña)) { const a = Math.atan2(h.y - e.y, h.x - e.x); dodge(h, Math.cos(a), Math.sin(a)); }
     if (h.sp <= 0 && !busy(h)) {
       if (h.kind === 'guard' && G.foes.some(f => f.state === 'wind' && dist(f, h) < 60)) { h.face = Math.sign(e.x - h.x) || h.face; special(h); }
       else if (h.kind === 'arch' && live().length >= 2) special(h);
@@ -546,7 +549,9 @@ const Game = (() => {
   function wavesFor(lvl) {
     const [A, B] = foesOf(), sw = B === 'scarab' ? 2 : 1;
     const t = [[[[A, 2], [B, 2 * sw]], [[A, 2], [B, 3 * sw]]], [[[B, 3 * sw], [A, 2]], [[A, 3], [B, 3 * sw]]], [[[A, 3], [B, 2 * sw]], [[B, 4 * sw], [A, 2]], [[A, 4], [B, 3 * sw]]]];
-    return t[clamp(lvl - 1, 0, 2)];
+    const W = t[clamp(lvl - 1, 0, 2)], n = G.floor ? G.floor.n : 1; // (arriba vienen más: del piso 4 en adelante una ligera al empezar y una pesada al final; del 6 en adelante, otra ligera)
+    if (n >= 4) { W[0].push([B, sw]); W[W.length - 1].push([A, 1]); } if (n >= 6) W[W.length - 1].push([B, sw]);
+    return W;
   }
   function startRun(kinds, save, puppet) {
     G.kinds = kinds; G.floor = floorPlan(save && save.piso || 1, save && save.semilla); G.playT = 0; G.caidas = 0; G.gold = 0; G.parts = 0; G.gear = [{}, {}]; G.dones = [[], []]; G.trans = null; G.roomN = 0;

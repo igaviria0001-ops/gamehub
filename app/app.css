@@ -289,7 +289,7 @@ main { position: relative; flex: 1; min-height: 0; }
 .vs .x { font: 400 22px/1 var(--display); background: var(--cosmic); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .evkeys { font-size: 12.5px; color: rgba(255,255,255,.75); line-height: 1.5; }
 .evkeys b { color: #fff; }
-.choose { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.choose { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
 .choose button { position: relative; border-radius: 16px; overflow: hidden; border: 2px solid var(--line2); padding: 0; aspect-ratio: 4/3; cursor: pointer; background: #000; }
 .choose button img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .7; transition: opacity .2s, transform .3s; }
 .choose button:hover img { opacity: 1; transform: scale(1.05); }
@@ -378,6 +378,15 @@ main { position: relative; flex: 1; min-height: 0; }
   .steps button span { display: none; }
   .steps button[aria-current="true"] span { display: inline; }
 }
+/* con cinco tajadas cada una es más angosta: el nombre tiene que caber entero (Tira y Afloja, en dos renglones) */
+@media (orientation: landscape), (min-width: 641px) {
+  .slices .content { left: 13%; right: 13%; padding-left: 10px; padding-right: 10px; }
+  .slices .glogo { font-size: clamp(17px, 2.15vw, 36px); letter-spacing: 0; }
+  .slices .glogo.tya { white-space: normal; line-height: 1.02; }
+  .slices .glogo.babel { letter-spacing: .04em; }
+  .slices .kind { font-size: 11px; letter-spacing: .08em; }
+}
+
 @media (max-width: 760px) {
   .nav button { padding: 8px 10px; font-size: 13px; }
   .nav .n-txt { display: none; } .nav .n-ico { display: inline-block; }
@@ -455,7 +464,7 @@ main { position: relative; flex: 1; min-height: 0; }
 .on-note { color: var(--gold); font-weight: 800; word-break: break-all; }
 
 /* sala en línea: los juegos con su foto y su logo (como en la portada) */
-.on-games { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 4px; }
+.on-games { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-top: 4px; }
 @media (max-width: 760px) { .on-games { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .on-game { position: relative; overflow: hidden; isolation: isolate; border: 0; border-radius: 18px; padding: 0; min-height: 132px; text-align: left; cursor: pointer; color: #fff; font: inherit; background: #120c26; box-shadow: 0 10px 26px rgba(0,0,0,.4), inset 0 0 0 1px rgba(255,255,255,.08); transition: transform .18s, box-shadow .18s, filter .18s; }
 .on-game img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; transform: scale(1.04); transition: transform .5s; }

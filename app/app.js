@@ -131,9 +131,9 @@
     const el = $('#v-home');
     el.innerHTML = `
       <div class="hero">
-        <h1 class="logo" aria-label="GameHub"><span class="k">4 JUEGOS · 1 UNIVERSO</span><span class="lw"><span class="ld" aria-hidden="true">GAMEHUB</span><span class="lf">GAMEHUB</span>${[[2, 8, '#ff9be6', 0], [44, -6, '#9fd8ff', 1.1], [93, 14, '#d4b3ff', 2.2], [70, 74, '#ffd9a8', 0.6], [18, 70, '#a8fff0', 1.7]].map(([l, t, c, d]) => `<i class="spark" style="left:${l}%;top:${t}%;--sc:${c};--d:-${d}s"></i>`).join('')}</span></h1>
+        <h1 class="logo" aria-label="GameHub"><span class="k">5 JUEGOS · 1 UNIVERSO</span><span class="lw"><span class="ld" aria-hidden="true">GAMEHUB</span><span class="lf">GAMEHUB</span>${[[2, 8, '#ff9be6', 0], [44, -6, '#9fd8ff', 1.1], [93, 14, '#d4b3ff', 2.2], [70, 74, '#ffd9a8', 0.6], [18, 70, '#a8fff0', 1.7]].map(([l, t, c, d]) => `<i class="spark" style="left:${l}%;top:${t}%;--sc:${c};--d:-${d}s"></i>`).join('')}</span></h1>
         <div class="side">
-          <p class="tagline">Cuatro juegos para dos, cada uno en su propio mundo.<small>Elige uno y a jugar, o mézclalos en un torneo con los amigos.</small></p>
+          <p class="tagline">Cinco juegos para dos, cada uno en su propio mundo.<small>Elige uno y a jugar, o mézclalos en un torneo con los amigos.</small></p>
           <div class="cta"><button class="btn gold big" data-go="torneo">${ICON.cup.replace('<svg', '<svg style="width:1.3em;height:1.3em"')}Torneo combinado</button></div>
         </div>
       </div>
@@ -157,7 +157,7 @@
       <div class="hrow">
       <div class="tbanner" data-go="torneo" role="button" tabindex="0">
         <span class="cup">${ICON.cup}</span>
-        <div><b>Torneo combinado</b><p>Mezcla los 4 juegos, modos y escenarios al azar: series, ligas, eliminatorias o rey de la pista, de 2 a 8 jugadores.</p></div>
+        <div><b>Torneo combinado</b><p>Mezcla los 5 juegos, modos y escenarios al azar: series, ligas, eliminatorias o rey de la pista, de 2 a 8 jugadores.</p></div>
         <span class="btn small">${tourActive() ? 'Seguir el torneo' : 'Armar uno'} ›</span>
       </div>${LAB.map(g => `
       <div class="labcard" data-lab="${g.id}" role="button" tabindex="0" style="${gvars(g)}" aria-label="${esc(g.name)}, en construcción">
@@ -421,7 +421,7 @@
     const s = W.step;
     if (s !== lastStep) { el.scrollTop = 0; lastStep = s; }
     el.innerHTML = `<div class="wrap">
-      <div class="thead"><div><h1 class="h1">Torneo combinado</h1><p class="sub">Arma un torneo con los 4 juegos: cada prueba se sortea entre los juegos, modos y escenarios que dejes encendidos. Los resultados se anotan solos al terminar cada partida.</p></div></div>
+      <div class="thead"><div><h1 class="h1">Torneo combinado</h1><p class="sub">Arma un torneo con los 5 juegos: cada prueba se sortea entre los juegos, modos y escenarios que dejes encendidos. Los resultados se anotan solos al terminar cada partida.</p></div></div>
       <div class="wiz">
         <nav class="steps">${STEPS.map((n, i) => `<button data-step="${i}" aria-current="${i === s}" class="${i < s ? 'ok' : ''}"><i>${i < s ? '✓' : i + 1}</i><span>${n}</span></button>`).join('')}</nav>
         <div class="panel" id="wstep">${[stepPlayers, stepFormat, stepGames, stepRules, stepSummary][s]()}</div>
@@ -596,7 +596,7 @@
     </div></div>`;
   }
   function chooseCard(T, ev) {
-    const games = GAMES.filter(g => T.pool[g.id].on && Torneo.enabledModes(T, g).length);
+    const games = GAMES.filter(g => T.pool[g.id] && T.pool[g.id].on && Torneo.enabledModes(T, g).length);
     return `<div class="panel"><div class="h2">PRUEBA ${ev.n} · ${matchLine(T, T.matches.find(x => x.id === ev.match))}</div>
       <div class="vs" style="margin-bottom:12px">${plHTML(ev.j1, 'J1')}<span class="x">VS</span>${plHTML(ev.j2, 'J2')}</div>
       <p class="sub" style="margin:0 0 12px"><b style="color:${tColor(ev.chooser)}">${esc(tName(ev.chooser))}</b> ${T.rules.order === 'pierde' ? 'va perdiendo y' : 'tiene el turno:'} elige el juego. El modo y el escenario se sortean.</p>
@@ -750,7 +750,7 @@
         <div class="h2">LA APP</div>
         <div class="field"><div class="appline"><div class="grow"><div style="font-weight:900">${st.installed ? 'GameHub está instalada en este aparato' : 'Instalar GameHub'}</div><div class="hint" style="margin:2px 0 0">${st.installed ? 'Se abre desde su ícono, a pantalla completa, y funciona sin internet.' : st.hosted ? 'Queda con su ícono como una app: se abre a pantalla completa, funciona sin internet y se actualiza sola.' : 'Se puede instalar desde la página de GameHub en GitHub (en esta vista previa no).'}</div></div>${!st.installed && st.hosted ? `<button class="btn gold small" data-app="install">${ICON.down} Instalar</button>` : st.installed ? '<span class="vtag">INSTALADA</span>' : ''}</div></div>
         <div class="field"><div class="appline"><div class="grow"><div style="font-weight:900">Versión <span class="vtag">${esc(BUILD.v)}</span></div><div class="hint" style="margin:2px 0 0">${BUILD.date ? 'Publicada el ' + esc(new Date(BUILD.date + 'T12:00:00').toLocaleDateString('es', { day: 'numeric', month: 'long', year: 'numeric' })) + '. ' : ''}Cuando sale algo nuevo (un mundo, un modo, arreglos), la app se actualiza sola y avisa. Tu progreso no se toca.</div></div>${st.hosted ? '<button class="btn small" data-app="update">Buscar actualización</button>' : ''}</div></div>
-        <div class="field"><div class="appline"><div class="grow"><div style="font-weight:900">Tu progreso</div><div class="hint" style="margin:2px 0 0">Récords, campañas, mundos, ajustes y torneos de los 4 juegos se guardan en este aparato y siguen intactos con cada actualización. ${st.persisted ? 'Está protegido: el navegador no lo borra solo.' : 'Para protegerlo del todo, instala la app o guarda una copia de vez en cuando.'}</div></div></div>
+        <div class="field"><div class="appline"><div class="grow"><div style="font-weight:900">Tu progreso</div><div class="hint" style="margin:2px 0 0">Récords, campañas, mundos, ajustes y torneos de los 5 juegos se guardan en este aparato y siguen intactos con cada actualización. ${st.persisted ? 'Está protegido: el navegador no lo borra solo.' : 'Para protegerlo del todo, instala la app o guarda una copia de vez en cuando.'}</div></div></div>
           <div class="row"><button class="btn small" data-app="export">${ICON.down} Guardar copia de seguridad</button><button class="btn small" data-app="import">Restaurar una copia</button></div></div>
       </div>
       <div class="panel">
@@ -857,11 +857,11 @@
       }).catch(() => {});
       check(false);
     }
-    // copia de seguridad: todo lo de los 4 juegos y de GameHub en un archivo (o un texto para pegar)
+    // copia de seguridad: todo lo de los 5 juegos y de GameHub en un archivo (o un texto para pegar)
     function collect() { const data = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && PREFIXES.some(p => k.startsWith(p))) data[k] = localStorage.getItem(k); } } catch (e) { /* nada */ } return { app: 'GameHub', v: 1, date: new Date().toISOString(), build: BUILD.v, data }; }
     function exportBackup() {
       const json = JSON.stringify(collect()), name = `gamehub-progreso-${new Date().toISOString().slice(0, 10)}.json`, n = Object.keys(JSON.parse(json).data).length;
-      openModal(`<h3>Copia de seguridad</h3><p>${n} datos guardados (récords, campañas, ajustes y torneos de los 4 juegos). ${hosted ? 'Guárdala como archivo, o copia el texto y pégalo en un chat o una nota.' : 'Copia el texto y guárdalo en un chat o una nota (en esta vista previa no se pueden descargar archivos).'}</p><div class="mbtns" style="justify-content:flex-start">${hosted ? `<button class="btn gold" id="bkfile">${ICON.down} Descargar archivo</button>` : ''}<button class="btn${hosted ? '' : ' gold'}" id="bkcopy">Copiar texto</button><button class="btn ghost" data-mclose>Cerrar</button></div>`);
+      openModal(`<h3>Copia de seguridad</h3><p>${n} datos guardados (récords, campañas, ajustes y torneos de los 5 juegos). ${hosted ? 'Guárdala como archivo, o copia el texto y pégalo en un chat o una nota.' : 'Copia el texto y guárdalo en un chat o una nota (en esta vista previa no se pueden descargar archivos).'}</p><div class="mbtns" style="justify-content:flex-start">${hosted ? `<button class="btn gold" id="bkfile">${ICON.down} Descargar archivo</button>` : ''}<button class="btn${hosted ? '' : ' gold'}" id="bkcopy">Copiar texto</button><button class="btn ghost" data-mclose>Cerrar</button></div>`);
       if ($('#bkfile')) $('#bkfile').onclick = () => { try { const b = new Blob([json], { type: 'application/json' }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); notify('Archivo listo: ' + name); } catch (e) { notify('Aquí no se pudo descargar: usa «Copiar texto».'); } };
       $('#bkcopy').onclick = () => { const ok = () => notify('Copia copiada: guárdala donde quieras.'); try { navigator.clipboard.writeText(json).then(ok, () => showText(json)); } catch (e) { showText(json); } };
     }

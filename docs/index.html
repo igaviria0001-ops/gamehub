@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>GameHub</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="description" content="GameHub: Tira y Afloja, Ventolera, Sortilegio y VÉRTIGO, cuatro juegos para dos en un solo lugar, y un torneo combinado para jugar con los amigos.">
+<meta name="description" content="GameHub: Tira y Afloja, Ventolera, Sortilegio, VÉRTIGO y BABEL, cinco juegos para dos en un solo lugar, y un torneo combinado para jugar con los amigos.">
 <meta name="theme-color" content="#05030c">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -21,17 +21,17 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="GameHub">
 <meta property="og:title" content="GameHub · ¡Juguemos!">
-<meta property="og:description" content="Tira y Afloja, Ventolera, Sortilegio y VÉRTIGO: cuatro juegos para jugar con tus amigos, en un solo aparato o en línea.">
+<meta property="og:description" content="Tira y Afloja, Ventolera, Sortilegio, VÉRTIGO y BABEL: cinco juegos para jugar con tus amigos, en un solo aparato o en línea.">
 <meta property="og:locale" content="es_CO">
 <meta property="og:image" content="https://igaviria0001-ops.github.io/gamehub/docs/assets/enlace.jpg">
 <meta property="og:image:secure_url" content="https://igaviria0001-ops.github.io/gamehub/docs/assets/enlace.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="GameHub: cuatro juegos, un universo">
+<meta property="og:image:alt" content="GameHub: cinco juegos, un universo">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="GameHub · ¡Juguemos!">
-<meta name="twitter:description" content="Cuatro juegos para jugar con tus amigos, en un solo aparato o en línea.">
+<meta name="twitter:description" content="Cinco juegos para jugar con tus amigos, en un solo aparato o en línea.">
 <meta name="twitter:image" content="https://igaviria0001-ops.github.io/gamehub/docs/assets/enlace.jpg">
 <link rel="preload" as="image" href="assets/galaxia.jpg">
 <link rel="apple-touch-icon" href="assets/icons/icon-180.png">
@@ -336,7 +336,7 @@ main { position: relative; flex: 1; min-height: 0; }
 .vs .x { font: 400 22px/1 var(--display); background: var(--cosmic); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .evkeys { font-size: 12.5px; color: rgba(255,255,255,.75); line-height: 1.5; }
 .evkeys b { color: #fff; }
-.choose { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.choose { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
 .choose button { position: relative; border-radius: 16px; overflow: hidden; border: 2px solid var(--line2); padding: 0; aspect-ratio: 4/3; cursor: pointer; background: #000; }
 .choose button img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .7; transition: opacity .2s, transform .3s; }
 .choose button:hover img { opacity: 1; transform: scale(1.05); }
@@ -425,6 +425,15 @@ main { position: relative; flex: 1; min-height: 0; }
   .steps button span { display: none; }
   .steps button[aria-current="true"] span { display: inline; }
 }
+/* con cinco tajadas cada una es más angosta: el nombre tiene que caber entero (Tira y Afloja, en dos renglones) */
+@media (orientation: landscape), (min-width: 641px) {
+  .slices .content { left: 13%; right: 13%; padding-left: 10px; padding-right: 10px; }
+  .slices .glogo { font-size: clamp(17px, 2.15vw, 36px); letter-spacing: 0; }
+  .slices .glogo.tya { white-space: normal; line-height: 1.02; }
+  .slices .glogo.babel { letter-spacing: .04em; }
+  .slices .kind { font-size: 11px; letter-spacing: .08em; }
+}
+
 @media (max-width: 760px) {
   .nav button { padding: 8px 10px; font-size: 13px; }
   .nav .n-txt { display: none; } .nav .n-ico { display: inline-block; }
@@ -502,7 +511,7 @@ main { position: relative; flex: 1; min-height: 0; }
 .on-note { color: var(--gold); font-weight: 800; word-break: break-all; }
 
 /* sala en línea: los juegos con su foto y su logo (como en la portada) */
-.on-games { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 4px; }
+.on-games { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-top: 4px; }
 @media (max-width: 760px) { .on-games { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .on-game { position: relative; overflow: hidden; isolation: isolate; border: 0; border-radius: 18px; padding: 0; min-height: 132px; text-align: left; cursor: pointer; color: #fff; font: inherit; background: #120c26; box-shadow: 0 10px 26px rgba(0,0,0,.4), inset 0 0 0 1px rgba(255,255,255,.08); transition: transform .18s, box-shadow .18s, filter .18s; }
 .on-game img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; transform: scale(1.04); transition: transform .5s; }
@@ -739,30 +748,35 @@ const GAMES = [
     touch: 'En el celular: pantalla dividida con botones para cada uno.',
     extras: ['Vuelta al mundo (campaña, también en línea)', 'Gran Premio de 3 copas', 'Persecución de jefes', 'Escuela y 24 desafíos'],
   },
-];
-/* Juegos en construcción («laboratorio»): salen en la portada en una tarjeta aparte con el letrero «EN CONSTRUCCIÓN» (no en
-   las cuatro tajadas) y en la sala En línea, pero NO en el torneo (que solo mira GAMES). Al terminarlos pasan a GAMES
-   (ver GUIA-JUEGO-NUEVO.md §6). `wip`: el aviso de su ficha; `labModes`: cómo se juega (en vez de los modos de duelo). */
-const LAB = [
   {
-    id: 'babel', file: 'games/babel.html', name: 'BABEL', short: 'BABEL', num: '05', lab: true,
-    net: { pick: ['oficio', 'oficios'], seats: 2, watch: true, mode: 'nueva', modes: [],
+    id: 'babel', file: 'games/babel.html', name: 'BABEL', short: 'BABEL', num: '05',
+    net: { pick: ['oficio', 'oficios'], seats: 2, watch: true, mode: 'nueva', modes: ['arena'],
       extra: [{ id: 'nueva', name: 'Partida nueva', coop: true, seats: 2, watch: true, maps: [['torre', 'La torre']], desc: 'Los dos suben juntos la Torre de Babel, cada uno en su celular. La partida queda guardada en los dos aparatos.' },
-        { id: 'seguir', name: 'Seguir una partida', coop: true, seats: 2, watch: true, maps: [], chip: '💾 partida guardada', note: 'Al entrar, el anfitrión elige una de las partidas en línea guardadas en su aparato (o una nueva). Cada uno sigue con su héroe, y lo que ganen queda guardado en los dos aparatos.', desc: 'El anfitrión elige una de las partidas en línea guardadas en su aparato y siguen donde quedaron.' }] },
+        { id: 'seguir', name: 'Seguir una partida', coop: true, seats: 2, watch: true, maps: [], chip: '💾 partida guardada', note: 'Al entrar, el anfitrión elige una de las partidas en línea guardadas en su aparato (o una nueva). Cada uno sigue con su héroe, y lo que ganen queda guardado en los dos aparatos.', desc: 'El anfitrión elige una de las partidas en línea guardadas en su aparato y siguen donde quedaron.' },
+        { id: 'semana', name: 'La torre de la semana', coop: true, seats: 2, watch: true, maps: [], desc: 'La misma torre y la misma maldición para todos, hasta el lunes. Queda la marca de los dos y se comparten solas las de cada uno.' },
+        { id: 'corto', name: 'Ascenso corto', coop: true, seats: 2, watch: true, maps: [['1', 'Desde Babilonia'], ['2', 'Desde Egipto'], ['3', 'Desde Angkor'], ['4', 'Desde los Andes'], ['5', 'Desde Escandinavia']], desc: 'Tres pisos seguidos, para un rato. Empieza en un piso al que ya haya llegado el anfitrión.' }] },
     tag: 'La torre para dos', kind: 'RPG de acción en equipo',
     desc: 'Dos héroes suben juntos la Torre de Babel: cada piso es una cultura del mundo, con dones de los dioses, jefes y la Subida.',
     c1: '#ffd27a', c2: '#2f98ea', c3: '#e8b54d', ink: '#0a0810', font: 'babel',
-    shots: ['babel-babilonia', 'babel-lamassu', 'babel-subida', 'babel-campamento'],
-    modes: [], maps: [['torre', 'La torre']], opts: [], chars: true, charsName: 'oficios',
+    shots: ['babel-babilonia', 'babel-lamassu', 'babel-subida', 'babel-arena'],
+    modes: [
+      { id: 'arena', name: 'La Arena', desc: 'Duelo uno contra uno: gana quien tumbe al otro o tenga más vida al acabarse el tiempo. El que pierde una ronda elige un don.', len: [1, 2, 3], lenTxt: n => (n === 1 ? 'una ronda' : `al mejor de ${n * 2 - 1} rondas`), mins: 4 },
+    ],
+    maps: [['zurkhaneh', 'La Zurkhaneh'], ['ishtar', 'La Puerta de Ishtar'], ['karnak', 'Karnak'], ['taprohm', 'Ta Prohm'], ['sacsay', 'Sacsayhuamán'], ['urnes', 'La iglesia de Urnes'], ['cima', 'La Cima']], opts: [], chars: true, charsName: 'oficios',
     keys: [['J1', 'WASD moverse · J ataque · K especial · L esquive · I pareja'], ['J2', 'Flechas moverse · 1 ataque · 2 especial · 3 esquive · 0 pareja']],
     touch: 'En el celular: palanca, ataque, especial, esquive y pareja.',
-    wip: 'Ya se puede jugar de principio a fin, pero todavía no está terminado: faltan los menús nuevos, el sonido y el pulido final, cambia seguido y puede tener errores. Lo que ganes queda guardado en este aparato.',
     labModes: [{ name: 'Dos en un computador', desc: 'Cada uno con su lado del teclado: suben juntos la torre, piso por piso.' },
       { name: 'Con la máquina', desc: 'Si juegas solo (en el celular, por ejemplo), la máquina maneja al otro héroe.' },
+      { name: 'La torre de la semana', desc: 'La misma torre y la misma maldición para todos, hasta el lunes: a ver quién llega más alto y más rápido.' },
+      { name: 'La Arena', desc: 'Un duelo uno contra uno, para el torneo y en línea: 3 rondas de 60 segundos y un don para el que pierde.' },
       { name: 'En línea', desc: 'Dos celulares, cada uno con su héroe, desde la sala En línea. La partida queda guardada en los dos.' }],
-    extras: ['7 pisos: Babilonia, Egipto, Angkor, los Andes, el Norte, Persia y la Cima', '4 oficios', 'Jefes, dones de los dioses y la Subida', 'Equipo, forja y tejidos', 'Mascotas, maldiciones y eventos'],
+    extras: ['7 pisos: Babilonia, Egipto, Angkor, los Andes, el Norte, Persia y la Cima', '4 oficios', 'Jefes, dones de los dioses y la Subida', 'Equipo, forja y tejidos', 'Mascotas, maldiciones y eventos', 'Ascenso corto y torre de la semana', 'Álbum de fotos de la subida'],
   },
 ];
+/* Juegos en construcción («laboratorio»): salen en la portada en una tarjeta aparte con el letrero «EN CONSTRUCCIÓN» (no en
+   las cuatro tajadas) y en la sala En línea, pero NO en el torneo (que solo mira GAMES). Al terminarlos pasan a GAMES (BABEL pasó en la fase 17)
+   (ver GUIA-JUEGO-NUEVO.md §6). `wip`: el aviso de su ficha; `labModes`: cómo se juega (en vez de los modos de duelo). */
+const LAB = [];
 const GAME = Object.fromEntries(GAMES.concat(LAB).map(g => [g.id, g]));
 // escenarios que sirven para un modo (algunos modos tienen cancha fija o usan arenas)
 function mapsFor(g, mode) {
@@ -1884,7 +1898,7 @@ const Online = (() => {
     set(k, v) { try { localStorage.setItem(PRE + k, JSON.stringify(v)); } catch (e) { /* sin guardado */ } },
     del(k) { try { localStorage.removeItem(PRE + k); } catch (e) { /* nada */ } },
   };
-  const BUILD = {"v":"23efa7cc1c","date":"2026-12-10"};
+  const BUILD = {"v":"526fc3ea94","date":"2026-12-16"};
   try { window.__ghBuild = BUILD; } catch (e) { /* nada */ } // la sala en línea compara versiones entre aparatos
   const SET = Object.assign({ sound: true, fsPlay: true }, Store.get('settings', {}));
   const saveSet = () => Store.set('settings', SET);
@@ -1997,9 +2011,9 @@ const Online = (() => {
     const el = $('#v-home');
     el.innerHTML = `
       <div class="hero">
-        <h1 class="logo" aria-label="GameHub"><span class="k">4 JUEGOS · 1 UNIVERSO</span><span class="lw"><span class="ld" aria-hidden="true">GAMEHUB</span><span class="lf">GAMEHUB</span>${[[2, 8, '#ff9be6', 0], [44, -6, '#9fd8ff', 1.1], [93, 14, '#d4b3ff', 2.2], [70, 74, '#ffd9a8', 0.6], [18, 70, '#a8fff0', 1.7]].map(([l, t, c, d]) => `<i class="spark" style="left:${l}%;top:${t}%;--sc:${c};--d:-${d}s"></i>`).join('')}</span></h1>
+        <h1 class="logo" aria-label="GameHub"><span class="k">5 JUEGOS · 1 UNIVERSO</span><span class="lw"><span class="ld" aria-hidden="true">GAMEHUB</span><span class="lf">GAMEHUB</span>${[[2, 8, '#ff9be6', 0], [44, -6, '#9fd8ff', 1.1], [93, 14, '#d4b3ff', 2.2], [70, 74, '#ffd9a8', 0.6], [18, 70, '#a8fff0', 1.7]].map(([l, t, c, d]) => `<i class="spark" style="left:${l}%;top:${t}%;--sc:${c};--d:-${d}s"></i>`).join('')}</span></h1>
         <div class="side">
-          <p class="tagline">Cuatro juegos para dos, cada uno en su propio mundo.<small>Elige uno y a jugar, o mézclalos en un torneo con los amigos.</small></p>
+          <p class="tagline">Cinco juegos para dos, cada uno en su propio mundo.<small>Elige uno y a jugar, o mézclalos en un torneo con los amigos.</small></p>
           <div class="cta"><button class="btn gold big" data-go="torneo">${ICON.cup.replace('<svg', '<svg style="width:1.3em;height:1.3em"')}Torneo combinado</button></div>
         </div>
       </div>
@@ -2023,7 +2037,7 @@ const Online = (() => {
       <div class="hrow">
       <div class="tbanner" data-go="torneo" role="button" tabindex="0">
         <span class="cup">${ICON.cup}</span>
-        <div><b>Torneo combinado</b><p>Mezcla los 4 juegos, modos y escenarios al azar: series, ligas, eliminatorias o rey de la pista, de 2 a 8 jugadores.</p></div>
+        <div><b>Torneo combinado</b><p>Mezcla los 5 juegos, modos y escenarios al azar: series, ligas, eliminatorias o rey de la pista, de 2 a 8 jugadores.</p></div>
         <span class="btn small">${tourActive() ? 'Seguir el torneo' : 'Armar uno'} ›</span>
       </div>${LAB.map(g => `
       <div class="labcard" data-lab="${g.id}" role="button" tabindex="0" style="${gvars(g)}" aria-label="${esc(g.name)}, en construcción">
@@ -2287,7 +2301,7 @@ const Online = (() => {
     const s = W.step;
     if (s !== lastStep) { el.scrollTop = 0; lastStep = s; }
     el.innerHTML = `<div class="wrap">
-      <div class="thead"><div><h1 class="h1">Torneo combinado</h1><p class="sub">Arma un torneo con los 4 juegos: cada prueba se sortea entre los juegos, modos y escenarios que dejes encendidos. Los resultados se anotan solos al terminar cada partida.</p></div></div>
+      <div class="thead"><div><h1 class="h1">Torneo combinado</h1><p class="sub">Arma un torneo con los 5 juegos: cada prueba se sortea entre los juegos, modos y escenarios que dejes encendidos. Los resultados se anotan solos al terminar cada partida.</p></div></div>
       <div class="wiz">
         <nav class="steps">${STEPS.map((n, i) => `<button data-step="${i}" aria-current="${i === s}" class="${i < s ? 'ok' : ''}"><i>${i < s ? '✓' : i + 1}</i><span>${n}</span></button>`).join('')}</nav>
         <div class="panel" id="wstep">${[stepPlayers, stepFormat, stepGames, stepRules, stepSummary][s]()}</div>
@@ -2462,7 +2476,7 @@ const Online = (() => {
     </div></div>`;
   }
   function chooseCard(T, ev) {
-    const games = GAMES.filter(g => T.pool[g.id].on && Torneo.enabledModes(T, g).length);
+    const games = GAMES.filter(g => T.pool[g.id] && T.pool[g.id].on && Torneo.enabledModes(T, g).length);
     return `<div class="panel"><div class="h2">PRUEBA ${ev.n} · ${matchLine(T, T.matches.find(x => x.id === ev.match))}</div>
       <div class="vs" style="margin-bottom:12px">${plHTML(ev.j1, 'J1')}<span class="x">VS</span>${plHTML(ev.j2, 'J2')}</div>
       <p class="sub" style="margin:0 0 12px"><b style="color:${tColor(ev.chooser)}">${esc(tName(ev.chooser))}</b> ${T.rules.order === 'pierde' ? 'va perdiendo y' : 'tiene el turno:'} elige el juego. El modo y el escenario se sortean.</p>
@@ -2616,7 +2630,7 @@ const Online = (() => {
         <div class="h2">LA APP</div>
         <div class="field"><div class="appline"><div class="grow"><div style="font-weight:900">${st.installed ? 'GameHub está instalada en este aparato' : 'Instalar GameHub'}</div><div class="hint" style="margin:2px 0 0">${st.installed ? 'Se abre desde su ícono, a pantalla completa, y funciona sin internet.' : st.hosted ? 'Queda con su ícono como una app: se abre a pantalla completa, funciona sin internet y se actualiza sola.' : 'Se puede instalar desde la página de GameHub en GitHub (en esta vista previa no).'}</div></div>${!st.installed && st.hosted ? `<button class="btn gold small" data-app="install">${ICON.down} Instalar</button>` : st.installed ? '<span class="vtag">INSTALADA</span>' : ''}</div></div>
         <div class="field"><div class="appline"><div class="grow"><div style="font-weight:900">Versión <span class="vtag">${esc(BUILD.v)}</span></div><div class="hint" style="margin:2px 0 0">${BUILD.date ? 'Publicada el ' + esc(new Date(BUILD.date + 'T12:00:00').toLocaleDateString('es', { day: 'numeric', month: 'long', year: 'numeric' })) + '. ' : ''}Cuando sale algo nuevo (un mundo, un modo, arreglos), la app se actualiza sola y avisa. Tu progreso no se toca.</div></div>${st.hosted ? '<button class="btn small" data-app="update">Buscar actualización</button>' : ''}</div></div>
-        <div class="field"><div class="appline"><div class="grow"><div style="font-weight:900">Tu progreso</div><div class="hint" style="margin:2px 0 0">Récords, campañas, mundos, ajustes y torneos de los 4 juegos se guardan en este aparato y siguen intactos con cada actualización. ${st.persisted ? 'Está protegido: el navegador no lo borra solo.' : 'Para protegerlo del todo, instala la app o guarda una copia de vez en cuando.'}</div></div></div>
+        <div class="field"><div class="appline"><div class="grow"><div style="font-weight:900">Tu progreso</div><div class="hint" style="margin:2px 0 0">Récords, campañas, mundos, ajustes y torneos de los 5 juegos se guardan en este aparato y siguen intactos con cada actualización. ${st.persisted ? 'Está protegido: el navegador no lo borra solo.' : 'Para protegerlo del todo, instala la app o guarda una copia de vez en cuando.'}</div></div></div>
           <div class="row"><button class="btn small" data-app="export">${ICON.down} Guardar copia de seguridad</button><button class="btn small" data-app="import">Restaurar una copia</button></div></div>
       </div>
       <div class="panel">
@@ -2723,11 +2737,11 @@ const Online = (() => {
       }).catch(() => {});
       check(false);
     }
-    // copia de seguridad: todo lo de los 4 juegos y de GameHub en un archivo (o un texto para pegar)
+    // copia de seguridad: todo lo de los 5 juegos y de GameHub en un archivo (o un texto para pegar)
     function collect() { const data = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && PREFIXES.some(p => k.startsWith(p))) data[k] = localStorage.getItem(k); } } catch (e) { /* nada */ } return { app: 'GameHub', v: 1, date: new Date().toISOString(), build: BUILD.v, data }; }
     function exportBackup() {
       const json = JSON.stringify(collect()), name = `gamehub-progreso-${new Date().toISOString().slice(0, 10)}.json`, n = Object.keys(JSON.parse(json).data).length;
-      openModal(`<h3>Copia de seguridad</h3><p>${n} datos guardados (récords, campañas, ajustes y torneos de los 4 juegos). ${hosted ? 'Guárdala como archivo, o copia el texto y pégalo en un chat o una nota.' : 'Copia el texto y guárdalo en un chat o una nota (en esta vista previa no se pueden descargar archivos).'}</p><div class="mbtns" style="justify-content:flex-start">${hosted ? `<button class="btn gold" id="bkfile">${ICON.down} Descargar archivo</button>` : ''}<button class="btn${hosted ? '' : ' gold'}" id="bkcopy">Copiar texto</button><button class="btn ghost" data-mclose>Cerrar</button></div>`);
+      openModal(`<h3>Copia de seguridad</h3><p>${n} datos guardados (récords, campañas, ajustes y torneos de los 5 juegos). ${hosted ? 'Guárdala como archivo, o copia el texto y pégalo en un chat o una nota.' : 'Copia el texto y guárdalo en un chat o una nota (en esta vista previa no se pueden descargar archivos).'}</p><div class="mbtns" style="justify-content:flex-start">${hosted ? `<button class="btn gold" id="bkfile">${ICON.down} Descargar archivo</button>` : ''}<button class="btn${hosted ? '' : ' gold'}" id="bkcopy">Copiar texto</button><button class="btn ghost" data-mclose>Cerrar</button></div>`);
       if ($('#bkfile')) $('#bkfile').onclick = () => { try { const b = new Blob([json], { type: 'application/json' }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); notify('Archivo listo: ' + name); } catch (e) { notify('Aquí no se pudo descargar: usa «Copiar texto».'); } };
       $('#bkcopy').onclick = () => { const ok = () => notify('Copia copiada: guárdala donde quieras.'); try { navigator.clipboard.writeText(json).then(ok, () => showText(json)); } catch (e) { showText(json); } };
     }

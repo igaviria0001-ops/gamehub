@@ -59,10 +59,12 @@
     g.strokeStyle = t === 1 ? M.c('lapis', 2) : M.c(m, 1); g.lineWidth = t === 1 ? 1.6 : 1; g.beginPath(); g.moveTo(hx - 6.6, hy - 1); g.quadraticCurveTo(hx + 1, hy - 3, hx + 7, hy - 1.8); g.stroke();
     // cresta
     const cw = Math.sin(P.wave || 0) * 0.8 + (P.cape || 0) * 0.3, cc = t === 2 ? 'violet' : t === 1 ? 'bone' : M.dy('red'); // (el penacho de crin también se tiñe)
+    if (!(t === 1 && M.gear && M.gear.look && M.gear.look.head)) {
     poly(g, [[hx + 5, hy - 7.5], [hx + 2, hy - 15], [hx - 6 - cw, hy - 13 + cw * 0.5], [hx - 11 - cw * 1.5, hy - 9], [hx - 11 - cw * 2, hy - 2], [hx - 8, hy - 8], [hx - 4, hy - 8.2]],
       lin(g, hx, hy - 15, hx - 6, hy - 4, [M.c(cc, 4), M.c(cc, 3), M.c(cc, 1)]));
-    g.strokeStyle = M.c(cc, 4); g.lineWidth = 1; g.beginPath(); g.moveTo(hx + 3, hy - 10.5); g.quadraticCurveTo(hx - 2, hy - 13.5, hx - 7, hy - 11.5); g.stroke();
-    if (t === 1) { for (const s of [0, 1]) poly(g, [[hx - 5, hy - 4 + s], [hx - 13, hy - 10 + s * 3], [hx - 11, hy - 5 + s * 2], [hx - 14, hy - 4 + s * 3], [hx - 7, hy - 1 + s]], M.c('gold', 5 - s), M.c('gold', 1)); }
+    g.strokeStyle = M.c(cc, 4); g.lineWidth = 1; g.beginPath(); g.moveTo(hx + 3, hy - 10.5); g.quadraticCurveTo(hx - 2, hy - 13.5, hx - 7, hy - 11.5); g.stroke(); }
+    const propio = t === 1 && M.gear && M.gear.look && M.gear.look.head; // (el casco de otro mundo trae su propia forma: sin alas ni penacho)
+    if (t === 1 && !propio) { for (const s of [0, 1]) poly(g, [[hx - 5, hy - 4 + s], [hx - 13, hy - 10 + s * 3], [hx - 11, hy - 5 + s * 2], [hx - 14, hy - 4 + s * 3], [hx - 7, hy - 1 + s]], M.c('gold', 5 - s), M.c('gold', 1)); }
     if (t === 2) { mark.glow = (mark.glow || []).concat([[Math.round(hx - 3), Math.round(hy - 12), [240, 220, 255]], [Math.round(hx - 7), Math.round(hy - 10), [214, 180, 255]]]); }
     eyeAt(mark, hx + 2.6, hy + 0.2);
   }

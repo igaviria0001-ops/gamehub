@@ -96,33 +96,35 @@ const GAMES = [
     touch: 'En el celular: pantalla dividida con botones para cada uno.',
     extras: ['Vuelta al mundo (campaña, también en línea)', 'Gran Premio de 3 copas', 'Persecución de jefes', 'Escuela y 24 desafíos'],
   },
-];
-/* Juegos en construcción («laboratorio»): salen en la portada en una tarjeta aparte con el letrero «EN CONSTRUCCIÓN» (no en
-   las cuatro tajadas) y en la sala En línea, pero NO en el torneo (que solo mira GAMES). Al terminarlos pasan a GAMES
-   (ver GUIA-JUEGO-NUEVO.md §6). `wip`: el aviso de su ficha; `labModes`: cómo se juega (en vez de los modos de duelo). */
-const LAB = [
   {
-    id: 'babel', file: 'games/babel.html', name: 'BABEL', short: 'BABEL', num: '05', lab: true,
-    net: { pick: ['oficio', 'oficios'], seats: 2, watch: true, mode: 'nueva', modes: [],
+    id: 'babel', file: 'games/babel.html', name: 'BABEL', short: 'BABEL', num: '05',
+    net: { pick: ['oficio', 'oficios'], seats: 2, watch: true, mode: 'nueva', modes: ['arena'],
       extra: [{ id: 'nueva', name: 'Partida nueva', coop: true, seats: 2, watch: true, maps: [['torre', 'La torre']], desc: 'Los dos suben juntos la Torre de Babel, cada uno en su celular. La partida queda guardada en los dos aparatos.' },
         { id: 'seguir', name: 'Seguir una partida', coop: true, seats: 2, watch: true, maps: [], chip: '💾 partida guardada', note: 'Al entrar, el anfitrión elige una de las partidas en línea guardadas en su aparato (o una nueva). Cada uno sigue con su héroe, y lo que ganen queda guardado en los dos aparatos.', desc: 'El anfitrión elige una de las partidas en línea guardadas en su aparato y siguen donde quedaron.' },
         { id: 'semana', name: 'La torre de la semana', coop: true, seats: 2, watch: true, maps: [], desc: 'La misma torre y la misma maldición para todos, hasta el lunes. Queda la marca de los dos y se comparten solas las de cada uno.' },
-        { id: 'corto', name: 'Ascenso corto', coop: true, seats: 2, watch: true, maps: [['1', 'Desde Babilonia'], ['2', 'Desde Egipto'], ['3', 'Desde Angkor'], ['4', 'Desde los Andes'], ['5', 'Desde Escandinavia']], desc: 'Tres pisos seguidos, para un rato. Empieza en un piso al que ya haya llegado el anfitrión.' },
-        { id: 'arena', name: 'La Arena', seats: 2, watch: true, maps: [['zurkhaneh', 'La Zurkhaneh'], ['ishtar', 'La Puerta de Ishtar'], ['karnak', 'Karnak'], ['taprohm', 'Ta Prohm'], ['sacsay', 'Sacsayhuamán'], ['urnes', 'La iglesia de Urnes'], ['cima', 'La Cima']], desc: 'Duelo uno contra uno, al mejor de 3 rondas de 60 segundos. El que pierde una ronda elige un don.' }] },
+        { id: 'corto', name: 'Ascenso corto', coop: true, seats: 2, watch: true, maps: [['1', 'Desde Babilonia'], ['2', 'Desde Egipto'], ['3', 'Desde Angkor'], ['4', 'Desde los Andes'], ['5', 'Desde Escandinavia']], desc: 'Tres pisos seguidos, para un rato. Empieza en un piso al que ya haya llegado el anfitrión.' }] },
     tag: 'La torre para dos', kind: 'RPG de acción en equipo',
     desc: 'Dos héroes suben juntos la Torre de Babel: cada piso es una cultura del mundo, con dones de los dioses, jefes y la Subida.',
     c1: '#ffd27a', c2: '#2f98ea', c3: '#e8b54d', ink: '#0a0810', font: 'babel',
-    shots: ['babel-babilonia', 'babel-lamassu', 'babel-subida', 'babel-campamento'],
-    modes: [], maps: [['torre', 'La torre']], opts: [], chars: true, charsName: 'oficios',
+    shots: ['babel-babilonia', 'babel-lamassu', 'babel-subida', 'babel-arena'],
+    modes: [
+      { id: 'arena', name: 'La Arena', desc: 'Duelo uno contra uno: gana quien tumbe al otro o tenga más vida al acabarse el tiempo. El que pierde una ronda elige un don.', len: [1, 2, 3], lenTxt: n => (n === 1 ? 'una ronda' : `al mejor de ${n * 2 - 1} rondas`), mins: 4 },
+    ],
+    maps: [['zurkhaneh', 'La Zurkhaneh'], ['ishtar', 'La Puerta de Ishtar'], ['karnak', 'Karnak'], ['taprohm', 'Ta Prohm'], ['sacsay', 'Sacsayhuamán'], ['urnes', 'La iglesia de Urnes'], ['cima', 'La Cima']], opts: [], chars: true, charsName: 'oficios',
     keys: [['J1', 'WASD moverse · J ataque · K especial · L esquive · I pareja'], ['J2', 'Flechas moverse · 1 ataque · 2 especial · 3 esquive · 0 pareja']],
     touch: 'En el celular: palanca, ataque, especial, esquive y pareja.',
-    wip: 'Ya se puede jugar de principio a fin, pero todavía no está terminado: faltan los menús nuevos, el sonido y el pulido final, cambia seguido y puede tener errores. Lo que ganes queda guardado en este aparato.',
     labModes: [{ name: 'Dos en un computador', desc: 'Cada uno con su lado del teclado: suben juntos la torre, piso por piso.' },
       { name: 'Con la máquina', desc: 'Si juegas solo (en el celular, por ejemplo), la máquina maneja al otro héroe.' },
+      { name: 'La torre de la semana', desc: 'La misma torre y la misma maldición para todos, hasta el lunes: a ver quién llega más alto y más rápido.' },
+      { name: 'La Arena', desc: 'Un duelo uno contra uno, para el torneo y en línea: 3 rondas de 60 segundos y un don para el que pierde.' },
       { name: 'En línea', desc: 'Dos celulares, cada uno con su héroe, desde la sala En línea. La partida queda guardada en los dos.' }],
-    extras: ['7 pisos: Babilonia, Egipto, Angkor, los Andes, el Norte, Persia y la Cima', '4 oficios', 'Jefes, dones de los dioses y la Subida', 'Equipo, forja y tejidos', 'Mascotas, maldiciones y eventos'],
+    extras: ['7 pisos: Babilonia, Egipto, Angkor, los Andes, el Norte, Persia y la Cima', '4 oficios', 'Jefes, dones de los dioses y la Subida', 'Equipo, forja y tejidos', 'Mascotas, maldiciones y eventos', 'Ascenso corto y torre de la semana', 'Álbum de fotos de la subida'],
   },
 ];
+/* Juegos en construcción («laboratorio»): salen en la portada en una tarjeta aparte con el letrero «EN CONSTRUCCIÓN» (no en
+   las cuatro tajadas) y en la sala En línea, pero NO en el torneo (que solo mira GAMES). Al terminarlos pasan a GAMES (BABEL pasó en la fase 17)
+   (ver GUIA-JUEGO-NUEVO.md §6). `wip`: el aviso de su ficha; `labModes`: cómo se juega (en vez de los modos de duelo). */
+const LAB = [];
 const GAME = Object.fromEntries(GAMES.concat(LAB).map(g => [g.id, g]));
 // escenarios que sirven para un modo (algunos modos tienen cancha fija o usan arenas)
 function mapsFor(g, mode) {
