@@ -3,7 +3,7 @@
    barre atrás, los chakrams vuelven, los abanicos empujan, el urumi llega lejos, el incensario deja humo, la cerbatana
    envenena, las ánforas dejan charco grande, el arco largo atraviesa, la ballesta recarga y el arco escita tira tres.
    Uso: node juegos/babel/build.js && node juegos/babel/test/armas.js   (OUT=/tmp/ para la hoja de dibujos) */
-const { chromium } = require('playwright');
+const { chromium } = require('./util');
 const path = require('path');
 const url = 'file://' + path.join(__dirname, 'index.html'), OUT = process.env.OUT || require('os').tmpdir() + '/';
 const ok = (c, m) => { if (!c) { console.log('FALLA: ' + m); process.exitCode = 1; } else console.log('ok · ' + m); };

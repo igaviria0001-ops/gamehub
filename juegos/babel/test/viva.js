@@ -1,7 +1,7 @@
 /* Prueba de BABEL VIVA (fase 12, parte 2): el altar de las maldiciones (proponer, confirmar, quitar; efectos y premio),
    el monje jardinero (preso en Angkor) y sus pociones (una por piso), y los premios graciosos al terminar un piso.
    Uso: node juegos/babel/build.js && node juegos/babel/test/viva.js   (OUT=/tmp/ para las capturas) */
-const { chromium } = require('playwright');
+const { chromium } = require('./util');
 const path = require('path');
 const url = 'file://' + path.join(__dirname, 'index.html'), OUT = process.env.OUT || require('os').tmpdir() + '/';
 const ok = (c, m) => { if (!c) { console.log('FALLA: ' + m); process.exitCode = 1; } else console.log('ok · ' + m); };

@@ -3,7 +3,7 @@
    (los tintes de los jefes solo si nadie cae; la púrpura de la Viajera; el hilo de oro al completar la torre).
    El patio de armas templa el arma en otro tipo y enseña a olvidar los talentos. Capturas en celular y en PC.
    Uso: node juegos/babel/build.js && node juegos/babel/test/habitantes.js   (OUT=/tmp/ para las capturas) */
-const { chromium } = require('playwright');
+const { chromium } = require('./util');
 const path = require('path');
 const url = 'file://' + path.join(__dirname, 'index.html'), OUT = process.env.OUT || require('os').tmpdir() + '/';
 const ok = (c, m) => { if (!c) { console.log('FALLA: ' + m); process.exitCode = 1; } else console.log('ok · ' + m); };

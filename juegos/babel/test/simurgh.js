@@ -2,7 +2,7 @@
    encandilan hasta que cae, la máquina gira un espejo, plumas de fuego y picada con aviso, el ventarrón que suelta
    los espejos, la furia y el final (se inclina y da su pluma).
    Uso: node juegos/babel/build.js && node juegos/babel/test/simurgh.js   (OUT=/tmp/ para guardar capturas) */
-const { chromium } = require('playwright');
+const { chromium } = require('./util');
 const path = require('path');
 const url = 'file://' + path.join(__dirname, 'index.html'), OUT = process.env.OUT || require('os').tmpdir() + '/';
 const ok = (c, m) => { if (!c) { console.log('FALLA: ' + m); process.exitCode = 1; } else console.log('ok · ' + m); };

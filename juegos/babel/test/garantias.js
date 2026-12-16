@@ -6,7 +6,7 @@
    4 · la mala suerte acumulada: lo raro nunca falta más de dos partidas seguidas;
    5 · en el juego de verdad: la cuenta se anota al pasar de piso, una sola vez; señales de las puertas (captura).
    Uso: node juegos/babel/build.js && node juegos/babel/test/garantias.js   (OUT=/tmp/ para las capturas · N=semillas) */
-const { chromium } = require('playwright');
+const { chromium } = require('./util');
 const path = require('path');
 const url = 'file://' + (process.env.HTML || path.join(__dirname, 'index.html')), OUT = process.env.OUT || require('os').tmpdir() + '/', N = +(process.env.N || 400);
 const ok = (c, m) => { if (!c) { console.log('FALLA: ' + m); process.exitCode = 1; } else console.log('ok · ' + m); };

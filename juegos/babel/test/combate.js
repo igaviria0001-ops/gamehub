@@ -1,5 +1,5 @@
 // Prueba de combate: el jugador mueve y ataca; revisa que haya daño, caídas, oleadas y que no haya errores
-const { chromium } = require('playwright'), path = require('path');
+const { chromium } = require('./util'), path = require('path');
 (async () => {
   const b = await chromium.launch(), errs = [];
   const p = await b.newPage({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });

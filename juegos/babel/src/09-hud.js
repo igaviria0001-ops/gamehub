@@ -88,6 +88,10 @@ const Hud = (() => {
     const src = Iconos.of({ slot: 'weapon', wt, w: 'babilonia', rar: 1 }, kind), S = Math.max(8, Math.round(r * 1.3)), c = Pix.canvas(S, S), g = c.getContext('2d'), sc = Math.max(1, Math.floor(S / src.width));
     g.imageSmoothingEnabled = false; g.drawImage(src, Math.round((S - src.width * sc) / 2), Math.round((S - src.height * sc) / 2), src.width * sc, src.height * sc); return (B[k] = c); }
   function getIcon(name, r) { const k = 'i_' + name + r; return B[k] || (B[k] = icon(name, r)); }
+  // una gema por don (apagada si ese espacio está vacío; la del don dúo, de dos colores) y el medallón de cada jugador en el cordón del Lazo
+  const lag = [null, null], blag = { e: null, v: 1 };
+  const gema = c => { const k = 'g_' + c; return B[k] || (B[k] = Pix.bake(9, 9, g => { const col = c === 'duo' ? '#ffe9a8' : c || '#3a3044'; g.fillStyle = col; g.beginPath(); g.moveTo(4.5, 0.6); g.lineTo(8.2, 4.5); g.lineTo(4.5, 8.4); g.lineTo(0.8, 4.5); g.closePath(); g.fill(); if (c === 'duo') { g.fillStyle = '#7fd0ff'; g.fillRect(4.5, 1, 4, 7); } if (c) { g.fillStyle = 'rgba(255,255,255,0.75)'; g.fillRect(3, 3, 2, 1); g.fillRect(3, 3, 1, 2); g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(5, 6, 1, 1); g.fillRect(4, 7, 1, 1); } }, { dither: 0, outline: 'dark', alpha: 120 })); };
+  const medalla = s => B['md' + s] || (B['md' + s] = Pix.bake(11, 11, g => { const r = Game.PCOL[s].ring; g.fillStyle = C('gold', 4); g.beginPath(); g.arc(5.5, 5.5, 4.6, 0, TAU); g.fill(); g.fillStyle = Col.str(r); g.beginPath(); g.arc(5.5, 5.5, 3.1, 0, TAU); g.fill(); g.fillStyle = '#ffffff'; g.fillRect(4, 4, 2, 1); g.fillRect(4, 4, 1, 2); }, { dither: 0, outline: 'dark' }));
   function portraitOf(h) { const k = 'p_' + h.kind + h.id; return B[k] || (B[k] = portrait(h));
   }
 
@@ -97,43 +101,51 @@ const Hud = (() => {
     const G = Game.G, k = L.k, T = G.time, hw = W * k, hh = H * k;
     ctx.setTransform(u, 0, 0, u, 0, 0); ctx.globalCompositeOperation = 'source-over'; ctx.imageSmoothingEnabled = false;
     const P = (x, y, c) => ctx.drawImage(c, Math.round(x), Math.round(y));
-    // retratos, vida y carga del especial
-    const top = 6, side = 8 + safeL * k;
+    // a cada lado, su héroe: retrato con marco, nombre, vida, la carga del especial y las gemas de sus dones
+    const top = 6, side = 8 + safeL * k, NG = '#140c14', gold = i => Pal.c('gold', i);
     for (const i of [0, 1]) {
       const h = G.heroes[i], right = i === 1, px = right ? hw - 8 - safeR * k - 34 : side;
       if (h.down) ctx.globalAlpha = 0.45; P(px, top, portraitOf(h)); ctx.globalAlpha = 1;
-      const bw = Math.round(Math.min(78, hw * 0.16)), bx = right ? px - 4 - bw : px + 38, by = top + 12;
-      Pix.text(ctx, (API.net && API.names && API.names[i] ? API.names[i].toUpperCase().slice(0, 12) + ' ·' : h.P.name) + ' ' + h.name + (G.floor && !G.demo && typeof Oficios !== 'undefined' ? ' · NV ' + Oficios.lvl(i) : '') + (G.ctrl[i] === 'ai' && !G.demo ? ' · IA' : ''), right ? bx + bw : bx, top + 2, { col: '#f6ead0', outline: '#140c14', align: right ? 'right' : 'left' });
-      ctx.fillStyle = '#140c14'; ctx.fillRect(bx - 1, by - 1, bw + 2, 7); ctx.fillStyle = '#3a1c24'; ctx.fillRect(bx, by, bw, 5);
-      const fw = Math.round(bw * h.hp), fx = right ? bx + bw - fw : bx; ctx.fillStyle = '#c83a34'; ctx.fillRect(fx, by, fw, 5); ctx.fillStyle = '#ff8a6a'; ctx.fillRect(fx, by, fw, 1); ctx.fillStyle = '#8a2028'; ctx.fillRect(fx, by + 4, fw, 1);
-      ctx.fillStyle = 'rgba(20,12,20,0.5)'; for (let x = 8; x < bw; x += 8) ctx.fillRect(bx + x, by, 1, 5);
-      ctx.fillStyle = Pal.c('gold', 4); ctx.fillRect(bx - 2, by - 1, 1, 7); ctx.fillRect(bx + bw + 1, by - 1, 1, 7);
-      const spf = 1 - clamp(h.sp / Game.SPCD[h.kind], 0, 1), sw = 22, sx0 = right ? bx + bw - sw : bx;
-      ctx.fillStyle = '#140c14'; ctx.fillRect(sx0 - 1, by + 8, sw + 2, 4); ctx.fillStyle = spf >= 1 ? Col.str(h.P.ring) : 'rgba(255,255,255,0.35)'; ctx.fillRect(right ? sx0 + sw - Math.round(sw * spf) : sx0, by + 9, Math.round(sw * spf), 2);
+      const bw = Math.round(Math.min(92, hw * 0.17)), bx = right ? px - 5 - bw : px + 39, by = top + 11;
+      Pix.text(ctx, (API.net && API.names && API.names[i] ? API.names[i].toUpperCase().slice(0, 12) + ' ·' : h.P.name) + ' ' + h.name + (G.floor && !G.demo && typeof Oficios !== 'undefined' ? ' · NV ' + Oficios.lvl(i) : '') + (G.ctrl[i] === 'ai' && !G.demo ? ' · IA' : ''), right ? bx + bw : bx, top + 1, { col: '#f6ead0', outline: NG, align: right ? 'right' : 'left' });
+      // la vida: canal hundido con filo de oro, y detrás la vida que se acaba de perder (se vacía despacio)
+      const hp = clamp(h.hp, 0, 1); lag[i] = lag[i] == null || lag[i] < hp ? hp : Math.max(hp, lag[i] - 0.006); const low2 = hp < 0.3 && !h.down, fw = Math.round(bw * hp), lw2 = Math.round(bw * lag[i]), X = w => (right ? bx + bw - w : bx);
+      ctx.fillStyle = NG; ctx.fillRect(bx - 2, by - 2, bw + 4, 11); ctx.fillStyle = gold(4); ctx.fillRect(bx - 1, by - 2, bw + 2, 1); ctx.fillStyle = gold(2); ctx.fillRect(bx - 1, by + 8, bw + 2, 1); ctx.fillStyle = gold(5); ctx.fillRect(bx - 3, by - 1, 2, 9); ctx.fillRect(bx + bw + 1, by - 1, 2, 9); ctx.fillStyle = gold(2); ctx.fillRect(bx - 3, by + 6, 2, 2); ctx.fillRect(bx + bw + 1, by + 6, 2, 2);
+      ctx.fillStyle = '#341620'; ctx.fillRect(bx, by, bw, 7); ctx.fillStyle = '#f2d08a'; ctx.fillRect(X(lw2), by, lw2, 7); const pul = low2 ? 0.5 + 0.5 * Math.sin(T * 9) : 0;
+      ctx.fillStyle = low2 && pul > 0.5 ? '#ff5a44' : '#cc3a34'; ctx.fillRect(X(fw), by, fw, 7); ctx.fillStyle = '#ff9a78'; ctx.fillRect(X(fw), by, fw, 2); ctx.fillStyle = '#ffd0b0'; ctx.fillRect(X(fw), by, fw, 1); ctx.fillStyle = '#84202a'; ctx.fillRect(X(fw), by + 5, fw, 2);
+      ctx.fillStyle = 'rgba(20,12,20,0.42)'; for (let x = 1; x < 10; x++) ctx.fillRect(bx + Math.round(bw * x / 10), by, 1, 7);
+      // la carga del especial (se llena y brilla) y las gemas de sus dones: golpe, poder, paso, lazo y bendición (y los dúo)
+      const spf = 1 - clamp(h.sp / Game.SPCD[h.kind], 0, 1), sw = 26, sy = by + 12, sx0 = right ? bx + bw - sw : bx; ctx.fillStyle = NG; ctx.fillRect(sx0 - 1, sy, sw + 2, 5); ctx.fillStyle = '#2c2238'; ctx.fillRect(sx0, sy + 1, sw, 3);
+      ctx.fillStyle = spf >= 1 ? Col.str(h.P.ring) : '#8a7c98'; ctx.fillRect(right ? sx0 + sw - Math.round(sw * spf) : sx0, sy + 1, Math.round(sw * spf), 3); if (spf >= 1) { ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.fillRect(sx0, sy + 1, sw, 1); }
+      if (G.floor && !G.demo) { const D = G.dones[i] || []; ['ataque', 'especial', 'esquive', 'pareja', 'pasivo'].forEach((sl, n) => { const dn = D.find(q => !q.duo && q.slot === sl), x = right ? bx + bw - sw - 10 - n * 9 : bx + sw + 4 + n * 9; P(x, sy - 2, gema(dn ? (Dones.PAT[dn.p] || {}).col : null)); });
+        const nd = D.filter(q => q.duo).length; for (let n = 0; n < Math.min(4, nd); n++) P(right ? bx + bw - sw - 10 - (5 + n) * 9 : bx + sw + 4 + (5 + n) * 9, sy - 2, gema('duo')); }
     }
-    // el Lazo
-    const lw = Math.round(Math.min(150, hw * 0.3)), lx = Math.round(hw / 2 - lw / 2), ly = top + 10, full = G.lazo >= 100, fw = Math.round(lw / 2 * G.lazo / 100);
-    ctx.fillStyle = '#140c14'; ctx.fillRect(lx - 1, ly - 2, lw + 2, 5); ctx.fillStyle = '#2a2030'; ctx.fillRect(lx, ly - 1, lw, 3);
-    ctx.fillStyle = Col.str(Game.PCOL[0].ring); ctx.fillRect(lx, ly - 1, fw, 3); ctx.fillStyle = Col.str(Game.PCOL[1].ring); ctx.fillRect(lx + lw - fw, ly - 1, fw, 3);
-    ctx.fillStyle = 'rgba(255,255,255,0.55)'; for (let x = 0; x < fw; x += 4) { ctx.fillRect(lx + x + ((T * 20) | 0) % 4, ly - 1, 1, 1); ctx.fillRect(lx + lw - x - 1 - ((T * 20) | 0) % 4, ly - 1, 1, 1); }
-    if (full) { const p = 0.5 + 0.5 * Math.sin(T * 8); ctx.fillStyle = `rgba(255,244,210,${0.5 + p * 0.5})`; ctx.fillRect(lx, ly - 1, lw, 3); }
-    for (const [x, c] of [[lx - 3, Game.PCOL[0].ring], [lx + lw - 2, Game.PCOL[1].ring]]) { ctx.fillStyle = '#140c14'; ctx.fillRect(x - 1, ly - 4, 7, 9); ctx.fillStyle = Col.str(c); ctx.fillRect(x, ly - 3, 5, 7); ctx.fillStyle = '#fff'; ctx.fillRect(x + 1, ly - 2, 1, 2); }
-    Pix.text(ctx, full ? 'LAZO LISTO · PAREJA' : 'LAZO', hw / 2, ly + 6, { col: full ? '#ffe9a8' : '#e9dcc0', outline: '#140c14', align: 'center' });
-    Pix.text(ctx, `PISO ${G.room.n} · ${G.room.name}`, hw / 2, ly + 16, { col: '#c9b48a', outline: '#140c14', align: 'center' });
-    Pix.text(ctx, `ORO ${G.gold} · PARTES ${G.parts}` + (G.keys ? ` · LLAVES ${G.keys}` : '') + (typeof Viva !== 'undefined' && Viva.nCurses() ? ` · MALDICIONES ${Viva.nCurses()}` : ''), hw / 2, ly + 26, { col: '#e8d39a', outline: '#140c14', align: 'center' });
-    if (typeof Sotano !== 'undefined') Sotano.hud(ctx, hw / 2, ly + 37);
-    if (touchUI && G.floor && G.floor.rows) { const t = 'MAPA', w = Pix.textW(t) + 8, x = Math.round(hw / 2 - Pix.textW(`PISO ${G.room.n} · ${G.room.name}`) / 2 - 10 - w), y = ly + 14;
-      ctx.fillStyle = 'rgba(14,10,22,0.8)'; ctx.fillRect(x, y, w, 11); ctx.fillStyle = Pal.c('gold', 4); ctx.fillRect(x, y, w, 1); Pix.text(ctx, t, x + 4, y + 2, { col: '#ffe9a8' }); }
-    if (G.boss && G.boss.state !== 'enter') { const e = G.boss, bw = Math.round(Math.min(220, hw * 0.42)), bx = Math.round(hw / 2 - bw / 2), by = Math.round(hh - (touchUI ? 22 : 34)), f = Math.max(0, e.hp / e.max);
-      ctx.fillStyle = '#140c14'; ctx.fillRect(bx - 2, by - 2, bw + 4, 8); ctx.fillStyle = '#2a1420'; ctx.fillRect(bx, by, bw, 4); ctx.fillStyle = e.phase === 2 ? '#ff9a3a' : '#e8b54d'; ctx.fillRect(bx, by, Math.round(bw * f), 4); ctx.fillStyle = '#fff2c0'; ctx.fillRect(bx, by, Math.round(bw * f), 1);
-      ctx.fillStyle = Pal.c('gold', 4); ctx.fillRect(bx + bw / 2, by - 2, 1, 8); ctx.fillRect(bx - 3, by - 3, 2, 10); ctx.fillRect(bx + bw + 1, by - 3, 2, 10);
-      Pix.text(ctx, e.title || Game.BOSS_TITLE[e.kind] || 'EL LAMASSU · GUARDIÁN DE LA PUERTA', hw / 2, by - 10, { col: '#ffe2a0', outline: '#140c14', align: 'center' }); }
+    // el Lazo: un cordón de dos hilos que sale de los medallones de cada uno y se junta en el medio
+    const lw = Math.round(Math.min(150, hw * 0.3)), lx = Math.round(hw / 2 - lw / 2), ly = top + 9, full = G.lazo >= 100, fw = Math.round(lw / 2 * G.lazo / 100);
+    ctx.fillStyle = NG; ctx.fillRect(lx - 1, ly - 3, lw + 2, 7); ctx.fillStyle = gold(2); ctx.fillRect(lx, ly - 3, lw, 1); ctx.fillRect(lx, ly + 3, lw, 1); ctx.fillStyle = '#241a30'; ctx.fillRect(lx, ly - 2, lw, 5);
+    for (const s of [0, 1]) { const c1 = Col.str(Game.PCOL[s].ring), c2 = Col.str(Col.mix(Game.PCOL[s].ring, [20, 10, 24], 0.45)); for (let q = 0; q < fw; q++) { const x = s ? lx + lw - 1 - q : lx + q, w1 = Math.round(Math.sin(q * 0.55 - T * 4) * 1.4), fr = q === fw - 1; ctx.fillStyle = c2; ctx.fillRect(x, ly - w1, 1, 1); ctx.fillStyle = fr ? '#ffffff' : c1; ctx.fillRect(x, ly + w1, 1, 1); if ((q + ((T * 24) | 0)) % 13 === 0) { ctx.fillStyle = '#ffffff'; ctx.fillRect(x, ly + w1, 1, 1); } } }
+    if (full) { const p = 0.5 + 0.5 * Math.sin(T * 8); ctx.fillStyle = `rgba(255,244,210,${0.35 + p * 0.5})`; ctx.fillRect(lx, ly - 2, lw, 5); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.35 + 0.25 * p; ctx.drawImage(FX.glow('#ffd890'), lx - 10, ly - 18, lw + 20, 36); ctx.restore(); }
+    for (const [x, s] of [[lx - 6, 0], [lx + lw + 5, 1]]) P(x - 5, ly - 5, medalla(s));
+    Pix.text(ctx, full ? '¡LAZO LISTO! · PAREJA' : 'LAZO', hw / 2, ly + 7, { col: full ? '#ffe9a8' : '#e9dcc0', outline: NG, align: 'center' });
+    // lo que llevan entre los dos: oro, partes de jefe, llaves y maldiciones, cada cosa con su ícono
+    { const R = [['oro', G.gold], ['parte', G.parts]].concat(G.keys ? [['llave', G.keys]] : [], typeof Viva !== 'undefined' && Viva.nCurses() ? [['maldicion', Viva.nCurses()]] : []); let w = -6; for (const [, n] of R) w += 15 + Pix.textW(String(n)) + 6; let x = Math.round(hw / 2 - w / 2); const y = ly + 20;
+      for (const [ic, n] of R) { P(x, y - 3, IU.icono(ic)); x += 15; Pix.text(ctx, String(n), x, y, { col: ic === 'maldicion' ? '#d8a0ff' : '#f2dfa8', outline: NG }); x += Pix.textW(String(n)) + 6; } }
+    // dónde están (al llegar y con la sala en calma; en plena pelea no estorba)
+    if (G.floor && !G.demo ? G.cleared || (G.rt || 0) < 5 : true) Pix.text(ctx, `PISO ${G.room.n} · ${G.room.name}`, hw / 2, ly + 32, { col: '#c9b48a', outline: NG, align: 'center' });
+    if (typeof Sotano !== 'undefined') Sotano.hud(ctx, hw / 2, ly + 43);
+    if (G.boss && G.boss.state !== 'enter') { const e = G.boss, bw = Math.round(Math.min(240, hw * 0.42)), bx = Math.round(hw / 2 - bw / 2), by = Math.round(hh - (touchUI ? 20 : 30)), f = clamp(e.hp / e.max, 0, 1), br = e.phase === 2 || e.phase === 3; if (blag.e !== e.kind || blag.v < f) { blag.e = e.kind; blag.v = f; } else blag.v = Math.max(f, blag.v - 0.004);
+      ctx.fillStyle = NG; ctx.fillRect(bx - 4, by - 4, bw + 8, 14); ctx.fillStyle = gold(5); ctx.fillRect(bx - 3, by - 3, bw + 6, 1); ctx.fillStyle = gold(3); ctx.fillRect(bx - 3, by - 2, 1, 10); ctx.fillRect(bx + bw + 2, by - 2, 1, 10); ctx.fillStyle = gold(1); ctx.fillRect(bx - 3, by + 8, bw + 6, 1);
+      ctx.fillStyle = '#2a1420'; ctx.fillRect(bx, by, bw, 6); ctx.fillStyle = '#fff0c8'; ctx.fillRect(bx, by, Math.round(bw * blag.v), 6); ctx.fillStyle = br ? '#f0702a' : '#e0a83c'; ctx.fillRect(bx, by, Math.round(bw * f), 6); ctx.fillStyle = br ? '#ffc080' : '#fff2c0'; ctx.fillRect(bx, by, Math.round(bw * f), 1); ctx.fillStyle = br ? '#9a3018' : '#96621c'; ctx.fillRect(bx, by + 4, Math.round(bw * f), 2);
+      ctx.fillStyle = NG; for (const q of [0.25, 0.5, 0.75]) ctx.fillRect(Math.round(bx + bw * q), by, 1, 6); for (const x of [bx - 8, bx + bw + 8]) P(x - 7, by - 4, Util.sign('boss'));
+      Pix.text(ctx, e.title || Game.BOSS_TITLE[e.kind] || 'EL LAMASSU · GUARDIÁN DE LA PUERTA', hw / 2, by - 13, { col: '#ffe2a0', outline: NG, align: 'center' }); } else blag.e = null;
     if (!touchUI) {
+      if (G.boonOffer) return;
       if (API.net) { // en línea: solo los de este aparato, bajo su lado de la pantalla
         const KT = ['WASD · J K L I · B MOCHILA', 'FLECHAS · 1 2 3 0 · N MOCHILA'];
         for (const li of [0, 1]) { const s = API.seatOf(li); if (s < 0) continue; Pix.text(ctx, (li ? 'TÚ (J2 DEL TECLADO): ' : 'TÚ: ') + KT[li], s ? hw * 0.75 : hw * 0.25, hh - 12, { col: s ? 'rgba(160,214,255,0.8)' : 'rgba(255,214,140,0.8)', outline: '#140c14', align: 'center' }); }
         return; }
-      Pix.text(ctx, 'J1: WASD · J K L I · B MOCHILA', hw * 0.25, hh - 12, { col: 'rgba(255,214,140,0.8)', outline: '#140c14', align: 'center' });
+      if (G.floor && !G.demo && G.playT > 120 && !(G.cleared && G.floor.seq[G.floor.idx].kind === 'camp')) return; // (las teclas se recuerdan al empezar y en los campamentos; después no estorban)
+      Pix.text(ctx, 'J1: WASD · J K L I · B MOCHILA · TAB MAPA', hw * 0.25, hh - 12, { col: 'rgba(255,214,140,0.8)', outline: '#140c14', align: 'center' });
       Pix.text(ctx, G.ctrl[1] === 'human' ? 'J2: FLECHAS · 1 2 3 0 · N MOCHILA' : 'J2: TOCA LAS FLECHAS PARA ENTRAR', hw * 0.75, hh - 12, { col: 'rgba(160,214,255,0.8)', outline: '#140c14', align: 'center' }); return; }
     if (split) { ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(Math.round(hw / 2), Math.round(hh * 0.55), 1, Math.round(hh * 0.4)); }
     const near = dist(G.heroes[0], G.heroes[1]) < 90;
@@ -166,9 +178,9 @@ const Hud = (() => {
     cv.addEventListener('pointerdown', e => {
       if (e.pointerType === 'touch' && !touchUI) { touchUI = true; L = null; }
       if (!touchUI) return; if (!L) layout();
-      if (typeof Torre !== 'undefined' && Game.G.floor && !Game.G.boonOffer) { // el mapa del piso: tocar «PISO… MAPA» arriba lo abre; tocar con el mapa abierto lo cierra
+      if (typeof Torre !== 'undefined' && Game.G.floor && !Game.G.boonOffer) { // el mapa del piso: tocar el Lazo o el oro arriba (o el botón del mapa) lo abre; tocar con el mapa abierto lo cierra
         if (Torre.mapHit(e.clientX, e.clientY)) return;
-        if (e.clientY < 60 && e.clientX > W / 2 - 150 && e.clientX < W / 2 + 40) { Torre.toggleMap(true); return; } }
+        if (Game.G.floor.rows && !Game.G.trans && e.clientY < 56 && Math.abs(e.clientX - W / 2) < 62) { Torre.toggleMap(true); return; } }
       const S = setOf(e.clientX); if (!S) return;
       const id = hitBtn(S, e.clientX, e.clientY), who = S.who;
       if (id) { pressedT[who + id] = Game.G.time + 0.12; Game.press(id, who); if (id === 'ataque') { Game.G.hold[who] = true; holdPtr.set(e.pointerId, who); } return; }

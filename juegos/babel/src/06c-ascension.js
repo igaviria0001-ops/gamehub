@@ -145,13 +145,10 @@ const Ascension = (() => {
     if (A.t > HIT) { const f = Math.max(0, 1 - (A.t - HIT) / 0.24); ctx.fillStyle = `rgba(255,250,235,${f * f})`; ctx.fillRect(0, 0, W, H); }
     if (A.t > 0.35) { const t2 = Math.min(1, (A.t - 0.35) / 0.3), sc = 1.25 - 0.25 * ease.out(t2), fs = Math.min(H * 0.11, W * 0.055);
       ctx.save(); ctx.translate(W / 2, H * 0.34); ctx.scale(sc, sc); ctx.globalAlpha = t2 * out; ctx.textAlign = 'center';
-      ctx.font = `800 ${fs}px Cinzel, serif`; const gr = ctx.createLinearGradient(0, -fs, 0, 0); gr.addColorStop(0, '#fff6d6'); gr.addColorStop(0.55, '#ffd27a'); gr.addColorStop(1, '#c47e24');
-      ctx.lineWidth = fs * 0.12; ctx.strokeStyle = 'rgba(30,14,6,0.85)'; ctx.strokeText('ASCENSIÓN DOBLE', 0, 0); ctx.fillStyle = gr; ctx.fillText('ASCENSIÓN DOBLE', 0, 0);
-      const sub = pA && pB && pA !== pB ? NAME[pA] + ' + ' + NAME[pB] : pA || pB ? 'Doble ' + NAME[pA || pB] : 'El Lazo';
-      ctx.font = `800 ${fs * 0.4}px Nunito, sans-serif`; ctx.lineWidth = fs * 0.08; const w0 = ctx.measureText(sub).width;
-      ctx.strokeText(sub, 0, fs * 0.66); const g2 = ctx.createLinearGradient(-w0 / 2, 0, w0 / 2, 0); g2.addColorStop(0, col(pA)); g2.addColorStop(1, col(pB || pA)); ctx.fillStyle = g2; ctx.fillText(sub, 0, fs * 0.66);
+      const R = { sol: 'oro', marea: 'agua', tormenta: 'celeste', raiz: 'jade', escarcha: 'celeste', eco: 'morado', sombra: 'plata' }; IU.titulo(ctx, 'Ascensión doble', 0, 0, fs / V.dpr, { grande: true, max: W * 0.8 });
+      const sub = pA && pB && pA !== pB ? NAME[pA] + ' + ' + NAME[pB] : pA || pB ? 'Doble ' + NAME[pA || pB] : 'El Lazo'; IU.regla(ctx, 0, fs * 0.26, fs * 6, pA ? col(pA) : null); IU.titulo(ctx, sub, 0, fs * 0.82, fs * 0.46 / V.dpr, { rampa: R[pA] || 'oro' });
       ctx.restore(); }
-    if (A.t > 0.3 && A.t < HIT && !G.demo && bh > 10) { ctx.save(); ctx.globalAlpha = 0.65 * Math.min(1, (A.t - 0.3) / 0.2); ctx.textAlign = 'center'; ctx.font = `800 ${Math.max(10, bh * 0.32)}px Nunito, sans-serif`; ctx.fillStyle = '#e8dcc0'; ctx.fillText('Toca un botón para saltar', W / 2, H - bh * 0.38); ctx.restore(); }
+    if (A.t > 0.3 && A.t < HIT && !G.demo && bh > 10) { ctx.save(); ctx.globalAlpha = 0.75 * Math.min(1, (A.t - 0.3) / 0.2); IU.txt(ctx, 'Toca un botón para saltar', W / 2, H - bh * 0.38, 11 * Menus.M(), { c: '#e8dcc0', al: 'center' }); ctx.restore(); }
   }
   return { init, ground, add, over, depthItems, lights, glow, screen, cosmetic, pats, HIT, END };
 })();

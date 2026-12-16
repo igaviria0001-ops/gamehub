@@ -217,31 +217,16 @@ const Habitantes = (() => {
     icache.set(key, c); return c;
   }
   /* ---------- dibujo común ---------- */
-  function fitText(ctx, t, size, maxW, font, fd) { let fs = size; ctx.font = `800 ${fs * fd}px ${font || 'Nunito, sans-serif'}`; while (ctx.measureText(t).width > maxW && fs > 7) { fs -= 0.5; ctx.font = `800 ${fs * fd}px ${font || 'Nunito, sans-serif'}`; } }
-  function pill(ctx, r, d, label, on, fd) { ctx.fillStyle = on ? 'rgba(120,70,20,0.95)' : 'rgba(40,30,30,0.9)'; ctx.beginPath(); ctx.roundRect(r.x * d, r.y * d, r.w * d, r.h * d, r.h * d / 2); ctx.fill(); ctx.strokeStyle = '#e8b54d'; ctx.lineWidth = 1.5 * d; ctx.stroke();
-    ctx.textAlign = 'center'; ctx.font = `800 ${12 * fd}px Nunito, sans-serif`; ctx.fillStyle = on ? '#ffe9a8' : '#8a7a60'; ctx.fillText(label, (r.x + r.w / 2) * d, (r.y + r.h / 2 + 4.2 * fd / d) * d); ctx.textAlign = 'left'; }
-  function heroBig(ctx, i, gear, cx, footY, heroH, d, glow) {
-    const h = G.heroes[i], set = Hero.get(h.kind, i, gear), fr = set.idle[Math.floor(G.time * 6) % set.idle.length].r, sc = Math.max(2, Math.floor(heroH * d / 72));
-    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.35; const gw = heroH * d * 0.5; ctx.drawImage(FX.glow(glow), cx * d - gw, (footY - heroH * 0.45) * d - gw, gw * 2, gw * 2); ctx.restore();
-    ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.beginPath(); ctx.ellipse(cx * d, footY * d, 26 * sc, 7 * sc, 0, 0, TAU); ctx.fill();
-    ctx.imageSmoothingEnabled = false; ctx.drawImage(fr, Math.round(cx * d - Hero.OX * sc), Math.round(footY * d - Hero.OY * sc), fr.width * sc, fr.height * sc);
-  }
-  function wrap(ctx, t, x, y, maxW, lh, maxL) { const ws = String(t).split(' '); let line = '', n = 0;
-    for (const w of ws) { const tr = line ? line + ' ' + w : w; if (ctx.measureText(tr).width > maxW && line) { ctx.fillText(line, x, y + n * lh); n++; line = w; if (n >= maxL) return; } else line = tr; } if (line && n < maxL) ctx.fillText(line, x, y + n * lh); }
-  function lock(ctx, x, y, s, d) { ctx.fillStyle = 'rgba(10,6,16,0.72)'; ctx.fillRect(x, y, s, s); ctx.strokeStyle = '#8a7a60'; ctx.lineWidth = 1.4 * d; ctx.beginPath(); ctx.arc(x + s / 2, y + s * 0.42, s * 0.13, PI, TAU); ctx.stroke(); ctx.fillStyle = '#8a7a60'; ctx.fillRect(x + s * 0.34, y + s * 0.42, s * 0.32, s * 0.24); }
-
   /* =====================================================================
      EL TELAR — el héroe grande a la izquierda (ya teñido); a la derecha las
      madejas (14 tintes) y las muestras (10 tejidos). Tocar uno lo pone en el
      acto; los que faltan dicen cómo se ganan.
      ===================================================================== */
   function tlay() {
-    const W = innerWidth, H = innerHeight, m = Math.min(W / 844, H / 390), cell = Math.round(38 * m), gap = Math.round(7 * m), gx = W * 0.37, ih = 70 * m;
-    const block = 14 * m + 2 * (cell + gap) + 20 * m + 2 * (cell + gap) + 6 * m + ih, y0 = Math.max(66 * m, (H - block) / 2 + 18 * m), gy1 = y0 + 14 * m;
-    const dyes = TINTES.map((t, k) => ({ id: t.id, x: gx + (k % 7) * (cell + gap), y: gy1 + Math.floor(k / 7) * (cell + gap), w: cell, h: cell }));
-    const gy2 = gy1 + 2 * (cell + gap) + 20 * m, pats = TEJIDOS.map((t, k) => ({ id: t.id, x: gx + (k % 5) * (cell + gap), y: gy2 + Math.floor(k / 5) * (cell + gap), w: cell, h: cell }));
-    const iy = gy2 + 2 * (cell + gap) + 6 * m, info = { x: gx, y: iy, w: W * 0.96 - gx, h: ih };
-    return { W, H, m, cell, gx, gy1, gy2, dyes, pats, info, midX: W * 0.18, topY: y0, heroH: H * 0.5, done: { x: W - 96 * m - 10, y: 10, w: 96 * m, h: 30 * m } };
+    const L = Taller.base(0.34), { m, B } = L, p = 17 * m, iw = B.w - 2 * p, x0 = B.x + p, cell = Math.round(Math.min(45 * m, (iw - 9 * 5 * m) / 10)), gap = Math.round(5 * m), gd = Math.round(Math.min(9 * m, (iw - 7 * cell) / 6)), gy1 = B.y + 31 * m;
+    const dyes = TINTES.map((t, k) => ({ id: t.id, x: x0 + (k % 7) * (cell + gd), y: gy1 + Math.floor(k / 7) * (cell + gap), w: cell, h: cell })), gy2 = gy1 + 2 * (cell + gap) + 19 * m;
+    const pats = TEJIDOS.map((t, k) => ({ id: t.id, x: x0 + k * (cell + gap), y: gy2, w: cell, h: cell })), iy = gy2 + cell + 12 * m;
+    return Object.assign(L, { cell, x0, gy1, gy2, dyes, pats, info: { x: x0, y: iy, w: iw, h: B.y + B.h - iy - 12 * m } });
   }
   const curItem = () => (UI.cat === 'tintes' ? TINTES[UI.i] : TEJIDOS[UI.i]);
   function telarTap(x, y) {
@@ -250,7 +235,7 @@ const Habitantes = (() => {
     L.pats.forEach((r, k) => { if (inR(x, y, r)) { UI.cat = 'tejidos'; UI.i = k; choose(UI.who, 'tejidos', r.id); } });
   }
   function telarKey(k, c) {
-    const cols = UI.cat === 'tintes' ? 7 : 5, n = UI.cat === 'tintes' ? TINTES.length : TEJIDOS.length;
+    const cols = UI.cat === 'tintes' ? 7 : 10, n = UI.cat === 'tintes' ? TINTES.length : TEJIDOS.length;
     if (k === 'a' || c === 'ArrowLeft') UI.i = Math.max(0, UI.i - 1); else if (k === 'd' || c === 'ArrowRight') UI.i = Math.min(n - 1, UI.i + 1);
     else if (k === 'w' || c === 'ArrowUp') { if (UI.i >= cols) UI.i -= cols; else if (UI.cat === 'tejidos') { UI.cat = 'tintes'; UI.i = Math.min(TINTES.length - 1, 7 + UI.i); } }
     else if (k === 's' || c === 'ArrowDown') { if (UI.i + cols < n) UI.i += cols; else if (UI.cat === 'tintes') { UI.cat = 'tejidos'; UI.i = Math.min(TEJIDOS.length - 1, UI.i % 7); } }
@@ -258,41 +243,19 @@ const Habitantes = (() => {
     else if (k === 'k' || c === 'Numpad2' || c === 'Period' || c === 'Digit2') { UI.cat = UI.cat === 'tintes' ? 'tejidos' : 'tintes'; UI.i = 0; }
   }
   function telarDraw(ctx) {
-    const L = tlay(), d = Render.V.dpr, W = L.W * d, H = L.H * d, m = L.m, fd = d * clamp(m, 1, 1.6), i = UI.who, h = G.heroes[i], look = (G.tej && G.tej[i]) || {};
-    ctx.fillStyle = 'rgba(16,8,10,0.94)'; ctx.fillRect(0, 0, W, H);
-    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.16; ctx.drawImage(FX.glow(look.t ? tintHex(look.t) : '#ff9a6a'), -W * 0.1, H * 0.1, W * 0.6, H); ctx.restore();
-    // franja tejida de adorno arriba (tocapus)
-    for (let x = 0; x < W; x += 12 * d) { const k = Math.round(x / (12 * d)); ctx.fillStyle = ['#b8302a', '#e0a030', '#22263a', '#4f8a2c'][k % 4]; ctx.fillRect(x, 0, 12 * d, 4 * d); ctx.fillStyle = k % 2 ? '#e8dcc0' : '#140c14'; ctx.fillRect(x + 5 * d, 1 * d, 2 * d, 2 * d); }
-    ctx.textAlign = 'left'; ctx.font = `800 ${Math.min(21 * fd, H * 0.06)}px Cinzel, serif`; ctx.fillStyle = '#ffb88a'; ctx.fillText('El telar de Mama Qori', 16 * m * d, 36 * m * d);
-    ctx.font = `800 ${10 * fd}px Nunito, sans-serif`; ctx.fillStyle = '#c9a889'; ctx.fillText(`Para ${Game.PCOL[i].name} · ${h.name} · la capa sigue siendo de tu color; el dibujo se teje con el tinte`, 16 * m * d, 52 * m * d);
+    const L = tlay(), d = Render.V.dpr, u = IU.U(), { m, A, B } = L, i = UI.who, h = G.heroes[i], look = (G.tej && G.tej[i]) || {}, T = tel();
+    Taller.cabeza(ctx, L, { titulo: 'El telar de Mama Qori', rampa: 'rosa', c: look.t && look.t !== 'natural' ? tintHex(look.t) : '#ff9a6a', sub: `Para ${Game.PCOL[i].name} · ${h.name} · la capa sigue siendo de tu color; el dibujo se teje con el tinte`, teclas: i ? 'Flechas: elegir · 1: ponérselo · 2: tintes o tejidos · 3: cerrar' : 'WASD: elegir · J: ponérselo · K: tintes o tejidos · L o Esc: cerrar' });
     // el héroe ya teñido
-    heroBig(ctx, i, Object.assign({}, G.gear[i], { dye: look.t, weave: look.p }), L.midX, L.topY + L.heroH, L.heroH, d, Game.PCOL[i].hex);
-    ctx.textAlign = 'center'; ctx.font = `800 ${10 * fd}px Nunito, sans-serif`; ctx.fillStyle = '#efe4c8';
-    const tn = TINTES.find(t => t.id === (look.t || 'natural')), pn = TEJIDOS.find(t => t.id === (look.p || 'liso'));
-    ctx.fillText(tn.n + ' · ' + pn.n, L.midX * d, (L.topY + L.heroH + 18 * m) * d);
-    const T = tel(), nT = 1 + T.tintes.filter(x => T_ID.includes(x)).length, nP = 1 + T.tejidos.filter(x => P_ID.includes(x)).length;
-    ctx.fillStyle = '#a88a70'; ctx.fillText(`Tintes ${nT}/${TINTES.length} · Tejidos ${nP}/${TEJIDOS.length}`, L.midX * d, (L.topY + L.heroH + 32 * m) * d);
-    // títulos de las dos filas
-    ctx.textAlign = 'left'; ctx.font = `800 ${9.5 * fd}px Nunito, sans-serif`; ctx.fillStyle = '#d0a080'; ctx.fillText('TINTES DE LA ROPA', L.gx * d, (L.gy1 - 5 * m) * d); ctx.fillText('TEJIDO DE LA CAPA', L.gx * d, (L.gy2 - 5 * m) * d);
-    const box = (r, on, sel, have, col) => { ctx.fillStyle = have ? 'rgba(34,20,24,0.96)' : 'rgba(18,12,18,0.85)'; ctx.beginPath(); ctx.roundRect(r.x * d, r.y * d, r.w * d, r.h * d, 7 * d); ctx.fill();
-      if (have && col) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.28; ctx.drawImage(FX.glow(col), r.x * d, r.y * d, r.w * d, r.h * d); ctx.restore(); }
-      ctx.lineWidth = (sel ? 3 : on ? 2 : 1.2) * d; ctx.strokeStyle = sel ? '#fff2c0' : on ? '#ffb060' : 'rgba(232,181,77,0.3)'; ctx.beginPath(); ctx.roundRect(r.x * d, r.y * d, r.w * d, r.h * d, 7 * d); ctx.stroke(); };
-    ctx.imageSmoothingEnabled = false;
-    L.dyes.forEach((r, k) => { const id = r.id, have = owned('tintes', id), on = (look.t || 'natural') === id, sel = UI.cat === 'tintes' && UI.i === k; box(r, on, sel, have, have && id !== 'natural' ? tintHex(id) : null);
-      const ic = skein(id), sc = Math.max(1, Math.floor(r.w * d * 0.82 / ic.width)); ctx.globalAlpha = have ? 1 : 0.35; ctx.drawImage(ic, Math.round((r.x + r.w / 2) * d - ic.width * sc / 2), Math.round((r.y + r.h / 2) * d - ic.height * sc / 2), ic.width * sc, ic.height * sc); ctx.globalAlpha = 1;
-      if (!have) lock(ctx, (r.x + r.w - 14 * m) * d, (r.y + 2 * m) * d, 12 * m * d, d); });
-    L.pats.forEach((r, k) => { const id = r.id, have = owned('tejidos', id), on = (look.p || 'liso') === id, sel = UI.cat === 'tejidos' && UI.i === k; box(r, on, sel, have, null);
-      const ic = sample(id, i, look.t), sc = Math.max(1, Math.floor(r.h * d * 0.86 / ic.height)); ctx.globalAlpha = have ? 1 : 0.3; ctx.drawImage(ic, Math.round((r.x + r.w / 2) * d - ic.width * sc / 2), Math.round((r.y + r.h / 2) * d - ic.height * sc / 2), ic.width * sc, ic.height * sc); ctx.globalAlpha = 1;
-      if (!have) lock(ctx, (r.x + r.w - 14 * m) * d, (r.y + 2 * m) * d, 12 * m * d, d); });
+    Taller.cuadro(ctx, A, i, Object.assign({}, G.gear[i], { dye: look.t, weave: look.p }), { pie: 0.76, alto: 0.66, c: '#ff9a6a' });
+    const tn = TINTES.find(t => t.id === (look.t || 'natural')), pn = TEJIDOS.find(t => t.id === (look.p || 'liso')), cx = (A.x + A.w / 2) * d; IU.txt(ctx, tn.n + ' · ' + pn.n, cx, (A.y + A.h - 36 * m) * d, 11.5 * m, { c: '#ffe9c8', al: 'center', max: (A.w - 34 * m) * d });
+    const nT = 1 + T.tintes.filter(x => T_ID.includes(x)).length, nP = 1 + T.tejidos.filter(x => P_ID.includes(x)).length; IU.txt(ctx, `Tintes ${nT} de ${TINTES.length} · Tejidos ${nP} de ${TEJIDOS.length}`, cx, (A.y + A.h - 20 * m) * d, 10 * m, { c: '#d0a89a', al: 'center', max: (A.w - 34 * m) * d });
+    IU.marco(ctx, B.x * d, B.y * d, B.w * d, B.h * d, { tono: 'telar', c: '#ff9a6a' }); IU.txt(ctx, 'Tintes de la ropa', L.x0 * d, (L.gy1 - 6 * m) * d, 10.5 * m, { c: '#ffb898' }); IU.txt(ctx, 'Tejido de la capa', L.x0 * d, (L.gy2 - 6 * m) * d, 10.5 * m, { c: '#ffb898' });
+    const caja = (r, ic, on, sel, have, col) => { const x = r.x * d, y = r.y * d, w = r.w * d; IU.hueco(ctx, x, y, w, w, { c: on ? '#ffc070' : have ? col || '#a88a6a' : '#5a4650', on, lleno: have }); const sc = Math.max(1, Math.floor((w - 5 * u) / Math.max(ic.width, ic.height))); if (!have) ctx.globalAlpha = 0.28; ctx.imageSmoothingEnabled = false; ctx.drawImage(ic, Math.round(x + w / 2 - ic.width * sc / 2), Math.round(y + w / 2 - ic.height * sc / 2), ic.width * sc, ic.height * sc); ctx.globalAlpha = 1; if (!have) Taller.candado(ctx, x + w - 14 * u, y + w - 15 * u, u); if (sel) IU.foco(ctx, x, y, w, w); };
+    L.dyes.forEach((r, k) => caja(r, skein(r.id), (look.t || 'natural') === r.id, UI.cat === 'tintes' && UI.i === k, owned('tintes', r.id), r.id !== 'natural' ? tintHex(r.id) : null));
+    L.pats.forEach((r, k) => caja(r, sample(r.id, i, look.t), (look.p || 'liso') === r.id, UI.cat === 'tejidos' && UI.i === k, owned('tejidos', r.id), null));
     // lo elegido: nombre, de dónde viene, cómo se gana
-    const I = L.info, it = curItem(), have = owned(UI.cat, it.id), put = UI.cat === 'tintes' ? (look.t || 'natural') === it.id : (look.p || 'liso') === it.id, MW = (I.w - 20 * m) * d, X = (I.x + 10 * m) * d;
-    ctx.fillStyle = 'rgba(24,12,14,0.94)'; ctx.beginPath(); ctx.roundRect(I.x * d, I.y * d, I.w * d, I.h * d, 10 * d); ctx.fill(); ctx.strokeStyle = 'rgba(255,160,110,0.55)'; ctx.lineWidth = 1.5 * d; ctx.stroke();
-    fitText(ctx, it.n, 13, MW, 'Cinzel, serif', fd); ctx.fillStyle = UI.cat === 'tintes' && it.id !== 'natural' ? tintHex(it.id) : '#ffe0a8'; ctx.fillText(it.n, X, (I.y + 19 * m) * d);
-    fitText(ctx, it.d, 10, MW, null, fd); ctx.fillStyle = '#efe4c8'; ctx.fillText(it.d, X, (I.y + 34 * m) * d);
-    const st = !have ? '🔒 ' + howTo(it, UI.cat) : put ? '✓ Lo llevas puesto' : Hud.touch ? 'Tócalo para ponértelo' : 'J o 1 para ponértelo';
-    fitText(ctx, st, 10, MW, null, fd); ctx.fillStyle = !have ? '#ff9a8a' : put ? '#9fe89a' : '#c9a070'; ctx.fillText(st, X, (I.y + 49 * m) * d);
-    pill(ctx, L.done, d, 'Listo', true, fd);
-    if (!Hud.touch) { ctx.textAlign = 'center'; ctx.font = `800 ${9 * fd}px Nunito, sans-serif`; ctx.fillStyle = '#8a7a60'; ctx.fillText(i ? 'flechas: elegir · 1: ponérselo · 2: tintes/tejidos · 3: cerrar' : 'WASD: elegir · J: ponérselo · K: tintes/tejidos · L o Esc: cerrar', W / 2, H - 8 * d); ctx.textAlign = 'left'; }
+    const I = L.info, it = curItem(), have = owned(UI.cat, it.id), put = UI.cat === 'tintes' ? (look.t || 'natural') === it.id : (look.p || 'liso') === it.id; IU.regla(ctx, (I.x + I.w / 2) * d, (I.y + 1 * m) * d, I.w * 0.9 * d, '#ffb07a');
+    Taller.detalle(ctx, I.x * d, (I.y + 22 * m) * d, I.w * d, m, { t: it.n, rampa: 'rosa', l: [[it.d, '#f0e6cc', 11], [!have ? 'Falta: ' + howTo(it, UI.cat) : put ? '✓ Lo llevas puesto' : Hud.touch ? 'Tócalo para ponértelo' : `${i ? '1' : 'J'}: ponértelo`, !have ? '#ff9a8a' : put ? '#a8f09a' : '#d8b89a', 10.5]] });
   }
 
   /* =====================================================================
@@ -305,13 +268,11 @@ const Habitantes = (() => {
      ===================================================================== */
   const temperCost = it => { const n = G.floor ? G.floor.n : 1; return it ? { p: 6, o: 40 + 20 * (n - 1) } : { p: 0, o: 30 + 10 * (n - 1) }; };
   function alay() {
-    const W = innerWidth, H = innerHeight, m = Math.min(W / 844, H / 390), x0 = W * 0.36, ch = 132 * m, ih = 80 * m, block = 34 * m + ch + 10 * m + ih, ty = Math.max(64 * m, (H - block) / 2 + 16 * m);
-    const tabs = ['armas', 'talentos'].map((id, k) => ({ id, x: x0 + k * 118 * m, y: ty, w: 110 * m, h: 24 * m }));
-    const cy = ty + 34 * m, cw = 102 * m, cards = [0, 1, 2, 3].map(k => ({ wt: k, x: x0 + k * (cw + 8 * m), y: cy, w: cw, h: ch }));
-    const rows = [0, 1].map(b => ({ x: x0, y: cy + b * 62 * m, w: 4 * cw + 24 * m, h: 54 * m, plus: { x: x0 + 4 * cw + 24 * m - 40 * m, y: cy + b * 62 * m + 11 * m, w: 32 * m, h: 32 * m } }));
-    const iy = cy + ch + 10 * m, info = { x: x0, y: iy, w: W * 0.97 - x0, h: ih };
-    const btn = { x: info.x + info.w - 150 * m, y: info.y + info.h / 2 - 16 * m, w: 140 * m, h: 32 * m };
-    return { W, H, m, x0, tabs, cards, rows, info, btn, midX: W * 0.17, topY: ty + 10 * m, heroH: H * 0.5, done: { x: W - 96 * m - 10, y: 10, w: 96 * m, h: 30 * m } };
+    const L = Taller.base(0.34), { m, B } = L, p = 17 * m, iw = B.w - 2 * p, x0 = B.x + p, g = 7 * m, cw = (iw - 3 * g) / 4, ty = B.y + 15 * m, cy = ty + 38 * m, ch = Math.min(140 * m, B.h * 0.46);
+    const tabs = ['armas', 'talentos'].map((id, k) => ({ id, x: x0 + k * 140 * m, y: ty, w: 134 * m, h: 29 * m })), cards = [0, 1, 2, 3].map(k => ({ wt: k, x: x0 + k * (cw + g), y: cy, w: cw, h: ch }));
+    const rows = [0, 1].map(b => ({ x: x0, y: cy + b * (ch / 2 + 1 * m), w: iw, h: ch / 2 - 4 * m, plus: { x: x0 + iw - 50 * m, y: cy + b * (ch / 2 + 1 * m) + ch / 4 - 20 * m, w: 38 * m, h: 36 * m } })), iy = cy + ch + 14 * m;
+    const info = { x: x0, y: iy, w: iw, h: B.y + B.h - iy - 13 * m }, btn = { x: x0 + iw - 150 * m, y: B.y + B.h - 53 * m, w: 150 * m, h: 37 * m };
+    return Object.assign(L, { x0, tabs, cards, rows, info, btn });
   }
   function temper() { const i = UI.who, cur = G.eq && G.eq[i] && G.eq[i].weapon, c = temperCost(cur); if ((cur && (cur.wt | 0) === UI.sel) || G.parts < c.p || G.gold < c.o) return;
     if (online() && NetPlay.isClient) NetPlay.send({ t: 'equip', who: i, op: 'templar', k: UI.sel, idx: 0 }, true, 'host'); else Equipo.act(i, 'templar', UI.sel); }
@@ -330,58 +291,31 @@ const Habitantes = (() => {
     else if (k === 'j' || k === ' ' || k === 'enter' || c === 'Numpad1' || c === 'Comma' || c === 'Digit1') forget();
   }
   function armasDraw(ctx) {
-    const L = alay(), d = Render.V.dpr, W = L.W * d, H = L.H * d, m = L.m, fd = d * clamp(m, 1, 1.6), i = UI.who, h = G.heroes[i], T = G.time;
-    ctx.fillStyle = 'rgba(6,12,16,0.94)'; ctx.fillRect(0, 0, W, H);
-    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.14 + 0.04 * Math.sin(T * 2); ctx.drawImage(FX.glow('#2fb0a4'), -W * 0.1, H * 0.15, W * 0.6, H); ctx.restore();
-    // cenefa de azulejos arriba (estrellas de girih)
-    for (let x = 0; x < W; x += 14 * d) { ctx.fillStyle = Math.round(x / (14 * d)) % 2 ? '#1a6a8a' : '#2fb0a4'; ctx.fillRect(x, 0, 14 * d, 5 * d); ctx.fillStyle = '#e8b54d'; ctx.fillRect(x + 6 * d, 1.5 * d, 2 * d, 2 * d); }
-    ctx.textAlign = 'left'; ctx.font = `800 ${Math.min(21 * fd, H * 0.06)}px Cinzel, serif`; ctx.fillStyle = '#8fe8dc'; ctx.fillText('El patio de Gordafarid', 16 * m * d, 36 * m * d);
-    ctx.font = `800 ${10 * fd}px Nunito, sans-serif`; ctx.fillStyle = '#a8c8c0'; ctx.fillText(`Partes ${G.parts} · Oro ${G.gold} · para ${Game.PCOL[i].name} · ${h.name}`, 16 * m * d, 52 * m * d);
-    for (const t of L.tabs) { const on = UI.tab === t.id; ctx.fillStyle = on ? 'rgba(20,90,96,0.96)' : 'rgba(10,24,30,0.9)'; ctx.beginPath(); ctx.roundRect(t.x * d, t.y * d, t.w * d, t.h * d, 6 * d); ctx.fill(); ctx.strokeStyle = on ? '#9ff0e4' : 'rgba(120,220,210,0.45)'; ctx.lineWidth = d; ctx.stroke();
-      ctx.textAlign = 'center'; ctx.font = `800 ${10.5 * fd}px Nunito, sans-serif`; ctx.fillStyle = on ? '#e8fff8' : '#7aa8a0'; ctx.fillText(t.id === 'armas' ? 'TEMPLAR EL ARMA' : 'TALENTOS', (t.x + t.w / 2) * d, (t.y + t.h / 2 + 4 * m) * d); }
-    ctx.textAlign = 'left';
-    const cur = G.eq && G.eq[i] && G.eq[i].weapon, curWt = cur ? cur.wt | 0 : 0, gear = Object.assign({}, G.gear[i]);
-    if (UI.tab === 'armas') gear.wt = UI.sel; if (!gear.wt) delete gear.wt;
-    heroBig(ctx, i, gear, L.midX, L.topY + L.heroH, L.heroH, d, '#2fb0a4');
-    const I = L.info, MW = (I.w - 180 * m) * d, X = (I.x + 12 * m) * d; let title = '', line = '', line2 = '', cost = null, can = false, label = '';
+    const L = alay(), d = Render.V.dpr, u = IU.U(), { m, A, B } = L, i = UI.who, h = G.heroes[i], AC = '#2fc0b0';
+    Taller.cabeza(ctx, L, { titulo: 'El patio de Gordafarid', rampa: 'agua', c: AC, recursos: 1, sub: `${Game.PCOL[i].name} · ${h.name}`, teclas: UI.tab === 'armas' ? (i ? 'Flechas: elegir · 1: templar · 2: talentos · 3: cerrar' : 'A y D: elegir · J: templar · K: talentos · L o Esc: cerrar') : (i ? '4 y 5: un punto en cada rama · 1: olvidar · 2: armas · 3: cerrar' : 'Q y E: un punto en cada rama · J: olvidar · K: armas · L o Esc: cerrar') });
+    const cur = G.eq && G.eq[i] && G.eq[i].weapon, curWt = cur ? cur.wt | 0 : 0, gear = Object.assign({}, G.gear[i]); if (UI.tab === 'armas') gear.wt = UI.sel; if (!gear.wt) delete gear.wt;
+    Taller.cuadro(ctx, A, i, gear, { pie: 0.8, alto: 0.7, c: AC }); IU.marco(ctx, B.x * d, B.y * d, B.w * d, B.h * d, { tono: 'agua', c: AC });
+    for (const t of L.tabs) IU.boton(ctx, t.x * d, t.y * d, t.w * d, t.h * d, t.id === 'armas' ? 'Templar el arma' : 'Talentos', { on: UI.tab === t.id, c: AC, tam: 12 * m });
+    const I = L.info, l = []; let title = '', cost = null, can = false, label = '';
     if (UI.tab === 'armas') {
-      const W2 = Equipo.WNAME[h.kind] || [];
-      for (const c of L.cards) { const sel = UI.sel === c.wt, isCur = curWt === c.wt;
-        ctx.fillStyle = sel ? 'rgba(20,60,66,0.96)' : 'rgba(12,22,28,0.92)'; ctx.beginPath(); ctx.roundRect(c.x * d, c.y * d, c.w * d, c.h * d, 9 * d); ctx.fill(); ctx.lineWidth = (sel ? 3 : 1.3) * d; ctx.strokeStyle = sel ? '#fff2c0' : isCur ? '#9ff0e4' : 'rgba(120,220,210,0.3)'; ctx.stroke();
-        const ic = Iconos.of({ slot: 'weapon', wt: c.wt, w: cur ? cur.w : 'babilonia', rar: cur ? cur.rar : 0 }, h.kind), sc = Math.max(2, Math.floor(c.w * d * 0.5 / ic.width));
-        if (sel) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.35; ctx.drawImage(FX.glow('#7fe0d8'), c.x * d, c.y * d, c.w * d, c.h * 0.7 * d); ctx.restore(); }
-        ctx.imageSmoothingEnabled = false; ctx.drawImage(ic, Math.round((c.x + c.w / 2) * d - ic.width * sc / 2), Math.round((c.y + 8 * m) * d), ic.width * sc, ic.height * sc);
-        ctx.textAlign = 'center'; fitText(ctx, W2[c.wt] || '', 11.5, (c.w - 8 * m) * d, 'Cinzel, serif', fd); ctx.fillStyle = sel ? '#ffe9a8' : '#cfe8e0'; ctx.fillText(W2[c.wt] || '', (c.x + c.w / 2) * d, (c.y + 74 * m) * d);
-        ctx.font = `800 ${8 * fd}px Nunito, sans-serif`; ctx.fillStyle = sel ? '#d8ece6' : '#7a9a94'; wrap(ctx, (Equipo.WHOW[h.kind] || [])[c.wt] || '', (c.x + c.w / 2) * d, (c.y + 88 * m) * d, (c.w - 10 * m) * d, 10.5 * m * d, 3);
-        ctx.font = `800 ${8.5 * fd}px Nunito, sans-serif`; ctx.fillStyle = isCur ? '#9ff0e4' : '#6a8a84'; ctx.fillText(isCur ? (cur ? 'LA TUYA' : 'LA DE SIEMPRE') : '', (c.x + c.w / 2) * d, (c.y + c.h - 7 * m) * d); ctx.textAlign = 'left'; }
-      cost = temperCost(cur); const same = cur && curWt === UI.sel; can = !same && G.parts >= cost.p && G.gold >= cost.o && !(!cur && UI.sel === 0 && false); label = cur ? 'TEMPLAR' : 'FORJAR';
-      const how = (typeof Equipo !== 'undefined' && Equipo.WHOW ? Equipo.WHOW[h.kind][UI.sel] : '') || '';
-      if (same) { title = (W2[UI.sel] || '') + ': es la que llevas'; line = how; cost = null; }
-      else if (cur) { title = 'Templar: ' + Equipo.name(cur, h.kind) + ' → ' + W2[UI.sel]; line = how; line2 = 'Se queda con su rareza, sus mejoras y sus rasgos.'; }
-      else { title = 'Forjar ' + (W2[UI.sel] || '') + ' (común)'; line = how; line2 = 'No llevas arma de la forja: te hago una.'; }
+      const W2 = Equipo.WNAME[h.kind] || [], how = k => (Equipo.WHOW && (Equipo.WHOW[h.kind] || [])[k]) || '';
+      for (const c of L.cards) { const sel = UI.sel === c.wt, isCur = curWt === c.wt, x = c.x * d, y = c.y * d, w = c.w * d, hh = c.h * d; IU.placa(ctx, x, y, w, hh, { c: sel ? '#8ff0e0' : isCur ? '#4ac0b4' : '#2a6a70', on: sel, tono: 'agua' });
+        const ic = Iconos.of({ slot: 'weapon', wt: c.wt, w: cur ? cur.w : 'babilonia', rar: cur ? cur.rar : 0 }, h.kind), sc = Math.max(2, Math.floor(Math.min(w * 0.62, hh * 0.44) / ic.width)), iy = y + hh * 0.27;
+        ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = sel ? 0.5 : 0.18; const gw = w * 0.5; ctx.drawImage(FX.glow('#7fe0d8'), x + w / 2 - gw, iy - gw, gw * 2, gw * 2); ctx.restore(); ctx.imageSmoothingEnabled = false; ctx.drawImage(ic, Math.round(x + w / 2 - ic.width * sc / 2), Math.round(iy - ic.height * sc / 2), ic.width * sc, ic.height * sc);
+        IU.titulo(ctx, W2[c.wt] || '', x + w / 2, y + hh * 0.62, 12.5 * m, { max: w - 12 * u, rampa: sel ? 'oro' : 'agua' }); IU.parrafo(ctx, how(c.wt), x + w / 2, y + hh * 0.73, 9 * m, w - 12 * u, { c: sel ? '#e0f4ee' : '#8ab8b4', al: 'center', maxL: 3, lh: 1.14 });
+        if (isCur) { IU.placa(ctx, x + w / 2 - 34 * m * d, y - 8 * m * d, 68 * m * d, 17 * m * d, { c: '#8ff0e0', tono: 'agua' }); IU.txt(ctx, cur ? 'La tuya' : 'La de siempre', x + w / 2, y + 4 * m * d, 9 * m, { c: '#d8fff6', al: 'center', max: 60 * m * d }); } if (sel) IU.foco(ctx, x, y, w, hh); }
+      cost = temperCost(cur); const same = cur && curWt === UI.sel; can = !same && G.parts >= cost.p && G.gold >= cost.o; label = cur ? 'Templar' : 'Forjar';
+      if (same) { title = 'Es la que llevas'; l.push([Equipo.name(cur, h.kind) + ' · ' + Equipo.RAR[cur.rar].n, '#e4f4ee']); cost = null; label = ''; }
+      else if (cur) { title = 'De ' + (W2[curWt] || '').toLowerCase() + ' a ' + (W2[UI.sel] || '').toLowerCase(); l.push(['Se queda con su rareza, sus mejoras y sus rasgos.', '#e4f4ee']); }
+      else { title = 'Forjar: ' + (W2[UI.sel] || ''); l.push(['No llevas arma de la forja: te hago una, común.', '#e4f4ee']); }
     } else {
       const OI = typeof Oficios !== 'undefined' ? Oficios.info(i) : null;
-      if (OI) { L.rows.forEach((r, b) => { const Tb = OI.tree[b], n = OI.tal[b], cn = OI.pts > 0 && n < 5;
-          ctx.fillStyle = cn ? 'rgba(20,44,48,0.96)' : 'rgba(12,22,28,0.95)'; ctx.beginPath(); ctx.roundRect(r.x * d, r.y * d, r.w * d, r.h * d, 8 * d); ctx.fill(); ctx.strokeStyle = cn ? 'rgba(160,240,228,0.85)' : 'rgba(120,220,210,0.35)'; ctx.lineWidth = (cn ? 1.5 : 1) * d; ctx.stroke();
-          ctx.font = `800 ${12 * fd}px Cinzel, serif`; ctx.fillStyle = '#9ff0e4'; ctx.fillText(Tb.n, (r.x + 10 * m) * d, (r.y + 18 * m) * d);
-          for (let p = 0; p < 5; p++) { const px = r.x + 14 * m + p * 12 * m, py = r.y + 42 * m; ctx.fillStyle = p < n ? '#9ff0e4' : 'rgba(255,255,255,0.12)'; ctx.beginPath(); ctx.arc(px * d, py * d, 3.8 * m * d, 0, TAU); ctx.fill(); }
-          const txt = n ? `${Tb.v(n)} ${Tb.u}` : `${Tb.v(1)} ${Tb.u} al primer punto`; fitText(ctx, txt, 9.5, (r.w - 120 * m) * d, null, fd); ctx.fillStyle = '#e0f0ea'; ctx.fillText(txt, (r.x + 80 * m) * d, (r.y + 44 * m) * d);
-          const P = r.plus; ctx.fillStyle = cn ? 'rgba(20,110,100,0.95)' : 'rgba(30,40,44,0.8)'; ctx.beginPath(); ctx.arc((P.x + P.w / 2) * d, (P.y + P.h / 2) * d, P.w / 2 * d, 0, TAU); ctx.fill();
-          ctx.textAlign = 'center'; const kl = Hud.touch ? '+' : i ? ['4', '5'][b] : ['Q', 'E'][b]; ctx.font = `800 ${14 * fd}px Nunito, sans-serif`; ctx.fillStyle = cn ? '#e8fff8' : '#5a6a6a'; ctx.fillText(kl, (P.x + P.w / 2) * d, (P.y + P.h / 2) * d + 5 * fd); ctx.textAlign = 'left'; });
-        const spent = OI.tal[0] + OI.tal[1]; title = `${h.name} · nivel ${OI.lvl} · ${OI.pts} punto${OI.pts === 1 ? '' : 's'} para repartir`;
-        line = spent ? `Olvidar devuelve tus ${spent} punto${spent === 1 ? '' : 's'} para repartirlos otra vez (gratis).` : 'No tienes puntos puestos.'; line2 = 'Vale para el oficio en todas las partidas.';
-        can = spent > 0; label = UI.conf && G.time - UI.conf < 3 ? '¿SEGURO? OTRA VEZ' : 'OLVIDAR'; }
+      if (OI) { L.rows.forEach((r, b) => { const Tb = OI.tree[b], n = OI.tal[b], cn = OI.pts > 0 && n < 5, X = (r.x + 13 * m) * d; IU.placa(ctx, r.x * d, r.y * d, r.w * d, r.h * d, { c: cn ? '#8ff0e0' : '#2a6a70', on: cn, tono: 'agua' }); IU.titulo(ctx, Tb.n, X, (r.y + 23 * m) * d, 15 * m, { al: 'left', rampa: 'agua' }); Taller.puntos(ctx, X - u, (r.y + r.h - 27 * m) * d, n, '#8ff0e0', Math.max(1, Math.round(u * 1.2)));
+          IU.txt(ctx, n ? `${Tb.v(n)} ${Tb.u}` + (n < 5 ? ` · luego ${Tb.v(n + 1)}` : ' · completa') : `${Tb.v(1)} ${Tb.u} al primer punto`, (r.x + 98 * m) * d, (r.y + r.h - 17 * m) * d, 10.5 * m, { c: '#e4f4ee', max: (r.w - 160 * m) * d }); const P = r.plus; IU.boton(ctx, P.x * d, P.y * d, P.w * d, P.h * d, Hud.touch ? '+' : i ? ['4', '5'][b] : ['Q', 'E'][b], { on: cn, off: !cn, c: AC, tam: 17 * m }); });
+        const spent = OI.tal[0] + OI.tal[1]; title = `Nivel ${OI.lvl} · ${OI.pts} punto${OI.pts === 1 ? '' : 's'} para repartir`; l.push([spent ? `Olvidar devuelve tus ${spent} punto${spent === 1 ? '' : 's'} para repartirlos otra vez. Es gratis.` : 'Todavía no hay puntos puestos.', '#e4f4ee'], ['Vale para el oficio en todas las partidas.', '#8ab8b4', 10]); can = spent > 0; label = UI.conf && G.time - UI.conf < 3 ? '¿Seguro? Otra vez' : 'Olvidar'; }
     }
-    ctx.fillStyle = 'rgba(10,20,24,0.95)'; ctx.beginPath(); ctx.roundRect(I.x * d, I.y * d, I.w * d, I.h * d, 10 * d); ctx.fill(); ctx.strokeStyle = 'rgba(120,220,210,0.55)'; ctx.lineWidth = 1.5 * d; ctx.stroke();
-    fitText(ctx, title, 12.5, MW, 'Cinzel, serif', fd); ctx.fillStyle = '#c8fff4'; ctx.fillText(title, X, (I.y + 19 * m) * d);
-    if (line) { fitText(ctx, line, 10.5, MW, null, fd); ctx.fillStyle = '#e4f0ea'; ctx.fillText(line, X, (I.y + 34 * m) * d); }
-    if (line2) { fitText(ctx, line2, 9.5, MW, null, fd); ctx.fillStyle = '#9ab8b0'; ctx.fillText(line2, X, (I.y + 47 * m) * d); }
-    if (cost) { ctx.font = `800 ${10.5 * fd}px Nunito, sans-serif`; ctx.fillStyle = can ? '#9fe89a' : '#ff9a8a'; ctx.fillText(cost.p ? `Cuesta ${cost.p} partes y ${cost.o} de oro` : `Cuesta ${cost.o} de oro`, X, (I.y + 61 * m) * d); }
-    if (label) { const B = L.btn; ctx.fillStyle = can ? 'rgba(20,110,100,0.95)' : 'rgba(30,40,44,0.9)'; ctx.beginPath(); ctx.roundRect(B.x * d, B.y * d, B.w * d, B.h * d, B.h * d / 2); ctx.fill(); ctx.strokeStyle = '#7fe0d8'; ctx.lineWidth = 1.5 * d; ctx.stroke();
-      ctx.textAlign = 'center'; fitText(ctx, label, 12, (B.w - 10 * m) * d, null, fd); ctx.fillStyle = can ? '#e8fff8' : '#5a6a6a'; ctx.fillText(label, (B.x + B.w / 2) * d, (B.y + B.h / 2 + 4 * m) * d); ctx.textAlign = 'left'; }
-    pill(ctx, L.done, d, 'Listo', true, fd);
-    if (!Hud.touch) { ctx.textAlign = 'center'; ctx.font = `800 ${9 * fd}px Nunito, sans-serif`; ctx.fillStyle = '#5a7a74';
-      ctx.fillText(UI.tab === 'armas' ? (i ? 'flechas: elegir · 1: templar · 2: talentos · 3: cerrar' : 'A y D: elegir · J: templar · K: talentos · L o Esc: cerrar') : (i ? '4 y 5: un punto en cada rama · 1: olvidar · 2: armas · 3: cerrar' : 'Q y E: un punto en cada rama · J: olvidar · K: armas · L o Esc: cerrar'), W / 2, H - 8 * d); ctx.textAlign = 'left'; }
+    IU.regla(ctx, (I.x + I.w / 2) * d, (I.y - 4 * m) * d, I.w * 0.9 * d, '#6ae0d0'); Taller.detalle(ctx, I.x * d, (I.y + 17 * m) * d, (I.w - (label ? 162 * m : 0)) * d, m, { t: title, rampa: 'agua', l });
+    if (cost) Taller.costo(ctx, I.x * d, (B.y + B.h - 20 * m) * d, m, cost, can); if (label) IU.boton(ctx, L.btn.x * d, L.btn.y * d, L.btn.w * d, L.btn.h * d, label, { on: can, off: !can, c: AC, tam: 13.5 * m });
   }
 
   /* =====================================================================
@@ -389,10 +323,9 @@ const Habitantes = (() => {
      (se guarda por oficio); las que faltan dicen dónde se esconden.
      ===================================================================== */
   function clay() {
-    const W = innerWidth, H = innerHeight, m = Math.min(W / 844, H / 390), cw = 104 * m, ch = 86 * m, gap = 8 * m, x0 = W * 0.36, ih = 64 * m;
-    const block = 2 * ch + gap + 10 * m + ih, y0 = Math.max(64 * m, (H - block) / 2 + 16 * m);
-    const cards = PIDS().map((id, k) => ({ id, x: x0 + (k % 4) * (cw + gap), y: y0 + Math.floor(k / 4) * (ch + gap), w: cw, h: ch }));
-    return { W, H, m, cards, info: { x: x0, y: y0 + 2 * ch + gap + 10 * m, w: W * 0.97 - x0, h: ih }, midX: W * 0.17, topY: y0, heroH: H * 0.5, done: { x: W - 96 * m - 10, y: 10, w: 96 * m, h: 30 * m } };
+    const L = Taller.base(0.34), { m, B } = L, p = 17 * m, iw = B.w - 2 * p, x0 = B.x + p, g = 8 * m, cw = (iw - 3 * g) / 4, ch = Math.min(98 * m, B.h * 0.31), y0 = B.y + 17 * m;
+    const cards = PIDS().map((id, k) => ({ id, x: x0 + (k % 4) * (cw + g) + (k > 3 ? (cw + g) / 2 : 0), y: y0 + Math.floor(k / 4) * (ch + g), w: cw, h: ch })), iy = y0 + 2 * ch + g + 14 * m;
+    return Object.assign(L, { cards, info: { x: x0, y: iy, w: iw, h: B.y + B.h - iy - 12 * m } });
   }
   function corralTap(x, y) { const L = clay(); if (inR(x, y, L.done)) { close(); return; } L.cards.forEach((c, k) => { if (inR(x, y, c)) { UI.i = k; pickPet(c.id); } }); }
   function pickPet(id) { if (typeof Mascotas === 'undefined') return; if (id === 'ninguna') Mascotas.choose(UI.who, null); else if (Mascotas.owned(id)) Mascotas.choose(UI.who, id); }
@@ -401,34 +334,18 @@ const Habitantes = (() => {
     else if (k === 'w' || c === 'ArrowUp') UI.i = Math.max(0, UI.i - 4); else if (k === 's' || c === 'ArrowDown') UI.i = Math.min(n - 1, UI.i + 4);
     else if (k === 'j' || k === ' ' || k === 'enter' || c === 'Numpad1' || c === 'Comma' || c === 'Digit1') pickPet(PIDS()[UI.i]); }
   function corralDraw(ctx) {
-    const L = clay(), d = Render.V.dpr, W = L.W * d, H = L.H * d, m = L.m, fd = d * clamp(m, 1, 1.6), i = UI.who, h = G.heroes[i], cur = (G.pet && G.pet[i]) || 'ninguna', M = Mascotas, T = G.time;
-    ctx.fillStyle = 'rgba(8,10,18,0.94)'; ctx.fillRect(0, 0, W, H);
-    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.14; ctx.drawImage(FX.glow('#9ff6ff'), -W * 0.1, H * 0.15, W * 0.6, H); ctx.restore();
-    for (let x = 0; x < W; x += 16 * d) { ctx.fillStyle = '#3a4a6a'; ctx.fillRect(x, 0, 16 * d, 4 * d); ctx.fillStyle = '#9ff6ff'; ctx.fillRect(x + 7 * d, 1 * d, 1 * d, 2 * d); }
-    ctx.textAlign = 'left'; ctx.font = `800 ${Math.min(21 * fd, H * 0.06)}px Cinzel, serif`; ctx.fillStyle = '#bfefff'; ctx.fillText('El corral de Ylva', 16 * m * d, 36 * m * d);
-    const nOwn = M.IDS.filter(id => M.owned(id)).length; ctx.font = `800 ${10 * fd}px Nunito, sans-serif`; ctx.fillStyle = '#9ab8c8'; ctx.fillText(`Para ${Game.PCOL[i].name} · ${h.name} · mascotas encontradas ${nOwn}/${M.IDS.length}`, 16 * m * d, 52 * m * d);
+    const L = clay(), d = Render.V.dpr, u = IU.U(), { m, A, B } = L, i = UI.who, h = G.heroes[i], cur = (G.pet && G.pet[i]) || 'ninguna', M = Mascotas, T = G.time, AC = '#8fd8f0', nOwn = M.IDS.filter(id => M.owned(id)).length;
+    Taller.cabeza(ctx, L, { titulo: 'El corral de Ylva', rampa: 'celeste', c: AC, sub: `Para ${Game.PCOL[i].name} · ${h.name} · mascotas encontradas: ${nOwn} de ${M.IDS.length}`, teclas: i ? 'Flechas: elegir · 1: llevarla · 3: cerrar' : 'WASD: elegir · J: llevarla · L o Esc: cerrar' });
     // el héroe y su mascota al lado
-    heroBig(ctx, i, G.gear[i], L.midX, L.topY + L.heroH, L.heroH, d, '#9ff6ff');
-    if (cur !== 'ninguna') { const fr = M.frames(cur, 'idle')[Math.floor(T * 6) % 4].r, sc = Math.max(2, Math.floor(L.heroH * d / 72)); ctx.drawImage(fr, Math.round((L.midX - L.heroH * 0.36) * d - 15 * sc), Math.round((L.topY + L.heroH) * d - (23 + (M.PETS[cur].fly ? 8 : 0)) * sc), fr.width * sc, fr.height * sc); }
-    for (const c of L.cards) { const id = c.id, have = id === 'ninguna' || M.owned(id), on = cur === id, sel = PIDS()[UI.i] === id, P = M.PETS[id];
-      ctx.fillStyle = have ? 'rgba(20,30,44,0.96)' : 'rgba(12,14,22,0.88)'; ctx.beginPath(); ctx.roundRect(c.x * d, c.y * d, c.w * d, c.h * d, 9 * d); ctx.fill();
-      if (have && P) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.25; ctx.drawImage(FX.glow(P.col), c.x * d, c.y * d, c.w * d, c.h * 0.8 * d); ctx.restore(); }
-      ctx.lineWidth = (sel ? 3 : on ? 2 : 1.2) * d; ctx.strokeStyle = sel ? '#fff2c0' : on ? '#9ff6ff' : 'rgba(160,220,240,0.3)'; ctx.stroke();
-      ctx.textAlign = 'center';
-      if (P) { const fr = M.frames(id, on || sel ? 'idle' : 'sleep')[Math.floor(T * (on || sel ? 8 : 2)) % 4].r, sc = Math.max(2, Math.floor((c.h - 26 * m) * d / fr.height)); ctx.imageSmoothingEnabled = false;
-        if (!have) { ctx.globalAlpha = 0.9; ctx.filter = 'brightness(0)'; } ctx.drawImage(fr, Math.round((c.x + c.w / 2) * d - fr.width * sc / 2), Math.round((c.y + 2 * m) * d), fr.width * sc, fr.height * sc); ctx.filter = 'none'; ctx.globalAlpha = 1;
-        fitText(ctx, have ? P.n : '?', 10, (c.w - 8 * m) * d, 'Cinzel, serif', fd); ctx.fillStyle = have ? '#e0f4ff' : '#6a7a8a'; ctx.fillText(have ? P.n : '?', (c.x + c.w / 2) * d, (c.y + c.h - 10 * m) * d); }
-      else { ctx.font = `800 ${22 * fd}px Nunito, sans-serif`; ctx.fillStyle = '#6a7a8a'; ctx.fillText('—', (c.x + c.w / 2) * d, (c.y + c.h * 0.5) * d); ctx.font = `800 ${10 * fd}px Cinzel, serif`; ctx.fillStyle = '#c8d8e8'; ctx.fillText('Ninguna', (c.x + c.w / 2) * d, (c.y + c.h - 10 * m) * d); }
-      if (on) { ctx.textAlign = 'left'; ctx.font = `800 ${7.5 * fd}px Nunito, sans-serif`; ctx.fillStyle = '#9ff6ff'; ctx.fillText('✓', (c.x + 6 * m) * d, (c.y + 12 * m) * d); }
-      ctx.textAlign = 'left'; }
-    const I = L.info, id = PIDS()[UI.i], P = M.PETS[id], have = id === 'ninguna' || M.owned(id), MW = (I.w - 20 * m) * d, X = (I.x + 10 * m) * d;
-    ctx.fillStyle = 'rgba(12,18,28,0.95)'; ctx.beginPath(); ctx.roundRect(I.x * d, I.y * d, I.w * d, I.h * d, 10 * d); ctx.fill(); ctx.strokeStyle = 'rgba(160,230,250,0.5)'; ctx.lineWidth = 1.5 * d; ctx.stroke();
-    const t1 = P ? (have ? P.n : 'Una mascota escondida') : 'Sin mascota', t2 = P ? (have ? P.d : '🔒 ' + P.where) : 'Subes sin compañía.', t3 = !P ? '' : !have ? 'Búscala ahí: duerme escondida.' : cur === id ? '✓ Va contigo' : Hud.touch ? 'Tócala para llevarla' : 'J o 1 para llevarla';
-    fitText(ctx, t1, 12.5, MW, 'Cinzel, serif', fd); ctx.fillStyle = P ? P.col : '#c8d8e8'; ctx.fillText(t1, X, (I.y + 19 * m) * d);
-    fitText(ctx, t2, 10, MW, null, fd); ctx.fillStyle = have ? '#e4f0f8' : '#ff9a8a'; ctx.fillText(t2, X, (I.y + 35 * m) * d);
-    if (t3) { fitText(ctx, t3, 9.5, MW, null, fd); ctx.fillStyle = cur === id ? '#9fe89a' : '#8aa8b8'; ctx.fillText(t3, X, (I.y + 50 * m) * d); }
-    pill(ctx, L.done, d, 'Listo', true, fd);
-    if (!Hud.touch) { ctx.textAlign = 'center'; ctx.font = `800 ${9 * fd}px Nunito, sans-serif`; ctx.fillStyle = '#5a6a7a'; ctx.fillText(i ? 'flechas: elegir · 1: llevarla · 3: cerrar' : 'WASD: elegir · J: llevarla · L o Esc: cerrar', W / 2, H - 8 * d); ctx.textAlign = 'left'; }
+    Taller.cuadro(ctx, A, i, G.gear[i], { pie: 0.8, alto: 0.68, c: AC, cx: A.x + A.w * (cur !== 'ninguna' ? 0.57 : 0.5), extra: (sc, pie) => { if (cur === 'ninguna') return; const fr = M.frames(cur, 'idle')[Math.floor(T * 6) % 4].r; ctx.drawImage(fr, Math.round((A.x + A.w * 0.24) * d - 15 * sc), Math.round(pie - (23 + (M.PETS[cur].fly ? 9 + Math.sin(T * 3) * 2 : 0)) * sc), fr.width * sc, fr.height * sc); } });
+    IU.marco(ctx, B.x * d, B.y * d, B.w * d, B.h * d, { tono: 'hielo', c: AC });
+    for (const c of L.cards) { const id = c.id, have = id === 'ninguna' || M.owned(id), on = cur === id, sel = PIDS()[UI.i] === id, P = M.PETS[id], x = c.x * d, y = c.y * d, w = c.w * d, hh = c.h * d; IU.placa(ctx, x, y, w, hh, { c: on ? '#bff4ff' : have && P ? P.col : '#4a5a78', on, tono: 'hielo' });
+      if (P) { const fr = M.frames(id, on || sel ? 'idle' : 'sleep')[Math.floor(T * (on || sel ? 8 : 2)) % 4].r, sc = Math.max(2, Math.floor((hh - 27 * m * d) / fr.height)); if (have) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.28; ctx.drawImage(FX.glow(P.col), x, y - hh * 0.1, w, hh); ctx.restore(); }
+        const im = have ? fr : IU.get('silueta|' + id, () => Pix.tint(M.frames(id, 'sleep')[0].r, '#0a0c18')); ctx.imageSmoothingEnabled = false; ctx.drawImage(im, Math.round(x + w / 2 - fr.width * sc / 2), Math.round(y + (hh - 22 * m * d) / 2 - fr.height * sc / 2 + 2 * u), fr.width * sc, fr.height * sc); if (!have) Taller.candado(ctx, x + w - 18 * u, y + 6 * u, u); }
+      else IU.titulo(ctx, '—', x + w / 2, y + hh * 0.5, 22 * m, { rampa: 'plata' });
+      IU.txt(ctx, P ? (have ? P.n : '¿?') : 'Ninguna', x + w / 2, y + hh - 10 * m * d, 10 * m, { c: have ? '#e4f4ff' : '#7a8aa8', al: 'center', max: w - 10 * u }); if (sel) IU.foco(ctx, x, y, w, hh); }
+    const I = L.info, id = PIDS()[UI.i], P = M.PETS[id], have = id === 'ninguna' || M.owned(id); IU.regla(ctx, (I.x + I.w / 2) * d, (I.y - 3 * m) * d, I.w * 0.9 * d, '#9fe0f4');
+    Taller.detalle(ctx, I.x * d, (I.y + 18 * m) * d, I.w * d, m, { t: P ? (have ? P.n : 'Una mascota escondida') : 'Sin mascota', rampa: 'celeste', l: [[P ? (have ? P.d : 'Dónde: ' + P.where) : 'Subes sin compañía.', have ? '#e4f4ff' : '#ffb09a', 11], [!P ? '' : !have ? 'Búsquenla ahí: duerme escondida.' : cur === id ? '✓ Va contigo' : Hud.touch ? 'Tócala para llevarla' : `${i ? '1' : 'J'}: llevarla`, cur === id ? '#a8f09a' : '#8aa8c8', 10.5]] });
   }
 
   /* ---------- se cuelga de las pantallas del equipo (10-main las llama: abierta, dibujar, tocar, teclas) ---------- */

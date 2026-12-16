@@ -1,6 +1,6 @@
 /* Prueba de la forja: el herrero aparece en el campamento, forja una pieza del juego de un jefe vencido y mejora una puesta.
    Uso: node juegos/babel/build.js && node juegos/babel/test/forja.js */
-const { chromium } = require('playwright');
+const { chromium } = require('./util');
 const path = require('path');
 const ok = (c, m) => { if (!c) { console.log('FALLA: ' + m); process.exitCode = 1; } else console.log('ok · ' + m); };
 (async () => {

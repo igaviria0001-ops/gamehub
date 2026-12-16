@@ -1,7 +1,7 @@
 /* Prueba del FINAL: vencido el Arquitecto, la puerta lleva a la cima; la escena (piedra angular, los siete sellos, el rayo),
    los créditos con lo que hicieron, el logro guardado (bab_logros) y la partida cerrada; tocar salta y vuelve a la portada.
    Uso: node juegos/babel/build.js && node juegos/babel/test/final.js   (OUT=/tmp/ para las capturas; VIEW=1280x720 para PC) */
-const { chromium } = require('playwright');
+const { chromium } = require('./util');
 const path = require('path');
 const url = 'file://' + path.join(__dirname, 'index.html'), OUT = process.env.OUT || require('os').tmpdir() + '/';
 const [VW, VH] = (process.env.VIEW || '844x390').split('x').map(Number), PC = VW >= 1000;

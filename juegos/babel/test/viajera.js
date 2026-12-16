@@ -1,7 +1,7 @@
 /* Prueba de LA VIAJERA DE LAS MIL PUERTAS (pedido de Ignacio: la suerte, ocasional): aparece en dos pisos por partida,
    ofrece una decisión (cofre maldito, trato o rueda), hay que tocar dos veces, y cada salida hace lo que dice.
    Uso: node juegos/babel/build.js && node juegos/babel/test/viajera.js   (OUT=/tmp/ para las capturas) */
-const { chromium } = require('playwright');
+const { chromium } = require('./util');
 const path = require('path');
 const url = 'file://' + path.join(__dirname, 'index.html'), OUT = process.env.OUT || require('os').tmpdir() + '/';
 const ok = (c, m) => { if (!c) { console.log('FALLA: ' + m); process.exitCode = 1; } else console.log('ok · ' + m); };

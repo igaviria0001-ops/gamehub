@@ -168,7 +168,7 @@ const NetGame = (() => {
     for (const i of [0, 1]) G.hurtFlash[i] = NetPlay.local(i) >= 0 ? g[6 + i] : 0; G.slow = g[8]; G.wipe = g[9];
     G.asc = B.a ? { t: B.a[0], hit: !!B.a[1] } : null; G.wind = Array.isArray(B.wd) ? { dir: B.wd[0], t: B.wd[1], warn: B.wd[2], T: B.wd[3] } : null; G.ascReq = B.q ? { by: B.q[0], t: B.q[1] } : null;
     G.banner = B.b ? { s: B.b[0], t: B.b[1], life: B.b[2] } : null;
-    if (Array.isArray(B.tr)) { const tr = B.tr; G.trans = { ph: Torre.PH[tr[0]] || 'in', t: tr[1], di: tr[2], door: tr[2] >= 0 && G.room.doors ? G.room.doors[tr[2]] : null, card: tr.length > 3 ? { k: tr[3], title: tr[4], sub: tr[5] } : null }; } else G.trans = null;
+    if (Array.isArray(B.tr)) { const tr = B.tr; G.trans = { ph: Torre.PH[tr[0]] || 'in', t: tr[1], di: tr[2], door: tr[2] >= 0 && G.room.doors ? G.room.doors[tr[2]] : null, card: tr.length > 3 ? { k: tr[3], title: tr[4], sub: tr[5] } : null, largo: tr.length > 3 && tr[3] === 'camp' && /^PISO \d/.test(String(tr[4])) }; } else G.trans = null;
     G.torch = B.tc ? { by: B.tc[0], x: B.tc[1], y: B.tc[2], t: B.tc[3] } : null;
     G.rt = A.g[10] != null && g[10] >= A.g[10] ? lerp(A.g[10], g[10], k) : g[10] || 0; G.keys = g[11] || 0;
     G.poolFlash = B.pf && G.room.pools[B.pf[0]] ? { p: G.room.pools[B.pf[0]], t: B.pf[1] } : null;

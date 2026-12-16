@@ -172,15 +172,13 @@ const Equipo = (() => {
   }
   /* ---------- tarjeta de la pieza nueva (arriba, unos segundos) ---------- */
   function drawCard(ctx) {
-    const C = G.itemCard; if (!C || G.trans || G.boonOffer) return; const it = C.it, V = Render.V, d = V.dpr, W = V.Wd;
-    const a = Math.min(1, C.t / 0.2, (3.2 - C.t) / 0.4), R = RAR[it.rar], w = Math.min(W * 0.5, 300 * d), h = 58 * d, x = W / 2 - w / 2, y = 64 * d - (1 - Math.min(1, C.t / 0.25)) * 20 * d;
-    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = clamp(a, 0, 1);
-    ctx.fillStyle = 'rgba(12,8,20,0.92)'; ctx.beginPath(); ctx.roundRect(x, y, w, h, 10 * d); ctx.fill(); ctx.lineWidth = 2 * d; const gr = ctx.createLinearGradient(x, 0, x + w, 0); gr.addColorStop(0, R.c); gr.addColorStop(1, R.c2); ctx.strokeStyle = gr; ctx.stroke();
-    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha *= 0.35; ctx.drawImage(FX.glow(R.c), x + 6 * d, y + h / 2 - 34 * d, 68 * d, 68 * d); ctx.restore();
-    const ic = iconOf(it, C.kind), sc = Math.max(2, Math.round(2.4 * d * 16 / ic.width)); ctx.imageSmoothingEnabled = false; ctx.drawImage(ic, Math.round(x + 40 * d - ic.width / 2 * sc), Math.round(y + h / 2 - ic.height / 2 * sc), ic.width * sc, ic.height * sc);
-    ctx.textAlign = 'left'; ctx.font = `800 ${13 * d}px Cinzel, serif`; ctx.fillStyle = R.c; ctx.fillText(name(it, C.kind) + (it.lvl ? ' +' + it.lvl : ''), x + 70 * d, y + 22 * d);
-    ctx.font = `800 ${10 * d}px Nunito, sans-serif`; ctx.fillStyle = '#e8dcc0'; ctx.fillText(desc(it), x + 70 * d, y + 37 * d);
-    ctx.fillStyle = '#a89878'; ctx.fillText(`${R.n} · ${Game.PCOL[C.who].name} · ${C.put ? 'puesta' : 'a la mochila'} · ✦ ${traitsOf(it).map(k => TRAIT[k].n).join(' + ')}`, x + 70 * d, y + 50 * d);
+    const C = G.itemCard; if (!C || G.trans || G.boonOffer) return; const it = C.it, V = Render.V, d = V.dpr, W = V.Wd, u = IU.U(), m = Menus.M();
+    const a = Math.min(1, C.t / 0.2, (3.2 - C.t) / 0.4), R = RAR[it.rar], w = Math.min(W * 0.56, 330 * m * d), h = 66 * m * d, x = W / 2 - w / 2, y = 74 * m * d - (1 - Math.min(1, C.t / 0.25)) * 20 * d;
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = clamp(a, 0, 1); IU.placa(ctx, x, y, w, h, { c: R.c, on: 1 }); const s = h - 20 * u, X = x + 10 * u; IU.hueco(ctx, X, y + 10 * u, s, s, { c: R.c, lleno: 1 });
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha *= 0.5 + 0.2 * Math.sin(C.t * 6); ctx.drawImage(FX.glow(R.c), X - s * 0.3, y + 10 * u - s * 0.3, s * 1.6, s * 1.6); ctx.restore();
+    const ic = iconOf(it, C.kind), sc = Math.max(1, Math.floor((s - 4 * u) / ic.width)); ctx.imageSmoothingEnabled = false; ctx.drawImage(ic, Math.round(X + s / 2 - ic.width / 2 * sc), Math.round(y + h / 2 - ic.height / 2 * sc), ic.width * sc, ic.height * sc);
+    const tx = X + s + 8 * u, MW = x + w - tx - 10 * u; IU.titulo(ctx, name(it, C.kind) + (it.lvl ? ' +' + it.lvl : ''), tx, y + 26 * m * d, 14 * m, { al: 'left', max: MW, rampa: ['plata', 'celeste', 'morado', 'oro', 'rosa'][it.rar] || 'oro' });
+    IU.txt(ctx, desc(it), tx, y + 41 * m * d, 10.5 * m, { c: '#f0e6cc', max: MW }); IU.txt(ctx, `${R.n} · ${Game.PCOL[C.who].name} · ${C.put ? 'puesta' : 'a la mochila'} · ✦ ${traitsOf(it).map(k => TRAIT[k].n).join(' + ')}`, tx, y + 54 * m * d, 9.5 * m, { c: '#b8a4c8', max: MW });
     ctx.restore();
   }
   // íconos: el de cada pieza (Iconos: por tipo de arma y por mundo) y el genérico de cada espacio (16×16)
@@ -209,15 +207,15 @@ const Equipo = (() => {
   let UI = null; // { who, sel: {k:'eq'|'bag'|'baul', i}, tab: 'bag'|'baul', page, t }
   const isOpen = () => !!UI;
   function open(who) { ensure(); if (typeof Torre !== 'undefined') { Torre.toggleMap(false); Torre.showMap(0); } G.itemCard = null; UI = { who, sel: { k: 'eq', i: 0 }, tab: 'bag', page: 0, t: 0 }; }
-  function close() { UI = null; }
+  function close() { UI = null; FUI = null; }
   const listOf = (i, k) => (k === 'bag' ? G.bag[i] : k === 'baul' ? G.baul[i] : null);
   // las acciones (en el anfitrión o sin red)
   function act(i, op, k, idx) {
     ensure(); const eq = G.eq[i];
     if (op === 'poner') { const L = listOf(i, k); const it = L && L[idx]; if (!it) return; const cur = eq[it.slot]; G.eq[i] = Object.assign({}, eq, { [it.slot]: it }); if (cur) L[idx] = cur; else L.splice(idx, 1); }
     else if (op === 'quitar') { const it = eq[k]; if (!it) return; const e2 = Object.assign({}, eq); delete e2[k]; G.eq[i] = e2; if (G.bag[i].length < 8) G.bag[i].push(it); else G.baul[i].push(it); }
-    else if (op === 'forjar') { const c = forgeCost(); if (!SET[k] || !(G.vencidos || []).includes(k) || !SLOTS.includes(idx) || G.parts < c.p || G.gold < c.o) return; G.parts -= c.p; G.gold -= c.o; give(i, make(k, idx, 2), 'forja'); forgeFx(i); return; }
-    else if (op === 'mejorar') { const it = eq[k]; if (!it || (it.lvl || 0) >= 2) return; const c = upCost(it); if (G.parts < c.p || G.gold < c.o) return; G.parts -= c.p; G.gold -= c.o; it.lvl = (it.lvl || 0) + 1; G.eq[i] = Object.assign({}, eq); forgeFx(i); }
+    else if (op === 'forjar') { const c = forgeCost(); if (!SET[k] || !(G.vencidos || []).includes(k) || !SLOTS.includes(idx) || G.parts < c.p || G.gold < c.o) return; G.parts -= c.p; G.gold -= c.o; Game.giftFrom(YUNQUE[0], YUNQUE[1]); give(i, make(k, idx, 2), 'forja'); forgeFx(i); return; }
+    else if (op === 'mejorar') { const it = eq[k]; if (!it || (it.lvl || 0) >= 2) return; const c = upCost(it); if (G.parts < c.p || G.gold < c.o) return; G.parts -= c.p; G.gold -= c.o; it.lvl = (it.lvl || 0) + 1; G.eq[i] = Object.assign({}, eq); forgeFx(i, it); }
     else if (op === 'fundir') { fuse(i, k, idx); return; }
     else if (op === 'templar') { // la maestra de armas: el arma puesta pasa a otro tipo (o, sin arma, una común de ese tipo)
       const wt = clamp(k | 0, 0, 3), it = eq.weapon, n = G.floor ? G.floor.n : 1, c = it ? { p: 6, o: 40 + 20 * (n - 1) } : { p: 0, o: 30 + 10 * (n - 1) };
@@ -236,21 +234,19 @@ const Equipo = (() => {
   function selected() { const S = UI.sel, i = UI.who; if (S.k === 'eq') return G.eq[i][SLOTS[S.i]] || null; const L = listOf(i, S.k); return L ? L[S.i] || null : null; }
   const forgeCost = () => ({ p: 8, o: 50 + 25 * ((G.floor ? G.floor.n : 1) - 1) });
   const upCost = it => ({ p: 3 * ((it.lvl || 0) + 1), o: 30 * ((it.lvl || 0) + 1) });
-  function forgeFx(i) { const h = G.heroes[i]; if (!h) return; G.shake = 4; FX.burst(h.x, h.y - 20, 20, 26, ['#ff8a3a', '#ffe080', '#ffffff'], 120, { add: true, g: 80 }); FX.text(h.x, h.y - 84, '¡FORJADO!', '#ffd890', true); }
+  const YUNQUE = [198, 212]; // (el yunque del campamento: de ahí sale volando la pieza, con su luz)
+  function forgeFx(i, it) { const h = G.heroes[i]; if (!h) return; G.shake = 4; if (it) FX.play('gift', { x: Math.round(h.x), y: Math.round(h.y), x0: YUNQUE[0], y0: YUNQUE[1], k: 'item', r: it.rar }); FX.burst(YUNQUE[0], YUNQUE[1] + 12, 14, 22, ['#ff8a3a', '#ffe080', '#ffffff'], 130, { add: true, g: 160 }); FX.burst(h.x, h.y - 20, 20, 26, ['#ff8a3a', '#ffe080', '#ffffff'], 120, { add: true, g: 80 }); FX.text(h.x, h.y - 84, '¡FORJADO!', '#ffd890', true); }
   /* ---------- medidas (px css) ---------- */
-  function lay() {
-    const W = innerWidth, H = innerHeight, m = Math.min(W / 844, H / 390), cell = Math.round(46 * m), gap = Math.round(6 * m);
-    const midX = W * 0.4, topY = H * 0.17, heroH = H * 0.5;
-    const rowH = cell + Math.round(15 * m);
-    const eqPos = SLOTS.map((s, k) => { const left = k < 4, row = left ? k : k - 4; return { x: midX + (left ? -1 : 1) * (heroH * 0.42 + cell * 0.6) - cell / 2, y: topY + 2 * m + row * rowH, w: cell, h: cell }; });
-    const gx = W * 0.66, gy = topY + 26 * m, grid = [];
-    for (let k = 0; k < 8; k++) grid.push({ x: gx + (k % 4) * (cell + gap), y: gy + Math.floor(k / 4) * (cell + gap), w: cell, h: cell });
-    const tw = (4 * cell + 3 * gap - 2 * gap) / 3, tabs = ['bag', 'baul', 'tal'].map((id, k) => ({ id, x: gx + k * (tw + gap), y: topY - 4 * m, w: tw, h: 24 * m }));
-    const talRows = [0, 1].map(b => ({ x: gx, y: gy + 18 * m + b * 60 * m, w: 4 * cell + 3 * gap, h: 52 * m, plus: { x: gx + 4 * cell + 3 * gap - 36 * m, y: gy + 29 * m + b * 60 * m, w: 30 * m, h: 30 * m } }));
-    const info = { x: W * 0.62, y: gy + 2 * (cell + gap) + 8 * m, w: W * 0.36, h: H * 0.3 };
-    const btns = [{ id: 'accion', x: info.x, y: info.y + info.h - 30 * m, w: info.w * 0.48, h: 28 * m }, { id: 'mover', x: info.x + info.w * 0.52, y: info.y + info.h - 30 * m, w: info.w * 0.48, h: 28 * m }];
-    const done = { id: 'listo', x: W - 96 * m - 10, y: 10, w: 96 * m, h: 30 * m }, pages = { prev: { x: gx - 26 * m, y: gy + cell * 0.6, w: 22 * m, h: 30 * m }, next: { x: gx + 4 * (cell + gap), y: gy + cell * 0.6, w: 22 * m, h: 30 * m } };
-    return { W, H, m, cell, rowH, midX, topY, heroH, eqPos, grid, tabs, info, btns, done, pages, talRows };
+  function lay() { // el héroe con sus siete espacios a la izquierda; mochila, baúl o talentos y la pieza elegida a la derecha
+    const L = Taller.base(0.53), { W, H, m, A, B } = L, cell = Math.round(49 * m), gap = Math.round(6 * m), rowH = cell + 16 * m, y0 = A.y + 19 * m;
+    const eqPos = SLOTS.map((s, k) => { const left = k < 4, row = left ? k : k - 4; return { x: left ? A.x + 18 * m : A.x + A.w - 18 * m - cell, y: y0 + row * rowH, w: cell, h: cell }; });
+    const x0 = B.x + 17 * m, iw = B.w - 34 * m, tw = (iw - 2 * gap) / 3, tabs = ['bag', 'baul', 'tal'].map((id, k) => ({ id, x: x0 + k * (tw + gap), y: B.y + 16 * m, w: tw, h: 28 * m }));
+    const c2 = Math.round(Math.min(52 * m, (iw - 60 * m) / 4)), gx = x0 + (iw - 4 * c2 - 3 * gap) / 2, gy = B.y + 52 * m, grid = []; for (let k = 0; k < 8; k++) grid.push({ x: gx + (k % 4) * (c2 + gap), y: gy + Math.floor(k / 4) * (c2 + gap), w: c2, h: c2 });
+    const iy = gy + 2 * (c2 + gap) + 4 * m, info = { x: x0, y: iy, w: iw, h: B.y + B.h - 15 * m - iy }, bh = 31 * m, by = info.y + info.h - bh;
+    const btns = [{ id: 'accion', x: x0, y: by, w: iw * 0.49, h: bh }, { id: 'mover', x: x0 + iw * 0.51, y: by, w: iw * 0.49, h: bh }];
+    const talRows = [0, 1].map(b => ({ x: x0, y: gy + 34 * m + b * 68 * m, w: iw, h: 62 * m, plus: { x: x0 + iw - 46 * m, y: gy + 47 * m + b * 68 * m, w: 36 * m, h: 36 * m } }));
+    const pages = { prev: { x: x0 - 3 * m, y: gy + c2 * 0.6, w: 28 * m, h: 44 * m }, next: { x: x0 + iw - 25 * m, y: gy + c2 * 0.6, w: 28 * m, h: 44 * m } };
+    return Object.assign(L, { cell, rowH, eqPos, grid, tabs, info, btns, pages, talRows, x0, iw });
   }
   const inR = (x, y, r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
   function tap(x, y) {
@@ -286,86 +282,54 @@ const Equipo = (() => {
     return true;
   }
   /* ---------- dibujo ---------- */
-  function slotBox(ctx, r, it, on, d, kind) {
-    const x = r.x * d, y = r.y * d, w = r.w * d, h = r.h * d, R = it ? RAR[it.rar] : null;
-    ctx.fillStyle = it ? 'rgba(24,18,36,0.95)' : 'rgba(16,12,24,0.75)'; ctx.beginPath(); ctx.roundRect(x, y, w, h, 7 * d); ctx.fill();
-    ctx.lineWidth = (on ? 3 : 1.5) * d; ctx.strokeStyle = on ? '#fff2c0' : R ? R.c : 'rgba(232,181,77,0.35)'; ctx.stroke();
-    if (it) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.3; ctx.drawImage(FX.glow(R.c), x, y, w, h); ctx.restore();
-      const ic = iconOf(it, kind), sc = Math.max(1, Math.floor(w * 0.78 / ic.width)); ctx.imageSmoothingEnabled = false; ctx.drawImage(ic, Math.round(x + w / 2 - ic.width / 2 * sc), Math.round(y + h / 2 - ic.height / 2 * sc), ic.width * sc, ic.height * sc);
-      if (it.lvl) { ctx.font = `800 ${9 * d}px Nunito, sans-serif`; ctx.fillStyle = '#ffe9a8'; ctx.textAlign = 'right'; ctx.fillText('+' + it.lvl, x + w - 4 * d, y + 11 * d); } }
+  const RAMPA = ['plata', 'celeste', 'morado', 'oro', 'rosa']; // (la del título, por rareza)
+  function slotBox(ctx, r, it, on, d, kind, vacio) {
+    const x = r.x * d, y = r.y * d, w = r.w * d, h = r.h * d, R = it ? RAR[it.rar] : null, u = IU.U(); IU.hueco(ctx, x, y, w, h, { c: R ? R.c : '#7a6238', on, lleno: !!it });
+    if (!it && vacio) { const ic = icon(vacio), sc = Math.max(1, Math.floor(w * 0.6 / ic.width)); ctx.save(); ctx.globalAlpha *= 0.16; ctx.drawImage(ic, Math.round(x + w / 2 - ic.width / 2 * sc), Math.round(y + h / 2 - ic.height / 2 * sc), ic.width * sc, ic.height * sc); ctx.restore(); }
+    if (it) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha *= 0.3 + (it.rar >= 3 ? 0.14 * Math.sin(G.time * 4 + r.x) : 0); ctx.drawImage(FX.glow(R.c), x, y, w, h); ctx.restore();
+      const ic = iconOf(it, kind), sc = Math.max(1, Math.floor((w - 6 * u) / ic.width)); ctx.imageSmoothingEnabled = false; ctx.drawImage(ic, Math.round(x + w / 2 - ic.width / 2 * sc), Math.round(y + h / 2 - ic.height / 2 * sc), ic.width * sc, ic.height * sc);
+      if (it.lvl) IU.txt(ctx, '+' + it.lvl, x + w - 5 * u, y + 13 * u, 11 * Math.min(1.4, innerHeight / 390), { c: '#ffe9a8', al: 'right' }); }
+    if (on) IU.foco(ctx, x, y, w, h);
   }
   function draw(ctx) {
-    if (!UI) return; UI.t += 1 / 60; const L = lay(), d = Render.V.dpr, i = UI.who, h = G.heroes[i], W = L.W * d, H = L.H * d, m = L.m, fd = d * clamp(m, 1, 1.6);
+    if (!UI) return; UI.t += 1 / 60; const L = lay(), d = Render.V.dpr, i = UI.who, h = G.heroes[i], m = L.m, u = IU.U(), A = L.A, B = L.B, it = selected(), pc = Game.PCOL[i];
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'source-over';
-    ctx.fillStyle = 'rgba(6,4,12,0.92)'; ctx.fillRect(0, 0, W, H);
-    ctx.textAlign = 'center'; ctx.font = `800 ${Math.min(22 * d, H * 0.06)}px Cinzel, serif`; ctx.fillStyle = Game.PCOL[i].hex; ctx.fillText(`Equipo · ${Game.PCOL[i].name} · ${h.name}`, L.midX * d, L.topY * d - 14 * d);
+    Taller.cabeza(ctx, L, { titulo: 'Equipo', c: pc.hex, recursos: 1, sub: `${pc.name} · ${h.name}`, teclas: UI.tab === 'tal' ? (i ? '4 y 5: un punto en cada rama · 2: cambiar de pestaña · 3: cerrar' : 'Q y E: un punto en cada rama · K: cambiar de pestaña · L o Esc: cerrar') : i ? 'Flechas: elegir · 1: poner o quitar · 2: mochila, baúl, talentos · M: mover · 3: cerrar' : 'WASD: elegir · J: poner o quitar · K: mochila, baúl, talentos · M: mover · L o Esc: cerrar' });
     // el héroe grande (con la pieza elegida puesta para comparar)
-    const it = selected(); let prev = G.gear[i];
+    let prev = G.gear[i];
     if (it && UI.sel.k !== 'eq') { prev = Object.assign({}, G.gear[i], { [it.slot]: it.slot === 'amulet' ? undefined : it.rar >= 4 ? 2 : 1 }, it.slot === 'weapon' ? { wt: it.wt | 0 } : {});
       const lk = Object.assign({}, prev.look || {}), w = worldOf(it); delete lk[it.slot]; if (it.slot !== 'amulet' && it.rar < 4 && w !== 'babilonia') lk[it.slot] = w; if (Object.keys(lk).length) prev.look = lk; else delete prev.look; }
     if (prev && prev.amulet === undefined) delete prev.amulet;
-    const set = Hero.get(h.kind, i, prev), fr = set.idle[Math.floor(G.time * 6) % set.idle.length].r, sc = Math.max(2, Math.floor(L.heroH * d / 72));
-    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.35; const gw = L.heroH * d * 0.5; ctx.drawImage(FX.glow(Game.PCOL[i].hex), L.midX * d - gw, (L.topY + L.heroH * 0.55) * d - gw, gw * 2, gw * 2); ctx.restore();
-    ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.beginPath(); ctx.ellipse(L.midX * d, (L.topY + L.heroH) * d, 26 * sc, 7 * sc, 0, 0, TAU); ctx.fill();
-    ctx.imageSmoothingEnabled = false; ctx.drawImage(fr, Math.round(L.midX * d - Hero.OX * sc), Math.round((L.topY + L.heroH) * d - Hero.OY * sc), fr.width * sc, fr.height * sc);
-    // juegos que lleva
-    const sets = {}; for (const s of SLOTS) { const p = G.eq[i][s]; if (p) sets[p.set] = (sets[p.set] || 0) + 1; }
-    ctx.font = `800 ${10 * fd}px Nunito, sans-serif`; let yy = (L.topY + 4 * L.rowH + 6 * m) * d;
-    for (const k in sets) { const ok = sets[k] >= 3; ctx.fillStyle = ok ? '#ffe9a8' : '#a89878'; ctx.fillText(`Juego ${SET[k].n} ${Math.min(3, sets[k])}/3 · ${SET[k].bono}`, L.midX * d, yy); yy += 13 * d; }
+    Taller.cuadro(ctx, A, i, prev, { pie: 0.79, alto: 0.68 });
     // los siete espacios
-    L.eqPos.forEach((r, k) => { slotBox(ctx, r, G.eq[i][SLOTS[k]], UI.sel.k === 'eq' && UI.sel.i === k, d, h.kind); ctx.font = `800 ${8 * fd}px Nunito, sans-serif`; ctx.fillStyle = '#8a7a60'; ctx.textAlign = 'center';
-      ctx.fillText({ weapon: 'ARMA', head: 'CABEZA', chest: 'PECHO', cape: 'CAPA', hands: 'GUANTES', feet: 'BOTAS', amulet: 'AMULETO' }[SLOTS[k]], (r.x + r.w / 2) * d, (r.y + r.h) * d + 9 * fd); });
-    // pestañas y mochila / baúl
-    const OI = typeof Oficios !== 'undefined' ? Oficios.info(i) : null;
-    for (const t of L.tabs) { const on = UI.tab === t.id, n = t.id === 'bag' ? `MOCHILA ${G.bag[i].length}/8` : t.id === 'baul' ? `BAÚL ${G.baul[i].length}` : 'TALENTOS', badge = t.id === 'tal' && OI && OI.pts > 0 ? OI.pts : 0;
-      ctx.fillStyle = on ? 'rgba(90,60,20,0.95)' : 'rgba(20,14,30,0.9)'; ctx.beginPath(); ctx.roundRect(t.x * d, t.y * d, t.w * d, t.h * d, 6 * d); ctx.fill(); ctx.strokeStyle = '#e8b54d'; ctx.lineWidth = d; ctx.stroke();
-      let fs = 10; ctx.font = `800 ${fs * d}px Nunito, sans-serif`; while (ctx.measureText(n).width > (t.w - 8 * m) * d && fs > 7) { fs -= 0.5; ctx.font = `800 ${fs * d}px Nunito, sans-serif`; }
-      ctx.fillStyle = on ? '#ffe9a8' : '#a89878'; ctx.textAlign = 'center'; ctx.fillText(n, (t.x + t.w / 2) * d, (t.y + t.h / 2 + 4 * m) * d);
-      if (badge) { const bx = (t.x + t.w - 2 * m) * d, by = (t.y + 2 * m) * d, pul = 1 + 0.12 * Math.sin(G.time * 6); ctx.fillStyle = '#e8803a'; ctx.beginPath(); ctx.arc(bx, by, 8 * m * d * pul, 0, TAU); ctx.fill(); ctx.strokeStyle = '#ffe9a8'; ctx.lineWidth = d; ctx.stroke();
-        ctx.font = `800 ${10 * fd}px Nunito, sans-serif`; ctx.fillStyle = '#fff6dc'; ctx.fillText(String(badge), bx, by + 3.6 * fd); } }
+    L.eqPos.forEach((r, k) => { slotBox(ctx, r, G.eq[i][SLOTS[k]], UI.sel.k === 'eq' && UI.sel.i === k, d, h.kind, SLOTS[k]);
+      IU.txt(ctx, { weapon: 'Arma', head: 'Cabeza', chest: 'Pecho', cape: 'Capa', hands: 'Guantes', feet: 'Botas', amulet: 'Amuleto' }[SLOTS[k]], (r.x + r.w / 2) * d, (r.y + r.h + 10.5 * m) * d, 9 * m, { c: '#cdbfe0', al: 'center' }); });
+    // los juegos que lleva y su bono (encendido con tres piezas)
+    { const sets = {}; for (const s of SLOTS) { const p = G.eq[i][s]; if (p) sets[p.set] = (sets[p.set] || 0) + 1; } const ks = Object.keys(sets).sort((a, b) => sets[b] - sets[a]).slice(0, 2); let yy = (A.y + A.h - 17 * m - (ks.length - 1) * 14 * m) * d;
+      for (const k of ks) { const ok = sets[k] >= 3; IU.txt(ctx, `Juego ${SET[k].n} ${Math.min(3, sets[k])}/3 · ${SET[k].bono}`, (A.x + A.w / 2) * d, yy, 10 * m, { c: ok ? '#ffe9a8' : '#a894b8', al: 'center', max: (A.w - 40 * m) * d }); yy += 14 * m * d; } }
+    // a la derecha: pestañas, casillas y la pieza elegida
+    IU.marco(ctx, B.x * d, B.y * d, B.w * d, B.h * d, { c: pc.hex }); const OI = typeof Oficios !== 'undefined' ? Oficios.info(i) : null;
+    for (const t of L.tabs) { const on = UI.tab === t.id, n = t.id === 'bag' ? `Mochila ${G.bag[i].length}/8` : t.id === 'baul' ? `Baúl ${G.baul[i].length}` : 'Talentos', badge = t.id === 'tal' && OI && OI.pts > 0 ? OI.pts : 0;
+      IU.boton(ctx, t.x * d, t.y * d, t.w * d, t.h * d, n, { on, tam: 11 * m });
+      if (badge) { const r = (8 + 0.8 * Math.sin(G.time * 6)) * m * d, bx = (t.x + t.w - 3 * m) * d, by = (t.y + 2 * m) * d; ctx.fillStyle = '#140c14'; ctx.beginPath(); ctx.arc(bx, by, r + u, 0, TAU); ctx.fill(); ctx.fillStyle = '#e8803a'; ctx.beginPath(); ctx.arc(bx, by, r, 0, TAU); ctx.fill(); IU.txt(ctx, badge, bx, by + 4 * m * d, 11 * m, { c: '#fff6dc', al: 'center' }); } }
+    const x0 = L.x0 * d, iw = L.iw * d;
     if (UI.tab === 'tal' && OI) { // nivel del oficio y sus dos ramas
-      ctx.textAlign = 'left'; ctx.font = `800 ${11 * fd}px Nunito, sans-serif`; ctx.fillStyle = '#ffe9a8';
-      ctx.fillText(`${h.name} · nivel ${OI.lvl}${OI.lvl >= Oficios.MAX ? ' (máximo)' : ''} · ${OI.pts} punto${OI.pts === 1 ? '' : 's'} para repartir`, L.grid[0].x * d, (L.grid[0].y + 4 * m) * d);
-      if (OI.next) { const bw = (L.talRows[0].w) * d, f = OI.into / OI.next; ctx.fillStyle = '#140c14'; ctx.fillRect(L.grid[0].x * d, (L.grid[0].y + 9 * m) * d, bw, 4 * d); ctx.fillStyle = '#ffd27a'; ctx.fillRect(L.grid[0].x * d, (L.grid[0].y + 9 * m) * d, bw * f, 4 * d); }
-      const keys = typeof Hud !== 'undefined' && Hud.touch ? ['+', '+'] : UI.who === 0 ? ['Q', 'E'] : ['4', '5']; // en el teclado el botón muestra su tecla
-      L.talRows.forEach((r, b) => { const T = OI.tree[b], n = OI.tal[b], can = OI.pts > 0 && n < 5;
-        ctx.fillStyle = can ? 'rgba(40,28,40,0.96)' : 'rgba(24,18,36,0.95)'; ctx.beginPath(); ctx.roundRect(r.x * d, r.y * d, r.w * d, r.h * d, 8 * d); ctx.fill(); ctx.strokeStyle = can ? 'rgba(255,210,122,0.85)' : 'rgba(232,181,77,0.4)'; ctx.lineWidth = (can ? 1.5 : 1) * d; ctx.stroke();
-        ctx.textAlign = 'left'; ctx.font = `800 ${12 * fd}px Cinzel, serif`; ctx.fillStyle = '#ffd27a'; ctx.fillText(T.n, (r.x + 9 * m) * d, (r.y + 17 * m) * d);
-        for (let p = 0; p < 5; p++) { const px = r.x + 13 * m + p * 11 * m, py = r.y + 42 * m; ctx.fillStyle = p < n ? '#ffd27a' : 'rgba(255,255,255,0.12)'; ctx.beginPath(); ctx.arc(px * d, py * d, 3.6 * m * d, 0, TAU); ctx.fill();
-          if (p < n) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.35; ctx.drawImage(FX.glow('#ffd27a'), (px - 8 * m) * d, (py - 8 * m) * d, 16 * m * d, 16 * m * d); ctx.restore(); } }
-        const txt = n ? `${T.v(n)} ${T.u}` + (n < 5 ? ` · luego ${T.v(n + 1)}` : ' · completa') : `${T.v(1)} ${T.u} al primer punto`, maxW = (r.w - 50 * m) * d;
-        let fs = 9.5; ctx.font = `800 ${fs * fd}px Nunito, sans-serif`; while (ctx.measureText(txt).width > maxW && fs > 7) { fs -= 0.5; ctx.font = `800 ${fs * fd}px Nunito, sans-serif`; }
-        ctx.fillStyle = '#e8dcc0'; ctx.fillText(txt, (r.x + 9 * m) * d, (r.y + 31 * m) * d);
-        const P = r.plus; ctx.fillStyle = can ? 'rgba(150,90,20,0.95)' : 'rgba(40,30,40,0.8)'; ctx.beginPath(); ctx.arc((P.x + P.w / 2) * d, (P.y + P.h / 2) * d, P.w / 2 * d, 0, TAU); ctx.fill();
-        ctx.textAlign = 'center'; const kl = keys[b], big = kl === '+'; ctx.font = `800 ${(big ? 16 : 13) * fd}px Nunito, sans-serif`; ctx.fillStyle = can ? '#ffe9a8' : '#6a5a50'; ctx.fillText(kl, (P.x + P.w / 2) * d, (P.y + P.h / 2) * d + (big ? 5.5 : 4.5) * fd); });
-      ctx.textAlign = 'left'; ctx.font = `800 ${9 * fd}px Nunito, sans-serif`; ctx.fillStyle = '#a89878';
-      ctx.fillText(OI.lvl >= Oficios.MAX ? 'Oficio dominado: todos los puntos ganados.' : `Cada nivel da un punto · faltan ${OI.next - OI.into} de experiencia`, L.grid[0].x * d, (L.talRows[1].y + L.talRows[1].h + 14 * m) * d);
-      ctx.fillText('Sube venciendo criaturas, jefes y salas.', L.grid[0].x * d, (L.talRows[1].y + L.talRows[1].h + 27 * m) * d);
-      ctx.fillText('Vale para el oficio en todas las partidas.', L.grid[0].x * d, (L.talRows[1].y + L.talRows[1].h + 40 * m) * d);
-      ctx.textAlign = 'center'; }
-    else { const list = listOf(i, UI.tab);
-    L.grid.forEach((r, k) => slotBox(ctx, r, list[UI.page * 8 + k], UI.sel.k === UI.tab && UI.sel.i === UI.page * 8 + k, d, h.kind)); }
-    if (UI.tab === 'baul' && G.baul[i].length > 8) { const list = listOf(i, 'baul'); void list; ctx.font = `800 ${14 * fd}px Nunito, sans-serif`; ctx.fillStyle = '#ffe9a8'; ctx.fillText('‹', (L.pages.prev.x + 11 * m) * d, (L.pages.prev.y + 20 * m) * d); ctx.fillText('›', (L.pages.next.x + 11 * m) * d, (L.pages.next.y + 20 * m) * d); }
-    // la pieza elegida: nombre, efecto, juego, y qué cambia (en la pestaña de talentos no va)
-    const I = UI.tab === 'tal' ? { x: -9999, y: 0, w: 0, h: 0 } : L.info; ctx.fillStyle = 'rgba(16,12,26,0.92)'; ctx.beginPath(); ctx.roundRect(I.x * d, I.y * d, I.w * d, I.h * d, 10 * d); ctx.fill();
-    ctx.textAlign = 'left';
-    if (it) { const R = RAR[it.rar], cur = G.eq[i][it.slot]; ctx.strokeStyle = R.c; ctx.lineWidth = 1.5 * d; ctx.stroke();
-      const fit = (t, size, maxW) => { let fs = size; ctx.font = `800 ${fs * fd}px Nunito, sans-serif`; while (ctx.measureText(t).width > maxW && fs > 7) { fs -= 0.5; ctx.font = `800 ${fs * fd}px Nunito, sans-serif`; } }, MW = (I.w - 20 * m) * d, X = (I.x + 10 * m) * d;
-      ctx.font = `800 ${12.5 * fd}px Cinzel, serif`; ctx.fillStyle = R.c; ctx.fillText(name(it, h.kind) + (it.lvl ? ' +' + it.lvl : '') + (it.fus ? ' ✦' : ''), X, (I.y + 18 * m) * d);
-      let t2 = `${R.n} · juego ${SET[it.set].n}`; fit(t2, 9.5, MW); ctx.fillStyle = '#a89878'; ctx.fillText(t2, X, (I.y + 31 * m) * d);
-      let t3 = desc(it) + (it.slot === 'weapon' ? ' · ' + howOf(it, h.kind) : ''); fit(t3, 10.5, MW); ctx.fillStyle = '#efe4c8'; ctx.fillText(t3, X, (I.y + 44 * m) * d);
-      const t4 = traitsOf(it).map(k => '✦ ' + TRAIT[k].n + ': ' + TRAIT[k].t).join('   '); fit(t4, 9.5, MW); ctx.fillStyle = '#ffd890'; ctx.fillText(t4, X, (I.y + 57 * m) * d);
-      if (UI.sel.k !== 'eq') { const dv = val(it) - val(cur), other = it.slot === 'weapon' && cur && (it.wt | 0) !== (cur.wt | 0);
-        const t5 = other ? `Otro tipo de arma: se juega distinto (ahora: ${name(cur, h.kind)})` : cur ? (dv > 0 ? 'Mejor que la puesta' : dv < 0 ? 'Peor que la puesta' : 'Igual que la puesta') + ` (${name(cur, h.kind)})` : 'Ese espacio está vacío';
-        fit(t5, 10, MW); ctx.fillStyle = other ? '#9fd8ff' : dv > 0 ? '#9fe89a' : dv < 0 ? '#ff9a8a' : '#a89878'; ctx.fillText(t5, X, (I.y + 70 * m) * d); }
-      const labs = UI.sel.k === 'eq' ? ['QUITAR', ''] : ['PONER', UI.sel.k === 'bag' ? 'AL BAÚL' : 'A LA MOCHILA'];
-      L.btns.forEach((b, k) => { if (!labs[k]) return; ctx.fillStyle = k ? 'rgba(20,14,30,0.95)' : 'rgba(120,70,20,0.95)'; ctx.beginPath(); ctx.roundRect(b.x * d, b.y * d, b.w * d, b.h * d, b.h * d / 2); ctx.fill(); ctx.strokeStyle = '#e8b54d'; ctx.lineWidth = 1.5 * d; ctx.stroke();
-        ctx.textAlign = 'center'; ctx.font = `800 ${11 * fd}px Nunito, sans-serif`; ctx.fillStyle = '#ffe9a8'; ctx.fillText(labs[k], (b.x + b.w / 2) * d, (b.y + b.h / 2 + 4 * m) * d); ctx.textAlign = 'left'; }); }
-    else { ctx.font = `800 ${10.5 * fd}px Nunito, sans-serif`; ctx.fillStyle = '#a89878'; ctx.fillText('Toca una pieza para verla puesta.', (I.x + 10 * m) * d, (I.y + 22 * m) * d); }
-    // listo
-    const B = L.done; ctx.fillStyle = 'rgba(120,70,20,0.95)'; ctx.beginPath(); ctx.roundRect(B.x * d, B.y * d, B.w * d, B.h * d, B.h * d / 2); ctx.fill(); ctx.strokeStyle = '#e8b54d'; ctx.lineWidth = 1.5 * d; ctx.stroke();
-    ctx.textAlign = 'center'; ctx.font = `800 ${12 * fd}px Nunito, sans-serif`; ctx.fillStyle = '#ffe9a8'; ctx.fillText('Listo', (B.x + B.w / 2) * d, (B.y + B.h / 2 + 4 * m) * d);
-    if (!Hud.touch) { ctx.font = `800 ${9 * fd}px Nunito, sans-serif`; ctx.fillStyle = '#8a7a60'; ctx.fillText(UI.tab === 'tal' ? (i ? '4 y 5: poner un punto en cada rama · 2: cambiar de pestaña · 3: cerrar' : 'Q y E: poner un punto en cada rama · K: cambiar de pestaña · L o Esc: cerrar') : i ? 'Flechas: elegir · 1: poner/quitar · 2: mochila/baúl/talentos · M: mover · 3: cerrar' : 'WASD: elegir · J: poner/quitar · K: mochila/baúl/talentos · M: mover · L o Esc: cerrar', W / 2, H - 10 * d); }
+      const y0 = (L.grid[0].y + 13 * m) * d; IU.txt(ctx, `${h.name} · nivel ${OI.lvl}${OI.lvl >= Oficios.MAX ? ' (máximo)' : ''}`, x0, y0, 12 * m, { c: '#ffe9a8' }); IU.txt(ctx, `${OI.pts} punto${OI.pts === 1 ? '' : 's'} para repartir`, x0 + iw, y0, 11 * m, { c: OI.pts ? '#ffc070' : '#a894b8', al: 'right' });
+      if (OI.next) IU.barra(ctx, x0 + u, y0 + 6 * m * d, iw - 2 * u, 5 * u, OI.into / OI.next, '#ffc95a');
+      const keys = Hud.touch ? ['+', '+'] : UI.who === 0 ? ['Q', 'E'] : ['4', '5']; // en el teclado el botón muestra su tecla
+      L.talRows.forEach((r, b) => { const T = OI.tree[b], n = OI.tal[b], can = OI.pts > 0 && n < 5, X = (r.x + 12 * m) * d; IU.placa(ctx, r.x * d, r.y * d, r.w * d, r.h * d, { c: can ? '#ffc95a' : '#7a6238', on: can });
+        IU.titulo(ctx, T.n, X, (r.y + 21 * m) * d, 14 * m, { al: 'left', max: (r.w - 70 * m) * d }); IU.txt(ctx, n ? `${T.v(n)} ${T.u}` + (n < 5 ? ` · luego ${T.v(n + 1)}` : ' · completa') : `${T.v(1)} ${T.u} al primer punto`, X, (r.y + 36 * m) * d, 10.5 * m, { c: '#efe4c8', max: (r.w - 70 * m) * d }); Taller.puntos(ctx, X - u, (r.y + 42 * m) * d, n, '#ffc95a', Math.max(1, Math.round(u * 1.2)));
+        const P = r.plus; IU.boton(ctx, P.x * d, P.y * d, P.w * d, P.h * d, keys[b], { on: can, off: !can, tam: 17 * m }); });
+      const yy = (L.talRows[1].y + L.talRows[1].h + 17 * m) * d; IU.parrafo(ctx, (OI.lvl >= Oficios.MAX ? 'Oficio dominado: todos los puntos ganados.' : `Cada nivel da un punto: faltan ${OI.next - OI.into} de experiencia.`) + ' Sube venciendo criaturas, jefes y salas, y vale para el oficio en todas las partidas.', x0, yy, 10 * m, iw, { c: '#b8a4c8', maxL: 3 }); ctx.restore(); return; }
+    const list = listOf(i, UI.tab); L.grid.forEach((r, k) => slotBox(ctx, r, list[UI.page * 8 + k], UI.sel.k === UI.tab && UI.sel.i === UI.page * 8 + k, d, h.kind));
+    if (UI.tab === 'baul' && G.baul[i].length > 8) for (const [r, t, off] of [[L.pages.prev, '‹', !UI.page], [L.pages.next, '›', (UI.page + 1) * 8 >= G.baul[i].length]]) IU.boton(ctx, r.x * d, r.y * d, r.w * d, r.h * d, t, { tam: 20 * m, off });
+    const I = L.info; IU.regla(ctx, (I.x + I.w / 2) * d, (I.y + 4 * m) * d, iw * 0.96);
+    if (!it) { IU.parrafo(ctx, list.length ? 'Toca una pieza para verla puesta antes de elegir.' : UI.tab === 'bag' ? 'La mochila está vacía. Las piezas salen de los cofres, los mercaderes, los sótanos y los jefes.' : 'En el baúl se guardan las piezas que no quieres cargar.', (I.x + I.w / 2) * d, (I.y + 30 * m) * d, 11 * m, iw * 0.86, { c: '#b8a4c8', al: 'center' }); ctx.restore(); return; }
+    const R = RAR[it.rar], cur = G.eq[i][it.slot], l = [[desc(it) + (it.slot === 'weapon' ? ' · ' + howOf(it, h.kind) : ''), '#f0e6cc', 11], [traitsOf(it).map(k => '✦ ' + TRAIT[k].n + ': ' + TRAIT[k].t).join('   '), '#ffd890', 10]];
+    if (UI.sel.k !== 'eq') { const dv = val(it) - val(cur), other = it.slot === 'weapon' && cur && (it.wt | 0) !== (cur.wt | 0); l.push([other ? `Otro tipo de arma: se juega distinto (ahora: ${name(cur, h.kind)})` : cur ? (dv > 0 ? '▲ Mejor' : dv < 0 ? '▼ Peor' : '= Igual') + ` que la puesta (${name(cur, h.kind)})` : 'Ese espacio está vacío', other ? '#9fd8ff' : dv > 0 || !cur ? '#a8f09a' : dv < 0 ? '#ff9a8a' : '#b8a4c8', 10]); }
+    IU.txt(ctx, `${R.n} · juego ${SET[it.set].n}`, x0, (I.y + 35 * m) * d, 10 * m, { c: R.c }); IU.titulo(ctx, name(it, h.kind) + (it.lvl ? ' +' + it.lvl : '') + (it.fus ? ' ·' : ''), x0, (I.y + 22 * m) * d, 14.5 * m, { al: 'left', max: iw, rampa: RAMPA[it.rar] });
+    Taller.detalle(ctx, x0, (I.y + 49 * m) * d, iw, m, { l, maxL: 1 });
+    const labs = UI.sel.k === 'eq' ? ['Quitar', ''] : ['Poner', UI.sel.k === 'bag' ? 'Al baúl' : 'A la mochila']; L.btns.forEach((b, k) => { if (labs[k]) IU.boton(ctx, b.x * d, b.y * d, b.w * d, b.h * d, labs[k], { on: !k, tam: 12.5 * m }); });
     ctx.restore();
   }
   /* =====================================================================
@@ -396,22 +360,21 @@ const Equipo = (() => {
     for (const R of [A, B].sort((p, q) => (p.k === q.k ? q.x - p.x : 0))) { if (R.k === 'eq') { const e2 = Object.assign({}, G.eq[i]); delete e2[R.x]; G.eq[i] = e2; } else listOf(i, R.k).splice(R.x, 1); }
     if (wasEq) G.eq[i] = Object.assign({}, G.eq[i], { [it.slot]: it }); else stash(i, it);
     const h = G.heroes[i]; G.itemCard = { it, who: i, t: 0, put: wasEq, kind: h ? h.kind : 'guard' };
-    if (h) { G.shake = 6; FX.burst(h.x, h.y - 20, 24, 30, ['#ff8a3a', '#ffe080', '#ffffff', RAR[it.rar].c], 140, { add: true, g: 60 }); FX.play('gift', { x: Math.round(h.x), y: Math.round(h.y), k: 'item', r: it.rar }); FX.text(h.x, h.y - 92, '¡FUNDIDO!', RAR[it.rar].c, true); }
+    if (h) { G.shake = 6; FX.burst(h.x, h.y - 20, 24, 30, ['#ff8a3a', '#ffe080', '#ffffff', RAR[it.rar].c], 140, { add: true, g: 60 }); FX.play('gift', { x: Math.round(h.x), y: Math.round(h.y), x0: YUNQUE[0], y0: YUNQUE[1], k: 'item', r: it.rar }); FX.text(h.x, h.y - 92, '¡FUNDIDO!', RAR[it.rar].c, true); }
     sync(i);
   }
-  function flay() {
-    const W = innerWidth, H = innerHeight, m = Math.min(W / 844, H / 390), cell = Math.round(38 * m), gap = Math.round(5 * m), x0 = W * 0.06, y0 = H * 0.2;
-    const tabs = ['fundir', 'mejorar', 'forjar'].map((id, k) => ({ id, x: x0 + k * 112 * m, y: y0 - 2 * m, w: 104 * m, h: 24 * m }));
-    const cy = y0 + 40 * m;
-    // fundir: lo puesto (7) y la mochila (8); a la derecha, el resultado con «?»
-    const eqC = SLOTS.map((sl, c) => ({ ref: 'eq:' + sl, x: x0 + c * (cell + gap), y: cy + 12 * m, w: cell, h: cell }));
-    const bagC = [0, 1, 2, 3, 4, 5, 6, 7].map(k => ({ ref: 'bag:' + k, x: x0 + k * (cell + gap), y: cy + 12 * m + cell + 24 * m, w: cell, h: cell }));
-    const fx = x0 + 8 * (cell + gap) + 18 * m, fuseBox = { a: { x: fx, y: cy + 30 * m, w: cell, h: cell }, b: { x: fx + cell + 26 * m, y: cy + 30 * m, w: cell, h: cell }, r: { x: fx + 2 * cell + 52 * m, y: cy + 22 * m, w: cell * 1.4, h: cell * 1.4 } };
-    // forjar: una fila por jefe vencido; mejorar: lo puesto
-    const sets = (G.vencidos || []).map((set, r) => ({ set, y: cy + r * (cell + 22 * m), slots: SLOTS.map((sl, c) => ({ slot: sl, x: x0 + c * (cell + gap), y: cy + r * (cell + 22 * m) + 14 * m, w: cell, h: cell })) }));
-    const ups = SLOTS.map((sl, c) => ({ slot: sl, x: x0 + c * (cell + gap), y: cy + 14 * m, w: cell, h: cell }));
-    const info = { x: W * 0.06, y: H * 0.7, w: W * 0.88, h: H * 0.24 }, btn = { x: info.x + info.w - 150 * m, y: info.y + info.h / 2 - 16 * m, w: 140 * m, h: 32 * m }, done = { x: W - 96 * m - 10, y: 10, w: 96 * m, h: 30 * m };
-    return { W, H, m, cell, x0, y0, cy, tabs, eqC, bagC, fuseBox, sets, ups, info, btn, done };
+  function flay() { // a la izquierda las piezas; a la derecha el yunque con lo que va a salir
+    const L = Taller.base(0.55), { W, H, m, A, B } = L, cell = Math.round(Math.min(45 * m, (A.w - 34 * m) / 8.75)), gap = Math.round(5 * m), x0 = A.x + (A.w - 8 * cell - 7 * gap) / 2, rh = cell + 27 * m, y0 = A.y + 33 * m;
+    const tabs = ['fundir', 'mejorar', 'forjar'].map((id, k) => ({ id, x: L.cab.x + 196 * m + k * 100 * m, y: 14 * m, w: 95 * m, h: 30 * m }));
+    const eqC = SLOTS.map((sl, c) => ({ ref: 'eq:' + sl, x: x0 + c * (cell + gap), y: y0, w: cell, h: cell })), fila = (k, n, r) => Array.from({ length: n }, (_, q) => ({ ref: k + ':' + q, x: x0 + (q % 8) * (cell + gap), y: y0 + (r + Math.floor(q / 8)) * rh - Math.floor(q / 8) * 18 * m, w: cell, h: cell }));
+    const bagC = fila('bag', 8, 1), baulC = fila('baul', 16, 2).filter(c => c.y + c.h <= A.y + A.h - 9 * m);
+    const fc = Math.round(52 * m), fr = Math.round(74 * m), fy = B.y + 52 * m, tot = 2 * fc + fr + 52 * m, fx = B.x + (B.w - tot) / 2, fuseBox = { a: { x: fx, y: fy, w: fc, h: fc }, b: { x: fx + fc + 22 * m, y: fy, w: fc, h: fc }, r: { x: fx + 2 * fc + 52 * m, y: fy + fc / 2 - fr / 2, w: fr, h: fr } };
+    // forjar: los juegos de los jefes vencidos en una lista y las siete piezas del elegido; mejorar: lo puesto
+    const V = G.vencidos || [], lh = Math.min(40 * m, (A.h - 60 * m) / Math.max(1, V.length)), sets = V.map((set, r) => ({ set, x: A.x + 16 * m, y: A.y + 38 * m + r * lh, w: A.w * 0.4, h: lh - 5 * m })), pc = Math.round(54 * m), px = A.x + A.w * 0.4 + 32 * m;
+    const ps = SLOTS.map((sl, c) => ({ slot: sl, x: px + (c % 3) * (pc + 14 * m), y: A.y + 42 * m + Math.floor(c / 3) * (pc + 25 * m), w: pc, h: pc }));
+    const uc = Math.round(62 * m), ux = A.x + (A.w - 4 * uc - 3 * 22 * m) / 2, ups = SLOTS.map((sl, c) => ({ slot: sl, x: ux + (c % 4) * (uc + 22 * m) + (c > 3 ? (uc + 22 * m) / 2 : 0), y: A.y + 52 * m + Math.floor(c / 4) * (uc + 40 * m), w: uc, h: uc }));
+    const info = { x: B.x + 18 * m, y: B.y + 142 * m, w: B.w - 36 * m, h: B.h - 142 * m - 18 * m }, btn = { x: info.x, y: B.y + B.h - 52 * m, w: info.w, h: 36 * m };
+    return Object.assign(L, { cell, x0, y0, cy: y0, tabs, eqC, bagC, baulC, fuseBox, sets, ps, ups, info, btn });
   }
   function pickRef(ref) { // elegir o soltar una pieza para fundir (la segunda tiene que ser del mismo espacio)
     const P = FUI.pick, i = FUI.who, it = refGet(i, ref).it; if (!it) return;
@@ -420,13 +383,14 @@ const Equipo = (() => {
     if (P.length === 1) { const a = refGet(i, P[0]).it; if (a && a.slot !== it.slot) P.length = 0; }
     P.push(ref);
   }
+  const setSel = () => { const V = G.vencidos || []; if (FUI.sel && FUI.sel.k === 'forjar') FUI.set = FUI.sel.set; return V.includes(FUI.set) ? FUI.set : V[V.length - 1] || null; }; // (el juego que se está viendo en la mesa de forjar)
   function forgeTap(x, y) {
     if (!FUI) return false; const L = flay();
     if (FUI.reveal) { if (FUI.reveal.t > 0.6) FUI.reveal = null; return true; }
     if (inR(x, y, L.done)) { FUI = null; return true; }
     for (const t of L.tabs) if (inR(x, y, t)) { FUI.tab = t.id; FUI.sel = null; return true; }
-    if (FUI.tab === 'fundir') { for (const c of L.eqC.concat(L.bagC)) if (inR(x, y, c)) pickRef(c.ref); }
-    else if (FUI.tab === 'forjar') { for (const r of L.sets) for (const c of r.slots) if (inR(x, y, c)) FUI.sel = { k: 'forjar', set: r.set, slot: c.slot }; }
+    if (FUI.tab === 'fundir') { for (const c of L.eqC.concat(L.bagC, L.baulC)) if (inR(x, y, c)) pickRef(c.ref); }
+    else if (FUI.tab === 'forjar') { for (const r of L.sets) if (inR(x, y, r)) { FUI.set = r.set; FUI.sel = null; } const st = setSel(); if (st) for (const c of L.ps) if (inR(x, y, c)) FUI.sel = { k: 'forjar', set: st, slot: c.slot }; }
     else for (const c of L.ups) if (inR(x, y, c) && G.eq[FUI.who][c.slot]) FUI.sel = { k: 'mejorar', slot: c.slot };
     if (inR(x, y, L.btn)) forgeDo();
     return true;
@@ -437,15 +401,19 @@ const Equipo = (() => {
   }
   function fuseOk() { const i = FUI.who, P = FUI.pick, a = P[0] && refGet(i, P[0]).it, b = P[1] && refGet(i, P[1]).it, c = fuseCost();
     return { a, b, c, can: !!(a && b && a.slot === b.slot && G.parts >= c.p && G.gold >= c.o) }; }
+  function forgeOpts() {
+    const i = FUI.who, opts = [];
+    if (FUI.tab === 'fundir') { for (const sl of SLOTS) if (G.eq[i][sl]) opts.push({ ref: 'eq:' + sl }); G.bag[i].forEach((_, n) => opts.push({ ref: 'bag:' + n })); G.baul[i].slice(0, flay().baulC.length).forEach((_, n) => opts.push({ ref: 'baul:' + n })); opts.push({ btn: true }); }
+    else if (FUI.tab === 'forjar') for (const set of G.vencidos || []) for (const sl of SLOTS) opts.push({ k: 'forjar', set, slot: sl });
+    else for (const sl of SLOTS) if (G.eq[i][sl]) opts.push({ k: 'mejorar', slot: sl });
+    return opts;
+  }
   function forgeKey(e) {
     if (!FUI) return false; const k = e.key.toLowerCase(), c = e.code;
     if (FUI.reveal) { FUI.reveal = null; return true; }
     if (c === 'Escape' || k === 'l' || c === 'Numpad3') { FUI = null; return true; }
     if (k === 'k' || c === 'Numpad2' || c === 'Period') { const T = ['fundir', 'mejorar', 'forjar']; FUI.tab = T[(T.indexOf(FUI.tab) + 1) % 3]; FUI.sel = null; FUI.cur = 0; return true; }
-    const i = FUI.who, opts = [];
-    if (FUI.tab === 'fundir') { for (const sl of SLOTS) if (G.eq[i][sl]) opts.push({ ref: 'eq:' + sl }); G.bag[i].forEach((_, n) => opts.push({ ref: 'bag:' + n })); opts.push({ btn: true }); }
-    else if (FUI.tab === 'forjar') for (const set of G.vencidos || []) for (const sl of SLOTS) opts.push({ k: 'forjar', set, slot: sl });
-    else for (const sl of SLOTS) if (G.eq[i][sl]) opts.push({ k: 'mejorar', slot: sl });
+    const i = FUI.who, opts = forgeOpts(); void i;
     if (!opts.length) return true; let n = FUI.cur | 0;
     if (k === 'd' || c === 'ArrowRight' || k === 's' || c === 'ArrowDown') n = (n + 1) % opts.length; else if (k === 'a' || c === 'ArrowLeft' || k === 'w' || c === 'ArrowUp') n = (n - 1 + opts.length) % opts.length;
     else if (k === 'j' || k === 'enter' || k === ' ' || c === 'Numpad1' || c === 'Comma') { const o = opts[Math.min(n, opts.length - 1)]; if (o.ref) pickRef(o.ref); else forgeDo(); return true; }
@@ -455,75 +423,59 @@ const Equipo = (() => {
     if (!FUI) return; const L = flay(), d = Render.V.dpr, W = L.W * d, H = L.H * d, m = L.m, fd = d * clamp(m, 1, 1.6), i = FUI.who, h = G.heroes[i], T = G.time;
     // llegó el resultado de una fusión (aquí o desde el anfitrión): se revela
     if (G.itemCard && G.itemCard.it && G.itemCard.it.fus && G.itemCard.who === i && G.itemCard.it.id !== FUI.seen) { FUI.seen = G.itemCard.it.id; FUI.reveal = { it: G.itemCard.it, t: 0 }; }
-    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = 'rgba(14,6,4,0.93)'; ctx.fillRect(0, 0, W, H);
-    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.22 + 0.05 * Math.sin(T * 3); ctx.drawImage(FX.glow('#ff8a3a'), W * 0.2, H * 0.5, W * 0.6, H * 0.8); ctx.restore();
-    ctx.textAlign = 'left'; ctx.font = `800 ${Math.min(22 * d, H * 0.06)}px Cinzel, serif`; ctx.fillStyle = '#ffb060'; ctx.fillText('La forja', L.x0 * d, (L.y0 - 22 * m) * d);
-    ctx.font = `800 ${10.5 * fd}px Nunito, sans-serif`; ctx.fillStyle = '#e8d39a'; ctx.fillText(`Partes ${G.parts} · Oro ${G.gold} · para ${Game.PCOL[i].name} · ${h.name}`, (L.x0 + 110 * m) * d, (L.y0 - 22 * m) * d);
-    for (const t of L.tabs) { const on = FUI.tab === t.id; ctx.fillStyle = on ? 'rgba(130,60,16,0.96)' : 'rgba(30,14,10,0.9)'; ctx.beginPath(); ctx.roundRect(t.x * d, t.y * d, t.w * d, t.h * d, 6 * d); ctx.fill(); ctx.strokeStyle = on ? '#ffd890' : 'rgba(232,181,77,0.5)'; ctx.lineWidth = d; ctx.stroke();
-      ctx.textAlign = 'center'; ctx.font = `800 ${10.5 * fd}px Nunito, sans-serif`; ctx.fillStyle = on ? '#ffe9a8' : '#a89878'; ctx.fillText({ fundir: 'FUNDIR', mejorar: 'MEJORAR', forjar: 'FORJAR' }[t.id], (t.x + t.w / 2) * d, (t.y + t.h / 2 + 4 * m) * d); }
-    ctx.textAlign = 'left';
-    const I = L.info; let title = '', line = '', line2 = '', cost = null, can = false, label = '';
+    const A = L.A, B = L.B, u = IU.U(), pcol = Game.PCOL[i]; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'source-over';
+    Taller.cabeza(ctx, L, { titulo: 'La forja', rampa: 'brasa', c: '#ff8a3a', recursos: 1, sub: `${pcol.name} · ${h.name}`, teclas: i ? 'Flechas: elegir · 1: tomar o usar · 2: otra mesa · 3: cerrar' : 'WASD: elegir · J: tomar o usar · K: otra mesa · L o Esc: cerrar' });
+    for (const t of L.tabs) IU.boton(ctx, t.x * d, t.y * d, t.w * d, t.h * d, { fundir: 'Fundir', mejorar: 'Mejorar', forjar: 'Forjar' }[t.id], { on: FUI.tab === t.id, tam: 12.5 * m });
+    IU.marco(ctx, A.x * d, A.y * d, A.w * d, A.h * d, { tono: 'brasa', c: '#e0803a' }); IU.marco(ctx, B.x * d, B.y * d, B.w * d, B.h * d, { tono: 'brasa', c: '#e0803a' });
+    // el fuego de la fragua respira detrás del yunque, con chispas
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.34 + 0.08 * Math.sin(T * 3); const fx0 = (B.x + B.w / 2) * d, fy0 = (B.y + 78 * m) * d, fr0 = B.w * 0.62 * d; ctx.beginPath(); ctx.rect((B.x + 7 * m) * d, (B.y + 7 * m) * d, (B.w - 14 * m) * d, (B.h - 14 * m) * d); ctx.clip(); ctx.drawImage(FX.glow('#ff7a2a'), fx0 - fr0, fy0 - fr0 * 0.6, fr0 * 2, fr0 * 1.2);
+    for (let k = 0; k < 14; k++) { const q = (T * (0.16 + (k % 5) * 0.05) + k * 0.137) % 1; ctx.globalAlpha = (1 - q) * 0.8; ctx.fillStyle = k % 3 ? '#ff9a40' : '#ffe080'; ctx.fillRect(Math.round(fx0 + Math.sin(k * 7.1 + q * 3) * B.w * 0.36 * d), Math.round(fy0 + 50 * m * d - q * 120 * m * d), u, u); } ctx.restore();
+    let title = '', cost = null, can = false, label = ''; const ls = [], cab = (t, x, y) => IU.txt(ctx, t, x * d, y * d, 10.5 * m, { c: '#e8b48a' });
     if (FUI.tab === 'fundir') {
-      ctx.font = `800 ${9.5 * fd}px Nunito, sans-serif`; ctx.fillStyle = '#c9a070'; ctx.fillText('PUESTO', L.x0 * d, (L.cy + 8 * m) * d); ctx.fillText('MOCHILA', L.x0 * d, (L.bagC[0].y - 4 * m) * d);
-      const P = FUI.pick, mark = (c, it) => { const n = P.indexOf(c.ref); slotBox(ctx, c, it, n >= 0, d, h.kind); if (n >= 0) { ctx.fillStyle = n ? '#7fd8ff' : '#ffb060'; ctx.beginPath(); ctx.arc((c.x + c.w - 4 * m) * d, (c.y + 4 * m) * d, 6 * m * d, 0, TAU); ctx.fill(); ctx.fillStyle = '#140c14'; ctx.textAlign = 'center'; ctx.font = `800 ${9 * fd}px Nunito, sans-serif`; ctx.fillText(n ? 'B' : 'A', (c.x + c.w - 4 * m) * d, (c.y + 7 * m) * d); ctx.textAlign = 'left'; } };
-      const first = P[0] && refGet(i, P[0]).it;
-      for (const c of L.eqC) { const it = G.eq[i][c.ref.slice(3)]; ctx.globalAlpha = first && it && it.slot !== first.slot && !P.includes(c.ref) ? 0.35 : 1; mark(c, it); }
-      for (const c of L.bagC) { const it = G.bag[i][c.ref.slice(4) | 0]; ctx.globalAlpha = first && it && it.slot !== first.slot && !P.includes(c.ref) ? 0.35 : 1; mark(c, it); }
-      ctx.globalAlpha = 1;
+      cab('Puesto', L.x0, L.eqC[0].y - 6 * m); cab('Mochila', L.x0, L.bagC[0].y - 6 * m); cab('Baúl', L.x0, L.baulC[0].y - 6 * m);
+      const P = FUI.pick, first = P[0] && refGet(i, P[0]).it, curRef = !Hud.touch && FUI.cur != null ? (o => o && o.ref)(forgeOpts()[Math.min(FUI.cur, forgeOpts().length - 1)]) : null;
+      for (const c of L.eqC.concat(L.bagC, L.baulC)) { const it = refGet(i, c.ref).it, n = P.indexOf(c.ref); ctx.globalAlpha = first && it && it.slot !== first.slot && n < 0 ? 0.32 : 1; slotBox(ctx, c, it, n >= 0 || curRef === c.ref, d, h.kind, c.ref.startsWith('eq:') ? c.ref.slice(3) : null); ctx.globalAlpha = 1;
+        if (n >= 0) { const bx = (c.x + c.w - 3 * m) * d, by = (c.y + 4 * m) * d, r = 7 * m * d; ctx.fillStyle = '#140c14'; ctx.beginPath(); ctx.arc(bx, by, r + u, 0, TAU); ctx.fill(); ctx.fillStyle = n ? '#7fd8ff' : '#ffb060'; ctx.beginPath(); ctx.arc(bx, by, r, 0, TAU); ctx.fill(); IU.txt(ctx, n ? 'B' : 'A', bx, by + 3.8 * m * d, 10 * m, { c: '#140c14', al: 'center', sombra: false }); } }
       // A + B = ?
-      const F = fuseOk(), B = L.fuseBox; slotBox(ctx, B.a, F.a, false, d, h.kind); slotBox(ctx, B.b, F.b, false, d, h.kind);
-      ctx.font = `800 ${18 * fd}px Cinzel, serif`; ctx.fillStyle = '#ffd890'; ctx.textAlign = 'center'; ctx.fillText('+', (B.a.x + B.a.w + 13 * m) * d, (B.a.y + B.a.h / 2 + 6 * m) * d); ctx.fillText('=', (B.b.x + B.b.w + 13 * m) * d, (B.a.y + B.a.h / 2 + 6 * m) * d);
-      const R = B.r, glow = F.a && F.b ? RAR[fuseRar(F.a, F.b)].c : 'rgba(232,181,77,0.4)';
-      ctx.fillStyle = 'rgba(30,14,10,0.95)'; ctx.beginPath(); ctx.roundRect(R.x * d, R.y * d, R.w * d, R.h * d, 9 * d); ctx.fill(); ctx.strokeStyle = glow; ctx.lineWidth = 2 * d; ctx.stroke();
-      if (F.a && F.b) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.45 + 0.2 * Math.sin(T * 5); ctx.drawImage(FX.glow(glow), R.x * d, R.y * d, R.w * d, R.h * d); ctx.restore(); }
-      ctx.font = `800 ${28 * fd}px Cinzel, serif`; ctx.fillStyle = '#ffe9a8'; ctx.fillText('?', (R.x + R.w / 2) * d, (R.y + R.h / 2 + 10 * m) * d); ctx.textAlign = 'left';
-      cost = fuseCost(); can = F.can; label = 'FUNDIR';
-      if (!F.a) { title = 'Elige dos piezas para fundir'; line = 'Dos armas → un arma de OTRO tipo · dos piezas del mismo espacio → una nueva con los dos rasgos'; line2 = 'La rareza se sabe; lo que sale, no: esa es la suerte.'; }
-      else if (!F.b) { title = 'Ahora otra pieza: ' + (F.a.slot === 'weapon' ? 'otra arma' : 'del mismo espacio'); line = 'Elegiste ' + name(F.a, h.kind); }
-      else { const rr2 = fuseRar(F.a, F.b); title = 'Saldrá: ' + (F.a.slot === 'weapon' ? 'un arma nueva · ' + RAR[rr2].n : NOUN[F.a.slot] + ' · ' + RAR[rr2].n);
-        line = F.a.slot === 'weapon' ? 'Puede ser: ' + fuseTypes(F.a, F.b).map(t => WNAME[h.kind][t]).join(', ') + ' (no se sabe cuál)' : 'Con los rasgos ' + Array.from(new Set(traitsOf(F.a).concat(traitsOf(F.b)))).slice(0, 2).map(k => TRAIT[k].n).join(' y ') + '; el juego, uno de los dos';
-        line2 = 'Se pierden las dos piezas.'; }
+      const F = fuseOk(), X = L.fuseBox; slotBox(ctx, X.a, F.a, false, d, h.kind); slotBox(ctx, X.b, F.b, false, d, h.kind); IU.titulo(ctx, '+', (X.a.x + X.a.w + 11 * m) * d, (X.a.y + X.a.h / 2 + 7 * m) * d, 20 * m, { rampa: 'brasa' }); IU.titulo(ctx, '=', (X.b.x + X.b.w + 15 * m) * d, (X.a.y + X.a.h / 2 + 7 * m) * d, 20 * m, { rampa: 'brasa' });
+      const R = X.r, gl = F.a && F.b ? RAR[fuseRar(F.a, F.b)].c : '#8a5a34'; IU.hueco(ctx, R.x * d, R.y * d, R.w * d, R.h * d, { c: gl, lleno: 1, on: !!(F.a && F.b) });
+      if (F.a && F.b) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.45 + 0.2 * Math.sin(T * 5); ctx.drawImage(FX.glow(gl), (R.x - R.w * 0.25) * d, (R.y - R.h * 0.25) * d, R.w * 1.5 * d, R.h * 1.5 * d); ctx.restore(); }
+      IU.titulo(ctx, '?', (R.x + R.w / 2) * d, (R.y + R.h / 2 + 13 * m) * d, 36 * m, { rampa: F.a && F.b ? 'oro' : 'brasa' });
+      cost = fuseCost(); can = F.can; label = 'Fundir';
+      if (!F.a) { title = 'Elige dos piezas'; ls.push(['Dos armas dan un arma de otro tipo.', '#f0e6cc'], ['Dos piezas del mismo espacio dan una nueva con los dos rasgos.', '#f0e6cc'], ['La rareza se sabe; lo que sale, no.', '#e8b48a']); }
+      else if (!F.b) { title = 'Ahora otra pieza'; ls.push([(F.a.slot === 'weapon' ? 'Otra arma' : 'Del mismo espacio') + ', para juntarla con ' + name(F.a, h.kind) + '.', '#f0e6cc']); }
+      else { const rr2 = fuseRar(F.a, F.b); title = (F.a.slot === 'weapon' ? 'Un arma nueva' : NOUN[F.a.slot]) + ' · ' + RAR[rr2].n;
+        ls.push([F.a.slot === 'weapon' ? 'Puede ser: ' + fuseTypes(F.a, F.b).map(t => WNAME[h.kind][t]).join(', ') + ' (no se sabe cuál).' : 'Con los rasgos ' + Array.from(new Set(traitsOf(F.a).concat(traitsOf(F.b)))).slice(0, 2).map(k => TRAIT[k].n).join(' y ') + '; el juego, uno de los dos.', '#f0e6cc'], ['Las dos piezas se pierden.', '#e8b48a']); }
     } else if (FUI.tab === 'forjar') {
-      ctx.font = `800 ${10 * fd}px Nunito, sans-serif`; ctx.fillStyle = '#c9a070';
-      if (!L.sets.length) { ctx.fillStyle = '#a89878'; ctx.fillText('Vence a un jefe y tráeme sus partes: forjo piezas de su juego.', L.x0 * d, (L.cy + 14 * m) * d); }
-      for (const r of L.sets) { ctx.fillStyle = '#e8dcc0'; ctx.font = `800 ${10 * fd}px Nunito, sans-serif`; ctx.fillText(`Juego ${SET[r.set].n} · ${SET[r.set].bono}`, L.x0 * d, (r.y + 10 * m) * d);
-        for (const c of r.slots) slotBox(ctx, c, make(r.set, c.slot, 2), FUI.sel && FUI.sel.k === 'forjar' && FUI.sel.set === r.set && FUI.sel.slot === c.slot, d, h.kind); }
-      const S = FUI.sel; if (S && S.k === 'forjar') { const it = make(S.set, S.slot, 2); cost = forgeCost(); title = 'Forjar: ' + name(it, h.kind); line = desc(it) + ' · ' + RAR[2].n + ' · ✦ ' + TRAIT[worldOf(it)].n; can = G.parts >= cost.p && G.gold >= cost.o; label = 'FORJAR'; }
-      else { title = 'Toca una pieza del juego de un jefe para forjarla.'; }
+      const st = setSel(); cab(L.sets.length ? 'Los juegos de los jefes que vencieron' : 'Todavía no hay juegos para forjar', L.A.x + 18 * m, L.A.y + 27 * m);
+      if (!L.sets.length) IU.parrafo(ctx, 'Venzan a un jefe y traigan sus partes: forjo piezas de su juego, siempre épicas.', (A.x + A.w / 2) * d, (A.y + A.h * 0.45) * d, 12 * m, A.w * 0.7 * d, { c: '#c9a88a', al: 'center' });
+      for (const r of L.sets) { const on = r.set === st; IU.placa(ctx, r.x * d, r.y * d, r.w * d, r.h * d, { c: on ? '#ffc070' : '#8a5a34', on, tono: 'brasa' }); const two = r.h > 30 * m; IU.txt(ctx, 'Juego ' + SET[r.set].n, (r.x + 10 * m) * d, (r.y + (two ? 15 : r.h / 2 + 4) * m / (two ? 1 : m)) * d, 11 * m, { c: on ? '#ffe9a8' : '#d8b89a', max: (r.w - 18 * m) * d }); if (two) IU.txt(ctx, SET[r.set].bono, (r.x + 10 * m) * d, (r.y + 27 * m) * d, 8.5 * m, { c: '#b08a70', max: (r.w - 18 * m) * d }); }
+      if (st) for (const c of L.ps) { slotBox(ctx, c, make(st, c.slot, 2), !!(FUI.sel && FUI.sel.k === 'forjar' && FUI.sel.set === st && FUI.sel.slot === c.slot), d, h.kind); IU.txt(ctx, NOUN[c.slot], (c.x + c.w / 2) * d, (c.y + c.h + 11 * m) * d, 9 * m, { c: '#d8b89a', al: 'center' }); }
+      const Z = FUI.sel; if (Z && Z.k === 'forjar') { const it = make(Z.set, Z.slot, 2), q = L.fuseBox.r, r = { x: B.x + B.w / 2 - q.w / 2, y: q.y, w: q.w, h: q.h }; slotBox(ctx, r, it, false, d, h.kind); cost = forgeCost(); title = name(it, h.kind); ls.push([desc(it) + ' · ' + RAR[2].n, '#f0e6cc'], ['✦ ' + TRAIT[worldOf(it)].n + ': ' + TRAIT[worldOf(it)].t, '#ffd890']); can = G.parts >= cost.p && G.gold >= cost.o; label = 'Forjar'; }
+      else { title = L.sets.length ? 'Toca una pieza' : 'La fragua espera'; ls.push([L.sets.length ? 'Aquí se ve qué hace y cuánto cuesta.' : 'El bronce está listo; faltan las partes de un jefe.', '#f0e6cc']); }
     } else {
-      ctx.font = `800 ${10 * fd}px Nunito, sans-serif`; ctx.fillStyle = '#c9a070'; ctx.fillText('LO QUE LLEVAS PUESTO (dos mejoras por pieza, +25 % cada una)', L.x0 * d, (L.cy + 8 * m) * d);
-      for (const c of L.ups) slotBox(ctx, c, G.eq[i][c.slot], FUI.sel && FUI.sel.k === 'mejorar' && FUI.sel.slot === c.slot, d, h.kind);
-      const S = FUI.sel, cur = S && S.k === 'mejorar' ? G.eq[i][S.slot] : null;
-      if (cur) { const nx = Object.assign({}, cur, { lvl: Math.min(2, (cur.lvl || 0) + 1) }), maxd = (cur.lvl || 0) >= 2; cost = upCost(cur);
-        title = maxd ? name(cur, h.kind) + ' +2 (ya no se mejora más)' : 'Mejorar: ' + name(cur, h.kind) + ' +' + nx.lvl; line = maxd ? desc(cur) : desc(cur) + '  →  ' + desc(nx); can = !maxd && G.parts >= cost.p && G.gold >= cost.o; label = 'MEJORAR'; }
-      else title = 'Toca una de tus piezas: se ve antes cómo queda.';
+      cab('Lo que llevas puesto · dos mejoras por pieza, +25 % cada una', L.A.x + 18 * m, L.A.y + 30 * m);
+      for (const c of L.ups) { const it = G.eq[i][c.slot]; slotBox(ctx, c, it, !!(FUI.sel && FUI.sel.k === 'mejorar' && FUI.sel.slot === c.slot), d, h.kind, c.slot); if (it) for (let q = 0; q < 2; q++) { ctx.fillStyle = '#140c14'; ctx.fillRect((c.x + c.w / 2 + (q * 12 - 11) * m) * d - u, (c.y + c.h + 5 * m) * d - u, 10 * m * d + 2 * u, 4 * m * d + 2 * u); ctx.fillStyle = q < (it.lvl || 0) ? '#ffc95a' : '#4a2c1c'; ctx.fillRect((c.x + c.w / 2 + (q * 12 - 11) * m) * d, (c.y + c.h + 5 * m) * d, 10 * m * d, 4 * m * d); } }
+      const Z = FUI.sel, cur = Z && Z.k === 'mejorar' ? G.eq[i][Z.slot] : null;
+      if (cur) { const nx = Object.assign({}, cur, { lvl: Math.min(2, (cur.lvl || 0) + 1) }), maxd = (cur.lvl || 0) >= 2, q = L.fuseBox; if (maxd) slotBox(ctx, { x: B.x + B.w / 2 - q.r.w / 2, y: q.r.y, w: q.r.w, h: q.r.h }, cur, false, d, h.kind); else { slotBox(ctx, { x: B.x + B.w / 2 - 96 * m, y: q.a.y, w: q.a.w, h: q.a.h }, cur, false, d, h.kind); IU.titulo(ctx, '»', (B.x + B.w / 2 - 12 * m) * d, (q.a.y + q.a.h / 2 + 8 * m) * d, 26 * m, { rampa: 'brasa' }); slotBox(ctx, { x: B.x + B.w / 2 + 18 * m, y: q.r.y, w: q.r.w, h: q.r.h }, nx, false, d, h.kind); }
+        title = name(cur, h.kind) + (maxd ? ' +2' : ' +' + nx.lvl); if (maxd) ls.push([desc(cur), '#f0e6cc'], ['Ya no se puede mejorar más.', '#e8b48a']); else { cost = upCost(cur); ls.push(['Ahora: ' + desc(cur), '#c9a88a'], ['Queda: ' + desc(nx), '#a8f09a', 11.5]); can = G.parts >= cost.p && G.gold >= cost.o; label = 'Mejorar'; } }
+      else { title = 'Toca una de tus piezas'; ls.push(['Aquí se ve cómo queda antes de pagar.', '#f0e6cc']); }
     }
-    // detalle y botón
-    ctx.fillStyle = 'rgba(20,10,8,0.94)'; ctx.beginPath(); ctx.roundRect(I.x * d, I.y * d, I.w * d, I.h * d, 10 * d); ctx.fill(); ctx.strokeStyle = 'rgba(255,160,80,0.6)'; ctx.lineWidth = 1.5 * d; ctx.stroke();
-    const MW = (I.w - 180 * m) * d, fit = (t, size, font) => { let fs = size; ctx.font = `800 ${fs * fd}px ${font}`; while (ctx.measureText(t).width > MW && fs > 7) { fs -= 0.5; ctx.font = `800 ${fs * fd}px ${font}`; } };
-    ctx.textAlign = 'left'; fit(title, 12.5, 'Cinzel, serif'); ctx.fillStyle = '#ffe0a8'; ctx.fillText(title, (I.x + 12 * m) * d, (I.y + 20 * m) * d);
-    if (line) { fit(line, 10.5, 'Nunito, sans-serif'); ctx.fillStyle = '#efe4c8'; ctx.fillText(line, (I.x + 12 * m) * d, (I.y + 36 * m) * d); }
-    if (line2) { fit(line2, 10, 'Nunito, sans-serif'); ctx.fillStyle = '#c9a070'; ctx.fillText(line2, (I.x + 12 * m) * d, (I.y + 50 * m) * d); }
-    if (cost) { ctx.font = `800 ${10.5 * fd}px Nunito, sans-serif`; ctx.fillStyle = can ? '#9fe89a' : G.parts < cost.p || G.gold < cost.o ? '#ff9a8a' : '#c9a070'; ctx.fillText(`Cuesta ${cost.p} partes y ${cost.o} de oro`, (I.x + 12 * m) * d, (I.y + (line2 ? 64 : 54) * m) * d);
-      const B = L.btn; ctx.fillStyle = can ? 'rgba(150,70,20,0.95)' : 'rgba(40,30,30,0.9)'; ctx.beginPath(); ctx.roundRect(B.x * d, B.y * d, B.w * d, B.h * d, B.h * d / 2); ctx.fill(); ctx.strokeStyle = '#e8b54d'; ctx.lineWidth = 1.5 * d; ctx.stroke();
-      ctx.textAlign = 'center'; ctx.font = `800 ${12 * fd}px Nunito, sans-serif`; ctx.fillStyle = can ? '#ffe9a8' : '#8a7a60'; ctx.fillText(label, (B.x + B.w / 2) * d, (B.y + B.h / 2 + 4 * m) * d); }
-    const Bd = L.done; ctx.fillStyle = 'rgba(120,70,20,0.95)'; ctx.beginPath(); ctx.roundRect(Bd.x * d, Bd.y * d, Bd.w * d, Bd.h * d, Bd.h * d / 2); ctx.fill(); ctx.strokeStyle = '#e8b54d'; ctx.lineWidth = 1.5 * d; ctx.stroke();
-    ctx.textAlign = 'center'; ctx.font = `800 ${12 * fd}px Nunito, sans-serif`; ctx.fillStyle = '#ffe9a8'; ctx.fillText('Listo', (Bd.x + Bd.w / 2) * d, (Bd.y + Bd.h / 2 + 4 * m) * d);
-    if (!Hud.touch) { ctx.font = `800 ${9 * fd}px Nunito, sans-serif`; ctx.fillStyle = '#8a7a60'; ctx.fillText(i ? 'flechas: elegir · 1: tomar / usar · 2: otra mesa · 3: cerrar' : 'WASD: elegir · J: tomar / usar · K: otra mesa · L: cerrar', W / 2, H - 8 * d); }
+    // lo que va a salir, cuánto cuesta y el botón
+    const I = L.info; IU.regla(ctx, (I.x + I.w / 2) * d, (I.y - 8 * m) * d, I.w * 0.95 * d, '#ffa860'); Taller.detalle(ctx, I.x * d, (I.y + 12 * m) * d, I.w * d, m, { t: title, l: ls, rampa: 'brasa' });
+    if (cost) { Taller.costo(ctx, I.x * d, (L.btn.y - 9 * m) * d, m, cost, can); IU.boton(ctx, L.btn.x * d, L.btn.y * d, L.btn.w * d, L.btn.h * d, label, { on: can, off: !can, tam: 14.5 * m }); }
     // la revelación: lo que salió de la fusión, grande y con luz
     const RV = FUI.reveal; if (RV) { RV.t += 1 / 60; const it = RV.it, Rr = RAR[it.rar], p = clamp(RV.t / 0.5, 0, 1), cx = W / 2, cy2 = H * 0.42;
       ctx.fillStyle = `rgba(8,4,2,${0.75 * p})`; ctx.fillRect(0, 0, W, H);
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = p * (0.8 + 0.2 * Math.sin(T * 6)); const gr = H * 0.55 * (0.6 + 0.4 * ease.out(p)); ctx.drawImage(FX.glow(Rr.c), cx - gr, cy2 - gr, gr * 2, gr * 2);
       for (let k = 0; k < 12; k++) { const an = k / 12 * TAU + T * 0.6, L2 = gr * 0.95; ctx.globalAlpha = 0.25 * p; ctx.strokeStyle = Rr.c; ctx.lineWidth = 3 * d; ctx.beginPath(); ctx.moveTo(cx + Math.cos(an) * gr * 0.3, cy2 + Math.sin(an) * gr * 0.3); ctx.lineTo(cx + Math.cos(an) * L2, cy2 + Math.sin(an) * L2); ctx.stroke(); } ctx.restore();
       const ic = iconOf(it, h.kind), sc = Math.max(3, Math.round(H * 0.2 / ic.height * ease.back(p))); ctx.imageSmoothingEnabled = false; ctx.drawImage(ic, Math.round(cx - ic.width * sc / 2), Math.round(cy2 - ic.height * sc / 2), ic.width * sc, ic.height * sc);
-      ctx.globalAlpha = clamp((RV.t - 0.3) / 0.3, 0, 1); ctx.textAlign = 'center'; ctx.font = `800 ${Math.min(26 * d, H * 0.07)}px Cinzel, serif`; ctx.fillStyle = Rr.c; ctx.fillText(name(it, h.kind), cx, cy2 + H * 0.2);
-      ctx.font = `800 ${11 * fd}px Nunito, sans-serif`; ctx.fillStyle = '#efe4c8'; ctx.fillText(`${Rr.n} · ${desc(it)}${it.slot === 'weapon' ? ' · ' + howOf(it, h.kind) : ''}`, cx, cy2 + H * 0.2 + 18 * d);
-      ctx.fillStyle = '#ffd890'; ctx.fillText(traitsOf(it).map(k => '✦ ' + TRAIT[k].n + ': ' + TRAIT[k].t).join('   '), cx, cy2 + H * 0.2 + 34 * d);
-      ctx.fillStyle = '#a89878'; ctx.fillText(Hud.touch ? 'toca para seguir' : 'cualquier tecla para seguir', cx, cy2 + H * 0.2 + 52 * d); ctx.globalAlpha = 1; }
+      ctx.globalAlpha = clamp((RV.t - 0.3) / 0.3, 0, 1); IU.titulo(ctx, name(it, h.kind), cx, cy2 + H * 0.2, 25 * m, { rampa: RAMPA[it.rar], sombra: true }); IU.txt(ctx, `${Rr.n} · ${desc(it)}${it.slot === 'weapon' ? ' · ' + howOf(it, h.kind) : ''}`, cx, cy2 + H * 0.2 + 19 * m * d, 12 * m, { c: '#f0e6cc', al: 'center', max: W * 0.9 });
+      IU.txt(ctx, traitsOf(it).map(k => '✦ ' + TRAIT[k].n + ': ' + TRAIT[k].t).join('   '), cx, cy2 + H * 0.2 + 36 * m * d, 11 * m, { c: '#ffd890', al: 'center', max: W * 0.9 }); IU.txt(ctx, Hud.touch ? 'Toca para seguir' : 'Cualquier tecla para seguir', cx, cy2 + H * 0.2 + 58 * m * d, 10 * m, { c: '#b8a4c8', al: 'center' }); ctx.globalAlpha = 1; }
     ctx.restore();
   }
   // en línea: el anfitrión hace lo que pide el otro
   if (typeof NetPlay !== 'undefined') NetPlay.onMsg(dm => { if (dm && dm.t === 'equip' && NetPlay.isHost && G.net && (dm.who === 0 || dm.who === 1) && NetPlay.local(dm.who) < 0) act(dm.who, String(dm.op), dm.k, dm.op === 'forjar' || dm.op === 'fundir' ? String(dm.idx) : dm.idx | 0); });
-  return { WNAME, WHOW, TRAIT, traitsOf, SLOTS, RAR, SET, WORLD_SET, make, give, drop, bossDrop, load, saveData, sync, name, desc, val, icon, tick, drawCard, hasSet, setCount, fromGear, ensure, open, close, isOpen: () => !!UI || !!FUI, draw: ctx => { draw(ctx); forgeDraw(ctx); },
+  return { lay, flay, WNAME, WHOW, TRAIT, traitsOf, SLOTS, RAR, SET, WORLD_SET, make, give, drop, bossDrop, load, saveData, sync, name, desc, val, icon, tick, drawCard, hasSet, setCount, fromGear, ensure, open, close, isOpen: () => !!UI || !!FUI, draw: ctx => { draw(ctx); forgeDraw(ctx); },
     tap: (x, y) => (FUI ? forgeTap(x, y) : tap(x, y)), key: e => (FUI ? forgeKey(e) : key(e)), act, openForge, forgeOpen, forgeCost, upCost };
 })();

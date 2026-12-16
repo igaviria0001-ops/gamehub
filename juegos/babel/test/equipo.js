@@ -1,6 +1,6 @@
 /* Prueba del equipo (fase 8): partidas viejas → piezas, dar piezas, efectos, guardar y recargar.
    Uso: node juegos/babel/build.js && node juegos/babel/test/equipo.js */
-const { chromium } = require('playwright');
+const { chromium } = require('./util');
 const ok = (c, m) => { if (!c) { console.log('FALLA: ' + m); process.exitCode = 1; } else console.log('ok · ' + m); };
 (async () => {
   const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });

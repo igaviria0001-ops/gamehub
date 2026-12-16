@@ -1,5 +1,5 @@
 // Capturas de BABEL en celular (844×390 a 3x) y PC (1280×720)
-const { chromium } = require('playwright'), path = require('path'), fs = require('fs');
+const { chromium } = require('./util'), path = require('path'), fs = require('fs');
 const OUT = path.join(__dirname, 'shots'); fs.mkdirSync(OUT, { recursive: true });
 (async () => {
   const b = await chromium.launch(); const errs = [];

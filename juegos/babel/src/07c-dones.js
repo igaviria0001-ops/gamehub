@@ -207,27 +207,35 @@ const Dones = (() => {
       else if (p === 'sombra') { g.beginPath(); g.arc(0, 0, 7, 0.6, TAU - 0.6); g.arc(3, 0, 5, TAU - 0.8, 0.8, true); g.closePath(); g.fill(); }
       else { g.beginPath(); g.arc(-3, 0, 5, 0, TAU); g.stroke(); g.beginPath(); g.arc(3, 0, 5, 0, TAU); g.stroke(); } }, { dither: 0, outline: 'dark', alpha: 90 }));
   }
-  function cards() { const O = G.boonOffer, n = O.cards.length, W = innerWidth, H = innerHeight, gap = 12, w = Math.min(200, (W - 60 - gap * (n - 1)) / n), h = Math.min(H * 0.56, 220), x0 = W / 2 - (w * n + gap * (n - 1)) / 2;
-    return O.cards.map((c, i) => ({ c, x: x0 + i * (w + gap), y: H * 0.28, w, h })); }
+  function cards() { const O = G.boonOffer, n = O.cards.length, W = innerWidth, H = innerHeight, m = Menus.M(), gap = 16 * m, w = Math.min(212 * m, (W - 60 - gap * (n - 1)) / n), h = Math.min(H * 0.68, 268 * m), x0 = W / 2 - (w * n + gap * (n - 1)) / 2;
+    return O.cards.map((c, i) => ({ c, x: x0 + i * (w + gap), y: H * 0.255, w, h })); }
+  // la estela de un Patrono: piedra oscura con filo de su color, su sello en un disco con rayos y una franja tallada
+  function estela(aw, ah, col, on) { return IU.get(`es|${aw}|${ah}|${col}|${on ? 1 : 0}`, () => { const k = Col.hex(col), N = IU.NEG, hi = Col.mix(k, [255, 255, 255], 0.45), lo = Col.mix(k, N, 0.5), A = Col.mix([46, 36, 66], k, 0.16), Bb = Col.mix([16, 10, 26], k, 0.06);
+    const c = IU.horno(aw, ah, [aw * 0.2 | 0, aw * 0.12 | 0, aw * 0.07 | 0, aw * 0.04 | 0, 5, 3, 2, 1], [N, [hi, lo], [k, Col.mix(k, N, 0.65)].map(q => q), N, null, [Col.mix(k, N, 0.45), Col.mix(k, N, 0.75)]], IU.trama(aw, ah, A, Bb, { motivo: 5 }), 250), g = c.getContext('2d'), cx = aw / 2, cy = ah * 0.25;
+    for (let i = 0; i < 24; i++) { const a = i / 24 * TAU, r0 = 20, r1 = i % 2 ? 25 : 29; g.strokeStyle = Col.str(Col.mix(k, N, i % 2 ? 0.62 : 0.4)); g.lineWidth = 1.4; g.beginPath(); g.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); g.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); g.stroke(); }
+    const y = Math.round(ah * 0.47); g.fillStyle = Col.str(N); g.fillRect(10, y, aw - 20, 5); for (let x = 12; x < aw - 14; x += 6) { g.fillStyle = Col.str(Col.mix(k, N, 0.35)); g.fillRect(x, y + 1, 3, 3); g.fillStyle = Col.str(hi); g.fillRect(x, y + 1, 1, 1); } return c; }); }
   function draw(ctx) {
-    const O = G.boonOffer; if (!O) return; const V = Render.V, d = V.dpr, W = V.Wd, H = V.Hd;
+    const O = G.boonOffer; if (!O) return; const V = Render.V, d = V.dpr, W = V.Wd, H = V.Hd, u = IU.U(), m = Menus.M();
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'source-over'; ctx.imageSmoothingEnabled = false;
-    ctx.fillStyle = 'rgba(6,4,12,0.72)'; ctx.fillRect(0, 0, W, H); ctx.textAlign = 'center';
-    const p = O.order[O.step], h = G.heroes[p], pc = Game.PCOL[p];
-    ctx.font = `800 ${Math.min(H * 0.065, 28 * d)}px Cinzel, serif`; ctx.fillStyle = '#ffe2a0'; ctx.fillText('Dones de los Patronos', W / 2, H * 0.13);
-    ctx.font = `800 ${13 * d}px Nunito, sans-serif`; ctx.fillStyle = pc.hex; ctx.fillText(`Elige ${pc.name} · ${h.name}${G.ctrl[p] === 'ai' ? ' (la máquina)' : ''}`, W / 2, H * 0.2);
+    const p = O.order[O.step], h = G.heroes[p], pc = Game.PCOL[p]; IU.telon(ctx, pc.hex, 0.72);
+    IU.titulo(ctx, 'Dones de los Patronos', W / 2, H * 0.125, 25 * m, { sombra: true });
+    // a quién le toca: los retratos en el orden en que eligen
+    { const n = O.order.length, ps = Math.max(1, Math.round(0.62 * u)), s = 34 * ps; let t = `Elige ${pc.name} · ${h.name}${G.ctrl[p] === 'ai' ? ' (la máquina)' : ''}`; ctx.font = `800 ${13 * m * d}px Nunito, sans-serif`; const tw = ctx.measureText(t).width, tot = n * (s + 5 * u) + 8 * u + tw; let x = W / 2 - tot / 2; const y = H * 0.195;
+      O.order.forEach((who, i) => { ctx.globalAlpha = i < O.step ? 0.3 : i === O.step ? 1 : 0.65; ctx.imageSmoothingEnabled = false; ctx.drawImage(Hud.portraitOf(G.heroes[who]), Math.round(x), Math.round(y - s / 2), s, s); ctx.globalAlpha = 1; if (i === O.step) { ctx.fillStyle = pc.hex; ctx.fillRect(Math.round(x), Math.round(y + s / 2 + u), s, u); } x += s + 5 * u; }); IU.txt(ctx, t, x + 8 * u, y + 4.5 * m * d, 13 * m, { c: pc.hex }); }
     cards().forEach((k, i) => {
-      const c = k.c, x = k.x * d, y = k.y * d, w = k.w * d, hh = k.h * d, col = c.duo ? '#ffe9a8' : PAT[c.p].col, on = !Hud.touch && i === O.sel;
-      ctx.fillStyle = 'rgba(18,12,28,0.95)'; ctx.strokeStyle = col; ctx.lineWidth = (on ? 3.5 : 2) * d; ctx.beginPath(); ctx.roundRect(x, y, w, hh, 12 * d); ctx.fill(); ctx.stroke();
-      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.35; const gw = w * 0.5; ctx.drawImage(FX.glow(col), x + w / 2 - gw, y + hh * 0.24 - gw, gw * 2, gw * 2); ctx.restore();
-      const s = sigil(c.duo ? 'duo' : c.p), sc = Math.max(2, Math.round(hh * 0.22 / 18)); ctx.drawImage(s, Math.round(x + w / 2 - 9 * sc), Math.round(y + hh * 0.24 - 9 * sc), 18 * sc, 18 * sc);
-      ctx.font = `800 ${Math.min(15 * d, w * 0.1)}px Cinzel, serif`; ctx.fillStyle = col; ctx.fillText(nameOf(c), x + w / 2, y + hh * 0.52);
-      ctx.font = `800 ${10 * d}px Nunito, sans-serif`; ctx.fillStyle = '#b8a888'; ctx.fillText(c.duo ? 'DON DÚO · ' + PAT[c.duo.a].name + ' + ' + PAT[c.duo.b].name : SLOTN[c.slot].toUpperCase() + ' · ' + c.slot.toUpperCase(), x + w / 2, y + hh * 0.6);
-      ctx.font = `800 ${Math.min(11.5 * d, w * 0.075)}px Nunito, sans-serif`; ctx.fillStyle = '#efe4c8'; wrap(ctx, desc(c), x + w / 2, y + hh * 0.71, w * 0.86, 13 * d);
-      const old = !c.duo && has(h, c.slot); if (old) { ctx.font = `800 ${9 * d}px Nunito, sans-serif`; ctx.fillStyle = '#ff9a8a'; ctx.fillText('Reemplaza: ' + nameOf(old), x + w / 2, y + hh * 0.95); }
+      const c = k.c, col = c.duo ? '#ffe9a8' : PAT[c.p].col, on = !Hud.touch && i === O.sel, e = 1 - Math.pow(1 - clamp((O.t - i * 0.08) / 0.35, 0, 1), 3), x = k.x * d, y = k.y * d + (1 - e) * 34 * d - (on ? 4 * d : 0), w = k.w * d, hh = k.h * d, cx = x + w / 2, cy = y + hh * 0.25;
+      ctx.globalAlpha = e; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = e * (on ? 0.42 : 0.22); ctx.drawImage(FX.glow(col), x - w * 0.25, y - hh * 0.18, w * 1.5, hh * 1.3); ctx.restore();
+      const es = estela(Math.round(w / u), Math.round(hh / u), col, on); IU.dib(ctx, es, x, y, u);
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = e * (0.5 + 0.12 * Math.sin(G.time * 3 + i)); const gw = 34 * u; ctx.drawImage(FX.glow(col), cx - gw, cy - gw, gw * 2, gw * 2); ctx.restore();
+      const s = sigil(c.duo ? 'duo' : c.p), sc = Math.max(2 * u, Math.round(hh * 0.2 / 18 / u) * u); ctx.drawImage(s, Math.round(cx - 9 * sc), Math.round(cy - 9 * sc), 18 * sc, 18 * sc);
+      IU.titulo(ctx, nameOf(c), cx, y + hh * 0.6, Math.min(17 * m, k.w * 0.088), { max: w - 22 * u, rampa: c.duo ? 'oro' : { sol: 'oro', marea: 'agua', tormenta: 'celeste', raiz: 'jade', escarcha: 'celeste', eco: 'morado', sombra: 'plata' }[c.p] || 'oro' });
+      IU.txt(ctx, c.duo ? 'Don dúo · ' + PAT[c.duo.a].name + ' y ' + PAT[c.duo.b].name : { ataque: 'En tu ataque', especial: 'En tu especial', esquive: 'Al esquivar', pareja: 'En la técnica de pareja', pasivo: 'Siempre contigo' }[c.slot] || SLOTN[c.slot], cx, y + hh * 0.675, 10.5 * m, { c: '#bca8d0', al: 'center', max: w - 22 * u });
+      const old = !c.duo && has(h, c.slot); IU.parrafo(ctx, desc(c), cx, y + hh * 0.765, Math.min(12 * m, k.w * 0.068), w - 30 * u, { c: '#f0e6cc', al: 'center', maxL: old ? 2 : 3, lh: 1.2 });
+      if (old) IU.txt(ctx, 'Reemplaza: ' + nameOf(old), cx, y + hh - 11 * u, 9.5 * m, { c: '#ff9a8a', al: 'center', max: w - 22 * u });
+      ctx.globalAlpha = 1; if (on && e > 0.95) IU.foco(ctx, x, y, w, hh, '#fff2c0');
     });
+    if (!Hud.touch && G.ctrl[p] === 'human') IU.txt(ctx, p ? 'Flechas: mover · 1 o Enter: elegir' : 'A / D: mover · J: elegir', W / 2, H - 10 * d, 10 * m, { c: '#cdb9d8', al: 'center' });
   }
-  function wrap(ctx, s, x, y, mw, lh) { const words = s.split(' '); let line = '', yy = y; for (const w of words) { const t = line ? line + ' ' + w : w; if (ctx.measureText(t).width > mw && line) { ctx.fillText(line, x, yy); line = w; yy += lh; } else line = t; } if (line) ctx.fillText(line, x, yy); }
   /* ---------- entrada ---------- */
   function tap(x, y) { const O = G.boonOffer; if (!O) return false; const p = O.order[O.step]; if (G.ctrl[p] !== 'human') return true;
     for (const k of cards()) if (x > k.x && x < k.x + k.w && y > k.y && y < k.y + k.h) { take(k.c); break; } return true; }

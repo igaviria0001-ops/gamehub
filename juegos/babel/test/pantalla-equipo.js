@@ -1,6 +1,6 @@
 /* Prueba de la pantalla de equipo: el baúl del campamento la abre, tocar una pieza y PONER, Esc cierra.
    Uso: node juegos/babel/build.js && node juegos/babel/test/pantalla-equipo.js */
-const { chromium } = require('playwright');
+const { chromium } = require('./util');
 const ok = (c, m) => { if (!c) { console.log('FALLA: ' + m); process.exitCode = 1; } else console.log('ok · ' + m); };
 (async () => {
   const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
@@ -15,12 +15,10 @@ const ok = (c, m) => { if (!c) { console.log('FALLA: ' + m); process.exitCode = 
   await p.waitForTimeout(300); await p.screenshot({ path: (process.env.OUT || require('os').tmpdir() + '/') + 'equipo1.png' });
   // tocar la primera pieza de la mochila y ponerla
   const before = await p.evaluate(() => { const G = __babel.Game.G; return { it: G.bag[0][0] && G.bag[0][0].id, slot: G.bag[0][0] && G.bag[0][0].slot }; });
-  const L = await p.evaluate(() => ({ W: innerWidth, H: innerHeight }));
-  await p.evaluate(() => { const E = __babel.Equipo; }); 
-  // coordenadas de la rejilla: como en lay()
-  const pos = await p.evaluate(() => { const W = innerWidth, H = innerHeight, m = Math.min(W / 844, H / 390), cell = Math.round(46 * m), topY = H * 0.17; return { gx: W * 0.66 + cell / 2, gy: topY + 26 * m + cell / 2 }; });
+  // las casillas se miden con la misma cuenta que usa la pantalla
+  const pos = await p.evaluate(() => { const r = __babel.Equipo.lay().grid[0]; return { gx: r.x + r.w / 2, gy: r.y + r.h / 2 }; });
   await p.touchscreen.tap(pos.gx, pos.gy); await p.waitForTimeout(400); await p.screenshot({ path: (process.env.OUT || require('os').tmpdir() + '/') + 'equipo2.png' });
-  const btn = await p.evaluate(() => { const W = innerWidth, H = innerHeight, m = Math.min(W / 844, H / 390), cell = Math.round(46 * m), gap = Math.round(6 * m), topY = H * 0.17, gy = topY + 26 * m, iy = gy + 2 * (cell + gap) + 8 * m, ih = H * 0.3; return { x: W * 0.62 + W * 0.36 * 0.24, y: iy + ih - 30 * m + 14 * m }; });
+  const btn = await p.evaluate(() => { const b = __babel.Equipo.lay().btns[0]; return { x: b.x + b.w / 2, y: b.y + b.h / 2 }; });
   await p.touchscreen.tap(btn.x, btn.y); await p.waitForTimeout(300);
   const after = await p.evaluate(slot => { const G = __babel.Game.G; return G.eq[0][slot] && G.eq[0][slot].id; }, before.slot);
   ok(after === before.it, 'tocar la pieza y PONER la deja puesta');

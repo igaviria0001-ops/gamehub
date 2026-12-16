@@ -1,6 +1,6 @@
 // Fase 11: las reglas de los pisos de arriba (viento, frío, espejos, gravedad baja).
 // node juegos/babel/test/reglas-altas.js  (capturas en test/shots/regla-*.png)
-const { chromium } = require('playwright'), path = require('path'), fs = require('fs');
+const { chromium } = require('./util'), path = require('path'), fs = require('fs');
 const OUT = path.join(__dirname, 'shots'); fs.mkdirSync(OUT, { recursive: true });
 (async () => {
   const b = await chromium.launch(); const errs = []; let bad = 0;

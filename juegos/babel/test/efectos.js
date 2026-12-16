@@ -1,7 +1,7 @@
 // Fase 9 (Gráficos IV): capturas de los poderes y efectos, y que no haya errores.
 // node juegos/babel/test/efectos.js [escena…]  → juegos/babel/test/shots/fx-*.png
 // En la nube: NODE_PATH=/opt/npm-tools/node_modules PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers
-const { chromium } = require('playwright'), path = require('path'), fs = require('fs');
+const { chromium } = require('./util'), path = require('path'), fs = require('fs');
 const OUT = path.join(__dirname, 'shots'); fs.mkdirSync(OUT, { recursive: true });
 const only = process.argv.slice(2);
 const MOB = [844, 390, 3], PC = [1280, 720, 1];

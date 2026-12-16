@@ -37,7 +37,7 @@ const Partidas = (() => {
   }
   function borrar(id) { put(all().filter(p => p.id !== id)); if (cur && cur.id === id) cur = null; }
   // se guarda cuando la sala está tranquila (sin tarjetas abiertas ni cambio de sala)
-  function tick() { if (dirty && cur && G.floor && !G.boonOffer && !G.trans && !G.asc && !G.wipe) write(); }
+  function tick() { if (dirty && cur && G.floor && !G.boonOffer && !(G.trans && G.trans.ph === 'out') && !G.asc && !G.wipe) write(); } // (mientras se ve la tarjeta de la sala nueva ya se guarda: si cierran ahí, no pierden el piso)
   const prevRoom = Game.onRoom, prevClear = Game.onCleared;
   Game.onRoom = i => { if (prevRoom) prevRoom(i); dirty = true; };
   Game.onCleared = () => { if (prevClear) prevClear(); dirty = true; };

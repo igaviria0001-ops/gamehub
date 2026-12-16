@@ -1,7 +1,7 @@
 /* Prueba del Gran Lobo (jefe del Norte): la ventisca, espalda con espalda, el salto que muerde al que está solo,
    el aullido (lobos de las nieves), la huida a la cueva (y que la máquina lo siga), la carga y los carámbanos, y Gleipnir.
    Uso: node juegos/babel/build.js && node juegos/babel/test/lobo.js   (OUT=/tmp/ para guardar capturas) */
-const { chromium } = require('playwright');
+const { chromium } = require('./util');
 const path = require('path');
 const url = 'file://' + path.join(__dirname, 'index.html'), OUT = process.env.OUT || require('os').tmpdir() + '/';
 const ok = (c, m) => { if (!c) { console.log('FALLA: ' + m); process.exitCode = 1; } else console.log('ok · ' + m); };

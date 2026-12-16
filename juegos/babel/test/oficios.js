@@ -1,7 +1,7 @@
 /* Prueba del nivel y los talentos del oficio (fase 8): matar da experiencia, subir de nivel da un punto,
    la pestaña TALENTOS lo gasta, el talento cambia el daño y todo queda guardado aparte (bab_oficios_nivel).
    Uso: node juegos/babel/build.js && node juegos/babel/test/oficios.js */
-const { chromium } = require('playwright');
+const { chromium } = require('./util');
 const ok = (c, m) => { if (!c) { console.log('FALLA: ' + m); process.exitCode = 1; } else console.log('ok · ' + m); };
 const OUT = process.env.OUT || require('os').tmpdir() + '/';
 (async () => {
@@ -41,7 +41,7 @@ const OUT = process.env.OUT || require('os').tmpdir() + '/';
   const d0 = await dmg();
   // dos puntos a la Lanza (tecla E) y uno a la Muralla tocando su «+»
   await p.keyboard.press('e'); await p.keyboard.press('e'); await p.waitForTimeout(200);
-  const plus = await p.evaluate(() => { const W = innerWidth, H = innerHeight, m = Math.min(W / 844, H / 390), cell = Math.round(46 * m), gap = Math.round(6 * m), topY = H * 0.17, gx = W * 0.66, gy = topY + 26 * m; return { x: gx + 40 * m, y: gy + 40 * m }; });
+  const plus = await p.evaluate(() => { const r = __babel.Equipo.lay().talRows[0].plus; return { x: r.x + r.w / 2, y: r.y + r.h / 2 }; });
   await p.touchscreen.tap(plus.x, plus.y); await p.waitForTimeout(300);
   const T = await p.evaluate(() => ({ tal: __babel.Oficios.rec('guard').tal, g: __babel.Game.G.tal[0], pts: __babel.Oficios.info(0).pts }));
   ok(T.tal[1] === 2 && T.g[1] === 2, 'la tecla E pone puntos en la segunda rama (' + JSON.stringify(T) + ')');

@@ -1,7 +1,7 @@
 /* Prueba de los pedidos de Ignacio (9 dic): todos los dones de cada Patrono en cada espacio se cumplen (el Paso deja su
    rastro), la mochila se abre en plena pelea (y sin conexión pausa) y los regalos vuelan del que da al héroe.
    Uso: node juegos/babel/build.js && node juegos/babel/test/pedidos.js */
-const { chromium } = require('playwright');
+const { chromium } = require('./util');
 const path = require('path');
 const url = 'file://' + path.join(__dirname, 'index.html');
 const ok = (c, m) => { if (!c) { console.log('FALLA: ' + m); process.exitCode = 1; } else console.log('ok · ' + m); };

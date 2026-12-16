@@ -2,7 +2,7 @@
    trabados → piso 2, y partidas guardadas (varias, recargar, seguir una).
    Uso: node juegos/babel/build.js && node juegos/babel/test/torre.js
    (abre test/index.html con file://; usa NODE_PATH y PLAYWRIGHT_BROWSERS_PATH como las otras). */
-const { chromium } = require('playwright');
+const { chromium } = require('./util');
 const path = require('path');
 const url = 'file://' + path.join(__dirname, 'index.html');
 const ok = (c, m) => { if (!c) { console.log('FALLA: ' + m); process.exitCode = 1; } else console.log('ok · ' + m); };

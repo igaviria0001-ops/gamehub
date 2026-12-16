@@ -149,7 +149,7 @@ const Subida = (() => {
   }
   Game.startSubida = start;
   Game.onFloorEnd = () => { const n = G.floor.n + 1, w = { babilonia: 'Babilonia', egipto: 'Egipto', angkor: 'Angkor', andes: 'Los Andes', norte: 'Escandinavia', persia: 'Persia', cima: 'La Cima' }[Game.floorPlan(n, G.floor.seed).world];
-    G.trans = { ph: 'out', t: 0, door: null, fn: () => Game.nextFloor(), card: { k: 'camp', title: 'PISO ' + n, sub: w + ' · el campamento' } }; };
+    G.trans = { ph: 'out', t: 0, door: null, largo: true, fn: () => Game.nextFloor(), card: { k: 'camp', title: 'PISO ' + n, sub: w + ' · el campamento' } }; };
   /* ---------- cada cuadro (solo el anfitrión) ---------- */
   const speedOf = S => S.done ? Math.max(0, 70 - S.after * 60) : S.jam != null ? 0 : S.kind === 'luces' ? 70 * (0.3 + 0.7 * S.a) : 70;
   const CAP = { tornos: [3, 5], cascotes: [2, 2], luces: [2, 2], cornisas: [2, 2], pasajero: [3, 3], ladrones: [1, 1] };

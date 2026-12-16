@@ -1,7 +1,7 @@
 // Fase 10 (Gráficos V): los mundos de los pisos 4 a 7 (Andes, Norte, Persia, la Cima) con sus criaturas.
 // node juegos/babel/test/mundos.js  → capturas juegos/babel/test/shots/mundo-*.png y comprobaciones
 // En la nube: NODE_PATH=/opt/npm-tools/node_modules PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers
-const { chromium } = require('playwright'), path = require('path'), fs = require('fs');
+const { chromium } = require('./util'), path = require('path'), fs = require('fs');
 const OUT = path.join(__dirname, 'shots'); fs.mkdirSync(OUT, { recursive: true });
 const only = process.argv.slice(2);
 (async () => {

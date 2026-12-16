@@ -2,7 +2,7 @@
    eclipse, festival y tormenta en un combate; el mercader ambulante y la sala de reto (contrarreloj; en los Andes
    el premio es el pichón de cóndor). Capturas de cada uno.
    Uso: node juegos/babel/build.js && node juegos/babel/test/eventos.js   (OUT=/tmp/ para las capturas) */
-const { chromium } = require('playwright');
+const { chromium } = require('./util');
 const path = require('path');
 const url = 'file://' + path.join(__dirname, 'index.html'), OUT = process.env.OUT || require('os').tmpdir() + '/';
 const ok = (c, m) => { if (!c) { console.log('FALLA: ' + m); process.exitCode = 1; } else console.log('ok · ' + m); };

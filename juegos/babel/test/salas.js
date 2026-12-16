@@ -1,6 +1,6 @@
 /* Prueba de las salas de la torre de verdad, las reglas de cada mundo, los sótanos y la Naga.
    Uso: node juegos/babel/build.js && node juegos/babel/test/salas.js   (OUT=/tmp/ para guardar capturas) */
-const { chromium } = require('playwright');
+const { chromium } = require('./util');
 const path = require('path');
 const url = 'file://' + path.join(__dirname, 'index.html'), OUT = process.env.OUT || require('os').tmpdir() + '/';
 const ok = (c, m) => { if (!c) { console.log('FALLA: ' + m); process.exitCode = 1; } else console.log('ok · ' + m); };

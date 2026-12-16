@@ -1,7 +1,7 @@
 /* Prueba del Amaru (jefe de los Andes): la quebrada y sus puentes, los ataques con aviso, el puente que se corta
    y la caída, sostener la soga con PAREJA (y que la máquina la sostenga), la orilla que arde (furioso) y la muerte.
    Uso: node juegos/babel/build.js && node juegos/babel/test/amaru.js   (OUT=/tmp/ para guardar capturas) */
-const { chromium } = require('playwright');
+const { chromium } = require('./util');
 const path = require('path');
 const url = 'file://' + path.join(__dirname, 'index.html'), OUT = process.env.OUT || require('os').tmpdir() + '/';
 const ok = (c, m) => { if (!c) { console.log('FALLA: ' + m); process.exitCode = 1; } else console.log('ok · ' + m); };

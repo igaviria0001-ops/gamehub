@@ -3,7 +3,7 @@
    un poquito (distrae, trae oro, avisa trampas, encuentra grietas, flechas del cuervo, la cola que para un golpe).
    La cuidadora, presa en el Norte, arma el corral para cambiar de mascota. Capturas en celular y en PC.
    Uso: node juegos/babel/build.js && node juegos/babel/test/mascotas.js   (OUT=/tmp/ para las capturas) */
-const { chromium } = require('playwright');
+const { chromium } = require('./util');
 const path = require('path');
 const url = 'file://' + path.join(__dirname, 'index.html'), OUT = process.env.OUT || require('os').tmpdir() + '/';
 const ok = (c, m) => { if (!c) { console.log('FALLA: ' + m); process.exitCode = 1; } else console.log('ok · ' + m); };

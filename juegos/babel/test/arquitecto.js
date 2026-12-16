@@ -2,7 +2,7 @@
    (la máquina también), el golpe de la vara, los muros que levanta y derriba, las tres fases con los ecos de los jefes
    de abajo y el final (la piedra angular).
    Uso: node juegos/babel/build.js && node juegos/babel/test/arquitecto.js   (OUT=/tmp/ para guardar capturas) */
-const { chromium } = require('playwright');
+const { chromium } = require('./util');
 const path = require('path');
 const url = 'file://' + path.join(__dirname, 'index.html'), OUT = process.env.OUT || require('os').tmpdir() + '/';
 const ok = (c, m) => { if (!c) { console.log('FALLA: ' + m); process.exitCode = 1; } else console.log('ok · ' + m); };

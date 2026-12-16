@@ -130,26 +130,22 @@ const Viva = (() => {
     }, { pal: Pal.R[rp].concat(Pal.set('wood', 'bone'), [[220, 235, 255], [255, 255, 255]]), dither: 0.1, outline: true, rim: 0.5 })); }
   let UI = null;
   function open(who) { if (typeof Torre !== 'undefined') { Torre.toggleMap(false); Torre.showMap(0); } UI = { who, i: 0 }; }
-  function lay() { const W = innerWidth, H = innerHeight, m = Math.min(W / 844, H / 390), cw = Math.min(150 * m, (W * 0.9 - 30 * m) / 4), ch = 150 * m, x0 = W / 2 - (cw * 4 + 30 * m) / 2, y0 = H / 2 - ch / 2 + 10 * m;
-    return { W, H, m, cards: POCIONES.map((p, k) => ({ id: p.id, x: x0 + k * (cw + 10 * m), y: y0, w: cw, h: ch })), done: { x: W - 96 * m - 10, y: 10, w: 96 * m, h: 30 * m } }; }
+  function lay() { const L = Taller.base(0.5), { W, m } = L, g = 13 * m, cw = Math.min(188 * m, (W * 0.94 - 3 * g) / 4), ch = Math.min(L.A.h * 0.88, 262 * m), x0 = W / 2 - (cw * 4 + g * 3) / 2, y0 = L.A.y + (L.A.h - ch) / 2;
+    return Object.assign(L, { cards: POCIONES.map((p, k) => ({ id: p.id, x: x0 + k * (cw + g), y: y0, w: cw, h: ch })) }); }
   function choose(id) { const i = UI.who; if (online() && NetPlay.isClient) NetPlay.send({ t: 'pocion', who: i, k: id }, true, 'host'); else drink(i, id); UI = null; }
   const inR = (x, y, r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
   function tap(x, y) { const L = lay(); if (inR(x, y, L.done)) { UI = null; return; } L.cards.forEach((c, k) => { if (inR(x, y, c)) { if (UI.i === k) choose(c.id); else UI.i = k; } }); }
   function key(e) { const k = e.key.toLowerCase(), c = e.code; if (c === 'Escape' || k === 'l' || c === 'Numpad3' || c === 'Digit3') { UI = null; return; }
     if (k === 'a' || c === 'ArrowLeft') UI.i = (UI.i + 3) % 4; else if (k === 'd' || c === 'ArrowRight') UI.i = (UI.i + 1) % 4; else if (k === 'j' || k === ' ' || k === 'enter' || c === 'Numpad1' || c === 'Comma' || c === 'Digit1') choose(POCIONES[UI.i].id); }
-  function draw(ctx) { const L = lay(), d = Render.V.dpr, W = L.W * d, H = L.H * d, m = L.m, fd = d * clamp(m, 1, 1.6), T = G.time;
-    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = 'rgba(6,12,8,0.9)'; ctx.fillRect(0, 0, W, H);
-    ctx.textAlign = 'center'; ctx.font = `800 ${Math.min(21 * fd, H * 0.06)}px Cinzel, serif`; ctx.fillStyle = '#c8f0a8'; ctx.fillText('Las pociones de Sopheak', W / 2, (L.cards[0].y - 34 * m) * d);
-    ctx.font = `800 ${10 * fd}px Nunito, sans-serif`; ctx.fillStyle = '#9ab890'; ctx.fillText(`Para ${Game.PCOL[UI.who].name} · ${G.heroes[UI.who].name} · una sola, dura todo el piso · ${Hud.touch ? 'toca dos veces para beberla' : 'J o 1 para beberla'}`, W / 2, (L.cards[0].y - 16 * m) * d);
-    L.cards.forEach((c, k) => { const p = POCIONES[k], sel = UI.i === k;
-      ctx.fillStyle = sel ? 'rgba(24,40,24,0.97)' : 'rgba(14,22,14,0.92)'; ctx.beginPath(); ctx.roundRect(c.x * d, c.y * d, c.w * d, c.h * d, 12 * d); ctx.fill(); ctx.lineWidth = (sel ? 3 : 1.3) * d; ctx.strokeStyle = sel ? '#fff2c0' : p.col; ctx.stroke();
-      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = sel ? 0.5 + 0.15 * Math.sin(T * 5) : 0.25; ctx.drawImage(FX.glow(p.col), (c.x + c.w * 0.15) * d, (c.y + 6 * m) * d, c.w * 0.7 * d, c.w * 0.7 * d); ctx.restore();
-      // el frasco
-      const fl = flask(p), sc = Math.max(2, Math.floor(c.w * 0.42 * d / fl.width)), bob = sel ? Math.sin(T * 4) * 2 * d : 0; ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(fl, Math.round((c.x + c.w / 2) * d - fl.width * sc / 2), Math.round((c.y + 10 * m) * d + bob), fl.width * sc, fl.height * sc);
-      ctx.font = `800 ${11.5 * fd}px Cinzel, serif`; ctx.fillStyle = sel ? '#ffe9a8' : '#e0f0d0'; ctx.fillText(p.n, (c.x + c.w / 2) * d, (c.y + c.h - 36 * m) * d);
-      ctx.font = `800 ${8.5 * fd}px Nunito, sans-serif`; ctx.fillStyle = '#b8d0b0'; const ws = p.d.split(' '); let line = '', yy = c.y + c.h - 22 * m; for (const w of ws) { const tr = line ? line + ' ' + w : w; if (ctx.measureText(tr).width > (c.w - 12 * m) * d && line) { ctx.fillText(line, (c.x + c.w / 2) * d, yy * d); yy += 11 * m; line = w; } else line = tr; } ctx.fillText(line, (c.x + c.w / 2) * d, yy * d); });
-    const B = L.done; ctx.fillStyle = 'rgba(120,70,20,0.95)'; ctx.beginPath(); ctx.roundRect(B.x * d, B.y * d, B.w * d, B.h * d, B.h * d / 2); ctx.fill(); ctx.strokeStyle = '#e8b54d'; ctx.lineWidth = 1.5 * d; ctx.stroke(); ctx.font = `800 ${12 * fd}px Nunito, sans-serif`; ctx.fillStyle = '#ffe9a8'; ctx.fillText('Ahora no', (B.x + B.w / 2) * d, (B.y + B.h / 2 + 4 * m) * d);
+  function draw(ctx) { const L = lay(), d = Render.V.dpr, m = L.m, u = IU.U(), T = G.time, i = UI.who;
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'source-over';
+    Taller.cabeza(ctx, L, { titulo: 'Las pociones de Sopheak', rampa: 'jade', c: POCIONES[UI.i].col, salir: 'Ahora no', sub: `Para ${Game.PCOL[i].name} · ${G.heroes[i].name} · una sola, y dura todo el piso`, teclas: i ? 'Flechas: mover · 1: beber · 3: ahora no' : 'A y D: mover · J: beber · L o Esc: ahora no' });
+    L.cards.forEach((c, k) => { const p = POCIONES[k], sel = UI.i === k, x = c.x * d, y = (c.y - (sel ? 4 * m : 0)) * d, w = c.w * d, h = c.h * d, cx = x + w / 2; IU.placa(ctx, x, y, w, h, { c: p.col, on: sel, tono: 'selva' });
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = sel ? 0.55 + 0.12 * Math.sin(T * 5) : 0.26; ctx.drawImage(FX.glow(p.col), x, y + h * 0.02, w, h * 0.62); ctx.restore();
+      const fl = flask(p), sc = Math.max(2, Math.floor(Math.min(w * 0.5 / fl.width, h * 0.46 / fl.height))), bob = sel ? Math.round(Math.sin(T * 4) * 2) * u : 0; ctx.imageSmoothingEnabled = false; ctx.drawImage(fl, Math.round(cx - fl.width * sc / 2), Math.round(y + h * 0.32 - fl.height * sc / 2 + bob), fl.width * sc, fl.height * sc);
+      if (sel) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (let q = 0; q < 7; q++) { const t = (T * 0.45 + q * 0.143) % 1; ctx.globalAlpha = (1 - t) * 0.8; ctx.fillStyle = p.col; ctx.fillRect(Math.round(cx + Math.sin(q * 5 + t * 4) * w * 0.2), Math.round(y + h * 0.42 - t * h * 0.36), 2 * u, 2 * u); } ctx.restore(); }
+      IU.regla(ctx, cx, y + h * 0.61, w * 0.84, p.col); IU.titulo(ctx, p.n, cx, y + h * 0.71, 14 * m, { max: w - 14 * u, rampa: sel ? 'oro' : 'jade' }); IU.parrafo(ctx, p.d, cx, y + h * 0.79, 10.5 * m, w - 20 * u, { c: '#e4f0d8', al: 'center', maxL: 3, lh: 1.16 });
+      if (sel) { IU.foco(ctx, x, y, w, h); IU.txt(ctx, Hud.touch ? 'Toca otra vez para beberla' : `${i ? '1' : 'J'}: beberla`, cx, y + h - 9 * u, 9.5 * m, { c: '#ffe9a8', al: 'center', max: w - 12 * u }); } });
     ctx.restore(); }
   if (typeof Equipo !== 'undefined') { const _o = Equipo.isOpen, _d = Equipo.draw, _t = Equipo.tap, _k = Equipo.key, _c = Equipo.close, _tk = Equipo.tick;
     Equipo.isOpen = () => _o() || !!UI; Equipo.draw = ctx => { _d(ctx); if (UI) draw(ctx); }; Equipo.tap = (x, y) => { if (!UI) return _t(x, y); tap(x, y); return true; };
@@ -175,16 +171,13 @@ const Viva = (() => {
     const k = nCurses(); if (G.gold > lastGold && k) { goldAcc += (G.gold - lastGold) * 0.25 * k; const add = Math.floor(goldAcc); if (add > 0) { goldAcc -= add; G.gold += add; } } lastGold = G.gold;
   }
   // los premios en pantalla (encima del juego, debajo de los botones)
-  function drawAwards(ctx, V) { const A = G.awards; if (!A || !A.list || G.trans || Render.quiet) return; const d = V.dpr, W = V.Wd, H = V.Hd, t = A.t, a = clamp(Math.min(t / 0.35, (7 - t) / 0.5), 0, 1); if (a <= 0) return;
-    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = a; const cw = Math.min(W * 0.3, 250 * d), ch = 92 * d, y = H * 0.3;
-    ctx.textAlign = 'center'; ctx.font = `800 ${Math.min(16 * d, H * 0.045)}px Cinzel, serif`; ctx.fillStyle = '#ffe9a8'; ctx.fillText('Premios del piso ' + A.n, W / 2, y - 10 * d);
-    A.list.forEach((p, i) => { if (!p) return; const x = W / 2 + (i ? 8 * d : -cw - 8 * d), pop = ease.back(clamp((t - 0.2 - i * 0.25) / 0.4, 0, 1)), col = Game.PCOL[i].hex;
-      ctx.save(); ctx.translate(x + cw / 2, y + ch / 2); ctx.scale(pop, pop); ctx.rotate((i ? 1 : -1) * 0.03); ctx.translate(-cw / 2, -ch / 2);
-      ctx.fillStyle = 'rgba(16,10,24,0.94)'; ctx.beginPath(); ctx.roundRect(0, 0, cw, ch, 12 * d); ctx.fill(); ctx.lineWidth = 2 * d; ctx.strokeStyle = col; ctx.stroke();
-      const pt = typeof Hud !== 'undefined' && Hud.portraitOf && G.heroes[i] ? Hud.portraitOf(G.heroes[i]) : null; if (pt) { const s = (ch - 24 * d) / pt.height; ctx.imageSmoothingEnabled = false; ctx.drawImage(pt, 12 * d, 12 * d, pt.width * s, pt.height * s); }
-      ctx.textAlign = 'left'; ctx.font = `800 ${9 * d}px Nunito, sans-serif`; ctx.fillStyle = col; ctx.fillText(Game.PCOL[i].name + ' · ' + G.heroes[i].name, ch - 2 * d, 24 * d);
-      let fs = 14; ctx.font = `800 ${fs * d}px Cinzel, serif`; while (ctx.measureText(p.t).width > cw - ch - 6 * d && fs > 8) { fs -= 0.5; ctx.font = `800 ${fs * d}px Cinzel, serif`; } ctx.fillStyle = '#ffe9a8'; ctx.fillText(p.t, ch - 2 * d, 48 * d);
-      fs = 9.5; ctx.font = `800 ${fs * d}px Nunito, sans-serif`; while (ctx.measureText(p.s).width > cw - ch - 6 * d && fs > 7) { fs -= 0.5; ctx.font = `800 ${fs * d}px Nunito, sans-serif`; } ctx.fillStyle = '#c8b8a0'; ctx.fillText(p.s, ch - 2 * d, 66 * d);
+  function drawAwards(ctx, V) { const A = G.awards; if (!A || !A.list || G.trans || Render.quiet) return; const d = V.dpr, W = V.Wd, H = V.Hd, t = A.t, m = Menus.M(), u = IU.U(), a = clamp(Math.min(t / 0.35, (7 - t) / 0.5), 0, 1); if (a <= 0) return;
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = a; const cw = Math.min(W * 0.34, 268 * m * d), ch = 92 * m * d, y = H * 0.31;
+    IU.titulo(ctx, 'Premios del piso ' + A.n, W / 2, y - 13 * m * d, 18 * m, { sombra: true });
+    A.list.forEach((p, i) => { if (!p) return; const x = W / 2 + (i ? 8 * m * d : -cw - 8 * m * d), pop = ease.back(clamp((t - 0.2 - i * 0.25) / 0.4, 0, 1)), col = Game.PCOL[i].hex; if (pop <= 0) return;
+      ctx.save(); ctx.translate(x + cw / 2, y + ch / 2); ctx.scale(pop, pop); ctx.translate(-cw / 2, -ch / 2); IU.placa(ctx, 0, 0, cw, ch, { c: col, on: 1 });
+      const pt = Hud.portraitOf(G.heroes[i]), s = Math.max(1, Math.floor((ch - 18 * u) / pt.height)), pw = pt.width * s; ctx.imageSmoothingEnabled = false; ctx.drawImage(pt, Math.round(11 * u), Math.round(ch / 2 - pw / 2), pw, pw);
+      const X = 11 * u + pw + 9 * u, MW = cw - X - 11 * u; IU.txt(ctx, Game.PCOL[i].name + ' · ' + G.heroes[i].name, X, ch * 0.3, 10 * m, { c: col, max: MW }); IU.titulo(ctx, p.t, X, ch * 0.58, 15 * m, { al: 'left', max: MW }); IU.txt(ctx, p.s, X, ch * 0.8, 10 * m, { c: '#d8c8e0', max: MW });
       ctx.restore(); });
     ctx.restore(); }
   if (typeof Torre !== 'undefined') { const _dt = Torre.drawTop; Torre.drawTop = (ctx, V, sx, sy) => { _dt(ctx, V, sx, sy); evDraw(ctx, V, sx, sy); drawAwards(ctx, V); }; }
@@ -239,9 +232,8 @@ const Viva = (() => {
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.5; ctx.drawImage(FX.glow(L.c), x - 18 * s, y - 14 * s, 36 * s, 36 * s); ctx.restore();
       ctx.fillStyle = L.c; ctx.fillRect(x - 4 * s, y, 8 * s, 10 * s); ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(x - 3 * s, y + s, 2 * s, 8 * s); ctx.fillStyle = '#3a2410'; ctx.fillRect(x - 4 * s, y - s, 8 * s, s); ctx.fillRect(x - 4 * s, y + 10 * s, 8 * s, s); ctx.fillRect(x - 0.5 * s, y - 6 * s, s, 5 * s); } }
     const Rt = G.reto; if (Rt && Rt.room === G.roomN && Rt.on) { const d = V.dpr, t = Math.max(0, Rt.t), urg = t < 10, txt = Math.floor(t / 60) + ':' + String(Math.ceil(t % 60) === 60 ? 59 : Math.floor(t % 60)).padStart(2, '0');
-      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.textAlign = 'right'; const X = V.Wd - 16 * d, Y = V.Hd * 0.3, fs = (urg ? 28 + Math.sin(G.time * 12) * 2 : 26) * d; ctx.font = `800 ${fs}px Cinzel, serif`; // (a la derecha, bajo el retrato: nada lo tapa)
-      ctx.lineWidth = 5 * d; ctx.strokeStyle = '#140c14'; ctx.strokeText(txt, X, Y); ctx.fillStyle = urg ? '#ff6a4a' : '#ffe9a8'; ctx.fillText(txt, X, Y);
-      ctx.font = `800 ${9 * d}px Nunito, sans-serif`; ctx.lineWidth = 3 * d; const t2 = 'RETO · OLEADA ' + Math.min(G.wave, 3) + ' DE 3'; ctx.strokeText(t2, X, Y + 14 * d); ctx.fillStyle = '#e8d39a'; ctx.fillText(t2, X, Y + 14 * d); ctx.restore(); } }
+      const m = Menus.M(), u = IU.U(), w = 92 * m * d, hh = 52 * m * d, X = V.Wd - 12 * d - w, Y = V.Hd * 0.2; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); IU.placa(ctx, X, Y, w, hh, { c: urg ? '#ff5a3a' : '#e8b54d', on: urg, tono: urg ? 'vino' : 'noche' }); // (a la derecha, bajo el retrato: nada lo tapa)
+      IU.titulo(ctx, txt, X + w / 2, Y + hh * 0.6, (urg ? 26 + Math.sin(G.time * 12) * 1.2 : 25) * m, { rampa: urg ? 'brasa' : 'oro' }); IU.txt(ctx, 'Oleada ' + clamp(G.wave, 1, 3) + ' de 3', X + w / 2, Y + hh - 7 * u, 9.5 * m, { c: '#d8c8e0', al: 'center' }); ctx.restore(); } }
   /* ---------- la sala de reto y el mercader ambulante ---------- */
   const prevSpecial = Game.startSpecial;
   Game.startSpecial = sp => { if (sp.kind === 'reto') { G.roomWaves = Game.wavesFor(3); Game.nextWave(1.6); G.reto = { room: G.roomN, t: 50, on: true, won: false }; G.banner = { s: 'SALA DE RETO · TRES OLEADAS EN 50 SEGUNDOS', t: 0, life: 2.6 }; return true; }

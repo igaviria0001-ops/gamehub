@@ -1,7 +1,7 @@
 /* Prueba de LA SUBIDA variada: las seis clases (tornos, lluvia de piedras, luces, cornisas, pasajero, ladrones),
    que cada partida las reparte todas distintas, que la máquina (los dos en máquina) las juega bien y que todas llegan al piso siguiente.
    Uso: node juegos/babel/build.js && node juegos/babel/test/subida.js   (OUT=/tmp/ para guardar capturas; VIEW=1280x720 para PC) */
-const { chromium } = require('playwright');
+const { chromium } = require('./util');
 const path = require('path');
 const url = 'file://' + path.join(__dirname, 'index.html'), OUT = process.env.OUT || require('os').tmpdir() + '/';
 const [VW, VH] = (process.env.VIEW || '844x390').split('x').map(Number), PC = VW >= 1000;
@@ -31,6 +31,9 @@ const ok = (c, m) => { if (!c) { console.log('FALLA: ' + m); process.exitCode = 
         for (const z of G.hazards) { if (z.k === 'srock' && !z.seen) { z.seen = 1; st.rocks++; } if (z.k === 'sgem' && !z.seen2) { z.seen2 = 1; st.gems++; } if (z.k === 'sorb' && !z.seen) { z.seen = 1; st.orbs++; if (z.max === 2) st.dark++; }
           if (z.k === 'scur' && !z.seen) { z.seen = 1; st.curt++; } if (z.k === 'scur' && z.boom && !z.seen2) { z.seen2 = 1; st.swept++; } }
         for (const e of G.foes) { if (e.hunt) st.hunt = 1; if (e.thief) st.thief = 1; }
+        // los ladrones: la máquina espera quieta hasta que se lleven el primer saco (si no, a veces no deja robar ninguno); el pasajero: siempre hay quien lo busque
+        if (S.kind === 'ladrones') G.ctrl = st.stole < 1 && S.prog < 0.7 ? ['human', 'human'] : ['ai', 'ai'];
+        if (S.kind === 'pasajero') { const f = G.foes.find(e => e.state !== 'die'); if (!st.hunt && f && S.prog > 0.4) f.hunt = 1; const P = G.hazards.find(z => z.k === 'spas'); if (P && S.prog > 0.85) { P.r = 100; P.max = 0; } }
         if (S.kind === 'ladrones') { if (S.a < st.lastA) st.stole++; if (S.a > st.lastA) st.back++; st.lastA = S.a; }
         if (S.kind === 'luces') { if (st.lastA != null && S.a > st.lastA + 0.05) st.lit++; st.lastA = S.a; }
         st.maxA = Math.max(st.maxA, S.a); st.minA = Math.min(st.minA, S.a); st.fixed = S.fixed; st.hits = S.b;

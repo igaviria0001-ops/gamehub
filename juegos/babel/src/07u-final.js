@@ -73,9 +73,9 @@ const Final = (() => {
     if (F.t > T0.credits + 2.5) finish(); return true;
   }
   function finish() {
-    const F = G.fin; if (!F || F.done) return; F.done = true; record();
+    const F = G.fin; if (!F || F.done) return; F.done = true; record(); F.run = typeof Partidas !== 'undefined' && Partidas.cur ? Partidas.cur.id : null;
     if (typeof Partidas !== 'undefined' && Partidas.cur) Partidas.borrar(Partidas.cur.id); // la torre ya es de ellos: esta partida no sigue
-    G.fin = null; Main.salir();
+    const run = typeof Partidas !== 'undefined' && Partidas.cur ? Partidas.cur.id : F.run; G.fin = null; Main.salir(); if (typeof Album !== 'undefined' && run && Album.fotos().some(f => f.run === run)) Album.open({ run, show: true }); // (y pasan solas las fotos de esta subida)
   }
   /* ---------- dibujo ---------- */
   function drawStone(img) {
@@ -105,18 +105,15 @@ const Final = (() => {
     const F = G.fin; if (!F || F.t < T0.credits) return; const a = clamp((F.t - T0.credits) / 1.2, 0, 1), d = V.dpr, W = V.Wd, H = V.Hd, cx = W / 2;
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = a;
     const gr = ctx.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, 'rgba(8,4,18,0.55)'); gr.addColorStop(0.5, 'rgba(8,4,18,0.82)'); gr.addColorStop(1, 'rgba(8,4,18,0.55)'); ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
-    const fs = Math.min(H * 0.13, W * 0.09), S = F.stats, mm = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
-    ctx.textAlign = 'center'; ctx.font = `800 ${fs}px Cinzel, serif`; const tg = ctx.createLinearGradient(0, H * 0.12, 0, H * 0.24); tg.addColorStop(0, '#fff6d6'); tg.addColorStop(1, '#e0a040'); ctx.fillStyle = tg; ctx.fillText('BABEL', cx, H * 0.24);
-    ctx.font = `800 ${fs * 0.26}px Cinzel, serif`; ctx.fillStyle = '#d8c0ff'; ctx.fillText('LA TORRE ES DE USTEDES', cx, H * 0.32);
+    const fs = Math.min(H * 0.15, W * 0.1), S = F.stats, m = Menus.M(), mm = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+    IU.titulo(ctx, 'BABEL', cx, H * 0.2, fs / d, { grande: true, sombra: true }); IU.titulo(ctx, 'La torre es de ustedes', cx, H * 0.29, 18 * m, { rampa: 'morado' }); IU.regla(ctx, cx, H * 0.33, Math.min(W * 0.6, 420 * m * d));
     const NM = { guard: 'el Guardián', arch: 'la Arquera', alch: 'la Alquimista', dancer: 'la Danzante' }, who = S.names ? S.names.join(' y ') : (NM[S.kinds[0]] + ' y ' + NM[S.kinds[1]]);
     const lines = [['Subieron', who], ['Siete mundos', 'Babilonia · Egipto · Angkor · Los Andes · Escandinavia · Persia · La Cima'], ['Siete jefes', 'el Lamassu · la Esfinge · la Naga · el Amaru · el Gran Lobo · la Simurgh · el Arquitecto'],
       ['En la torre', (S.t ? mm(S.t) + ' de juego · ' : '') + S.caidas + (S.caidas === 1 ? ' caída' : ' caídas') + ' · ' + S.oro + ' de oro'], ['Torres completadas', String(S.torres) + (S.mejor && S.t && S.t <= S.mejor ? ' · ¡su mejor vez!' : '')]];
-    const ls = Math.min(H * 0.032, W * 0.022), y0 = H * 0.42;
-    lines.forEach(([k, v], i) => { const y = y0 + i * ls * 2.25, ai = clamp((F.t - T0.credits - 0.6 - i * 0.45) / 0.6, 0, 1); ctx.globalAlpha = a * ai;
-      ctx.font = `800 ${ls * 0.8}px Nunito, sans-serif`; ctx.fillStyle = '#a898c8'; ctx.fillText(k.toUpperCase(), cx, y);
-      let f2 = ls; ctx.font = `800 ${f2}px Nunito, sans-serif`; while (ctx.measureText(v).width > W * 0.9 && f2 > 8) { f2 -= 0.5; ctx.font = `800 ${f2}px Nunito, sans-serif`; } ctx.fillStyle = '#fff2d8'; ctx.fillText(v, cx, y + ls * 1.05); });
-    ctx.globalAlpha = a * clamp((F.t - T0.credits - 3) / 0.8, 0, 1); ctx.font = `800 ${ls * 0.78}px Nunito, sans-serif`; ctx.fillStyle = '#c8b090'; ctx.fillText('Hecho para jugar con amigos · idea y pruebas: Ignacio · construido con Claude', cx, H * 0.9);
-    if (F.t > T0.credits + 2.5) { ctx.globalAlpha = 0.6 + 0.4 * Math.sin(F.t * 4); ctx.fillStyle = '#ffe9a8'; ctx.fillText(Hud.touch ? 'toca para volver' : 'J o 1 para volver', cx, H * 0.96); }
+    const ls = Math.min(H * 0.034, W * 0.022), y0 = H * 0.4;
+    lines.forEach(([k, v], i) => { const y = y0 + i * ls * 2.35, ai = clamp((F.t - T0.credits - 0.6 - i * 0.45) / 0.6, 0, 1); ctx.globalAlpha = a * ai; IU.txt(ctx, k, cx, y, ls * 0.86 / d, { c: '#b8a4e0', al: 'center' }); IU.txt(ctx, v, cx, y + ls * 1.08, ls / d, { c: '#fff2d8', al: 'center', max: W * 0.9 }); });
+    ctx.globalAlpha = a * clamp((F.t - T0.credits - 3) / 0.8, 0, 1); IU.txt(ctx, 'Hecho para jugar con amigos · idea y pruebas: Ignacio · construido con Claude', cx, H * 0.915, ls * 0.82 / d, { c: '#c8b090', al: 'center', max: W * 0.9 });
+    if (F.t > T0.credits + 2.5) { ctx.globalAlpha = 0.6 + 0.4 * Math.sin(F.t * 4); IU.txt(ctx, Hud.touch ? 'Toca para volver' : 'J o 1 para volver', cx, H * 0.97, ls * 0.9 / d, { c: '#ffe9a8', al: 'center' }); }
     ctx.restore(); void d;
   }
   return { start, tick, tap, finish, drawLow, lights, drawTop, active: () => !!G.fin, SEALS };
