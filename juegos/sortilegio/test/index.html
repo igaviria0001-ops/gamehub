@@ -380,7 +380,7 @@ function noise2(x, y) {
 function fbm2(x, y, oct = 4) { let v = 0, a = 0.5, n = 0; for (let k = 0; k < oct; k++) { v += a * noise2(x, y); n += a; x = x * 2.03 + 17.1; y = y * 2.03 + 9.7; a *= 0.5; } return v / n; }
 
 /* ---------- guardado (prefijo propio: no choca con los otros juegos) ---------- */
-const GAME_META = { id: 'sortilegio', name: 'Sortilegio', version: '3.5', storagePrefix: 'srt_', players: 2 };
+const GAME_META = { id: 'sortilegio', name: 'Sortilegio', version: '3.6', storagePrefix: 'srt_', players: 2 };
 const Store = {
   get(k, def) { try { const v = localStorage.getItem(GAME_META.storagePrefix + k); return v == null ? def : JSON.parse(v); } catch (e) { return def; } },
   set(k, v) { try { localStorage.setItem(GAME_META.storagePrefix + k, JSON.stringify(v)); } catch (e) { /* sin guardado */ } },
@@ -1739,28 +1739,28 @@ const fuseKey = (a, b) => (elIdx(a) <= elIdx(b) ? a + '+' + b : b + '+' + a);
    strike (rayo con aviso) */
 const SPELLS = {
   fire: [
-    { name: 'Brasa', kind: 'proj', cd: 0.55, speed: 640, r: 11, life: 1.0, dmg: 7, burn: 2.4 },
-    { name: 'Llamarada', kind: 'proj', cd: 1.9, speed: 520, r: 17, life: 1.1, dmg: 8, burn: 2.4, boom: { r: 78, dmg: 12, ignite: 1 } },
+    { name: 'Brasa', kind: 'proj', cd: 0.55, speed: 710, r: 11, life: 1.0, dmg: 7, burn: 2.4 },
+    { name: 'Llamarada', kind: 'proj', cd: 1.9, speed: 620, r: 17, life: 1.1, dmg: 8, burn: 2.4, boom: { r: 78, dmg: 12, ignite: 1 } },
   ],
   water: [
     { name: 'Chorro', kind: 'proj', cd: 0.5, speed: 720, r: 10, life: 0.85, dmg: 6, knock: 430, wet: 2.6, puddle: 1 },
-    { name: 'Ola', kind: 'wave', cd: 2.0, speed: 560, range: 330, half: 0.62, dmg: 10, knock: 560, wet: 3.5, puddle: 1 },
+    { name: 'Ola', kind: 'wave', cd: 2.0, speed: 600, range: 360, half: 0.62, dmg: 10, knock: 560, wet: 3.5, puddle: 1 },
   ],
   wind: [
     { name: 'Ráfaga', kind: 'proj', gust: 1, cd: 0.6, speed: 820, r: 24, life: 0.44, dmg: 7, knock: 540 },
-    { name: 'Remolino', kind: 'vortex', cd: 2.0, speed: 230, r: 74, life: 3.0, dps: 11, pull: 460 },
+    { name: 'Remolino', kind: 'vortex', cd: 2.0, speed: 330, turn: 1.5, r: 74, life: 3.0, dps: 11, pull: 460 },
   ],
   earth: [
-    { name: 'Piedra', kind: 'proj', cd: 0.8, speed: 500, r: 15, life: 1.2, dmg: 13, stun: 0.25, knock: 300, heavy: 1 },
+    { name: 'Piedra', kind: 'proj', cd: 0.8, speed: 600, r: 15, life: 1.2, dmg: 13, stun: 0.25, knock: 300, heavy: 1 },
     { name: 'Muro', kind: 'wall', cd: 2.4, len: 4, hp: 45, life: 6 },
   ],
   plant: [
-    { name: 'Semilla', kind: 'lob', cd: 1.1, range: 300, flight: 0.45, dmg: 6, hitRoot: 0.6, trap: { r: 34, root: 1.1, life: 7 } },
+    { name: 'Semilla', kind: 'lob', cd: 1.1, range: 300, flight: 0.4, dmg: 6, hitRoot: 0.6, trap: { r: 34, root: 1.1, life: 7 } },
     { name: 'Enredadera', kind: 'vine', cd: 2.0, range: 330, life: 6, dps: 6, slow: 0.5 },
   ],
   bolt: [
     { name: 'Chispa', kind: 'zap', cd: 0.7, range: 265, dmg: 7, chain: 160 },
-    { name: 'Relámpago', kind: 'strike', cd: 2.0, range: 330, delay: 0.62, r: 56, dmg: 18, stun: 0.6 },
+    { name: 'Relámpago', kind: 'strike', cd: 2.0, range: 350, delay: 0.62, lockAt: 0.45, r: 56, dmg: 18, stun: 0.6 },
   ],
   // 2.0 — LUZ: rápida, atraviesa y encandila (el rival apunta mal un momento). SOMBRA: maleficio (recibe más daño) y paso entre sombras
   light: [
@@ -1768,7 +1768,7 @@ const SPELLS = {
     { name: 'Rayo de sol', kind: 'sunray', cd: 2.4, len: 560, w: 16, dmg: 13, dazzle: 0.5, bounces: 1 },
   ],
   shadow: [
-    { name: 'Zarpa', kind: 'proj', cd: 0.72, speed: 540, r: 12, life: 1.05, dmg: 5.8, hex: 2.0 },
+    { name: 'Zarpa', kind: 'proj', cd: 0.72, speed: 650, r: 12, life: 1.05, dmg: 5.8, hex: 2.0 },
     { name: 'Paso de sombra', kind: 'blink', cd: 3.6, range: 270, dmg: 9, hex: 2.0, r: 62 },
   ],
 };
@@ -1778,10 +1778,10 @@ const GRAN_CHARGE = 0.3, GRAN_WAVE = 170; // Gran Sortilegio: concentración (s 
 /* ---------- fusiones (las dos manos) ---------- */
 const FUSIONS = {
   'fire+water':  { name: 'Vapor', kind: 'cloud', cd: 4.0, range: 260, r: 112, life: 4.5, dps: 6, hide: 1, tip: 'Nube que escalda al rival, esconde a quien esté adentro y apaga el fuego.' },
-  'fire+wind':   { name: 'Torbellino de fuego', kind: 'firenado', cd: 4.5, speed: 270, r: 58, life: 3.3, dps: 20, turn: 2.3, pull: 330, tip: 'Persigue despacio y quema todo a su paso.' },
+  'fire+wind':   { name: 'Torbellino de fuego', kind: 'firenado', cd: 4.5, speed: 300, r: 60, life: 3.3, dps: 23, turn: 2.6, pull: 330, tip: 'Persigue despacio y quema todo a su paso.' },
   'fire+earth':  { name: 'Magma', kind: 'meteor', cd: 4.5, range: 340, flight: 0.6, r: 80, dmg: 20, knock: 340, pool: { r: 62, life: 4, dps: 10 }, frags: 3, tip: 'Un meteoro de lava cae en arco, rompe muros y se parte: tres fragmentos más llueven alrededor.' },
   'fire+plant':  { name: 'Vainas de fuego', kind: 'mines', cd: 4.0, n: 3, arm: 0.6, trig: 64, hop: 150, r: 80, dmg: 15, life: 10, tip: 'Tres vainas de fuego: si el rival pasa cerca, saltan hacia él y estallan.' },
-  'fire+bolt':   { name: 'Plasma', kind: 'beam', cd: 4.5, windup: 0.36, len: 660, w: 30, dmg: 25, burn: 1.7, granMul: 0.97, tip: 'Rayo recto que rompe muros. Apunta bien.' },
+  'fire+bolt':   { name: 'Plasma', kind: 'beam', cd: 4.5, windup: 0.36, len: 660, w: 30, dmg: 22, burn: 1.6, granMul: 0.97, tip: 'Rayo recto que rompe muros. Apunta bien.' },
   'water+wind':  { name: 'Ventisca', kind: 'frost', cd: 4.0, range: 295, half: 0.68, dmg: 10, chill: 2.0, freeze: 1.3, tip: 'Congela al mojado y vuelve hielo los charcos.' },
   'water+earth': { name: 'Alud de lodo', kind: 'mudslide', cd: 4.0, speed: 440, range: 340, half: 0.55, dmg: 15, stun: 0.3, knock: 420, wet: 2.5, slow: 0.55, life: 6, tip: 'Una avalancha de barro avanza y arrastra: tumba, empuja, moja, deshace proyectiles y deja lodo que frena y no deja esquivar.' },
   'water+plant': { name: 'Flor de vida', kind: 'bloom', cd: 5.0, r: 104, life: 5, hps: 6.5, pollen: 2.5, pulse: 1.5, pulseDmg: 4, end: 7, endRoot: 0.8, endHeal: 6, tip: 'Un loto gigante: cura a los tuyos y les quita quemaduras, maleficios y enredos; al rival lo frena y lo quema con polen, cada latido lo empuja afuera y al cerrarse lo enreda.' },
@@ -1800,9 +1800,9 @@ Object.assign(FUSIONS, {
   'earth+light':  { name: 'Jaula de cristal', kind: 'crystal', cd: 5.0, range: 360, lock: 0.34, hp: 30, life: 3.2, dps: 4.5, burst: 11, tip: 'Un anillo de luz persigue al rival y la jaula brota a su alrededor: adentro la luz quema y al final estalla hacia adentro.' },
   'plant+light':  { name: 'Girasol', kind: 'sunflower', cd: 5.0, range: 200, hp: 34, life: 7, every: 1.25, reach: 380, dmg: 7, heal: 3.5, healR: 95, tip: 'Dispara rayos de sol y cura a quien esté a su lado.' },
   'bolt+light':   { name: 'Juicio', kind: 'judgment', cd: 4.5, range: 520, delay: 0.95, lockAt: 0.28, r: 58, dmg: 26, stun: 0.55, tip: 'Marca al rival y le cae una columna de luz. ¡Hay que salir a tiempo!' },
-  'light+shadow': { name: 'Media luna', kind: 'crescent', cd: 4.5, range: 340, W: 46, r: 32, T: 1.2, dmgOut: 12, dazzle: 0.6, dmgBack: 13, hex: 2.0, tip: 'Lanzas una media luna que vuela en curva y vuelve a tus manos: a la ida es de luz (encandila y destapa al escondido) y a la vuelta de sombra (maleficio). Corta los proyectiles que toca.' },
+  'light+shadow': { name: 'Media luna', kind: 'crescent', cd: 4.5, range: 350, W: 46, r: 35, T: 1.1, dmgOut: 14, dazzle: 0.6, dmgBack: 14, hex: 2.0, tip: 'Lanzas una media luna que vuela en curva y vuelve a tus manos: a la ida es de luz (encandila y destapa al escondido) y a la vuelta de sombra (maleficio). Corta los proyectiles que toca.' },
   'fire+shadow':  { name: 'Fuegos fatuos', kind: 'wisps', cd: 4.5, n: 5, life: 6, trig: 230, speed: 470, turn: 5.5, dmg: 8, burn: 1.8, tip: 'Cinco llamas te rodean y se lanzan sobre quien se acerque.' },
-  'water+shadow': { name: 'Marea negra', kind: 'bog', cd: 4.5, range: 290, flight: 0.45, r: 118, life: 5, dps: 6.5, slow: 0.68, drain: 0.55, tip: 'Charco oscuro que frena, hace daño y te devuelve vida.' },
+  'water+shadow': { name: 'Marea negra', kind: 'bog', cd: 4.5, range: 290, flight: 0.4, r: 118, life: 5, dps: 7.5, slow: 0.68, drain: 0.55, tip: 'Charco oscuro que frena, hace daño y te devuelve vida.' },
   'wind+shadow':  { name: 'Cuervos', kind: 'crows', cd: 4.0, n: 5, speed: 380, turn: 3.4, dmg: 5, life: 3.0, r: 11, dazzle: 0.5, hex: 2, tip: 'Una bandada de cinco cuervos que persigue, ciega y deja maleficio.' },
   'earth+shadow': { name: 'Fosa', kind: 'maw', cd: 5.0, range: 340, chase: 1.1, speed: 265, r: 50, grab: 0.22, sink: 0.85, bite: 9, spit: 11, hex: 1.8, tip: 'Una sombra con manos corre a los pies del rival; si lo agarra, la tierra se lo traga (no se mueve ni lo pueden tocar) y lo escupe con daño y maleficio. ¡Esquiva para soltarte!' },
   'plant+shadow': { name: 'Zarzal', kind: 'thorns', cd: 4.5, len: 400, speed: 1000, w: 44, life: 3.4, dmg: 13, root: 0.9, hex: 1.5, touch: 5, troot: 0.5, tip: 'Una hilera de espinas negras brota del suelo en línea recta hacia el rival: al que alcanza lo hiere, lo enreda y le deja maleficio. La hilera se queda un rato y cruzarla pincha y enreda.' },
@@ -1812,41 +1812,41 @@ const FUSION_ORDER = Object.keys(FUSIONS);
 
 /* ---------- magos ---------- */
 const CHARS = {
-  candela:   { name: 'Candela', title: 'llanera de fuego', hands: ['fire', 'wind'], hp: 168, speed: 1.06, sig: 'fire+wind', trait: 'Sus quemaduras duran 50 % más y al esquivar deja fuego.', look: 'candela' },
+  candela:   { name: 'Candela', title: 'llanera de fuego', hands: ['fire', 'wind'], hp: 168, speed: 1.09, sig: 'fire+wind', trait: 'AVIVAR: si alguien está ardiendo, su viento le aviva la llama (más daño y vuelve a arder); al esquivar deja fuego.', look: 'candela' },
   yuma:      { name: 'Yuma', title: 'aprendiz del Mohán', hands: ['water', 'bolt'], hp: 114, speed: 1.05, sig: 'water+bolt', trait: 'Más rápido en agua y barro; su agua electrificada no lo toca.', look: 'yuma' },
   frailejon: { name: 'Frailejón', title: 'guardián del páramo', hands: ['earth', 'plant'], hp: 172, speed: 0.95, sig: 'earth+plant', trait: 'Casi no lo empujan; quieto sobre hierba se cura; sus plantas pegan 40 % más.', look: 'frailejon' },
   purace:    { name: 'Puracé', title: 'hija del volcán', hands: ['fire', 'earth'], hp: 136, speed: 0.92, sig: 'fire+earth', trait: 'Recibe 25 % menos daño por fuego y lava.', look: 'purace' },
-  iguaque:   { name: 'Iguaque', title: 'sacerdotisa de la laguna', hands: ['water', 'plant'], hp: 118, speed: 1.0, sig: 'water+plant', trait: 'Cura 50 % más; con poca vida se regenera.', look: 'iguaque' },
+  iguaque:   { name: 'Iguaque', title: 'sacerdotisa de la laguna', hands: ['water', 'plant'], hp: 134, speed: 1.0, sig: 'water+plant', trait: 'Cura 50 % más; con poca vida se regenera.', look: 'iguaque' },
   catatumbo: { name: 'Catatumbo', title: 'relámpago errante', hands: ['wind', 'bolt'], hp: 144, speed: 1.15, sig: 'wind+bolt', trait: 'Sus rayos pegan 35 % más; esquiva más seguido y al esquivar a través del rival lo electrocuta.', look: 'catatumbo' },
   // 2.0 — más magos de los seis elementos de siempre
   cocuy:     { name: 'Cocuy', title: 'ermitaño del nevado', hands: ['water', 'wind'], hp: 148, speed: 1.0, sig: 'water+wind', trait: 'Congela 40 % más tiempo, no resbala en el hielo y el frío no lo frena.', look: 'cocuy' },
   tatacoa:   { name: 'Tatacoa', title: 'caminante del desierto', hands: ['wind', 'earth'], hp: 144, speed: 0.98, sig: 'wind+earth', trait: 'Su tormenta lo cura (si otro mago le pega, se corta un momento); sus muros aguantan más.', look: 'tatacoa' },
   galeras:   { name: 'Galeras', title: 'forjador de tormentas', hands: ['fire', 'bolt'], hp: 146, speed: 1.06, sig: 'fire+bolt', trait: 'Carga los hechizos 30 % más rápido y camina mientras prepara el Plasma.', look: 'galeras' },
   // 2.0 — magos de Luz y Sombra
-  zuhe:      { name: 'Zuhé', title: 'hijo del sol', hands: ['light', 'fire'], hp: 106, speed: 1.02, sig: 'fire+light', trait: 'Encandila 40 % más tiempo y cada golpe de luz lo cura; lo rodea un halo de sol.', look: 'zuhe' },
-  chia:      { name: 'Chía', title: 'señora de la luna', hands: ['light', 'shadow'], hp: 114, speed: 1.08, sig: 'light+shadow', trait: 'Sus maleficios duran más y pegan más fuerte; escondida o en la oscuridad se regenera.', look: 'chia' },
+  zuhe:      { name: 'Zuhé', title: 'hijo del sol', hands: ['light', 'fire'], hp: 124, speed: 1.02, sig: 'fire+light', trait: 'Encandila 40 % más tiempo y cada golpe de luz lo cura; lo rodea un halo de sol.', look: 'zuhe' },
+  chia:      { name: 'Chía', title: 'señora de la luna', hands: ['light', 'shadow'], hp: 132, speed: 1.08, sig: 'light+shadow', trait: 'Sus maleficios duran más y pegan más fuerte; escondida o en la oscuridad se regenera.', look: 'chia' },
   mapale:    { name: 'Mapalé', title: 'danzante de la noche', hands: ['shadow', 'wind'], hp: 132, speed: 1.2, sig: 'wind+shadow', trait: 'Tiene tres esquives y al esquivar se vuelve sombra un instante (no se le puede apuntar).', look: 'mapale' },
-  tota:      { name: 'Tota', title: 'bruja del lago hondo', hands: ['shadow', 'water'], hp: 124, speed: 0.94, sig: 'water+shadow', trait: 'Roba vida con cada golpe de sombra y nada rápido en el agua.', look: 'tota' },
+  tota:      { name: 'Tota', title: 'bruja del lago hondo', hands: ['shadow', 'water'], hp: 136, speed: 0.94, sig: 'water+shadow', trait: 'Roba vida con cada golpe de sombra y nada rápido en el agua.', look: 'tota' },
   // 3.0 — magos del Mundo 3 (los que faltaban de los elementos de siempre)
-  fuji:      { name: 'Fuji', title: 'monje del monte sagrado', hands: ['fire', 'water'], hp: 126, speed: 1.0, sig: 'fire+water', trait: 'EQUILIBRIO: si alterna fuego y agua, cada hechizo pega 15 % más; dentro de su Vapor se cura.', look: 'fuji' },
+  fuji:      { name: 'Fuji', title: 'monje del monte sagrado', hands: ['fire', 'water'], hp: 140, speed: 1.0, sig: 'fire+water', trait: 'EQUILIBRIO: si alterna fuego y agua, cada hechizo pega 15 % más; dentro de su Vapor se cura.', look: 'fuji' },
   yoshino:   { name: 'Yoshino', title: 'guardiana de los cerezos', hands: ['plant', 'wind'], hp: 114, speed: 1.1, sig: 'wind+plant', trait: 'PÉTALOS AL VIENTO: su enjambre lleva 4 pétalos más y corre más rápido sobre hierba y hojarasca.', look: 'yoshino' },
 };
 const CHAR_ORDER = ['candela', 'yuma', 'frailejon', 'purace', 'iguaque', 'catatumbo', 'cocuy', 'tatacoa', 'galeras', 'zuhe', 'chia', 'mapale', 'tota', 'fuji', 'yoshino'];
 // lo que cada rasgo cambia (Mage los lee)
 const TRAITS = {
-  candela: { burnMul: 1.85, dashFire: 1 },
+  candela: { burnMul: 1.85, dashFire: 1, aviva: 6 },
   yuma: { waterSpeed: 1.35, elecImmune: 1 },
   frailejon: { knockMul: 0.45, grassRegen: 2.2, plantMul: 1.4 },
   purace: { fireRes: 0.75 },
-  iguaque: { healMul: 1.5, lowRegen: 1.2 },
+  iguaque: { healMul: 1.5, lowRegen: 2 },
   catatumbo: { dashCd: 0.65, dashZap: 9, boltMul: 1.35 },
   cocuy: { iceWalk: 1, freezeMul: 1.4 },
   tatacoa: { sandHeal: 3, sandHealPvp: 2, sandCut: 1.7, wallMul: 1.7, knockMul: 0.75 },
   galeras: { chargeMul: 0.7, beamNoRoot: 1 },
-  zuhe: { dazzleMul: 1.4, lightHeal: 1.4 },
+  zuhe: { dazzleMul: 1.4, lightHeal: 1.8 },
   chia: { hexMul: 1.4, hexDmg: 1.55, hideRegen: 2 },
   mapale: { dashN: 3, dashHide: 0.7 },
-  tota: { shadowLeech: 0.24, waterSpeed: 1.15 },
+  tota: { shadowLeech: 0.32, waterSpeed: 1.15 },
   fuji: { balance: 1.15, vaporHeal: 2.5 },
   yoshino: { petalN: 4, grassSpeed: 1.12 },
 };
@@ -2546,6 +2546,16 @@ class Mage extends Unit {
     this.emb = Math.min(100, this.emb + v * (G.embMul || 1));
     if (this.emb >= 100 && was < 100) { this.embFlash = 1.2; G.events.push({ type: 'embReady', who: this.idx, x: this.x, y: this.y }); }
   }
+  // PUNTERÍA de las personas (y del Maestro): el tiro sale a donde el otro VA a estar si sigue caminando como va, no a donde
+  // estaba. Quien cambia de rumbo o esquiva al ver el disparo se sigue salvando. (Los demás niveles de la máquina, como siempre.)
+  get fino() { return !this.ctrl || !!this.ctrl.fino; }
+  // dónde va a estar u en t segundos (un empujón o un impulso no cuentan como caminar)
+  preve(u, t) {
+    if (!u || (u.st && (u.st.root > 0 || u.st.stun > 0 || u.st.frozen > 0))) return [u.x, u.y];
+    const v = hypot(u.vx || 0, u.vy || 0), mx = u.isMage ? 230 * u.C.speed * 1.15 : 9999, k = v > mx ? mx / v : 1; return [u.x + (u.vx || 0) * k * t, u.y + (u.vy || 0) * k * t];
+  }
+  // cuánto tarda en encontrarse con él algo que vuela a esa rapidez
+  cruce(u, speed) { let t = hypot(u.x - this.x, u.y - this.y) / speed; for (let k = 0; k < 3; k++) { const [x, y] = this.preve(u, t); t = Math.max(0, hypot(x - this.x, y - this.y) - 20) / speed; } return Math.min(t, 1.2); }
   // dirección de tiro con mira automática suave hacia el rival (no a escondidos)
   aim(G, range, speed = 0) {
     let ang = this.face, target = null;
@@ -2566,15 +2576,20 @@ class Mage extends Unit {
     if (!target && G.aimSpots) for (const p of G.aimSpots) { const dx = p.x - this.x, dy = p.y - this.y, d = hypot(dx, dy); if (d > range * 1.3 + 40 || d < 30) continue; const da = Math.abs(angDiff(this.face, Math.atan2(dy, dx))); if (da > 0.55) continue; const sc = da * 260 + d * 0.3; if (sc < best) { best = sc; target = p; } }
     if (target) {
       let tx = target.x, ty = target.y;
-      if (speed > 0) { const t = hypot(tx - this.x, ty - this.y) / speed * 0.55; tx += target.vx * t; ty += target.vy * t; }
+      if (speed > 0 && this.fino) [tx, ty] = this.preve(target, this.cruce(target, speed) * 0.96);
+      else if (speed > 0) { const t = hypot(tx - this.x, ty - this.y) / speed * 0.55; tx += target.vx * t; ty += target.vy * t; }
       ang = Math.atan2(ty - this.y, tx - this.x);
       return { ang, target, dist: hypot(target.x - this.x, target.y - this.y), tx, ty };
     }
+    // el rival está lejos (fuera del alcance): el tiro igual sale hacia él, no para donde uno venía caminando
+    if (this.fino && !(G.mist > 0.5)) { const u = L || P || this.lejos(G); if (u) { const dx = u.x - this.x, dy = u.y - this.y; return { ang: Math.atan2(dy, dx), target: null, dist: range }; } }
     // escondido en su tormenta de arena: no se le puede fijar, pero la tormenta sí se ve: el tiro va hacia ella (más o menos)
     const s = this.stormFoe(G, range * 1.2 + 120);
     if (s) { const dx = s.x - this.x, dy = s.y - this.y, d = hypot(dx, dy), a0 = Math.atan2(dy, dx); if (d > 1 && Math.abs(angDiff(this.face, a0)) < 0.85) { ang = a0 + Math.sin(G.time * 5.3 + s.id) * Math.min(0.3, 60 / d); return { ang, target: null, dist: d, storm: s, tx: this.x + Math.cos(ang) * d, ty: this.y + Math.sin(ang) * d }; } }
     return { ang, target: null, dist: range };
   }
+  // el único rival a la vista (o, si hay varios, el que uno tiene al frente), por lejos que esté
+  lejos(G) { let b = null, bs = 1e9, n = 0; for (const u of G.units) { if (!this.canTarget(u)) continue; n++; const d = hypot(u.x - this.x, u.y - this.y), da = Math.abs(angDiff(this.face, Math.atan2(u.y - this.y, u.x - this.x))), s = da * 380 + d * 0.22; if (s < bs) { bs = s; b = u; b._da = da; } } return b && (b._da < 0.95 || (n === 1 && G.mode !== 'camp')) ? b : null; }
   // la tormenta de arena de un mago rival más cercana (en la campaña no hay)
   stormFoe(G, maxD = 700) { if (G.mode === 'camp') return null; let b = null, bd = maxD; for (const s of G.spells) { if (s.t !== 'sandstorm' || s.dead || s.team === this.team) continue; const d = hypot(s.x - this.x, s.y - this.y); if (d < bd) { bd = d; b = s; } } return b; }
   sourceHere(G) {
@@ -2685,7 +2700,7 @@ class Mage extends Unit {
       if (this.lock[k] && !down) this.lock[k] = false;
       if (press && !this.lock[k]) {
         if (h.cd > 0.15) h.deny = 0.3;
-        else { h.hold = 0; if (o.hold >= 0 && o.cd <= 0.15) { this.fuse = true; } if (o.hold < 0 || !this.lockOn) { const a = this.aim(G, 700); this.lockOn = a.target && !a.target.spot ? a.target : a.target && a.target.spot ? null : this.nearestFoe(G, 700); } }
+        else { h.hold = 0; if (o.hold >= 0 && o.cd <= 0.15) { this.fuse = true; } if (o.hold < 0 || !this.lockOn) { const a = this.aim(G, 700); this.lockOn = a.target && !a.target.spot ? a.target : a.target && a.target.spot ? null : this.nearestFoe(G, this.ctrl || G.mode === 'camp' ? 700 : 1800); } }
       }
       if (h.hold >= 0 && down) {
         h.hold += dt;
@@ -2801,6 +2816,7 @@ const Spells = (() => {
     const wasHeld = u.st.root > 0 || u.st.stun > 0 || u.st.frozen > 0;
     if (el === 'bolt' && by >= 0 && G.mages[by] && G.mages[by].tr.boltMul) d *= G.mages[by].tr.boltMul;
     if (el === 'plant' && bm && bm.tr.plantMul) d *= bm.tr.plantMul;
+    const aviva = bm && bm.tr.aviva && el === 'wind' && !o.tick && u.st.burn > 0; if (aviva) d += bm.tr.aviva; // Candela: el viento aviva la llama
     if (el === 'bolt' && u.st.wet > 0) { d *= o.noWet ? 1.25 : 1.6; Combos.add(G, by, 'electrocutado', u); }
     if (!o.tick && u.lastSpell && u.lastSpell.by === by && u.lastSpell.id !== s.id && G.time - u.lastSpell.t < 0.35 && by >= 0) Combos.add(G, by, 'doblegolpe', u);
     if (!o.tick) u.lastSpell = { by, id: s.id, t: G.time };
@@ -2810,7 +2826,7 @@ const Spells = (() => {
     if (o.hex) { u.st.hex = Math.max(u.st.hex, o.hex * (bm && bm.tr.hexMul || 1)); }
     if (o.silence && !(u.imm && u.imm.silence > 0)) u.st.silence = Math.max(u.st.silence, o.silence);
     if (bm && bm.alive && !o.tick && dealt > 0) { if (el === 'light' && bm.tr.lightHeal) { bm.heal(G, bm.tr.lightHeal); bm._healT = 0.3; } if (el === 'shadow' && bm.tr.shadowLeech) { bm.heal(G, dealt * bm.tr.shadowLeech); bm._healT = 0.3; } }
-    if (o.burn) u.burn(G, o.burn, by);
+    if (o.burn) u.burn(G, o.burn, by); else if (aviva) { u.burn(G, 2.4, by); G.fx.push({ type: 'flashRing', x: u.x, y: u.y - 20, el: 'fire', r: 54 }, { type: 'pop', x: u.x, y: u.y - 20, el: 'fire', r: 22 }); }
     if (o.wet) u.soak(G, o.wet);
     if (o.stun) u.stun(o.stun);
     if (o.root) { u.root(o.root); G.events.push({ type: 'rooted', x: u.x, y: u.y }); }
@@ -2826,13 +2842,15 @@ const Spells = (() => {
   let nextId = 1;
   function add(G, s) { s.id = nextId++; s.age = 0; G.spells.push(s); return s; }
   function base(m, el, o) { return { by: m.idx, team: m.team, el, power: o.power || 1, size: o.size || 1, gran: !!o.gran, fusion: o.fusion || null }; }
-  function aimPoint(G, m, range, lead = 0) {
+  // (real: lo que tarda de verdad en caer; las personas apuntan con eso a donde el otro va a estar)
+  function aimPoint(G, m, range, lead = 0, real = 0) {
     const a = m.aim(G, range, 0); let tx, ty;
-    if (a.target && a.dist <= range * 1.15) { tx = a.target.x + a.target.vx * lead; ty = a.target.y + a.target.vy * lead; }
+    if (a.target && a.dist <= range * 1.15 && m.fino && real > 0 && !a.target.spot) [tx, ty] = m.preve(a.target, real);
+    else if (a.target && a.dist <= range * 1.15) { tx = a.target.x + a.target.vx * lead; ty = a.target.y + a.target.vy * lead; }
     else if (a.storm && a.dist <= range * 1.15) { tx = a.tx; ty = a.ty; }
     else { tx = m.x + Math.cos(a.ang) * range * 0.85; ty = m.y + Math.sin(a.ang) * range * 0.85; }
     const d = hypot(tx - m.x, ty - m.y); if (d > range) { tx = m.x + (tx - m.x) / d * range; ty = m.y + (ty - m.y) / d * range; }
-    return { tx: clamp(tx, 30, G.T.W - 30), ty: clamp(ty, 30, G.T.H - 30), ang: a.ang };
+    return { tx: clamp(tx, 30, G.T.W - 30), ty: clamp(ty, 30, G.T.H - 30), ang: a.ang, tg: a.target && !a.target.spot && a.dist <= range * 1.15 ? a.target : null };
   }
   /* ---------- lanzar ---------- */
   function cast(G, m, S, el, o) {
@@ -2870,7 +2888,7 @@ const Spells = (() => {
         });
       }
     } else if (k === 'wave') {
-      const a = m.aim(G, S.range, 0);
+      const a = m.aim(G, S.range, m.fino ? S.speed : 0);
       add(G, Object.assign(B, { t: 'wave', S, x: m.x, y: m.y, ang: a.ang, d: 20, range: S.range * Z, half: S.half, hitSet: new Set() }));
     } else if (k === 'vortex') {
       const a = m.aim(G, 500, S.speed);
@@ -2890,7 +2908,7 @@ const Spells = (() => {
       }
       G.events.push({ type: 'wall', x: cxp, y: cyp, n: made });
     } else if (k === 'lob' || k === 'meteor' || k === 'mud') {
-      const p = aimPoint(G, m, S.range, S.flight * 0.6);
+      const p = aimPoint(G, m, S.range, S.flight * 0.6, S.flight);
       add(G, Object.assign(B, { t: 'lob', S, kind: k, el: k === 'meteor' ? 'fire' : k === 'mud' ? 'earth' : 'plant', x0: m.x, y0: m.y - 20, x: m.x, y: m.y, z: 0, tx: p.tx, ty: p.ty, T: S.flight, tt: 0 }));
     } else if (k === 'vine') {
       const a = m.aim(G, S.range, 0), x1 = m.x + Math.cos(a.ang) * S.range * Z, y1 = m.y + Math.sin(a.ang) * S.range * Z, x0 = m.x + Math.cos(a.ang) * 36, y0 = m.y + Math.sin(a.ang) * 36;
@@ -2912,10 +2930,10 @@ const Spells = (() => {
         if (near[0]) { hit(G, B, near[0], S.dmg * 0.6 * P, { el: 'bolt' }); G.fx.push({ type: 'zap', x0: tg.x, y0: tg.y - 14, x1: near[0].x, y1: near[0].y - 14, el: 'bolt' }); }
       } else { const i = Terrain.idx(G.T, x1, y1 + 14); if (i >= 0 && (Terrain.isWater(G.T, i) || G.T.wet[i] > 0)) Terrain.electrify(G, i, m.idx); }
     } else if (k === 'strike') {
-      const p = aimPoint(G, m, S.range, S.delay * 0.75);
-      add(G, Object.assign(B, { t: 'strike', S, x: p.tx, y: p.ty, delay: S.delay, r: S.r * Z, dmg: S.dmg * P, stun: S.stun }));
+      const p = aimPoint(G, m, S.range, S.delay * 0.75, S.delay);
+      add(G, Object.assign(B, { t: 'strike', S, x: p.tx, y: p.ty, tg: m.fino ? p.tg : null, delay: S.delay, r: S.r * Z, dmg: S.dmg * P, stun: S.stun }));
     } else if (k === 'cloud') {
-      const p = aimPoint(G, m, S.range, 0);
+      const p = aimPoint(G, m, S.range, 0, 0.45);
       add(G, Object.assign(B, { t: 'cloud', S, el: 'water', x: p.tx, y: p.ty, vx: 0, vy: 0, r: S.r * Z, life: S.life * (B.gran ? 1.3 : 1), dps: S.dps * P }));
     } else if (k === 'mines') {
       const a = m.aim(G, 300, 0);
@@ -2996,6 +3014,8 @@ const Spells = (() => {
             if (best && s.age > 0.25) { const sp = hypot(s.vx, s.vy), a = Math.atan2(s.vy, s.vx), want = Math.atan2(best.y - s.y, best.x - s.x), na = a + clamp(angDiff(a, want), -s.turn * dt, s.turn * dt); s.vx = Math.cos(na) * sp; s.vy = Math.sin(na) * sp; }
             if (G.frame % 6 === 0) Terrain.forCircle(T, s.x, s.y, s.r * 0.6, i => Terrain.ignite(G, i, 2.6, s.by));
           } else {
+            // el Remolino busca despacio al más cercano (menos que el de fuego)
+            if (s.S.turn && s.age > 0.15) { let best = null, bd = 520; for (const u of G.units) if (foe(s, u) && !u.untargetable && u.st.hidden <= 0) { const d = hypot(u.x - s.x, u.y - s.y); if (d < bd) { bd = d; best = u; } } if (best) { const sp = hypot(s.vx, s.vy), a = Math.atan2(s.vy, s.vx), na = a + clamp(angDiff(a, Math.atan2(best.y - s.y, best.x - s.x)), -s.S.turn * dt, s.S.turn * dt); s.vx = Math.cos(na) * sp; s.vy = Math.sin(na) * sp; } }
             const i = Terrain.idx(T, s.x, s.y); if (i >= 0 && T.fire[i] > 0) toFirenado(G, s, s.by);
           }
           s.x += s.vx * dt; s.y += s.vy * dt; s.vx *= 1 - 0.25 * dt; s.vy *= 1 - 0.25 * dt;
@@ -3033,7 +3053,9 @@ const Spells = (() => {
           if (s.life <= 0 && !s.dead) { s.dead = true; boom(G, s, s.x, s.y, s.r * 0.8, s.dmg * 0.6, 'fire', { burn: 1.5, ignite: true }); } break;
         }
         case 'strike': {
-          s.delay -= dt; if (s.delay > 0) break; s.dead = true;
+          s.delay -= dt; // la marca acompaña al rival un instante y se queda quieta los últimos 0,42 s (ahí se esquiva)
+          if (s.tg && s.delay > s.S.lockAt && s.tg.alive && !(s.tg.st.hidden > 0) && G.mages[s.by]) { const [x, y] = G.mages[s.by].preve(s.tg, s.delay); s.x = clamp(x, 30, T.W - 30); s.y = clamp(y, 30, T.H - 30); }
+          if (s.delay > 0) break; s.dead = true;
           for (const u of G.units) if (foe(s, u) && hypot(u.x - s.x, u.y - s.y) < s.r + u.r) hit(G, s, u, s.dmg, { el: 'bolt', stun: s.stun, big: !s.small, noWet: s.noWet });
           let elec = false; Terrain.forCircle(T, s.x, s.y, s.r * 0.6, i => { if (!elec && (Terrain.isWater(T, i) || T.wet[i] > 0)) { elec = true; Terrain.electrify(G, i, s.by, s.small ? 0.6 : 1.3, s.small ? 20 : 70); } if (T.base[i] === TT.BUSH && G.rng() < 0.4) Terrain.ignite(G, i, 2.6, s.by); });
           G.fx.push({ type: 'bolt', x: s.x, y: s.y, r: s.r, small: s.small }); G.events.push({ type: 'thunder', x: s.x, y: s.y, big: !s.small && s.r > 50 }); break;
@@ -3047,7 +3069,7 @@ const Spells = (() => {
         case 'beam': {
           const m = G.mages[s.by]; if (!m || !m.alive) { s.dead = true; break; }
           s.x = m.x; s.y = m.y;
-          if (!s.fired) { s.windup -= dt; const tg = s.tg; if (s.windup > 0.14 && tg && tg.alive && !(tg.st.hidden > 0) && !(tg.st.sunk > 0)) s.ang = Math.atan2(tg.y - m.y, tg.x - m.x); if (s.windup <= 0) { s.fired = true; s.show = 0.28; fireBeam(G, s, m); } }
+          if (!s.fired) { s.windup -= dt; const tg = s.tg; if (s.windup > 0.14 && tg && tg.alive && !(tg.st.hidden > 0) && !(tg.st.sunk > 0)) { if (m.fino) s.pt = m.preve(tg, s.windup); else s.ang = Math.atan2(tg.y - m.y, tg.x - m.x); } if (s.pt) s.ang = Math.atan2(s.pt[1] - m.y, s.pt[0] - m.x); if (s.windup <= 0) { s.fired = true; s.show = 0.28; fireBeam(G, s, m); } }
           else { s.show -= dt; if (s.show <= 0) s.dead = true; } break;
         }
         case 'bloom': {
@@ -3320,7 +3342,7 @@ const Spells2 = (() => {
       add(G, Object.assign(B, { t: 'comet', S, el: 'light', x: m.x, y: m.y, x0: m.x, y0: m.y, x1: m.x, y1: m.y, ang: a.ang, life: t + 0.08, phase: 0, P, hitSet: new Set() }));
       G.fx.push({ type: 'cometGo', x: m.x, y: m.y, ang: a.ang }); G.events.push({ type: 'cometGo', x: m.x, y: m.y, who: m.idx });
     } else if (k === 'cage' || k === 'bog') {
-      const p = Spells.aimPoint(G, m, S.range, S.flight * 0.6);
+      const p = Spells.aimPoint(G, m, S.range, S.flight * 0.6, S.flight + (k === 'bog' ? 0.4 : 0));
       add(G, Object.assign(B, { t: 'lob', S, kind: k, el: k === 'cage' ? 'light' : 'shadow', x0: m.x, y0: m.y - 20, x: m.x, y: m.y, z: 0, tx: p.tx, ty: p.ty, T: S.flight, tt: 0 }));
     } else if (k === 'sunflower') {
       const p = Spells.aimPoint(G, m, S.range, 0), t = new Unit(p.tx, p.ty, 18, m.team);
@@ -3331,7 +3353,7 @@ const Spells2 = (() => {
       add(G, Object.assign(B, { t: 'judgment', S, el: 'light', x: tg ? tg.x : m.x + Math.cos(a.ang) * d, y: tg ? tg.y : m.y + Math.sin(a.ang) * d, tg, delay: S.delay, r: S.r * Z, dmg: S.dmg * P }));
     } else if (k === 'crescent') {
       // Media luna: vuela en curva hasta un poco más allá de donde va a estar el rival y vuelve a las manos
-      const p = Spells.aimPoint(G, m, S.range, 0.3), ang = Math.atan2(p.ty - m.y, p.tx - m.x), d = clamp(hypot(p.tx - m.x, p.ty - m.y) + 24, 160, S.range * Z);
+      const a1 = m.fino ? aimOf(G, m, S.range) : null, p = Spells.aimPoint(G, m, S.range, 0.3, a1 && a1.target ? S.T * (0.7 + 0.3 * Math.min(1, a1.dist / S.range)) * 0.42 : 0), ang = Math.atan2(p.ty - m.y, p.tx - m.x), d = clamp(hypot(p.tx - m.x, p.ty - m.y) + 24, 160, S.range * Z);
       const sides = B.gran ? [1, -1] : [G.rng() < 0.5 ? 1 : -1];
       for (const side of sides) add(G, Object.assign({}, B, { t: 'crescent', S, el: 'light', x: m.x, y: m.y, ox: m.x, oy: m.y, hx: m.x, hy: m.y, ang, L: d, side, T: S.T * (0.7 + 0.3 * d / S.range), age: 0, r: S.r * Z, P, back: 0, hitO: new Set(), hitB: new Set() }));
       G.events.push({ type: 'moonThrow', x: m.x, y: m.y });
@@ -3343,7 +3365,7 @@ const Spells2 = (() => {
       for (let j = 0; j < n; j++) { const off = (j / Math.max(1, n - 1) - 0.5) * 1.5, sp = S.speed * (0.9 + 0.25 * ((j * 5) % 4) / 3);
         add(G, Object.assign({}, B, { t: 'proj', S, el: 'shadow', crow: true, x: m.x + Math.cos(a.ang + off) * 20, y: m.y + Math.sin(a.ang + off) * 20, vx: Math.cos(a.ang + off) * sp, vy: Math.sin(a.ang + off) * sp, r: S.r, life: S.life + j * 0.05, dmg: S.dmg * P, turn: S.turn, delayHome: 0.2 + j * 0.04, fusion: o.fusion })); }
     } else if (k === 'pit') {
-      const p = Spells.aimPoint(G, m, S.range, S.delay * 0.5), cells = [];
+      const p = Spells.aimPoint(G, m, S.range, S.delay * 0.5, S.delay), cells = [];
       Terrain.forCircle(T, p.tx, p.ty, 46 * Z, i => { const b = T.base[i]; if (!Terrain.solid(T, i) && b !== TT.DEEP && b !== TT.CHASM && b !== TT.LAVA) cells.push(i); });
       add(G, Object.assign(B, { t: 'pit', S, el: 'shadow', x: p.tx, y: p.ty, r: 62 * Z, delay: S.delay, life: S.life * L, cells, open: false, hitSet: new Set() }));
     } else if (k === 'thorns') {
@@ -3573,7 +3595,7 @@ const Earth = (() => {
       return;
     }
     if (S.kind === 'mudslide') {
-      const a = m.aim(G, S.range, 0);
+      const a = m.aim(G, S.range, m.fino ? S.speed : 0);
       add(G, Object.assign(B, { t: 'mudslide', S, el: 'earth', x: m.x, y: m.y, ang: a.ang, d: 26, range: S.range * Z, half: S.half, hitSet: new Set(), dmg: S.dmg * P }));
       G.events.push({ type: 'quake', x: m.x + Math.cos(a.ang) * 60, y: m.y + Math.sin(a.ang) * 60, soft: 1 });
       return;
@@ -4116,10 +4138,10 @@ class Bot {
    · Sabe qué hacer contra quien se esconde (tormenta de arena, vapor).
    ========================================================================= */
 const MAESTRO = {
-  rt: 0.33, rtSd: 0.07, falla: 0.5,       // tarda esto en ver un disparo; tantas veces lo ve tarde
+  rt: 0.31, rtSd: 0.07, falla: 0.45,      // tarda esto en ver un disparo; tantas veces lo ve tarde
   contra: 0.3,                            // qué tanto intenta el Contraconjuro
   piensa: 0.09, firme: 7,                 // cada cuánto decide el paso y qué tanto sostiene la dirección
-  gap: 0.33, gapR: 0.3,                  // respiro entre hechizos
+  gap: 0.3, gapR: 0.28,                  // respiro entre hechizos
   lead: 0.7,                              // cuánto se adelanta al rival que corre
   lam: 4,                                 // lo que cuesta ocupar una mano un segundo
   dist: 1, noise: 1.5, bebe: 0.1,
@@ -4133,7 +4155,7 @@ const MAESTRO_DE = {
 };
 class Maestro extends Bot {
   constructor(cid) {
-    super(BOT_MAX); this.Q = Object.assign({}, MAESTRO, MAESTRO_DE[cid] || {}); this.P = Object.assign({}, BOT_LV[BOT_MAX], { noise: 0, lead: 0, jit: 0, charge: 1, fuse: 1, gran: 1 });
+    super(BOT_MAX); this.fino = true; this.Q = Object.assign({}, MAESTRO, MAESTRO_DE[cid] || {}); this.P = Object.assign({}, BOT_LV[BOT_MAX], { noise: 0, lead: 0, jit: 0, charge: 1, fuse: 1, gran: 1 });
     this.vio = new Map(); this.ult = null; this.ccT = 0;
   }
   // cuándo ve cada hechizo del rival

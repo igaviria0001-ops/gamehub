@@ -62,7 +62,7 @@ En cada caso: **qué hacer**, **qué más hay que tocar** y **cómo probarlo**. 
 - Buscar si el mismo error existe en los otros juegos (comparten mucho diseño) y avisar.
 
 ### Balance, dificultad o física
-- Medir antes y después con partidas entre máquinas. Ejemplos: `species.js` en Ventolera, `duelo.js` en Sortilegio (personas simuladas y niveles de la máquina; `balance.js` solo enfrenta máquinas y no ve lo que hace una persona), `allsim.js` en Tira y Afloja, `tools/sim.js` en VÉRTIGO.
+- Medir antes y después con partidas entre máquinas. Ejemplos: `species.js` en Ventolera, `duelo.js` en Sortilegio (personas simuladas y niveles de la máquina; `balance.js` solo enfrenta máquinas y no ve lo que hace una persona; `punteria.js` mide si cada poder le da a alguien que camina normal), `allsim.js` en Tira y Afloja, `tools/sim.js` en VÉRTIGO.
 - Ojo con lo que depende de esos números: la máquina, la campaña y sus estrellas, los jefes y la predicción del modo en línea (usa la misma física).
 - Que siga siendo justo para dos personas y que la máquina siga siendo jugable para humanos: ni fácil ni imposible.
 

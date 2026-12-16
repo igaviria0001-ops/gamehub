@@ -71,7 +71,7 @@ const Earth = (() => {
       return;
     }
     if (S.kind === 'mudslide') {
-      const a = m.aim(G, S.range, 0);
+      const a = m.aim(G, S.range, m.fino ? S.speed : 0);
       add(G, Object.assign(B, { t: 'mudslide', S, el: 'earth', x: m.x, y: m.y, ang: a.ang, d: 26, range: S.range * Z, half: S.half, hitSet: new Set(), dmg: S.dmg * P }));
       G.events.push({ type: 'quake', x: m.x + Math.cos(a.ang) * 60, y: m.y + Math.sin(a.ang) * 60, soft: 1 });
       return;

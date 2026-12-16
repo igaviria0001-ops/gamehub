@@ -73,7 +73,7 @@ const Spells2 = (() => {
       add(G, Object.assign(B, { t: 'comet', S, el: 'light', x: m.x, y: m.y, x0: m.x, y0: m.y, x1: m.x, y1: m.y, ang: a.ang, life: t + 0.08, phase: 0, P, hitSet: new Set() }));
       G.fx.push({ type: 'cometGo', x: m.x, y: m.y, ang: a.ang }); G.events.push({ type: 'cometGo', x: m.x, y: m.y, who: m.idx });
     } else if (k === 'cage' || k === 'bog') {
-      const p = Spells.aimPoint(G, m, S.range, S.flight * 0.6);
+      const p = Spells.aimPoint(G, m, S.range, S.flight * 0.6, S.flight + (k === 'bog' ? 0.4 : 0));
       add(G, Object.assign(B, { t: 'lob', S, kind: k, el: k === 'cage' ? 'light' : 'shadow', x0: m.x, y0: m.y - 20, x: m.x, y: m.y, z: 0, tx: p.tx, ty: p.ty, T: S.flight, tt: 0 }));
     } else if (k === 'sunflower') {
       const p = Spells.aimPoint(G, m, S.range, 0), t = new Unit(p.tx, p.ty, 18, m.team);
@@ -84,7 +84,7 @@ const Spells2 = (() => {
       add(G, Object.assign(B, { t: 'judgment', S, el: 'light', x: tg ? tg.x : m.x + Math.cos(a.ang) * d, y: tg ? tg.y : m.y + Math.sin(a.ang) * d, tg, delay: S.delay, r: S.r * Z, dmg: S.dmg * P }));
     } else if (k === 'crescent') {
       // Media luna: vuela en curva hasta un poco más allá de donde va a estar el rival y vuelve a las manos
-      const p = Spells.aimPoint(G, m, S.range, 0.3), ang = Math.atan2(p.ty - m.y, p.tx - m.x), d = clamp(hypot(p.tx - m.x, p.ty - m.y) + 24, 160, S.range * Z);
+      const a1 = m.fino ? aimOf(G, m, S.range) : null, p = Spells.aimPoint(G, m, S.range, 0.3, a1 && a1.target ? S.T * (0.7 + 0.3 * Math.min(1, a1.dist / S.range)) * 0.42 : 0), ang = Math.atan2(p.ty - m.y, p.tx - m.x), d = clamp(hypot(p.tx - m.x, p.ty - m.y) + 24, 160, S.range * Z);
       const sides = B.gran ? [1, -1] : [G.rng() < 0.5 ? 1 : -1];
       for (const side of sides) add(G, Object.assign({}, B, { t: 'crescent', S, el: 'light', x: m.x, y: m.y, ox: m.x, oy: m.y, hx: m.x, hy: m.y, ang, L: d, side, T: S.T * (0.7 + 0.3 * d / S.range), age: 0, r: S.r * Z, P, back: 0, hitO: new Set(), hitB: new Set() }));
       G.events.push({ type: 'moonThrow', x: m.x, y: m.y });
@@ -96,7 +96,7 @@ const Spells2 = (() => {
       for (let j = 0; j < n; j++) { const off = (j / Math.max(1, n - 1) - 0.5) * 1.5, sp = S.speed * (0.9 + 0.25 * ((j * 5) % 4) / 3);
         add(G, Object.assign({}, B, { t: 'proj', S, el: 'shadow', crow: true, x: m.x + Math.cos(a.ang + off) * 20, y: m.y + Math.sin(a.ang + off) * 20, vx: Math.cos(a.ang + off) * sp, vy: Math.sin(a.ang + off) * sp, r: S.r, life: S.life + j * 0.05, dmg: S.dmg * P, turn: S.turn, delayHome: 0.2 + j * 0.04, fusion: o.fusion })); }
     } else if (k === 'pit') {
-      const p = Spells.aimPoint(G, m, S.range, S.delay * 0.5), cells = [];
+      const p = Spells.aimPoint(G, m, S.range, S.delay * 0.5, S.delay), cells = [];
       Terrain.forCircle(T, p.tx, p.ty, 46 * Z, i => { const b = T.base[i]; if (!Terrain.solid(T, i) && b !== TT.DEEP && b !== TT.CHASM && b !== TT.LAVA) cells.push(i); });
       add(G, Object.assign(B, { t: 'pit', S, el: 'shadow', x: p.tx, y: p.ty, r: 62 * Z, delay: S.delay, life: S.life * L, cells, open: false, hitSet: new Set() }));
     } else if (k === 'thorns') {

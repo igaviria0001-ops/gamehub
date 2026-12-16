@@ -11,10 +11,10 @@
    · Sabe qué hacer contra quien se esconde (tormenta de arena, vapor).
    ========================================================================= */
 const MAESTRO = {
-  rt: 0.33, rtSd: 0.07, falla: 0.5,       // tarda esto en ver un disparo; tantas veces lo ve tarde
+  rt: 0.31, rtSd: 0.07, falla: 0.45,      // tarda esto en ver un disparo; tantas veces lo ve tarde
   contra: 0.3,                            // qué tanto intenta el Contraconjuro
   piensa: 0.09, firme: 7,                 // cada cuánto decide el paso y qué tanto sostiene la dirección
-  gap: 0.33, gapR: 0.3,                  // respiro entre hechizos
+  gap: 0.3, gapR: 0.28,                  // respiro entre hechizos
   lead: 0.7,                              // cuánto se adelanta al rival que corre
   lam: 4,                                 // lo que cuesta ocupar una mano un segundo
   dist: 1, noise: 1.5, bebe: 0.1,
@@ -28,7 +28,7 @@ const MAESTRO_DE = {
 };
 class Maestro extends Bot {
   constructor(cid) {
-    super(BOT_MAX); this.Q = Object.assign({}, MAESTRO, MAESTRO_DE[cid] || {}); this.P = Object.assign({}, BOT_LV[BOT_MAX], { noise: 0, lead: 0, jit: 0, charge: 1, fuse: 1, gran: 1 });
+    super(BOT_MAX); this.fino = true; this.Q = Object.assign({}, MAESTRO, MAESTRO_DE[cid] || {}); this.P = Object.assign({}, BOT_LV[BOT_MAX], { noise: 0, lead: 0, jit: 0, charge: 1, fuse: 1, gran: 1 });
     this.vio = new Map(); this.ult = null; this.ccT = 0;
   }
   // cuándo ve cada hechizo del rival

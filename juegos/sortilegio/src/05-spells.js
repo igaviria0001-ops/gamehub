@@ -35,6 +35,7 @@ const Spells = (() => {
     const wasHeld = u.st.root > 0 || u.st.stun > 0 || u.st.frozen > 0;
     if (el === 'bolt' && by >= 0 && G.mages[by] && G.mages[by].tr.boltMul) d *= G.mages[by].tr.boltMul;
     if (el === 'plant' && bm && bm.tr.plantMul) d *= bm.tr.plantMul;
+    const aviva = bm && bm.tr.aviva && el === 'wind' && !o.tick && u.st.burn > 0; if (aviva) d += bm.tr.aviva; // Candela: el viento aviva la llama
     if (el === 'bolt' && u.st.wet > 0) { d *= o.noWet ? 1.25 : 1.6; Combos.add(G, by, 'electrocutado', u); }
     if (!o.tick && u.lastSpell && u.lastSpell.by === by && u.lastSpell.id !== s.id && G.time - u.lastSpell.t < 0.35 && by >= 0) Combos.add(G, by, 'doblegolpe', u);
     if (!o.tick) u.lastSpell = { by, id: s.id, t: G.time };
@@ -44,7 +45,7 @@ const Spells = (() => {
     if (o.hex) { u.st.hex = Math.max(u.st.hex, o.hex * (bm && bm.tr.hexMul || 1)); }
     if (o.silence && !(u.imm && u.imm.silence > 0)) u.st.silence = Math.max(u.st.silence, o.silence);
     if (bm && bm.alive && !o.tick && dealt > 0) { if (el === 'light' && bm.tr.lightHeal) { bm.heal(G, bm.tr.lightHeal); bm._healT = 0.3; } if (el === 'shadow' && bm.tr.shadowLeech) { bm.heal(G, dealt * bm.tr.shadowLeech); bm._healT = 0.3; } }
-    if (o.burn) u.burn(G, o.burn, by);
+    if (o.burn) u.burn(G, o.burn, by); else if (aviva) { u.burn(G, 2.4, by); G.fx.push({ type: 'flashRing', x: u.x, y: u.y - 20, el: 'fire', r: 54 }, { type: 'pop', x: u.x, y: u.y - 20, el: 'fire', r: 22 }); }
     if (o.wet) u.soak(G, o.wet);
     if (o.stun) u.stun(o.stun);
     if (o.root) { u.root(o.root); G.events.push({ type: 'rooted', x: u.x, y: u.y }); }
@@ -60,13 +61,15 @@ const Spells = (() => {
   let nextId = 1;
   function add(G, s) { s.id = nextId++; s.age = 0; G.spells.push(s); return s; }
   function base(m, el, o) { return { by: m.idx, team: m.team, el, power: o.power || 1, size: o.size || 1, gran: !!o.gran, fusion: o.fusion || null }; }
-  function aimPoint(G, m, range, lead = 0) {
+  // (real: lo que tarda de verdad en caer; las personas apuntan con eso a donde el otro va a estar)
+  function aimPoint(G, m, range, lead = 0, real = 0) {
     const a = m.aim(G, range, 0); let tx, ty;
-    if (a.target && a.dist <= range * 1.15) { tx = a.target.x + a.target.vx * lead; ty = a.target.y + a.target.vy * lead; }
+    if (a.target && a.dist <= range * 1.15 && m.fino && real > 0 && !a.target.spot) [tx, ty] = m.preve(a.target, real);
+    else if (a.target && a.dist <= range * 1.15) { tx = a.target.x + a.target.vx * lead; ty = a.target.y + a.target.vy * lead; }
     else if (a.storm && a.dist <= range * 1.15) { tx = a.tx; ty = a.ty; }
     else { tx = m.x + Math.cos(a.ang) * range * 0.85; ty = m.y + Math.sin(a.ang) * range * 0.85; }
     const d = hypot(tx - m.x, ty - m.y); if (d > range) { tx = m.x + (tx - m.x) / d * range; ty = m.y + (ty - m.y) / d * range; }
-    return { tx: clamp(tx, 30, G.T.W - 30), ty: clamp(ty, 30, G.T.H - 30), ang: a.ang };
+    return { tx: clamp(tx, 30, G.T.W - 30), ty: clamp(ty, 30, G.T.H - 30), ang: a.ang, tg: a.target && !a.target.spot && a.dist <= range * 1.15 ? a.target : null };
   }
   /* ---------- lanzar ---------- */
   function cast(G, m, S, el, o) {
@@ -104,7 +107,7 @@ const Spells = (() => {
         });
       }
     } else if (k === 'wave') {
-      const a = m.aim(G, S.range, 0);
+      const a = m.aim(G, S.range, m.fino ? S.speed : 0);
       add(G, Object.assign(B, { t: 'wave', S, x: m.x, y: m.y, ang: a.ang, d: 20, range: S.range * Z, half: S.half, hitSet: new Set() }));
     } else if (k === 'vortex') {
       const a = m.aim(G, 500, S.speed);
@@ -124,7 +127,7 @@ const Spells = (() => {
       }
       G.events.push({ type: 'wall', x: cxp, y: cyp, n: made });
     } else if (k === 'lob' || k === 'meteor' || k === 'mud') {
-      const p = aimPoint(G, m, S.range, S.flight * 0.6);
+      const p = aimPoint(G, m, S.range, S.flight * 0.6, S.flight);
       add(G, Object.assign(B, { t: 'lob', S, kind: k, el: k === 'meteor' ? 'fire' : k === 'mud' ? 'earth' : 'plant', x0: m.x, y0: m.y - 20, x: m.x, y: m.y, z: 0, tx: p.tx, ty: p.ty, T: S.flight, tt: 0 }));
     } else if (k === 'vine') {
       const a = m.aim(G, S.range, 0), x1 = m.x + Math.cos(a.ang) * S.range * Z, y1 = m.y + Math.sin(a.ang) * S.range * Z, x0 = m.x + Math.cos(a.ang) * 36, y0 = m.y + Math.sin(a.ang) * 36;
@@ -146,10 +149,10 @@ const Spells = (() => {
         if (near[0]) { hit(G, B, near[0], S.dmg * 0.6 * P, { el: 'bolt' }); G.fx.push({ type: 'zap', x0: tg.x, y0: tg.y - 14, x1: near[0].x, y1: near[0].y - 14, el: 'bolt' }); }
       } else { const i = Terrain.idx(G.T, x1, y1 + 14); if (i >= 0 && (Terrain.isWater(G.T, i) || G.T.wet[i] > 0)) Terrain.electrify(G, i, m.idx); }
     } else if (k === 'strike') {
-      const p = aimPoint(G, m, S.range, S.delay * 0.75);
-      add(G, Object.assign(B, { t: 'strike', S, x: p.tx, y: p.ty, delay: S.delay, r: S.r * Z, dmg: S.dmg * P, stun: S.stun }));
+      const p = aimPoint(G, m, S.range, S.delay * 0.75, S.delay);
+      add(G, Object.assign(B, { t: 'strike', S, x: p.tx, y: p.ty, tg: m.fino ? p.tg : null, delay: S.delay, r: S.r * Z, dmg: S.dmg * P, stun: S.stun }));
     } else if (k === 'cloud') {
-      const p = aimPoint(G, m, S.range, 0);
+      const p = aimPoint(G, m, S.range, 0, 0.45);
       add(G, Object.assign(B, { t: 'cloud', S, el: 'water', x: p.tx, y: p.ty, vx: 0, vy: 0, r: S.r * Z, life: S.life * (B.gran ? 1.3 : 1), dps: S.dps * P }));
     } else if (k === 'mines') {
       const a = m.aim(G, 300, 0);
@@ -230,6 +233,8 @@ const Spells = (() => {
             if (best && s.age > 0.25) { const sp = hypot(s.vx, s.vy), a = Math.atan2(s.vy, s.vx), want = Math.atan2(best.y - s.y, best.x - s.x), na = a + clamp(angDiff(a, want), -s.turn * dt, s.turn * dt); s.vx = Math.cos(na) * sp; s.vy = Math.sin(na) * sp; }
             if (G.frame % 6 === 0) Terrain.forCircle(T, s.x, s.y, s.r * 0.6, i => Terrain.ignite(G, i, 2.6, s.by));
           } else {
+            // el Remolino busca despacio al más cercano (menos que el de fuego)
+            if (s.S.turn && s.age > 0.15) { let best = null, bd = 520; for (const u of G.units) if (foe(s, u) && !u.untargetable && u.st.hidden <= 0) { const d = hypot(u.x - s.x, u.y - s.y); if (d < bd) { bd = d; best = u; } } if (best) { const sp = hypot(s.vx, s.vy), a = Math.atan2(s.vy, s.vx), na = a + clamp(angDiff(a, Math.atan2(best.y - s.y, best.x - s.x)), -s.S.turn * dt, s.S.turn * dt); s.vx = Math.cos(na) * sp; s.vy = Math.sin(na) * sp; } }
             const i = Terrain.idx(T, s.x, s.y); if (i >= 0 && T.fire[i] > 0) toFirenado(G, s, s.by);
           }
           s.x += s.vx * dt; s.y += s.vy * dt; s.vx *= 1 - 0.25 * dt; s.vy *= 1 - 0.25 * dt;
@@ -267,7 +272,9 @@ const Spells = (() => {
           if (s.life <= 0 && !s.dead) { s.dead = true; boom(G, s, s.x, s.y, s.r * 0.8, s.dmg * 0.6, 'fire', { burn: 1.5, ignite: true }); } break;
         }
         case 'strike': {
-          s.delay -= dt; if (s.delay > 0) break; s.dead = true;
+          s.delay -= dt; // la marca acompaña al rival un instante y se queda quieta los últimos 0,42 s (ahí se esquiva)
+          if (s.tg && s.delay > s.S.lockAt && s.tg.alive && !(s.tg.st.hidden > 0) && G.mages[s.by]) { const [x, y] = G.mages[s.by].preve(s.tg, s.delay); s.x = clamp(x, 30, T.W - 30); s.y = clamp(y, 30, T.H - 30); }
+          if (s.delay > 0) break; s.dead = true;
           for (const u of G.units) if (foe(s, u) && hypot(u.x - s.x, u.y - s.y) < s.r + u.r) hit(G, s, u, s.dmg, { el: 'bolt', stun: s.stun, big: !s.small, noWet: s.noWet });
           let elec = false; Terrain.forCircle(T, s.x, s.y, s.r * 0.6, i => { if (!elec && (Terrain.isWater(T, i) || T.wet[i] > 0)) { elec = true; Terrain.electrify(G, i, s.by, s.small ? 0.6 : 1.3, s.small ? 20 : 70); } if (T.base[i] === TT.BUSH && G.rng() < 0.4) Terrain.ignite(G, i, 2.6, s.by); });
           G.fx.push({ type: 'bolt', x: s.x, y: s.y, r: s.r, small: s.small }); G.events.push({ type: 'thunder', x: s.x, y: s.y, big: !s.small && s.r > 50 }); break;
@@ -281,7 +288,7 @@ const Spells = (() => {
         case 'beam': {
           const m = G.mages[s.by]; if (!m || !m.alive) { s.dead = true; break; }
           s.x = m.x; s.y = m.y;
-          if (!s.fired) { s.windup -= dt; const tg = s.tg; if (s.windup > 0.14 && tg && tg.alive && !(tg.st.hidden > 0) && !(tg.st.sunk > 0)) s.ang = Math.atan2(tg.y - m.y, tg.x - m.x); if (s.windup <= 0) { s.fired = true; s.show = 0.28; fireBeam(G, s, m); } }
+          if (!s.fired) { s.windup -= dt; const tg = s.tg; if (s.windup > 0.14 && tg && tg.alive && !(tg.st.hidden > 0) && !(tg.st.sunk > 0)) { if (m.fino) s.pt = m.preve(tg, s.windup); else s.ang = Math.atan2(tg.y - m.y, tg.x - m.x); } if (s.pt) s.ang = Math.atan2(s.pt[1] - m.y, s.pt[0] - m.x); if (s.windup <= 0) { s.fired = true; s.show = 0.28; fireBeam(G, s, m); } }
           else { s.show -= dt; if (s.show <= 0) s.dead = true; } break;
         }
         case 'bloom': {

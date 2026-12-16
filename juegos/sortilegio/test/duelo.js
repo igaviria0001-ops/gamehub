@@ -32,6 +32,7 @@ const { MANOS, instala } = require('./persona.js');
   const fmt = o => Object.entries(o).sort((a, b) => b[1] - a[1]).map(([c, v]) => c + ' ' + v).join(' · ');
   console.log(`${E.A || 'habil'} gana ${r.gana} % (±${r.err}) a ${E.B || 4} · n ${r.n} · ronda ${r.dura} s · ${r.s} s de cómputo`);
   if (!E.POR || /A/.test(E.POR)) console.log('  por mago de A:', fmt(r.porA)); if (!E.POR || /B/.test(E.POR)) console.log('  por mago de B:', fmt(r.porB));
+  if ((E.A || 'habil') === (E.B || '4') && !E.CA && !E.CB) console.log('  los dos lados juntos:', fmt(Object.fromEntries(Object.keys(r.porA).map(c => [c, Math.round((r.porA[c] + r.porB[c]) / 2)]))));
   if (E.ST) for (const s of r.st) console.log('  ', JSON.stringify(s));
   if (errors.length) console.log('ERR', errors.slice(0, 3).join(' | ')); await browser.close();
 })();

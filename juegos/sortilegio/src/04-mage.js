@@ -119,6 +119,16 @@ class Mage extends Unit {
     this.emb = Math.min(100, this.emb + v * (G.embMul || 1));
     if (this.emb >= 100 && was < 100) { this.embFlash = 1.2; G.events.push({ type: 'embReady', who: this.idx, x: this.x, y: this.y }); }
   }
+  // PUNTERÍA de las personas (y del Maestro): el tiro sale a donde el otro VA a estar si sigue caminando como va, no a donde
+  // estaba. Quien cambia de rumbo o esquiva al ver el disparo se sigue salvando. (Los demás niveles de la máquina, como siempre.)
+  get fino() { return !this.ctrl || !!this.ctrl.fino; }
+  // dónde va a estar u en t segundos (un empujón o un impulso no cuentan como caminar)
+  preve(u, t) {
+    if (!u || (u.st && (u.st.root > 0 || u.st.stun > 0 || u.st.frozen > 0))) return [u.x, u.y];
+    const v = hypot(u.vx || 0, u.vy || 0), mx = u.isMage ? 230 * u.C.speed * 1.15 : 9999, k = v > mx ? mx / v : 1; return [u.x + (u.vx || 0) * k * t, u.y + (u.vy || 0) * k * t];
+  }
+  // cuánto tarda en encontrarse con él algo que vuela a esa rapidez
+  cruce(u, speed) { let t = hypot(u.x - this.x, u.y - this.y) / speed; for (let k = 0; k < 3; k++) { const [x, y] = this.preve(u, t); t = Math.max(0, hypot(x - this.x, y - this.y) - 20) / speed; } return Math.min(t, 1.2); }
   // dirección de tiro con mira automática suave hacia el rival (no a escondidos)
   aim(G, range, speed = 0) {
     let ang = this.face, target = null;
@@ -139,15 +149,20 @@ class Mage extends Unit {
     if (!target && G.aimSpots) for (const p of G.aimSpots) { const dx = p.x - this.x, dy = p.y - this.y, d = hypot(dx, dy); if (d > range * 1.3 + 40 || d < 30) continue; const da = Math.abs(angDiff(this.face, Math.atan2(dy, dx))); if (da > 0.55) continue; const sc = da * 260 + d * 0.3; if (sc < best) { best = sc; target = p; } }
     if (target) {
       let tx = target.x, ty = target.y;
-      if (speed > 0) { const t = hypot(tx - this.x, ty - this.y) / speed * 0.55; tx += target.vx * t; ty += target.vy * t; }
+      if (speed > 0 && this.fino) [tx, ty] = this.preve(target, this.cruce(target, speed) * 0.96);
+      else if (speed > 0) { const t = hypot(tx - this.x, ty - this.y) / speed * 0.55; tx += target.vx * t; ty += target.vy * t; }
       ang = Math.atan2(ty - this.y, tx - this.x);
       return { ang, target, dist: hypot(target.x - this.x, target.y - this.y), tx, ty };
     }
+    // el rival está lejos (fuera del alcance): el tiro igual sale hacia él, no para donde uno venía caminando
+    if (this.fino && !(G.mist > 0.5)) { const u = L || P || this.lejos(G); if (u) { const dx = u.x - this.x, dy = u.y - this.y; return { ang: Math.atan2(dy, dx), target: null, dist: range }; } }
     // escondido en su tormenta de arena: no se le puede fijar, pero la tormenta sí se ve: el tiro va hacia ella (más o menos)
     const s = this.stormFoe(G, range * 1.2 + 120);
     if (s) { const dx = s.x - this.x, dy = s.y - this.y, d = hypot(dx, dy), a0 = Math.atan2(dy, dx); if (d > 1 && Math.abs(angDiff(this.face, a0)) < 0.85) { ang = a0 + Math.sin(G.time * 5.3 + s.id) * Math.min(0.3, 60 / d); return { ang, target: null, dist: d, storm: s, tx: this.x + Math.cos(ang) * d, ty: this.y + Math.sin(ang) * d }; } }
     return { ang, target: null, dist: range };
   }
+  // el único rival a la vista (o, si hay varios, el que uno tiene al frente), por lejos que esté
+  lejos(G) { let b = null, bs = 1e9, n = 0; for (const u of G.units) { if (!this.canTarget(u)) continue; n++; const d = hypot(u.x - this.x, u.y - this.y), da = Math.abs(angDiff(this.face, Math.atan2(u.y - this.y, u.x - this.x))), s = da * 380 + d * 0.22; if (s < bs) { bs = s; b = u; b._da = da; } } return b && (b._da < 0.95 || (n === 1 && G.mode !== 'camp')) ? b : null; }
   // la tormenta de arena de un mago rival más cercana (en la campaña no hay)
   stormFoe(G, maxD = 700) { if (G.mode === 'camp') return null; let b = null, bd = maxD; for (const s of G.spells) { if (s.t !== 'sandstorm' || s.dead || s.team === this.team) continue; const d = hypot(s.x - this.x, s.y - this.y); if (d < bd) { bd = d; b = s; } } return b; }
   sourceHere(G) {
@@ -258,7 +273,7 @@ class Mage extends Unit {
       if (this.lock[k] && !down) this.lock[k] = false;
       if (press && !this.lock[k]) {
         if (h.cd > 0.15) h.deny = 0.3;
-        else { h.hold = 0; if (o.hold >= 0 && o.cd <= 0.15) { this.fuse = true; } if (o.hold < 0 || !this.lockOn) { const a = this.aim(G, 700); this.lockOn = a.target && !a.target.spot ? a.target : a.target && a.target.spot ? null : this.nearestFoe(G, 700); } }
+        else { h.hold = 0; if (o.hold >= 0 && o.cd <= 0.15) { this.fuse = true; } if (o.hold < 0 || !this.lockOn) { const a = this.aim(G, 700); this.lockOn = a.target && !a.target.spot ? a.target : a.target && a.target.spot ? null : this.nearestFoe(G, this.ctrl || G.mode === 'camp' ? 700 : 1800); } }
       }
       if (h.hold >= 0 && down) {
         h.hold += dt;

@@ -215,3 +215,21 @@ Metas de dificultad (jugador normal + compañero, 10 intentos): c19–c20 ganar 
     ganar. Una persona hábil le gana 1 de cada 4 rondas (antes 1 de 2); al Difícil, 1 de 2. Con los 15 magos: 62–88 %.
     Contra el Difícil: Tejo 92 %, Altar 89 %, Cacería 71 %, Sumo 90 %.
   - El compañero de la campaña sigue siendo el `Bot(4)` de siempre (los jefes están nivelados con él).
+- **16 dic 2026 (tarde)** — **Puntería de las personas, Galeras y Candela.** Versión 3.6. Pedido de Ignacio: Candela quedó floja;
+  Galeras «dispara muy mal» y, en general, los poderes que se apuntan se van para otra parte o son muy lentos: no le dan ni a
+  quien camina normal.
+  - **Medido** con `juegos/sortilegio/test/punteria.js` (nueva): una persona le tira a alguien que pasea sin esquivar.
+    Causas: (1) a más de ~700 de distancia el tiro salía para donde uno venía caminando (7 de cada 10 desviados); (2) se
+    apuntaba a donde el otro estaba, o solo a la mitad del camino; (3) el Plasma quedaba fijo en un ángulo 0,14 s antes de
+    salir, y entre lo que caminaban los dos se iba de lado.
+  - **Arreglo** (`04-mage.js`: `fino`, `preve`, `cruce`, `lejos`): para las personas (y el Maestro) el tiro va siempre hacia el
+    rival, por lejos que esté, y a donde VA a estar si sigue caminando así. Quien cambia de rumbo o esquiva se salva. El
+    Plasma se fija a un punto, no a un ángulo. El Relámpago acompaña al rival y se queda quieto los últimos 0,45 s. El
+    Remolino busca despacio. Los otros niveles de la máquina apuntan como antes; la campaña con `lejos` solo si uno mira al rival.
+  - **Más rápidos**: Brasa 710, Llamarada 620, Piedra 600, Zarpa 650, Ola 600, Remolino 330, Semilla 0,4 s, Media luna 1,1 s.
+  - **Le da a quien camina normal** (antes → ahora): Plasma 66 → 99 %, Brasa 62 → 79, Chorro 63 → 81, Piedra 53 → 71, Zarpa
+    56 → 75, Relámpago 44 → 63. Si el otro esquiva, la mayoría sigue fallando entre la tercera parte y la mitad.
+  - **Galeras**: como el Plasma ahora sí acierta, baja de 25 a 22 de golpe (sin eso ganaba 79 %).
+  - **Candela**: rasgo nuevo *Avivar* (su viento a quien está ardiendo pega 6 más y lo vuelve a prender), Torbellino de fuego
+    más rápido y fuerte (23 por s), un poco más veloz. Entre personas pasó de ~45 % a ~63 %.
+  - Suben los flojos: Chía, Tota, Zuhé, Iguaque y Fuji (vida y lo suyo). El Maestro, reajustado: una persona hábil le gana 24 %.
