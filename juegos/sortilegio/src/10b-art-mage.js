@@ -699,5 +699,11 @@ const ArtMage = (() => {
     if (Lk.aura2) Vest.drawAura(x, Lk.aura2, 0, -40 * Lk.scale, 33 * Lk.scale, t, 1);
     x.restore();
   }
-  return { draw, marker, portrait, showcase, hero, orb, L, SKINS, SKIN_NEED, OUTFITS, OUTFIT_ORDER, look };
+  // solo la figura (sin estrado ni resplandores): cinemáticas del Mundo 4
+  function figureOnly(x, cid, X, Y, s, t, dir, skin = 0, shadow = 0) {
+    const m = fake(cid, 'f' + dir), Lk = look(cid, skin); m.face = Math.PI / 2 - dir * 0.5; m.hands[0].hold = 0.36; m.hands[1].hold = 0.36; m.vx = Math.sin(t * 0.7 + dir) * 40; m._show = true; menuG.time = t; x.save(); x.translate(X, Y); x.scale(s, s);
+    if (shadow) { const g = x.createRadialGradient(0, 0, 2, 0, 0, 30); g.addColorStop(0, `rgba(50,30,70,${shadow})`); g.addColorStop(1, 'rgba(50,30,70,0)'); x.save(); x.translate(6, 2); x.scale(1.2, 0.34); x.fillStyle = g; x.beginPath(); x.arc(0, 0, 30, 0, TAU); x.fill(); x.restore(); }
+    if (Lk.aura2) Vest.drawAura(x, Lk.aura2, 0, -40 * Lk.scale, 33 * Lk.scale, t, 0); figure(x, menuG, m, Lk, t, 1 / 60); if (Lk.aura2) Vest.drawAura(x, Lk.aura2, 0, -40 * Lk.scale, 33 * Lk.scale, t, 1); x.restore();
+  }
+  return { draw, marker, portrait, showcase, hero, figureOnly, orb, L, SKINS, SKIN_NEED, OUTFITS, OUTFIT_ORDER, look };
 })();

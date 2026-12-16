@@ -229,6 +229,8 @@ const Game = (() => {
   function frameBody(now) {
     let dt = Math.min(0.1, (now - last) / 1000); last = now;
     fpsT += dt; fpsN++; if (fpsT > 1) { fps = fpsN / fpsT; fpsT = 0; fpsN = 0; }
+    // el piso del mapa todavía no está pintado: se pinta por pedacitos con un aro que se llena, en vez de congelar la pantalla (en línea no se espera: los dos van al mismo tiempo)
+    if (G.T && !netOn() && !(typeof Film !== 'undefined' && Film.on) && Warm.need(G)) { Warm.wait(G, ctx); return; }
     watchPerf(dt);
     const remote = netOn() && NetPlay.isClient && !G.attract;
     if ((!G.paused || netOn()) && G.T) {

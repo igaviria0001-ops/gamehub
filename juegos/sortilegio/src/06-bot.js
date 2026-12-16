@@ -209,7 +209,8 @@ class Bot {
         if (BP.lightJob && !els.includes('fire')) job = null;
       }
       if (job && (!f || hypot(f.x - m.x, f.y - m.y) > 260 || job.fuse || (BP && BP.lightJob))) { f = spot(job.o); modeGoal = [job.o.x - job.d * 0.7, job.o.y]; this.job = job; }
-      else { this.job = null; if (exitO && (!f || hypot(f.x - m.x, f.y - m.y) > 240) && (!pal || hypot(pal.x - exitO.x, pal.y - exitO.y) < 420)) modeGoal = [exitO.x, exitO.y]; else if (pal && hypot(pal.x - m.x, pal.y - m.y) > 300 && !BP) modeGoal = [pal.x - 80, pal.y + 40]; }
+      else { this.job = null; if (exitO && (!f || hypot(f.x - m.x, f.y - m.y) > 240) && (!pal || hypot(pal.x - exitO.x, pal.y - exitO.y) < 420)) modeGoal = [exitO.x, exitO.y]; else if (pal && hypot(pal.x - m.x, pal.y - m.y) > 300 && !BP) modeGoal = [pal.x - 80, pal.y + 40];
+        if (typeof W4 !== 'undefined' && !modeGoal) { const p = W4.flank(G, m); if (p) modeGoal = p; } }
     } else if (G.mode === 'sumo' && G.dohyo) {
       // sumo: no dejarse sacar (volver al centro) y empujar al otro hacia la cuerda
       const D = G.dohyo, dm = hypot(m.x - D.x, (m.y - D.y) * D.r / D.ry); if (dm > D.r * 0.45) modeGoal = [D.x + (m.x - D.x) * 0.2, D.y + (m.y - D.y) * 0.2]; else if (foeMage) { const a = Math.atan2(foeMage.y - D.y, foeMage.x - D.x); modeGoal = [foeMage.x - Math.cos(a) * 110, foeMage.y - Math.sin(a) * 110]; }
@@ -235,6 +236,8 @@ class Bot {
     const P = this.navP; if (!P || !P.length) return null;
     let k = P.findIndex(i => i === s0); k = k < 0 ? 0 : k + 1; let best = P[Math.min(k, P.length - 1)];
     for (let j = k; j < Math.min(P.length, k + 7); j++) { const px = Terrain.cx(T, P[j]), py = Terrain.cy(T, P[j]); if (this.clearWalk(G, m, m.x, m.y, px, py, bad)) best = P[j]; else break; }
+    // (Mundo 4) parado justo en la esquina de un puente: si ya casi pisa ese punto, que mire al que sigue y no se quede ahí
+    if (typeof W4 !== 'undefined' && W4.on(G)) { let j = P.indexOf(best); while (j < P.length - 1 && hypot(Terrain.cx(T, P[j]) - m.x, Terrain.cy(T, P[j]) - m.y) < 30) j++; if (P[j] !== best) { const j0 = P.indexOf(best), a = [Terrain.cx(T, P[j0]), Terrain.cy(T, P[j0])], c = [Terrain.cx(T, P[j]), Terrain.cy(T, P[j])]; return [m.x + (a[0] - m.x) * 2 + (c[0] - a[0]), m.y + (a[1] - m.y) * 2 + (c[1] - a[1])]; } }
     return [Terrain.cx(T, best), Terrain.cy(T, best)];
   }
   clearWalk(G, m, x0, y0, x1, y1, bad) { let ok = true; for (const o of [-12, 12]) { const l = hypot(x1 - x0, y1 - y0) || 1, nx = -(y1 - y0) / l * o, ny = (x1 - x0) / l * o; Terrain.forLine(G.T, x0 + nx, y0 + ny, x1 + nx, y1 + ny, i => { if (bad(i)) { ok = false; return false; } }); } return ok; }

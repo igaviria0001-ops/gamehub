@@ -122,18 +122,26 @@ const ArtGround = (() => {
       mx.putImageData(md, 0, 0); if (any) c[key] = mc; }
     // islas flotantes / borde del abismo (Mundo 2): pared de roca que cuelga bajo cada orilla, con estratos y puntas
     if (th.sky) {
-      const cf = hx3(th.cliff[0]), cd = hx3(th.cliff[1]);
+      const cf = hx3(th.cliff[0]), cd = hx3(th.cliff[1]), FOAM = [];
       for (let j = 0; j < lh - 1; j++, j % 3 || (yield)) for (let i = 0; i < lw; i++) {
         const q = j * lw + i; if (KIND[q] === 2 || KIND[q + lw] !== 2) continue;
+        if (th.sky === 'delos') { // acantilado de mármol: estratos, vetas y la espuma donde toca el mar
+          const X = i * R, Y = j * R + R * 0.2, h = 46 + fbm2(X / 70, 3.3, 2) * 34 + Math.sin(X / 23) * 4, g = x.createLinearGradient(0, Y - 2, 0, Y + h); g.addColorStop(0, '#f6e8d4'); g.addColorStop(0.16, '#dcc4ae'); g.addColorStop(0.62, '#a98c90'); g.addColorStop(1, '#5c6680'); x.fillStyle = g; x.fillRect(X - 1, Y - 3, R + 2, h + 3);
+          const v = hash2(Math.floor(i / 3), 21); if (v < 0.4) { x.fillStyle = `rgba(70,46,70,${0.1 + v * 0.3})`; x.fillRect(X, Y, R * 0.6, h * (0.5 + v)); } for (const [q, a] of [[0.3, 0.2], [0.55, 0.16], [0.78, 0.2]]) { x.fillStyle = `rgba(80,52,72,${a})`; x.fillRect(X - 1, Y + h * q + fbm2(X / 40, q * 9, 2) * 10, R + 2, 2); }
+          FOAM.push([X + R / 2, Y + h]); continue;
+        }
         const wx = i * R, wy = j * R + R * 0.2, hgt = 44 + fbm2(wx / 60, 3.3, 2) * 46 + (hash2(i, 7) < 0.18 ? 16 : 0);
         const g = x.createLinearGradient(0, wy - 2, 0, wy + hgt); g.addColorStop(0, `rgb(${cf.join(',')})`); g.addColorStop(0.55, `rgb(${cf.map((v, k) => Math.round((v + cd[k]) / 2)).join(',')})`); g.addColorStop(1, `rgba(${cd.join(',')},0.0)`);
         x.fillStyle = g; x.fillRect(wx - 1, wy - 3, R + 2, hgt + 3);
         if (hash2(i, 11) < 0.3) { x.fillStyle = 'rgba(0,0,10,0.22)'; x.fillRect(wx, wy + 6 + hash2(i, 12) * 20, R + 1, 3); }
         if (th.sky === 'infierno' && hash2(i, 13) < 0.12) { x.fillStyle = 'rgba(255,120,40,0.5)'; x.fillRect(wx + 2, wy + 10 + hash2(i, 14) * 24, 2, 9); }
       }
+      FOAM.forEach(([X, Y], k) => { const a = hash2(k, 31), b = hash2(k, 32); x.fillStyle = `rgba(150,220,225,${0.1 + a * 0.12})`; x.beginPath(); x.ellipse(X, Y + 7, 13 + a * 9, 5 + b * 3, 0, 0, TAU); x.fill(); x.fillStyle = `rgba(255,255,255,${0.3 + a * 0.4})`; x.beginPath(); x.ellipse(X + (b - 0.5) * 8, Y + 1 + b * 3, 5 + a * 6, 2 + b * 1.8, 0, 0, TAU); x.fill(); });
       EDGE = true;
     }
-    x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(lc, 0, 0, lw * R, lh * R);
+    // lo que cubre el mapa entero se pinta por franjas (el resultado es idéntico): de un solo golpe congelaba el celular
+    const FR = []; for (let y = 0; y < T.H; y += 120) FR.push([y, Math.min(120, T.H - y)]);
+    x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; for (const [y, h] of FR) { x.save(); x.beginPath(); x.rect(0, y, T.W, h); x.clip(); x.drawImage(lc, 0, 0, lw * R, lh * R); x.restore(); yield; }
     // filo del abismo: luz en el borde de arriba, sombra en el de abajo (manchas suaves, sin escalones)
     if (EDGE) for (let j = 1; j < lh - 1; j++, j % 3 || (yield)) for (let i = 1; i < lw - 1; i++) { const q = j * lw + i; if (KIND[q] === 2) continue; const dn = KIND[q + lw] === 2, up = KIND[q - lw] === 2 || KIND[q - 1] === 2 || KIND[q + 1] === 2; if (!dn && !up) continue; x.globalAlpha = dn ? 0.4 : 0.55; x.drawImage(blob(dn ? '0,0,14' : th.edgeRgb || '255,255,255', 0.6), i * R - R * 0.6, j * R - R * 0.4 + (dn ? R * 0.5 : 0), R * 2.2, R * 1.6); }
     x.globalAlpha = 1;
@@ -143,7 +151,8 @@ const ArtGround = (() => {
     x.save(); x.globalCompositeOperation = 'soft-light';
     for (let k = 0; k < Math.round(T.W * T.H / 52000); k++, k % 10 || (yield)) { const bx = rnd(k, 301) * T.W, by = rnd(k, 302) * T.H, br = 90 + rnd(k, 303) * 170, lit = rnd(k, 304) < 0.55; x.globalAlpha = 0.28 + rnd(k, 305) * 0.22; x.drawImage(blob(lit ? '255,244,214' : '6,14,50', 0.9), bx - br, by - br * 0.7, br * 2, br * 1.4); }
     x.restore();
-    if (keep) { x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'destination-in'; x.drawImage(keep, 0, 0); x.restore(); keep = null; }
+    const cut = function* () { for (const [y, h] of FR) { x.save(); x.beginPath(); x.rect(0, y, T.W, h); x.clip(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'destination-in'; x.drawImage(keep, 0, 0); x.restore(); yield; } };
+    if (keep) yield* cut(); if (th.sky !== 'delos') keep = null;
     // 1c. orillas: arena mojada oscura del lado de tierra y cordón de espuma del lado del agua
     if (!th.sky || true) for (let j = 1; j < lh - 1; j++, j % 3 || (yield)) for (let i = 1; i < lw - 1; i++) {
       const q = j * lw + i, kd = KIND[q]; if (kd !== 1 && kd !== 3) continue;
@@ -154,8 +163,9 @@ const ArtGround = (() => {
     }
     x.globalAlpha = 1;
     // 2. textura de pincel
-    x.save(); x.globalAlpha = 0.18; x.globalCompositeOperation = 'soft-light'; x.fillStyle = x.createPattern(noiseTile, 'repeat'); x.fillRect(0, 0, T.W, T.H);
-    x.globalAlpha = 0.1; x.globalCompositeOperation = 'multiply'; x.save(); x.scale(4, 4); x.fillRect(0, 0, T.W / 4, T.H / 4); x.restore(); x.restore();
+    x.save(); x.globalAlpha = 0.18; x.globalCompositeOperation = 'soft-light'; x.fillStyle = x.createPattern(noiseTile, 'repeat'); for (const [y, h] of FR) { x.fillRect(0, y, T.W, h); yield; }
+    x.globalAlpha = 0.1; x.globalCompositeOperation = 'multiply'; x.save(); x.scale(4, 4); for (const [y, h] of FR) { x.fillRect(0, y / 4, T.W / 4, h / 4); yield; } x.restore(); x.restore();
+    if (keep) { yield* cut(); keep = null; } // (que la textura no deje un velo gris encima del mar)
     // 3. detalles por celda
     for (let i = 0; i < T.n; i++, i % 30 || (yield)) {
       const b = type(i), px = Terrain.cx(T, i), py = Terrain.cy(T, i);
@@ -269,6 +279,7 @@ const ArtGround = (() => {
       if (rnd(i, 35) < 0.6) { x.strokeStyle = 'rgba(10,8,18,0.5)'; x.lineWidth = 1; x.beginPath(); x.moveTo(C[0] + 2, C[1] + 2); x.lineTo(C[0] + 7 + rnd(i, 36) * 6, C[1] + 6); x.lineTo(C[0] + 10, C[1] + 12 + rnd(i, 37) * 4); x.stroke(); }
       if (rnd(i, 5) < 0.65) { x.globalAlpha = 0.85; x.drawImage(blob(hex(th.rock.moss).join(','), 0.8), C[0] - 14 + rnd(i, 6) * 10, C[1] - 6, 22 + rnd(i, 7) * 10, 12); for (let k = 0; k < 6; k++) { x.fillStyle = k % 2 ? th.rock.moss : mixC(th.rock.moss, '#ffffff', 0.25); x.beginPath(); x.arc(C[0] - 8 + rnd(i, 70 + k) * 18, C[1] - 2 + rnd(i, 80 + k) * 7, 1.5 + rnd(i, 90 + k) * 1.5, 0, TAU); x.fill(); } x.globalAlpha = 1; }
     }
+    if (th.sky === 'delos' && typeof ArtW4 !== 'undefined') yield* ArtW4.deco(x, G, B); // losas, mosaico y sombras del Mundo 4
     c.S = S; return c;
   }
   /* ---------- lo que cambia en el suelo (cada cuadro) ---------- */
@@ -285,7 +296,8 @@ const ArtGround = (() => {
         if (sh > 0.2) { x.globalCompositeOperation = 'lighter'; x.globalAlpha = (sh - 0.2) * (b === TT.DEEP ? 0.35 : 0.25); x.drawImage(blob('120,190,255', 0.7), px - CELL * 1.1, py - CELL * 0.7, CELL * 2.2, CELL * 1.4); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; }
         if (b === TT.DEEP && rnd(i, 21) < 0.12) { const sp = (time * 0.35 + rnd(i, 22) * 7) % 1; x.globalAlpha = Math.sin(sp * Math.PI) * 0.55; x.fillStyle = '#e8f6ff'; x.beginPath(); x.ellipse(px + (rnd(i, 23) - 0.5) * 26, py + (rnd(i, 24) - 0.5) * 20, 3 + sp * 4, 1.2, 0, 0, TAU); x.fill(); x.globalAlpha = 1; }
       }
-      if (b === TT.BRIDGE && th.bridge === 'light') {
+      if (b === TT.BRIDGE && th.bridge === 'propio') { /* el Mundo 4 dibuja sus puentes (columnas y losas) */ }
+      else if (b === TT.BRIDGE && th.bridge === 'light') {
         // puente de luz: lámina de luz dorada con borde de arcoíris (nace de los prismas), ondas que la recorren y destellos
         const isB = j => j >= 0 && j < T.base.length && T.base[j] === TT.BRIDGE, U = r > 0 && isB(i - T.cols), D = r < T.rows - 1 && isB(i + T.cols), Lf = c > 0 && isB(i - 1), Rt = c < T.cols - 1 && isB(i + 1), h = CELL / 2, x0 = px - h, y0 = py - h;
         x.save();
@@ -371,7 +383,7 @@ const ArtGround = (() => {
       if (T.base[i] === TT.BUSH) { const th = THEMES[G.A.theme] || THEMES.paramo;
         // bosque de bambú cerrado: adentro basta uno de cada dos (los dibujos se tapan entre sí y así va más liviano)
         if (th.bamboo && (c + r) % 2 && !(T.bent && T.bent[i]) && c > 0 && r > 0 && c < T.cols - 1 && r < T.rows - 1 && T.base[i - 1] === TT.BUSH && T.base[i + 1] === TT.BUSH && T.base[i - T.cols] === TT.BUSH && T.base[i + T.cols] === TT.BUSH) continue;
-        list.push({ y: r * CELL + CELL * 0.7, draw: x => th.ink ? ArtInk.tree(x, G, i) : (th.tree === 'jungle' ? jungle(x, G, i) : th.tree === 'bush' ? shrub(x, G, i) : th.tree === 'gold' || th.tree === 'dead' ? ArtBeast.tree(x, G, i, th.tree) : frailejon(x, G, i)) }); }
+        list.push({ y: r * CELL + CELL * 0.7, draw: x => th.ink ? ArtInk.tree(x, G, i) : th.tree === 'olivo' ? ArtW4.olivo(x, G, i) : (th.tree === 'jungle' ? jungle(x, G, i) : th.tree === 'bush' ? shrub(x, G, i) : th.tree === 'gold' || th.tree === 'dead' ? ArtBeast.tree(x, G, i, th.tree) : frailejon(x, G, i)) }); }
       if (T.wall[i] > 0) list.push({ y: r * CELL + CELL - 2, draw: x => wall(x, G, i) });
       if (T.fire[i] > 0) list.push({ y: r * CELL + CELL * 0.62, draw: x => flames(x, G, i) });
     }

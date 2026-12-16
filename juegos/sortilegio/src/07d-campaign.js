@@ -182,7 +182,7 @@ const Camp = (() => {
   /* ---------- arranque de un nivel ---------- */
   function build(G, L) {
     G.A = { id: L.id, name: L.name, sub: L.place, W: L.W, H: L.H, spawns: L.spawns, sources: L.sources, theme: L.theme, event: null, statues: L.statues, current: L.current };
-    G.arena = 'camp-' + L.id; Warm.forget(G.arena); G.T = Terrain.make(L.W, L.H); G.T.bridgeUnder = L.theme === 'cielo' || L.theme === 'infierno' ? TT.CHASM : TT.DEEP; G.T.noBurnBridge = L.theme === 'cielo'; L.paint(G.T);
+    G.arena = 'camp-' + L.id; Warm.forget(G.arena); G.T = Terrain.make(L.W, L.H); G.T.bridgeUnder = L.theme === 'cielo' || L.theme === 'infierno' || L.world === 4 ? TT.CHASM : TT.DEEP; G.T.noBurnBridge = L.theme === 'cielo' || L.world === 4; L.paint(G.T);
     G.sources = L.sources.map(s => Object.assign({ cd: 0, glow: 0 }, s));
     for (const s of G.sources) Terrain.forCircle(G.T, s.x, s.y, 34, i => { if (G.T.base[i] !== TT.DEEP) G.T.base[i] = TT.STONE; });
     G.T.base0 = G.T.base.slice();
@@ -200,7 +200,7 @@ const Camp = (() => {
       if (o.t === 'stone') { const u = Modes.pushable(G, o.x, o.y, 'stone', 22); o.u = u; }
       if (o.t === 'door' || o.t === 'bridge') { o.cells = cellsRect(G.T, ...o.rect); o.open = false; for (const i of o.cells) G.T.base[i] = o.t === 'door' ? TT.ROCK : o.under || TT.DEEP; }
       if (o.t === 'prism') o.power = 0;
-      for (const f of EXT.setup) f(G, o);
+      for (const f of EXT.setup) f(G, o, L);
       if (o.t === 'obelisk') { const u = new Unit(o.x, o.y, 22, 9); Object.assign(u, { obj: 'obelisk', idx: -1, hp: 90 * (G.players === 1 ? 0.8 : 1), maxHp: 90 * (G.players === 1 ? 0.8 : 1), knockMul: 0, keep: true, el: 'shadow', denyT: -9 });
         u.hurt = function (G2, dmg, src = {}) { if (!this.alive) return 0; if (src.el !== 'light') { if (G2.time - this.denyT > 2.5 && !src.dot) { this.denyT = G2.time; G2.pops.push({ x: this.x, y: this.y - 90, text: 'Solo la LUZ lo rompe', t: 0, color: '#ffe9a0', small: true }); } return 0; } this.hp -= dmg; this.flash = 0.12; G2.events.push({ type: 'hurt', x: this.x, y: this.y - 30, dmg, el: 'light', who: -1, unit: this }); if (this.hp <= 0) { this.alive = false; this.hp = 0; G2.fx.push({ type: 'boom', x: this.x, y: this.y - 30, r: 110, el: 'shadow' }); G2.fx.push({ type: 'flashRing', x: this.x, y: this.y, el: 'light', r: 150 }); G2.pops.push({ x: this.x, y: this.y - 90, text: '¡Obelisco roto!', t: 0, color: '#ffe9a0', big: true }); G2.events.push({ type: 'seal', x: this.x, y: this.y }); } return dmg; };
         o.u = u; o.sp = 5; G.units.push(u); }
@@ -402,7 +402,7 @@ const Camp = (() => {
     if (o.t === 'obelisk' && o.u.alive) { o.sp -= dt; if (o.sp <= 0) { o.sp = 12; if (G.units.filter(u => u instanceof Creature && u.alive).length < 4) wave(G, ['diablillo'], [[o.x + 60, o.y + 30]]); } }
     if ((o.t === 'door' || o.t === 'bridge') && !o.open && o.cond(G)) {
       o.open = true; for (const i of o.cells) { T.base[i] = o.t === 'door' ? TT.STONE : TT.BRIDGE; G.fx.push({ type: o.t === 'door' ? 'rubble' : 'rise', x: Terrain.cx(T, i), y: Terrain.cy(T, i), soft: 1, el: o.under ? 'light' : undefined }); }
-      T.ver++; Warm.open(G, o); G.events.push({ type: 'doorOpen', x: Terrain.cx(T, o.cells[0]), y: Terrain.cy(T, o.cells[0]) }); G.pops.push({ x: Terrain.cx(T, o.cells[0]), y: Terrain.cy(T, o.cells[0]) - 50, text: o.t === 'door' ? '¡Se abrió!' : o.under ? '¡Puente de luz!' : '¡Bajó el puente!', t: 0, color: '#9fe07a', big: true });
+      T.ver++; Warm.open(G, o); G.events.push({ type: 'doorOpen', x: Terrain.cx(T, o.cells[0]), y: Terrain.cy(T, o.cells[0]) }); G.pops.push({ x: Terrain.cx(T, o.cells[0]), y: Terrain.cy(T, o.cells[0]) - 50, text: o.t === 'door' ? '¡Se abrió!' : o.look === 'losas' ? '¡Se armó el puente!' : o.under ? '¡Puente de luz!' : '¡Bajó el puente!', t: 0, color: '#9fe07a', big: true });
     }
     if (o.t === 'sprout' && !o.grown) {
       if (o.wetT > 0) o.wetT -= dt; for (const s of G.spells) if (!s.dead && (s.el === 'water' || s.t === 'wave' || s.t === 'storm') && hypot(s.x + (s.t === 'wave' ? Math.cos(s.ang) * s.d : 0) - o.x, s.y + (s.t === 'wave' ? Math.sin(s.ang) * s.d : 0) - o.y) < 60) o.wetT = 9;
@@ -513,8 +513,10 @@ const Camp = (() => {
   function record(G) { const D = save(), id = G.L.id, s = stars(G), prev = D[id] || 0; if (s > prev) { D[id] = s; Store.set('camp', D); } return { stars: s, best: Math.max(s, prev), newBest: s > prev }; }
   // en línea: cada aparato guarda lo que ganaron sus jugadores (sin el estado de la partida)
   function recordStars(i, s) { const L = LEVELS[i]; if (!L) return null; const D = save(), prev = D[L.id] || 0; s = Math.max(0, Math.min(3, s | 0)); if (s > prev) { D[L.id] = s; Store.set('camp', D); } return { stars: s, best: Math.max(s, prev), newBest: s > prev }; }
-  const unlocked = i => i === 0 || (save()[LEVELS[i - 1].id] || 0) > 0;
+  // versión de prueba (docs/prueba/): el Mundo 4 se puede probar aunque no se haya vencido al Borrón en ese aparato
+  const PRUEBA = typeof location !== 'undefined' && /\/prueba\//.test(location.pathname);
+  const unlocked = i => i === 0 || (save()[LEVELS[i - 1].id] || 0) > 0 || (PRUEBA && LEVELS[i].world === 4);
   const total = () => LEVELS.reduce((a, L) => a + (save()[L.id] || 0), 0);
   const extJob = (G, m, els) => { for (const f of EXT.job) { const r = f(G, m, els); if (r) return r; } return null; };
-  return { EXT, extJob, LEVELS, BOSS, bossPlan, levelPlan, foeCast, build, setup, update, onEvent, resonance, draw, hud, stars, record, recordStars, unlocked, total, best: id => save()[id] || 0 };
+  return { EXT, extJob, LEVELS, BOSS, bossPlan, levelPlan, foeCast, build, setup, update, onEvent, resonance, draw, hud, stars, record, recordStars, unlocked, PRUEBA, total, best: id => save()[id] || 0 };
 })();

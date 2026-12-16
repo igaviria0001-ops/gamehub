@@ -39,7 +39,7 @@ const Film = (() => {
     if (follow && gone.has(key) && performance.now() - gone.get(key) < 9000) { if (done) done(); return false; }
     if (cur) end(false, true);
     ensure(); Sound.init();
-    cur = { F, t: 0, done, opt, cues: (F.cues || []).slice(), music0: Music.style, key, host: net && NetPlay.isHost, follow };
+    cur = { F, t: 0, done, opt, jobs: F.jobs ? F.jobs() : null, jn: 0, cues: (F.cues || []).slice(), music0: Music.style, key, host: net && NetPlay.isHost, follow };
     if (F.music) Music.setStyle(F.music); Music.setLevel(F.level != null ? F.level : 2);
     if (G) { cur.paused0 = G.paused; G.paused = true; }
     cv.style.display = 'block'; btn.style.display = follow ? 'none' : 'block'; last = performance.now(); resize();
@@ -51,12 +51,15 @@ const Film = (() => {
     if (typeof Voice !== 'undefined') Voice.clearSubs(); const G = Game.G; if (G) G.paused = !!c.paused0;
     if (G && G.A && !c.opt.keepMusic) Music.setStyle(G.A.theme);
     if (skip) Sound.play('back');
+    if (c.F.free) try { c.F.free(); } catch (e) { /* nada */ }
     if (c.done) c.done();
   }
   function resize() { const d = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(innerWidth * d); cv.height = Math.round(innerHeight * d); }
   addEventListener('resize', () => { if (cur) resize(); });
   function loop(now) {
     if (!cur) return; raf = requestAnimationFrame(loop);
+    // las piezas pesadas se pintan antes de arrancar, unas pocas por cuadro, mientras un hilo de oro se enrolla: el reloj de la película no corre
+    if (cur.jobs && cur.jobs.length) { const J = cur.jobs, n0 = cur.jn = Math.max(cur.jn, J.length), t0 = performance.now(); while (J.length && performance.now() - t0 < 12) try { J.shift()(); } catch (e) { /* nada */ } last = performance.now(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.fillStyle = '#000'; x.fillRect(0, 0, cv.width, cv.height); const k = 1 - J.length / n0, R = cv.height * 0.035; x.lineWidth = R * 0.16; x.lineCap = 'round'; x.strokeStyle = 'rgba(232,184,74,.22)'; x.beginPath(); x.arc(cv.width / 2, cv.height / 2, R, 0, TAU); x.stroke(); x.strokeStyle = '#ffd97a'; x.beginPath(); x.arc(cv.width / 2, cv.height / 2, R, -Math.PI / 2, -Math.PI / 2 + TAU * k); x.stroke(); return; }
     const dt = Math.min(0.05, (now - last) / 1000); last = now; cur.t += dt; const t = cur.t, F = cur.F;
     for (let k = cur.cues.length - 1; k >= 0; k--) if (t >= cur.cues[k].t) { const q = cur.cues.splice(k, 1)[0]; if (q.say) Voice.say(q.say[0], q.say[1]); if (q.sfx) sfx(q.sfx); if (q.fn) q.fn(); }
     const d = cv.width / innerWidth, W = innerWidth, H = innerHeight; x.setTransform(d, 0, 0, d, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
@@ -69,7 +72,7 @@ const Film = (() => {
     if (t >= F.dur) end();
   }
   // ---- sonidos de película (con el sintetizador de efectos) ----
-  function sfx(k) { const S = Sound; if (k === 'boom') { S.play('boom'); S.play('thunder', { big: true }); } else if (k === 'crack') S.play('wallBreak'); else if (k === 'gust') S.play('mist'); else if (k === 'roar') { S.play('bossRage'); S.play('boom'); } else if (k === 'chime') S.play('absorb'); else if (k === 'ink') S.onEvent(Game.G, { type: 'inkSplash' }); else if (k === 'scroll') S.onEvent(Game.G, { type: 'grow' }); else if (k === 'season') S.onEvent(Game.G, { type: 'season', s: 'spring' }); else if (k === 'taiko') S.play('bossWarn'); else S.play(k); }
+  function sfx(k) { const S = Sound; if (k === 'boom') { S.play('boom'); S.play('thunder', { big: true }); } else if (k === 'crack') S.play('wallBreak'); else if (k === 'gust') S.play('mist'); else if (k === 'roar') { S.play('bossRage'); S.play('boom'); } else if (k === 'chime') S.play('absorb'); else if (k === 'ink') S.onEvent(Game.G, { type: 'inkSplash' }); else if (k === 'scroll') S.onEvent(Game.G, { type: 'grow' }); else if (k === 'season') S.onEvent(Game.G, { type: 'season', s: 'spring' }); else if (k === 'taiko') S.play('bossWarn'); else if (typeof MusicGr !== 'undefined' && MusicGr.sfx(k)) { /* Mundo 4 */ } else S.play(k); }
 
   /* ======================= piezas de dibujo ======================= */
   const brush = (pts, w, col, a = 1, dry = 0.3) => ArtInk.brush(x, pts, w, col, a, dry);
@@ -365,5 +368,7 @@ const Film = (() => {
       x.globalAlpha = seg(t, 25, 26); x.fillStyle = '#000'; x.fillRect(0, 0, W, H); x.globalAlpha = 1;
     } };
 
-  return { play, end, levelFilm, FILMS, get on() { return !!cur; }, _seek: t => { if (cur) { cur.t = t; cur.cues = cur.cues.filter(q => q.t > t); } } };
+  // piezas para las películas que viven en otros archivos (Mundo 4)
+  const lib = { E, cl, seg, rnd, embers, speedLines, shake, title, sumi: (c, ...a) => { const x1 = x; x = c; try { sumi(...a); } finally { x = x1; } }, rain, zigzag, seasonFall, scroll, landscape, paperBg, sfx };
+  return { play, end, levelFilm, FILMS, lib, get on() { return !!cur; }, _seek: t => { if (cur) { cur.t = t; cur.cues = cur.cues.filter(q => q.t > t); } } };
 })();

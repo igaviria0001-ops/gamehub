@@ -7,9 +7,10 @@
    El vestidor (pantalla, ceremonia y guardado) es el común de GameHub.
    ========================================================================= */
 const Vestidor = (() => {
+  const N3 = Camp.LEVELS.filter(L => (L.world || 1) <= 3).length; // el atuendo Prisma pide las estrellas de los tres primeros mundos: no se vuelve más difícil porque haya mundos nuevos
   const C = () => {
     const P = Progress.data, wins = P.wins || {}, camp = Store.get('camp', {});
-    return { wins, ach: P.ach || {}, grim: Object.keys(P.grim || {}).filter(k => FUSIONS[k]).length, camp, stars: Camp.total(), total: Object.values(wins).reduce((a, b) => a + b, 0) };
+    return { wins, ach: P.ach || {}, grim: Object.keys(P.grim || {}).filter(k => FUSIONS[k]).length, camp, stars: Camp.total(), stars3: Camp.LEVELS.reduce((a, L) => a + ((L.world || 1) <= 3 ? Camp.best(L.id) : 0), 0), total: Object.values(wins).reduce((a, b) => a + b, 0) };
   };
   const items = [];
   CHAR_ORDER.forEach((cid, i) => {
@@ -32,7 +33,7 @@ const Vestidor = (() => {
   U('dragon', 'legendario', 'Completa el grimorio: las 28 fusiones.', 'Escamas de jade y oro, y un dragón espíritu que lo rodea.', c => c.grim >= 28 || !!c.ach.fusion15, c => [c.grim, 28]);
   U('galaxia', 'mitico', 'Consigue 30 estrellas en la campaña.', 'Una galaxia entera en la túnica y la capa. Aura de galaxia con planetas y estela de cometa.', c => c.stars >= 30, c => [c.stars, 30]);
   U('abismo', 'mitico', 'Vence a Buziraco, el jefe final del Mundo 2.', 'Negro de agujero negro, con su disco de luz girando detrás y estela de sombra.', L('c18'));
-  U('prisma', 'mitico', 'Consigue todas las estrellas de la campaña (los tres mundos).', 'Tela holográfica que cambia de color, cristales de arcoíris y estela de arcoíris.', c => c.stars >= Camp.LEVELS.length * 3, c => [c.stars, Camp.LEVELS.length * 3]);
+  U('prisma', 'mitico', 'Consigue todas las estrellas de la campaña (los tres mundos).', 'Tela holográfica que cambia de color, cristales de arcoíris y estela de arcoíris.', c => c.stars3 >= N3 * 3, c => [c.stars3, N3 * 3]);
   U('yokozuna', 'raro', 'Gana un Sumo mágico 3 a 0.', 'Blanco de ceremonia con hilo de oro y una capa de olas seigaiha.', c => !!c.ach.sumo);
   U('kitsune', 'epico', 'Vence a la Kitsune (Mundo 3).', 'Piel de zorra blanca con marcas rojas, fuegos de zorro por dentro y nueve colas que se abren detrás.', L('c21'));
   U('raijin', 'legendario', 'Vence a Raijin y Fujin (Mundo 3).', 'Nubes y tomoe de oro que cruzan relámpagos. Un anillo de tambores del trueno y estela de viento.', L('c24'));

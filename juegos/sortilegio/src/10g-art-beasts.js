@@ -22,6 +22,7 @@ const ArtBeast = (() => {
   /* ====================== CRIATURAS ====================== */
   function creature(x, G, c) {
     if (typeof ArtW3 !== 'undefined' && ArtW3.looks[c.D.look]) return ArtW3.creature(x, G, c);
+    if (typeof ArtW4 !== 'undefined' && ArtW4.looks[c.D.look]) return ArtW4.creature(x, G, c);
     const D = c.D, E = ELEMENTS[D.el], t = c.t, a = c.spawnT > 0 ? 1 - c.spawnT / 0.6 : 1, bob = Math.sin(t * 4) * 3, R = c.r, dir = c.vx >= 0 ? 1 : -1, mv = hypot(c.vx, c.vy);
     x.save(); x.translate(c.x, c.y); x.globalAlpha = a * (c.st.hidden > 0 ? 0.4 : 1);
     if (c.spawnT > 0) { x.save(); x.globalCompositeOperation = 'lighter'; x.strokeStyle = E.c1; x.lineWidth = 2; x.globalAlpha = 1 - a; x.beginPath(); x.ellipse(0, 0, R * (2.4 - a), R * (1.2 - a * 0.5), 0, 0, TAU); x.stroke(); x.restore(); x.scale(0.4 + a * 0.6, 0.4 + a * 0.6); }
@@ -290,7 +291,7 @@ const ArtBeast = (() => {
         x.font = fontB(9, 900); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = o.done ? '#ffe9a0' : E1.c0; for (let k = 0; k < 12; k++) { const a = k / 12 * TAU + t * 0.4; x.fillText('◇△○◁▽▷'[k % 6], Math.cos(a) * 64, Math.sin(a) * 40); } x.globalCompositeOperation = 'source-over';
         if (!o.done) { for (const [k, el, E] of [[-1, e1, E1], [1, e2, E2]]) { x.fillStyle = 'rgba(12,8,30,0.85)'; x.beginPath(); x.arc(k * 18, -2, 14, 0, TAU); x.fill(); x.fillStyle = rg(x, k * 18 - 3, -5, 0, 13, E.c0, E.c1, E.c2); x.beginPath(); x.arc(k * 18, -2, 12, 0, TAU); x.fill(); HUD.icon(x, el, k * 18, -2, 7, '#fff'); } x.fillStyle = '#fff'; x.font = fontB(15, 900); x.fillText('+', 0, -1); x.font = fontT(15); x.lineWidth = 3.5; x.strokeStyle = 'rgba(10,6,24,0.85)'; x.strokeText(FUSIONS[o.need].name, 0, 62); x.fillStyle = '#ffe9a0'; x.fillText(FUSIONS[o.need].name, 0, 62); } else ArtSpells2.star4(x, 0, -6, 20 + Math.sin(t * 4) * 3, 'rgba(255,240,190,0.9)', t);
         x.restore(); }
-      else if (o.t === 'exit') { const op = o.open; x.save(); x.translate(o.x, o.y); x.globalCompositeOperation = 'lighter';
+      else if (o.t === 'exit' && !o.look) { const op = o.open; x.save(); x.translate(o.x, o.y); x.globalCompositeOperation = 'lighter';
         x.fillStyle = rg(x, 0, 0, 4, 70, op ? 'rgba(255,226,130,0.4)' : 'rgba(150,140,190,0.12)', 'rgba(0,0,0,0)'); x.beginPath(); x.ellipse(0, 0, 70, 44, 0, 0, TAU); x.fill();
         x.strokeStyle = op ? `rgba(255,230,140,${0.7 + Math.sin(t * 4) * 0.3})` : 'rgba(150,140,180,0.45)'; x.lineWidth = 4; x.beginPath(); x.ellipse(0, 0, 64, 40, 0, 0, TAU); x.stroke(); x.lineWidth = 1.5; x.beginPath(); x.ellipse(0, 0, 50, 31, 0, 0, TAU); x.stroke();
         if (op) { for (let k = 0; k < 8; k++) { const p = (t * 0.6 + k / 8) % 1; x.fillStyle = `rgba(255,236,170,${(1 - p) * 0.8})`; x.fillRect(Math.cos(k * 2.4) * 44, Math.sin(k * 2.4) * 26 - p * 90, 2.5, 8); } const cg = x.createLinearGradient(0, 0, 0, -150); cg.addColorStop(0, 'rgba(255,226,130,0.35)'); cg.addColorStop(1, 'rgba(255,226,130,0)'); x.fillStyle = cg; x.beginPath(); x.moveTo(-50, 0); x.lineTo(-28, -150); x.lineTo(28, -150); x.lineTo(50, 0); x.fill(); }

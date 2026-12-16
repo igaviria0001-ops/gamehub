@@ -84,7 +84,7 @@ const Art = (() => {
     list.sort((a, b) => a.y - b.y);
     Post.shadows(ctx, G, th);
     for (const it of list) it.draw(ctx);
-    ArtSpells.over(ctx, G); ArtSpells2.over(ctx, G); ArtEarth.over(ctx, G); ArtEpic.over(ctx, G); Cine.over(ctx, G);
+    ArtSpells.over(ctx, G); ArtSpells2.over(ctx, G); ArtEarth.over(ctx, G); ArtEpic.over(ctx, G); Cine.over(ctx, G); if (typeof ArtW4 !== 'undefined') ArtW4.over(ctx, G);
     ArtSpells.shapes(ctx, G);
     ArtSpells.parts(ctx);
     // niebla que se mueve
@@ -108,7 +108,7 @@ const Art = (() => {
     if (!vig || vig.w !== sw || vig.h !== sh || vig.k !== (th.vig || '')) { vig = document.createElement("canvas"); vig.w = sw; vig.h = sh; vig.k = th.vig || ""; vig.width = 320; vig.height = Math.max(1, Math.round(320 * sh / sw)); const vx = vig.getContext('2d'), g = vx.createRadialGradient(160, vig.height / 2, vig.height * 0.35, 160, vig.height / 2, 200); g.addColorStop(0, `rgba(${th.vig || '4,3,14'},0)`); g.addColorStop(1, `rgba(${th.vig || '4,3,14'},${th.vigA || 0.55})`); vx.fillStyle = g; vx.fillRect(0, 0, 320, vig.height); }
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(vig, 0, 0, ctx.canvas.width, ctx.canvas.height);
     // ---- acabado pro: rayos de luna, motas en primer plano, color y resplandor ----
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); Post.rays(ctx, G, cam, sw, sh, th); Post.bokeh(ctx, G, cam, sw, sh, th); Post.grade(ctx, th, sw, sh); Post.bloom(ctx, th.bloom == null ? 1 : th.bloom); if (ink) { ArtInk.particles(ctx, G, cam, sw, sh, dt); if (typeof ArtW3 !== 'undefined') ArtW3.blizzard(ctx, G, sw, sh, dt); ArtInk.grain(ctx, sw, sh, dpr); } wt();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); Post.rays(ctx, G, cam, sw, sh, th); Post.bokeh(ctx, G, cam, sw, sh, th); Post.grade(ctx, th, sw, sh); Post.bloom(ctx, th.bloom == null ? 1 : th.bloom); if (ink) { ArtInk.particles(ctx, G, cam, sw, sh, dt); if (typeof ArtW3 !== 'undefined') ArtW3.blizzard(ctx, G, sw, sh, dt); ArtInk.grain(ctx, sw, sh, dpr); } if (typeof ArtW4 !== 'undefined') ArtW4.front(ctx, G, cam, sw, sh); wt();
     // ---- lluvia ----
     if (G.rain) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.strokeStyle = 'rgba(170,200,255,0.35)'; ctx.lineWidth = 1.2; ctx.beginPath();

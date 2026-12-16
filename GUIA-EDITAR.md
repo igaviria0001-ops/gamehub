@@ -272,6 +272,10 @@ Duelo de magos en 2D (canvas).
 | `10-art-ground.js` a `10g-art-beasts.js` | Arte: suelo, magos y atuendos, hechizos, luces, HUD, acabado y criaturas |
 | `10n-warm.js` | Pinta el suelo antes y por pedacitos (`Warm`): nada de pintar mapas en plena partida |
 | `11-sound.js` y `11b-music.js` | Sonido y música (por escenario) |
+| `07g-world4.js` | Mundo 4: reglas del hilo de oro, figuras de ánfora, columnas, derrumbe, niveles c27… (plan y bitácora en `MUNDO4.md`) |
+| `10o-anfora.js` · `10p-art-w4.js` | Dibujo del Mundo 4: piezas de cerámica · mar, piso, hilo, criaturas y objetos |
+| `10q-film-w4.js` | La transición del Mundo 3 al 4 (`gota`, `conexion`) y la bienvenida |
+| `11e-music-gr.js` | Música griega, efectos del Mundo 4 y la voz de Ariadna |
 | `12-ui.js` | Pantallas y `hubPlay` |
 | `12b-net.js` | Adaptador en línea |
 | `13-progress.js` | Logros y escuela |

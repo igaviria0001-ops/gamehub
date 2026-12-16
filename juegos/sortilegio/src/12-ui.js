@@ -177,36 +177,49 @@ const UI = (() => {
   }
   /* ---------- campaña ---------- */
   let campPlayers = Store.get('campPlayers', 2), nextLevel = -1, campWorld = 0;
-  const w2open = () => Camp.best('c10') > 0, w3open = () => Camp.best('c18') > 0;
+  const w2open = () => Camp.best('c10') > 0, w3open = () => Camp.best('c18') > 0, W4 = Camp.LEVELS.findIndex(L => L.world === 4), w4open = () => W4 > 0 && (Camp.best('c26') > 0 || Camp.PRUEBA);
   // la entrada de un nivel del Mundo 3 (y la presentación de su jefe): sale siempre, y se puede saltar
-  function introFilm() { const G = Game.G; if (G.mode === 'camp' && G.L && G.L.world3 && typeof Film !== 'undefined') Film.play(Film.levelFilm(G.L)); }
+  function introFilm() { const G = Game.G; if (G.mode === 'camp' && G.L && typeof Film !== 'undefined') { if (G.L.world3) Film.play(Film.levelFilm(G.L)); else if (G.L.world === 4 && Film.FILMS['in' + G.L.id]) Film.play('in' + G.L.id); } }
+  /* ---------- el paso del Mundo 3 al Mundo 4 ----------
+     · Quien vence al Borrón: final del Mundo 3 → la gota → bienvenida.
+     · Quien ya lo había vencido antes de que existiera el Mundo 4: la primera vez que entra, la conexión completa (8 s del final + la gota) → bienvenida.
+     La marca se guarda aparte (srt_w4visto) y no toca nada de lo ganado. */
+  const W4K = Camp.PRUEBA ? 'w4prueba' : 'w4visto', w4seen = () => !!Store.get(W4K, 0), w4mark = () => Store.set(W4K, 1); // (la versión de prueba no gasta la marca de verdad)
+  let w4back = null; // qué abre el segundo botón de la bienvenida (los niveles, o los resultados de la pelea final)
+  function w4welcome(later, label) { w4mark(); w4back = later; $('#w4-later').textContent = label; campWorld = 4; paused = false; show('mundo4', false); Music.setStyle('delos'); Music.setLevel(1); FilmW4.welcome($('#w4-bg')); }
+  function w4enter(go) { if (w4seen() || !w4open()) return go(); if (!Film.play('conexion', () => w4welcome(() => { stack = ['title']; show('camp', false); }, 'Ver los niveles'))) go(); }
+  // la cinemática que cierra cada mundo, y lo que sigue
+  function endFilm(r, results) {
+    const id = Camp.LEVELS[r.camp.level] && Camp.LEVELS[r.camp.level].id, film = r.camp.win && (id === 'c18' ? 'buziraco' : id === 'c26' ? 'final' : null); if (!film || typeof Film === 'undefined') return results();
+    const w4 = id === 'c26' && W4 > 0; Film.play(film, () => { if (!w4) return results(); Film.play('gota', () => { if (r.net) { w4mark(); return results(); } w4welcome(results, 'Ver cómo nos fue'); }, { keepMusic: true }); }, w4 ? { keepMusic: true } : {});
+  }
   function fillCamp() {
     // en línea: el anfitrión elige el nivel para los dos (cada quien ya eligió su mago); los demás esperan
     const net = !!(netCamp && typeof NetPlay !== 'undefined' && NetPlay.isHost);
     $('#c-players').style.display = net ? 'none' : ''; $('#c-picks').style.display = net ? 'none' : '';
     $('#c-back').dataset.act = net ? 'hubhome' : 'back'; $('#c-back').textContent = net ? 'Volver a la sala' : 'Volver';
     seg('c-players', campPlayers, v => { campPlayers = +v; Store.set('campPlayers', campPlayers); fillCamp(); });
-    if (campWorld === 0 && !fillCamp.seen) { fillCamp.seen = 1; campWorld = w3open() && Camp.LEVELS.slice(10, 18).every(L => Camp.best(L.id)) ? 3 : w2open() && Camp.LEVELS.slice(0, 10).every(L => Camp.best(L.id)) ? 2 : 1; }
-    if (campWorld === 2 && !w2open()) campWorld = 1; if (campWorld === 3 && !w3open()) campWorld = w2open() ? 2 : 1;
-    $('#c-world').innerHTML = `<button data-v="1" aria-pressed="${campWorld === 1}">Mundo 1 · Los Tunjos</button><button data-v="2" aria-pressed="${campWorld === 2}" style="${w2open() ? '' : 'opacity:.55'}">${w2open() ? '' : '🔒 '}Mundo 2 · Cielo e Infierno</button><button data-v="3" aria-pressed="${campWorld === 3}" style="${w3open() ? '' : 'opacity:.55'}">${w3open() ? '' : '🔒 '}Mundo 3 · El Pergamino</button>`;
-    $$('#c-world button').forEach(b => b.onclick = () => { if (+b.dataset.v === 2 && !w2open()) { $('#c-detail').textContent = 'El Mundo 2 se abre al vencer a Tragaluz (nivel 10).'; Sound.play('back'); return; } if (+b.dataset.v === 3 && !w3open()) { $('#c-detail').textContent = 'El Mundo 3 se abre al vencer a Buziraco (nivel 18).'; Sound.play('back'); return; } campWorld = +b.dataset.v; Sound.play('select'); fillCamp(); });
-    $('#c-title').textContent = (campWorld === 3 ? 'El Pergamino de las Estaciones' : campWorld === 2 ? 'El Reino de Arriba y el de Abajo' : 'La Travesía de los Tunjos') + (net ? ' · en línea' : '');
+    if (campWorld === 0 && !fillCamp.seen) { fillCamp.seen = 1; campWorld = w4open() && w4seen() ? 4 : w3open() && Camp.LEVELS.slice(10, 18).every(L => Camp.best(L.id)) ? 3 : w2open() && Camp.LEVELS.slice(0, 10).every(L => Camp.best(L.id)) ? 2 : 1; }
+    if (campWorld === 2 && !w2open()) campWorld = 1; if (campWorld === 3 && !w3open()) campWorld = w2open() ? 2 : 1; if (campWorld === 4 && !w4open()) campWorld = w3open() ? 3 : 1;
+    $('#c-world').innerHTML = `<button data-v="1" aria-pressed="${campWorld === 1}">Mundo 1 · Los Tunjos</button><button data-v="2" aria-pressed="${campWorld === 2}" style="${w2open() ? '' : 'opacity:.55'}">${w2open() ? '' : '🔒 '}Mundo 2 · Cielo e Infierno</button><button data-v="3" aria-pressed="${campWorld === 3}" style="${w3open() ? '' : 'opacity:.55'}">${w3open() ? '' : '🔒 '}Mundo 3 · El Pergamino</button>` + (W4 > 0 ? `<button data-v="4" aria-pressed="${campWorld === 4}" style="${w4open() ? '' : 'opacity:.55'}">${w4open() ? (w4seen() ? '' : '✨ ') : '🔒 '}Mundo 4 · El Hilo</button>` : '');
+    $$('#c-world button').forEach(b => b.onclick = () => { if (+b.dataset.v === 2 && !w2open()) { $('#c-detail').textContent = 'El Mundo 2 se abre al vencer a Tragaluz (nivel 10).'; Sound.play('back'); return; } if (+b.dataset.v === 3 && !w3open()) { $('#c-detail').textContent = 'El Mundo 3 se abre al vencer a Buziraco (nivel 18).'; Sound.play('back'); return; } if (+b.dataset.v === 4) { if (!w4open()) { $('#c-detail').textContent = 'El Mundo 4 se abre al vencer al Borrón (nivel 26).'; Sound.play('back'); return; } if (!net && !w4seen()) { Sound.init(); Sound.play('select'); w4enter(() => { campWorld = 4; fillCamp(); }); return; } } campWorld = +b.dataset.v; Sound.play('select'); fillCamp(); });
+    $('#c-title').textContent = (campWorld === 4 ? 'El Hilo del Destino' : campWorld === 3 ? 'El Pergamino de las Estaciones' : campWorld === 2 ? 'El Reino de Arriba y el de Abajo' : 'La Travesía de los Tunjos') + (net ? ' · en línea' : '');
     $('#c-picks').innerHTML = [0, 1].map(p => `<span><span class="lbl" style="color:${PLAYER_COLORS[p].main}">${p === 1 && campPlayers === 1 ? 'COMPAÑERO' : 'J' + (p + 1)}</span><button class="btn small" data-cp="${p}" data-d="-1">◀</button> <canvas class="mini" width="72" height="72" data-mp="${p}"></canvas><b style="font-family:Macondo,serif;font-size:17px;color:var(--gold2)">${CHARS[pick[p]].name}</b> <button class="btn small" data-cp="${p}" data-d="1">▶</button></span>`).join('');
     $$('#c-picks canvas.mini').forEach(cv => { const p = +cv.dataset.mp, x = cv.getContext('2d'); x.setTransform(2, 0, 0, 2, 0, 0); ArtMage.portrait(x, pick[p], 18, 18, 17, performance.now() / 1000, skins[p]); x.strokeStyle = PLAYER_COLORS[p].main; x.lineWidth = 1.5; x.beginPath(); x.arc(18, 18, 17, 0, TAU); x.stroke(); });
     $$('#c-picks [data-cp]').forEach(b => b.onclick = () => { const p = +b.dataset.cp, i = CHAR_ORDER.indexOf(pick[p]); pick[p] = CHAR_ORDER[(i + +b.dataset.d + CHAR_ORDER.length) % CHAR_ORDER.length]; Game.cfg.chars = pick.slice(); Store.set('cfg', Game.cfg); Sound.play('select'); fillCamp(); });
     const st = n => '★'.repeat(n) + `<i>${'★'.repeat(3 - n)}</i>`;
-    $('#c-grid').innerHTML = Camp.LEVELS.map((L, i) => { if ((L.world || 1) !== campWorld) return ''; const o = Camp.unlocked(i); const TC = { paramo: ['#1c3a5a', '#24402a'], rio: ['#0c3a40', '#12402a'], volcan: ['#4a1410', '#2a0c10'], ciudad: ['#18401e', '#2a3a1a'], cano: ['#5a1a2a', '#1a4a3a'], cielo: ['#2a62b8', '#b88a3a'], infierno: ['#5a1010', '#2a0a26'], miyajima: ['#b8301e', '#2a5a8a'], arashiyama: ['#2e6a30', '#a8a04a'], fushimi: ['#c8401e', '#2a1020'], himeji: ['#e8e2d6', '#4a4e58'], shirakawa: ['#5a7aa8', '#1a2440'], fuji: ['#e8b850', '#5a7ac0'], kioto: ['#c8402a', '#24143a'], izumo: ['#2e3a26', '#0e0b14'] }[L.theme] || ['#2a2050', '#141030']; return `<button class="lvl${o ? '' : ' lock'}${L.boss ? ' boss' : ''}" data-lv="${i}" style="--c1:${TC[0]};--c2:${TC[1]}"><span class="num">${i + 1}</span>${o ? '' : '<span class="lk">🔒</span>'}<small>${i + 1} · ${L.kind}</small><b>${L.name}</b><small>${L.place}</small><span class="st">${o ? st(Camp.best(L.id)) : 'cerrado'}</span></button>`; }).join('');
+    $('#c-grid').innerHTML = Camp.LEVELS.map((L, i) => { if ((L.world || 1) !== campWorld) return ''; const o = Camp.unlocked(i); const TC = { paramo: ['#1c3a5a', '#24402a'], rio: ['#0c3a40', '#12402a'], volcan: ['#4a1410', '#2a0c10'], ciudad: ['#18401e', '#2a3a1a'], cano: ['#5a1a2a', '#1a4a3a'], cielo: ['#2a62b8', '#b88a3a'], infierno: ['#5a1010', '#2a0a26'], miyajima: ['#b8301e', '#2a5a8a'], arashiyama: ['#2e6a30', '#a8a04a'], fushimi: ['#c8401e', '#2a1020'], himeji: ['#e8e2d6', '#4a4e58'], shirakawa: ['#5a7aa8', '#1a2440'], fuji: ['#e8b850', '#5a7ac0'], kioto: ['#c8402a', '#24143a'], izumo: ['#2e3a26', '#0e0b14'], delos: ['#2f93ae', '#b9855a'] }[L.theme] || ['#2a2050', '#141030']; return `<button class="lvl${o ? '' : ' lock'}${L.boss ? ' boss' : ''}${L.world === 4 ? ' w4' : ''}" data-lv="${i}" style="--c1:${TC[0]};--c2:${TC[1]}"><span class="num">${i + 1}</span>${o ? '' : '<span class="lk">🔒</span>'}<small>${i + 1} · ${L.kind}</small><b>${L.name}</b><small>${L.place}</small><span class="st">${o ? st(Camp.best(L.id)) : 'cerrado'}</span></button>`; }).join('');
     const say = i => { const L = Camp.LEVELS[i]; $('#c-detail').textContent = Camp.unlocked(i) ? `${i + 1}. ${L.name}: ${L.text}` : `${i + 1}. ${L.name}: superen el nivel anterior para abrirlo.`; };
-    let first = Camp.LEVELS.findIndex((L, i) => (L.world || 1) === campWorld && Camp.unlocked(i) && !Camp.best(L.id)); if (first < 0) first = campWorld === 3 ? 18 : campWorld === 2 ? 10 : 0; say(first);
+    let first = Camp.LEVELS.findIndex((L, i) => (L.world || 1) === campWorld && Camp.unlocked(i) && !Camp.best(L.id)); if (first < 0) first = campWorld === 4 ? W4 : campWorld === 3 ? 18 : campWorld === 2 ? 10 : 0; say(first);
     // cinemáticas para volver a ver (las que ya se ganaron)
-    const films = []; if (campWorld >= 2 && Camp.best('c18')) films.push(['buziraco', 'La caída de Buziraco']);
-    if (campWorld === 3) { Camp.LEVELS.forEach((L, i) => { if (L.world3 && L.boss && Camp.unlocked(i)) films.push(['lv' + i, L.boss === 'gods' ? 'Raijin y Fujin' : L.boss === 'orochi' ? 'Yamata no Orochi' : 'La Kitsune']); }); if (Camp.best('c26')) films.push(['final', 'El final del pergamino']); }
+    const films = []; if (campWorld === 4) films.push(['conexion', 'Del Mundo 3 al 4']); if (campWorld >= 2 && campWorld < 4 && Camp.best('c18')) films.push(['buziraco', 'La caída de Buziraco']);
+    if (campWorld === 3) { Camp.LEVELS.forEach((L, i) => { if (L.world3 && L.boss && Camp.unlocked(i)) films.push(['lv' + i, L.boss === 'gods' ? 'Raijin y Fujin' : L.boss === 'orochi' ? 'Yamata no Orochi' : 'La Kitsune']); }); if (Camp.best('c26')) films.push(['final', 'El final del pergamino']); if (w4open()) films.push(['gota', 'La gota que cayó']); }
     let fl = $('#c-films'); if (!fl) { fl = document.createElement('div'); fl.id = 'c-films'; fl.className = 'row'; fl.style.cssText = 'gap:8px;flex-wrap:wrap;margin:2px 0;font-size:13px'; $('#c-detail').before(fl); }
     fl.innerHTML = films.length && !net ? '<span class="lbl">CINEMÁTICAS</span>' + films.map(([k, n]) => `<button class="btn small" data-film="${k}">▶ ${n}</button>`).join('') : '';
     $$('#c-films [data-film]').forEach(b => b.onclick = () => { const k = b.dataset.film; Sound.play('select'); Film.play(k.startsWith('lv') ? Film.levelFilm(Camp.LEVELS[+k.slice(2)]) : k); });
     $$('#c-grid .lvl').forEach(b => { const i = +b.dataset.lv; b.onmouseenter = b.onfocus = () => say(i); b.onclick = () => { if (!Camp.unlocked(i)) { say(i); Sound.play('back'); return; } if (net) { Sound.play('go'); NetGame.again(i); } else startLevel(i); }; });
   }
-  function startLevel(i) { Sound.init(); Sound.play('go'); paused = false; Game.G.paused = false; stack = []; Copa.on = false; Game.start('camp', campPlayers, { level: i, chars: pick.slice() }); show(null, false); introFilm(); }
+  function startLevel(i) { if (W4 > 0 && i >= W4 && !w4seen() && w4open()) { Sound.init(); return w4enter(() => startLevel(i)); } Sound.init(); Sound.play('go'); paused = false; Game.G.paused = false; stack = []; Copa.on = false; Game.start('camp', campPlayers, { level: i, chars: pick.slice() }); show(null, false); introFilm(); }
   /* ---------- cómo se juega ---------- */
   function fillHowto() {
     const row = (a, l) => `<tr><td>${l}</td><td><kbd>${KEYMAP[0][a].map(keyName).join('</kbd> o <kbd>')}</kbd></td><td><kbd>${KEYMAP[1][a].map(keyName).join('</kbd> o <kbd>')}</kbd></td></tr>`;
@@ -258,7 +271,7 @@ const UI = (() => {
   let netCamp = null, netNextLv = -1;
   function netCampPick(c) {
     netCamp = c; Sound.init(); paused = false; stack = [];
-    if (NetPlay.isHost) { const L = Camp.LEVELS, first = L.findIndex((Lv, i) => Camp.unlocked(i) && !Camp.best(Lv.id)); campWorld = first >= 18 ? 3 : first >= 10 ? 2 : 1; show('camp', false); }
+    if (NetPlay.isHost) { const L = Camp.LEVELS, first = L.findIndex((Lv, i) => Camp.unlocked(i) && !Camp.best(Lv.id)); campWorld = W4 > 0 && first >= W4 ? 4 : first >= 18 ? 3 : first >= 10 ? 2 : 1; show('camp', false); }
     else { if (!Game.G.attract) Game.startAttract(); show(null, false); NetPlay.notice('El anfitrión elige el nivel…', 'Campaña en equipo: lo que ganen queda guardado también en tu aparato.'); }
   }
   function netCampResults(r) {
@@ -275,14 +288,14 @@ const UI = (() => {
     $('#r-netpick').hidden = !host;
     ['setupAgain', 'toTitle'].forEach(a => { const e = document.querySelector(`#s-results [data-act="${a}"]`); if (e) e.hidden = true; });
     $('#r-copa').hidden = host; if (!host) $('#r-copa').innerHTML = '<div style="font-size:15px;color:var(--mute)">El anfitrión elige qué sigue: el siguiente nivel, repetir o volver a la sala.</div>';
-    if (c.win && c.level === 9) $('#r-title').textContent = '¡Tragaluz cayó! Se abre el Mundo 2'; { const id = Camp.LEVELS[c.level] && Camp.LEVELS[c.level].id; if (c.win && id === 'c18') $('#r-title').textContent = '¡Buziraco cayó! Se abre el Mundo 3'; if (c.win && id === 'c26') $('#r-title').textContent = '¡El Borrón cayó: el pergamino vuelve a tener sus cuatro estaciones!'; }
+    if (c.win && c.level === 9) $('#r-title').textContent = '¡Tragaluz cayó! Se abre el Mundo 2'; { const id = Camp.LEVELS[c.level] && Camp.LEVELS[c.level].id; if (c.win && id === 'c18') $('#r-title').textContent = '¡Buziraco cayó! Se abre el Mundo 3'; if (c.win && id === 'c26') $('#r-title').textContent = W4 > 0 ? '¡El Borrón cayó! Se abre el Mundo 4' : '¡El Borrón cayó: el pergamino vuelve a tener sus cuatro estaciones!'; }
     hero(r.chars[0], c.win ? '¡Victoria!' : '', -1, r.chars[1]);
     paused = false; show('results', false); startHero(); vestAfter();
   }
   // en línea: resultados con los nombres de la sala; todos vuelven a la sala, el anfitrión lanza la revancha
   function netResults(r) {
     // en línea también sale la cinemática del final de cada mundo (la ven todos; la salta el anfitrión)
-    if (r.camp) { const id = Camp.LEVELS[r.camp.level] && Camp.LEVELS[r.camp.level].id, film = r.camp.win && (id === 'c18' ? 'buziraco' : id === 'c26' ? 'final' : null); if (film && typeof Film !== 'undefined' && Film.play(film, () => netCampResults(r))) return; return netCampResults(r); }
+    if (r.camp) return endFilm(r, () => netCampResults(r));
     const w = r.winner, N = r.names.length, mine = NetPlay.mine, host = NetPlay.isHost, esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const nm = i => esc(r.names[i].split(' · ')[0]), col = i => (PLAYER_COLORS[i] || PLAYER_COLORS[0]).main;
     $('#r-hub').hidden = false; $('#r-hub').textContent = 'Volver a la sala'; $('#r-hub').dataset.act = 'hubhome'; $('#s-results').classList.add('hubres');
@@ -302,7 +315,7 @@ const UI = (() => {
     if (r.net && typeof NetPlay !== 'undefined' && NetPlay.on) return netResults(r);
     $('#r-rematch').dataset.act = 'rematch'; $('#r-copaNext').dataset.act = 'copaNext'; $('#r-netpick').hidden = true; ['setupAgain', 'toTitle'].forEach(a => { const e = document.querySelector(`#s-results [data-act="${a}"]`); if (e) e.hidden = false; });
     const w = r.winner;
-    if (r.camp) { const id = Camp.LEVELS[r.camp.level] && Camp.LEVELS[r.camp.level].id, film = r.camp.win && (id === 'c18' ? 'buziraco' : id === 'c26' ? 'final' : null); if (film && typeof Film !== 'undefined' && Film.play(film, () => { campResults(r); vestAfter(); })) return; campResults(r); vestAfter(); return; }
+    if (r.camp) { r.rec = r.camp.win ? Camp.record(Game.G) : null; endFilm(r, () => { campResults(r); vestAfter(); }); return; } // las estrellas se guardan antes de la cinemática: si cierran la app a la mitad, no se pierden
     const hubEv = !!Hub.ev && !r.vsBot && r.mode !== 'school';
     if (hubEv) { Hub.result(w === 0 || w === 1 ? w : -1, { score: r.mode === 'duel' ? r.wins.join(' – ') : r.score.join(' – ') }); Hub.release(); }
     $('#r-hub').hidden = !hubEv; $('#s-results').classList.toggle('hubres', hubEv);
@@ -325,7 +338,7 @@ const UI = (() => {
     paused = false; show('results', false); startHero(); vestAfter();
   };
   function campResults(r) {
-    const c = r.camp, L = Camp.LEVELS[c.level], rec = c.win ? Camp.record(Game.G) : null;
+    const c = r.camp, L = Camp.LEVELS[c.level], rec = r.rec || (c.win ? Camp.record(Game.G) : null);
     $('#r-title').textContent = c.win ? '¡Nivel superado!' : 'Esta vez no se pudo'; $('#r-title').style.color = c.win ? '#ffe9a0' : '#ff9a8a';
     $('#r-score').innerHTML = `${c.level + 1}. ${L.name}` + (c.win ? `<div style="color:#ffd25a;font-size:30px">${'★'.repeat(c.stars)}<span style="opacity:.2">${'★'.repeat(3 - c.stars)}</span></div><div style="font-size:14px;color:var(--mute)">1 por pasar · 1 por gastar 1 vida o menos · 1 por hacerlo en menos de ${Math.floor(L.par / 60)}:${String(L.par % 60).padStart(2, '0')}${rec && rec.newBest ? ' · ¡nuevo récord!' : ''}</div>` : '');
     const s = r.stats, rowS = (l, k) => `<tr><td>${l}</td><td class="h0">${Math.round(s[0][k])}</td><td class="h1">${Math.round(s[1][k])}</td></tr>`;
@@ -334,7 +347,7 @@ const UI = (() => {
     $('#r-copaNext').hidden = nextLevel < 0; $('#r-copaNext').textContent = 'Siguiente nivel'; $('#r-rematch').hidden = false; $('#r-rematch').textContent = c.win ? 'Repetir nivel' : 'Reintentar';
     if (c.win && c.level === 9) { $('#r-title').textContent = '¡Tragaluz cayó! Pero su sombra huyó al cielo: se abre el Mundo 2'; campWorld = 2; }
     if (c.win && Camp.LEVELS[c.level].id === 'c18') { $('#r-title').textContent = '¡Buziraco cayó! Pero de su tinta nació el Borrón: se abre el Mundo 3'; campWorld = 3; }
-    if (c.win && Camp.LEVELS[c.level].id === 'c26') { $('#r-title').textContent = '¡El Borrón cayó: el pergamino vuelve a tener sus cuatro estaciones!'; }
+    if (c.win && Camp.LEVELS[c.level].id === 'c26') { $('#r-title').textContent = W4 > 0 ? '¡El Borrón cayó! Pero una gota de su tinta escapó: se abre el Mundo 4' : '¡El Borrón cayó: el pergamino vuelve a tener sus cuatro estaciones!'; if (W4 > 0) campWorld = 4; }
     hero(Game.G.chars[0], c.win ? '¡Victoria!' : '', -1, Game.G.chars[1]);
     paused = false; show('results', false); startHero();
   }
@@ -366,6 +379,8 @@ const UI = (() => {
     howto: () => show('howto'), options: () => show('options'), back, go,
     pause: () => pause(true), resume: () => pause(false),
     rematch: () => { Sound.init(); paused = false; Game.G.paused = false; if ($('#r-rematch').textContent === 'Otra Copa' && UI.current === 'results') { $('#r-rematch').textContent = 'Revancha'; go(); return; } Game.rematch(); show(null, false); introFilm(); },
+    w4go: () => { w4back = null; campPlayers = Store.get('campPlayers', 2); startLevel(W4); },
+    w4later: () => { Sound.play('select'); const f = w4back; w4back = null; if (f) f(); else { stack = ['title']; show('camp', false); } },
     copaNext: () => { Sound.init(); $('#r-rematch').hidden = false; if (nextLevel >= 0 && Game.G.mode === 'camp') { const n = nextLevel; nextLevel = -1; $('#r-copaNext').textContent = 'Siguiente prueba'; startLevel(n); return; } copaEvent(); },
     camp: () => show('camp'), grim: () => show('grim'),
     school: () => { Sound.init(); setup.players = 1; paused = false; Game.G.paused = false; stack = []; Copa.on = false; Game.start('school', 1, { chars: [pick[0], pick[1]], arena: 'paramo', level: 2 }); show(null, false); },

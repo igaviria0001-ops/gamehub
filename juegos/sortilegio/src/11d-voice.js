@@ -168,12 +168,14 @@ const Voice = (() => {
     if (!subs.length) return; const u = Math.min(1.25, Math.max(0.7, Math.min(sw / 1280, sh / 720)));
     const Gm = typeof Game !== 'undefined' && Game.G, boss = Gm && Gm.boss && Gm.boss.alive && Gm.mode === 'camp';
     let y = sh - (boss ? 104 : 70) * u - (typeof getInsets === 'function' ? getInsets().bottom : 0);
+    // dos jugadores en un mismo celular: abajo al centro están los botones, así que el subtítulo va arriba, bajo el letrero del nivel
+    if (Gm && !Gm.attract && Gm.players === 2 && !Gm.net && Touch.enabled && !(typeof Film !== 'undefined' && Film.on)) y = sh * 0.32 + 58 * u * (subs.length - 1);
     for (let k = subs.length - 1; k >= 0; k--) {
       const s = subs[k], a = Math.min(1, s.t * 5, (s.life - s.t) * 3); x.save(); x.globalAlpha = a; x.font = fontB(17 * u, 800); x.textAlign = 'center'; x.textBaseline = 'middle';
       const tw = Math.min(sw * 0.86, x.measureText(s.text).width + 40 * u), name = s.name.toUpperCase();
       x.fillStyle = 'rgba(16,10,20,0.72)'; x.beginPath(); x.roundRect ? x.roundRect(sw / 2 - tw / 2, y - 18 * u, tw, 36 * u, 10 * u) : x.rect(sw / 2 - tw / 2, y - 18 * u, tw, 36 * u); x.fill();
       x.fillStyle = '#fbf4e6'; x.fillText(s.text, sw / 2, y + 1, sw * 0.84);
-      x.font = fontB(11.5 * u, 900); x.fillStyle = s.col; x.fillText(name, sw / 2, y - 25 * u);
+      x.font = fontB(11.5 * u, 900); x.lineWidth = 3.5 * u; x.lineJoin = 'round'; x.strokeStyle = 'rgba(16,10,20,0.75)'; x.strokeText(name, sw / 2, y - 25 * u); x.fillStyle = s.col; x.fillText(name, sw / 2, y - 25 * u);
       x.restore(); y -= 58 * u;
     }
   }

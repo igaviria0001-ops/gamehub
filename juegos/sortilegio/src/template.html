@@ -109,6 +109,13 @@ p { line-height: 1.45; margin: 6px 0; color: #e6dcfa; }
 .lvl.lock { opacity: 0.5; cursor: default; filter: saturate(0.4); }
 .lvl .num { position: absolute; right: 6px; bottom: -14px; font-family: "Macondo", Georgia, serif; font-size: 64px; color: rgba(255, 255, 255, 0.07); pointer-events: none; }
 .lvl .lk { position: absolute; right: 8px; top: 6px; font-size: 14px; }
+#s-mundo4 { padding: 0; display: block; } #s-mundo4[hidden] { display: none; } #w4-bg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.w4box { position: absolute; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(640px, calc(100% - 28px)); padding: 12px 18px; text-align: center; border-radius: 16px; background: rgba(46, 20, 30, 0.72); border: 1.5px solid rgba(255, 214, 120, 0.55); box-shadow: 0 10px 30px rgba(30, 10, 30, 0.45); animation: w4in 0.9s 0.5s both; }
+.w4box p { margin: 0 0 10px; font-size: clamp(13px, 2.1vw, 16px); color: #fff2dc; } .w4box .row { justify-content: center; gap: 10px; }
+@media (max-height: 520px) { .w4box { padding: 0; background: none; border: 0; box-shadow: none; bottom: max(8px, env(safe-area-inset-bottom)); } .w4box p { display: none; } }
+@keyframes w4in { from { opacity: 0; transform: translate(-50%, 24px); } to { opacity: 1; transform: translate(-50%, 0); } }
+.lvl.w4 { border: 2px solid #1c120f; box-shadow: inset 0 0 0 2px #e58a48, 0 6px 16px rgba(0, 0, 0, 0.35); border-radius: 12px 4px 14px 6px; } .lvl.w4 small { color: #ffe9cf; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); } .lvl.w4 b { color: #fff2d0; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7); }
+.lvl.w4 canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.9; z-index: 0; } .lvl.w4 > *:not(canvas) { position: relative; z-index: 1; } .lvl.w4 > .num, .lvl.w4 > .lk { position: absolute; }
 .lvl:not(.lock):hover { transform: translateY(-2px); box-shadow: 0 0 18px rgba(255, 220, 140, 0.35); }
 #c-picks > span { display: inline-flex; align-items: center; gap: 6px; } canvas.mini { width: 36px; height: 36px; }
 .lvl.boss { border-color: rgba(255, 120, 100, 0.6); box-shadow: inset 0 0 22px rgba(255, 80, 60, 0.25), 0 6px 16px rgba(0, 0, 0, 0.35); }
@@ -252,6 +259,14 @@ html.in-hub .hub-home:hover, html.in-hub .hub-home:focus-visible { background: r
     <div class="seg" id="c-world" style="margin:2px 0 4px"></div>
     <div class="cgrid" id="c-grid"></div>
     <p id="c-detail" style="font-size:13.5px;min-height:2.6em"></p>
+  </div>
+</section>
+
+<section class="screen" id="s-mundo4" hidden>
+  <canvas id="w4-bg"></canvas>
+  <div class="w4box">
+    <p>El hilo que teje los mitos quedó cortado. Ariadna se lo amarró a la muñeca a los dos: <b>no lo suelten</b>.</p>
+    <div class="row"><button class="btn gold" data-act="w4go" id="w4-go">Comenzar el Mundo 4</button><button class="btn" data-act="w4later" id="w4-later">Ver los niveles</button></div>
   </div>
 </section>
 
