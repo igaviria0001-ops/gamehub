@@ -1,0 +1,3 @@
+(() => { const mk = (id, hands, hp, speed) => { CHARS[id] = { name: id, title: '', hands, hp, speed, sig: hands.join('+'), trait: '', look: 'purace' }; TRAITS[id] = {}; };
+mk('t138', ['earth', 'shadow'], 138, 0.97); mk('t150', ['earth', 'shadow'], 150, 0.97); mk('i112', ['wind', 'light'], 112, 1.12); mk('i126', ['wind', 'light'], 126, 1.12);
+const h0 = Mage.prototype.hurt; Mage.prototype.hurt = function (G, d, src = {}) { const maldito = this.st.hex > 0, r = h0.apply(this, arguments); const b = src.by >= 0 && G.mages[src.by]; if (b && b.cid[0] === 't' && b.cid !== 'tatacoa' && b.cid !== 'tota' && maldito && src.el === 'earth' && r > 0 && b.team !== this.team) { this.st.root = Math.max(this.st.root, 0.5); window.__hunde = (window.__hunde || 0) + 1; } return r; }; })()

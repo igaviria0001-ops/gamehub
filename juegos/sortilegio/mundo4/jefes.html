@@ -1,0 +1,104 @@
+<canvas id="c"></canvas><script>
+const W=760,H=900,TAU=Math.PI*2,c=document.getElementById('c');c.width=W*3;c.height=H;const x=c.getContext('2d');
+let sd=7;const R=()=>(sd=(sd*16807)%2147483647)/2147483647;
+const CLAY='#d9793a',INK='#17100d',INC='#e08a4a',RED='#7c1f1c',WH='#f3e6cd',GOLD='#f0b93a';
+function plate(i,name,sub){x.save();x.translate(i*W,0);x.beginPath();x.rect(0,0,W,H);x.clip();
+ const g=x.createRadialGradient(W*.5,H*.42,60,W*.5,H*.5,H*.75);g.addColorStop(0,'#eb9450');g.addColorStop(.6,CLAY);g.addColorStop(1,'#8f431b');x.fillStyle=g;x.fillRect(0,0,W,H);
+ for(let k=0;k<9000;k++){x.fillStyle=R()<.5?'rgba(90,35,10,.07)':'rgba(255,205,150,.07)';x.fillRect(R()*W,R()*H,1+R()*2.4,1+R()*2)}}
+function meander(y,h){x.fillStyle=INK;x.fillRect(0,y,W,h);x.strokeStyle=INC;x.lineWidth=3;const u=h/6.4,s=u*7;x.beginPath();for(let X=-u*2;X<W+s;X+=s){const a=y+u*1.2,b=y+h-u*1.2;x.moveTo(X,b);x.lineTo(X,a);x.lineTo(X+u*5.4,a);x.lineTo(X+u*5.4,b-u*1.3);x.lineTo(X+u*2,b-u*1.3);x.lineTo(X+u*2,a+u*1.4);x.lineTo(X+u*3.7,a+u*1.4);x.moveTo(X,b);x.lineTo(X+s,b)}x.stroke();x.fillStyle=INC;x.fillRect(0,y-7,W,2.4);x.fillRect(0,y+h+5,W,2.4)}
+function finish(name,sub){meander(34,50);meander(H-150,34);x.fillStyle=INK;x.fillRect(0,H-104,W,104);x.textAlign='center';x.fillStyle=WH;x.font='600 46px Georgia,serif';x.fillText(name,W/2,H-54);x.fillStyle=INC;x.font='italic 24px Georgia,serif';x.fillText(sub,W/2,H-22);
+ // craquelado y borde
+ x.strokeStyle='rgba(60,20,5,.28)';x.lineWidth=1;for(let k=0;k<26;k++){let X=R()*W,Y=R()*(H-160);x.beginPath();x.moveTo(X,Y);for(let j=0;j<7;j++){X+=(R()-.5)*70;Y+=(R()-.3)*46;x.lineTo(X,Y)}x.stroke()}
+ const v=x.createRadialGradient(W/2,H*.45,W*.3,W/2,H*.5,H*.7);v.addColorStop(0,'rgba(30,8,0,0)');v.addColorStop(1,'rgba(30,8,0,.5)');x.fillStyle=v;x.fillRect(0,0,W,H);x.restore()}
+const P=(d,f,s,w)=>{const p=new Path2D(d);if(f){x.fillStyle=f;x.fill(p)}if(s){x.strokeStyle=s;x.lineWidth=w||3;x.lineCap='round';x.lineJoin='round';x.stroke(p)}};
+const inc=(d,w=2.6,col=INC)=>P(d,null,col,w);
+const limb=(pts,ws,col=INK)=>{ // miembro con grosor variable
+ const L=[],Q=[];const N=40;const at=(t)=>{const n=pts.length-1,f=t*n,i=Math.min(n-1,Math.floor(f)),u=f-i,p0=pts[Math.max(0,i-1)],p1=pts[i],p2=pts[i+1],p3=pts[Math.min(n,i+2)];const cr=(a,b,c2,d)=>.5*((2*b)+(-a+c2)*u+(2*a-5*b+4*c2-d)*u*u+(-a+3*b-3*c2+d)*u*u*u);return[cr(p0[0],p1[0],p2[0],p3[0]),cr(p0[1],p1[1],p2[1],p3[1])]};const w=t=>{const n=ws.length-1,f=t*n,i=Math.min(n-1,Math.floor(f)),u=f-i,s=u*u*(3-2*u);return ws[i]+(ws[i+1]-ws[i])*s};
+ for(let k=0;k<=N;k++){const t=k/N,a=at(t),b=at(Math.min(1,t+.01)),c2=at(Math.max(0,t-.01));let dx=b[0]-c2[0],dy=b[1]-c2[1];const l=Math.hypot(dx,dy)||1;dx/=l;dy/=l;const r=w(t)/2;L.push([a[0]-dy*r,a[1]+dx*r]);Q.push([a[0]+dy*r,a[1]-dx*r])}
+ x.fillStyle=col;x.beginPath();L.forEach((p,i)=>i?x.lineTo(...p):x.moveTo(...p));Q.reverse().forEach(p=>x.lineTo(...p));x.closePath();x.fill();for(const [t,r] of [[0,ws[0]/2],[1,ws[ws.length-1]/2]]){const a=at(t);x.beginPath();x.arc(a[0],a[1],r,0,TAU);x.fill()}return at};
+const ground=(y)=>{x.fillStyle=INK;x.fillRect(0,y,W,9);};
+const rosette=(X,Y,r)=>{x.fillStyle=INK;for(let k=0;k<8;k++){x.beginPath();const a=k/8*TAU;x.ellipse(X+Math.cos(a)*r*.6,Y+Math.sin(a)*r*.6,r*.38,r*.2,a,0,TAU);x.fill()}x.fillStyle=RED;x.beginPath();x.arc(X,Y,r*.24,0,TAU);x.fill()};
+/* ---------------- TALOS ---------------- */
+plate(0);ground(738);x.save();x.translate(380,738);x.scale(.87,.87);x.translate(-380,-738);
+// mar y barquito para la escala
+for(let k=0;k<6;k++){inc(`M${470+k*50} 722q12 -14 25 0q12 14 25 0`,5,INK)}
+P('M592 690q60 22 122 -6l-14 30q-46 14 -92 0z',INK);P('M652 690V616M652 622q34 22 2 52',INK,INK,4);inc('M604 700q50 12 98 -4',2);
+// pierna de atrás
+limb([[352,470],[318,570],[272,640],[236,722]],[104,86,62,58]);P('M208 738q-4 -26 28 -30q40 2 50 30z',INK);
+// pierna de adelante
+limb([[404,466],[474,560],[474,650],[470,722]],[112,92,64,60]);P('M438 738q-2 -30 30 -32q60 4 74 32z',INK);
+// torso
+P('M286 250Q378 214 474 252Q492 330 452 400Q446 452 466 500Q380 532 300 500Q318 440 306 396Q270 330 286 250z',INK);
+// brazo que sostiene la roca (arriba) y el otro
+limb([[456,284],[556,258],[584,170],[540,84]],[74,62,48,38]);limb([[304,286],[212,280],[176,180],[226,78]],[74,62,48,38]);
+// roca
+x.save();x.translate(-8,-92);P('M236 150Q246 96 330 88Q430 74 520 92Q566 112 552 146Q528 182 430 186Q310 194 262 180Q238 170 236 150z',INK);inc('M268 140Q330 108 400 120M420 160Q480 150 530 126M330 160L372 144L402 164M470 104L456 130',3);x.restore();
+// cabeza de perfil con casco corintio y penacho
+P('M352 250Q342 190 372 168Q420 152 442 190Q450 206 448 222L462 240L444 246Q444 262 430 266L404 264Q396 262 392 254z',INK);
+P('M344 196Q318 150 372 136Q452 124 470 176Q452 160 420 160Q376 160 356 192Q340 240 312 262Q320 226 344 196z',RED,INC,2.4);for(let k=0;k<9;k++)inc(`M${352+k*12} ${150-Math.sin(k/8*3)*8}l${-6+k} ${20}`,2);
+inc('M372 206Q396 188 440 200M400 214l26 -3M404 214q10 8 22 -2M372 206Q372 236 396 252',3);x.fillStyle=GOLD;x.beginPath();x.ellipse(414,212,9,4.5,-.1,0,TAU);x.fill();
+// pectoral, grebas, remaches: líneas incisas
+inc('M300 274Q340 330 378 300Q420 330 462 276M378 300V470M330 352Q378 372 432 352M326 396Q378 414 438 396M322 440Q378 456 446 440',3);
+inc('M322 306q18 14 34 -2M404 304q18 14 34 0',2.6);
+P('M298 494Q380 526 468 494L486 556Q440 544 424 572Q404 548 384 574Q362 550 344 574Q326 548 286 556z',RED,INC,2.4);for(let k=0;k<7;k++)inc(`M${312+k*26} 506L${304+k*28} 552`,2);
+inc('M446 586Q478 576 504 590M448 606Q476 640 466 712M440 590Q430 650 444 712M246 630Q280 628 300 648M222 704Q244 690 262 706',3);inc('M292 558q18 18 46 14M440 548q26 -2 52 10',2.6);
+inc('M532 236q20 10 40 2M560 160q16 -8 30 -2M196 262q16 -12 36 -6M170 168q18 2 26 12',2.8);
+for(const [a,b] of [[300,300],[460,300],[318,420],[446,420],[378,336],[378,430]]){x.fillStyle=INC;x.beginPath();x.arc(a,b,4,0,TAU);x.fill()}
+// la vena y el clavo del talón (oro)
+x.shadowColor=GOLD;x.shadowBlur=16;inc('M380 262Q372 330 388 400Q396 470 372 520Q330 600 262 700',5,GOLD);P('M212 700l-34 -12l4 -10l34 12z',GOLD);x.beginPath();x.fillStyle=GOLD;x.arc(180,684,9,0,TAU);x.fill();x.shadowBlur=0;
+x.restore();rosette(96,300,24);rosette(672,330,24);rosette(120,520,20);rosette(650,520,20);
+finish('Talos','el coloso de bronce');
+/* ---------------- MEDUSA ---------------- */
+plate(1);ground(738);x.save();x.translate(380,738);x.scale(.86,.86);x.translate(-380,-738);
+// alas (cuatro filas de plumas)
+for(const d of [-1,1]){x.save();x.translate(380,0);x.scale(d,1);
+ for(const [n,r0,r1,wd,col] of [[10,250,170,40,INK],[8,178,118,34,RED],[6,112,80,28,INK]])for(let k=n-1;k>=0;k--){const a=-1.28+k/(n-1)*1.62,r=r0+(r1-r0)*k/(n-1);x.save();x.translate(58,366);x.rotate(a);x.beginPath();x.moveTo(0,-8);x.quadraticCurveTo(r*.6,-wd*.62,r,-4);x.quadraticCurveTo(r+16,8,r-8,wd*.4);x.quadraticCurveTo(r*.5,wd*.5,0,10);x.closePath();x.fillStyle=col;x.fill();x.strokeStyle=INC;x.lineWidth=2.4;x.stroke();x.beginPath();x.moveTo(20,0);x.lineTo(r-12,4);x.lineWidth=1.6;x.stroke();x.restore()}
+ x.restore()}
+// cola de serpiente
+const tail=limb([[380,520],[470,600],[420,690],[270,690],[170,640],[150,560],[210,520],[236,566]],[120,104,84,66,50,36,22,8]);
+for(let k=3;k<40;k++){const t=k/42,a=tail(t),b=tail(t+.012);const an=Math.atan2(b[1]-a[1],b[0]-a[0]),w=[120,104,84,66,50,36,22,8];const f=t*7,i=Math.min(6,Math.floor(f)),ww=(w[i]+(w[i+1]-w[i])*(f-i))/2*.84;x.save();x.translate(a[0],a[1]);x.rotate(an);x.strokeStyle=INC;x.lineWidth=2;x.beginPath();x.moveTo(-4,-ww);x.quadraticCurveTo(9,0,-4,ww);x.stroke();x.restore()}
+// torso y peplo
+P('M318 340Q380 316 442 340Q456 400 430 450Q440 500 446 546Q380 580 314 546Q320 500 330 450Q304 400 318 340z',INK);P('M332 452Q380 468 428 452L434 486Q380 502 326 486z',RED,INC,2.4);
+for(let k=0;k<7;k++)inc(`M${330+k*16.5} 496Q${326+k*18} 526 ${322+k*19.5} 552`,2.2);inc('M332 356Q380 400 428 356M346 404q16 14 32 0M384 404q16 14 32 0M336 430Q380 446 424 430',2.6);for(let k=0;k<6;k++){x.strokeStyle=INC;x.lineWidth=2;x.strokeRect(340+k*14,463,7,10)}
+// brazos: uno arriba, otro abajo (carrera arrodillada)
+limb([[326,360],[250,396],[214,328],[238,270]],[52,44,34,26]);limb([[434,360],[512,400],[552,470],[510,512]],[52,44,34,26]);P('M228 272l-14 -34l14 8l4 -18l10 18l14 -10l-4 22l-8 20z',INK);P('M512 506l-30 14l12 4l-12 14l20 -2l-2 16l16 -16l12 -18z',INK);inc('M236 384q10 -12 24 -8M500 394q12 2 16 14M222 300q12 0 18 8M528 496q10 -8 8 -18',2.6);
+// serpientes del pelo
+const sn=[[-2.75,132],[-2.4,150],[-2.05,160],[-1.75,168],[-1.4,168],[-1.1,160],[-.75,150],[-.4,132]];sn.forEach(([a,l],k)=>{const X=380,Y=232,dx=Math.cos(a),dy=Math.sin(a),s=k%2?1:-1;const pts=[[X+dx*40,Y+dy*40],[X+dx*l*.5-dy*20*s,Y+dy*l*.5+dx*20*s],[X+dx*l*.78+dy*18*s,Y+dy*l*.78-dx*18*s],[X+dx*l,Y+dy*l]];const at=limb(pts,[26,21,16,15]);const e=at(1),q=at(.95),an=Math.atan2(e[1]-q[1],e[0]-q[0]);x.save();x.translate(e[0],e[1]);x.rotate(an);x.fillStyle=INK;x.beginPath();x.ellipse(8,0,17,11,0,0,TAU);x.fill();x.fillStyle=GOLD;x.beginPath();x.arc(12,-4,2.8,0,TAU);x.fill();x.strokeStyle=RED;x.lineWidth=2.6;x.beginPath();x.moveTo(24,0);x.lineTo(36,0);x.moveTo(34,0);x.lineTo(42,-5);x.moveTo(34,0);x.lineTo(42,5);x.stroke();x.restore();for(let j=2;j<9;j++){const p=at(j/10);x.fillStyle=INC;x.beginPath();x.arc(p[0],p[1],2.1,0,TAU);x.fill()}});
+// rostro de frente (gorgoneion)
+P('M308 226Q306 164 380 160Q454 164 452 226Q454 296 420 320Q380 344 340 320Q306 296 308 226z',INK);P('M324 232Q326 186 380 184Q434 186 436 232Q436 286 410 306Q380 322 350 306Q324 286 324 232z',WH);
+for(let k=0;k<9;k++){x.fillStyle=INK;x.beginPath();x.arc(328+k*13,186-Math.sin(k/8*Math.PI)*13,8.4,0,TAU);x.fill();x.strokeStyle=INC;x.lineWidth=1.8;x.beginPath();x.arc(328+k*13,186-Math.sin(k/8*Math.PI)*13,4,0,TAU);x.stroke()}
+x.shadowColor=GOLD;x.shadowBlur=18;for(const d of [-1,1]){x.fillStyle=GOLD;x.beginPath();x.ellipse(380+d*26,232,18,12,d*.12,0,TAU);x.fill()}x.shadowBlur=0;for(const d of [-1,1]){P(`M${380+d*6} 222Q${380+d*26} 206 ${380+d*48} 222`,null,INK,5);x.strokeStyle=INK;x.lineWidth=3;x.beginPath();x.ellipse(380+d*26,232,18,12,d*.12,0,TAU);x.stroke();x.fillStyle=INK;x.beginPath();x.ellipse(380+d*25,232,3.4,10,0,0,TAU);x.fill()}
+inc('M380 236Q374 256 368 260Q380 268 392 260',3,INK);P('M346 276Q380 266 414 276Q410 302 380 304Q350 302 346 276z',INK);P('M352 279h56l-4 9h-48z',WH);for(let k=0;k<7;k++)inc(`M${360+k*7} 279v9`,1.6,INK);P('M354 279l5 17l5 -17zM396 279l5 17l5 -17z',WH);P('M368 292Q380 324 392 292z',RED);
+x.restore();rosette(92,180,24);rosette(668,180,24);rosette(78,440,18);rosette(660,600,24);rosette(88,690,16);
+finish('Medusa','la que fue humana');
+/* ---------------- CRONOS ---------------- */
+plate(2);
+// cielo de estrellas en la túnica: figura gigante que sale del marco
+// montañas y magos para la escala
+P('M0 738L90 660L160 706L250 640L330 738z',INK);P('M520 738L610 668L690 716L760 660V738z',INK);ground(738);x.save();x.translate(380,738);x.scale(.94,.94);x.translate(-380,-738);
+// manto
+P('M150 738Q170 470 262 372Q380 320 500 372Q604 470 620 738z',INK);
+// pliegues y estrellas
+for(let k=0;k<8;k++)inc(`M${276+k*30} ${410+Math.abs(k-3.5)*6}Q${240+k*40} 560 ${196+k*54} 730`,2.4);
+P('M262 372Q380 440 500 372L520 418Q380 500 240 418z',RED,INC,2.6);for(let k=0;k<13;k++){const t=k/12,X=262+t*236,Y=398+Math.sin(t*Math.PI)*52;x.fillStyle=INC;x.beginPath();x.arc(X,Y,5,0,TAU);x.fill()}
+const stars=[[300,540],[340,600],[320,670],[396,560],[430,640],[470,590],[512,680],[392,700],[250,640],[556,640]];x.shadowColor=GOLD;x.shadowBlur=14;inc('M300 540L340 600L320 670L392 700L430 640L396 560L340 600M430 640L470 590M430 640L512 680L556 640M320 670L250 640',2,GOLD);for(const [a,b] of stars){x.fillStyle=GOLD;x.save();x.translate(a,b);x.beginPath();for(let k=0;k<8;k++){const r=k%2?3.4:10,q=k/8*TAU;x.lineTo(Math.cos(q)*r,Math.sin(q)*r)}x.closePath();x.fill();x.restore()}x.shadowBlur=0;
+// brazos
+limb([[270,400],[176,430],[132,340],[196,262]],[86,68,50,42]);limb([[492,400],[592,440],[650,540],[606,616]],[86,68,52,44]);inc('M168 424q18 -20 44 -14M584 430q22 6 28 26M142 330q20 -4 34 8M626 576q10 -14 4 -32',3);
+P('M606 606q-30 10 -34 34l16 -6l-4 20l18 -12l4 20l14 -18l14 12l2 -34z',INK);
+// hoz enorme
+x.save();x.shadowColor=GOLD;x.shadowBlur=20;P('M206 250Q118 150 214 106Q360 60 560 150Q640 190 690 284Q600 196 480 172Q330 140 258 172Q214 196 232 244z',GOLD);x.shadowBlur=0;P('M206 250Q118 150 214 106Q360 60 560 150Q640 190 690 284Q600 196 480 172Q330 140 258 172Q214 196 232 244z',null,INK,4);inc('M190 170Q240 110 400 124Q560 140 640 226',2.6,'#8a4a10');x.restore();
+limb([[214,236],[200,300],[176,356]],[22,20,18],'#5a2a12');P('M184 262q10 -22 36 -14q16 10 10 26l-40 14z',INK);inc('M196 262l26 8M192 272l26 8',2.4);
+// cabeza de perfil, barba larga, corona de torres
+P('M318 300L470 300L462 400L310 400z',INK);
+P('M330 330Q306 262 346 214Q392 178 446 204Q466 220 468 246L490 274L470 282Q474 300 462 308Q440 330 400 344z',INK);
+P('M392 296Q440 284 470 298Q486 330 478 372Q470 430 428 470Q436 420 410 404Q420 372 392 360Q380 330 392 296z',INK);for(let k=0;k<7;k++)inc(`M${404+k*10} 304Q${412+k*9} 360 ${416+k*6} ${430-k*8}`,2.4);
+P('M330 330Q296 372 300 430Q326 396 352 386Q372 350 366 320z',INK);for(let k=0;k<5;k++)inc(`M${326+k*9} 322Q${312+k*8} 370 ${306+k*10} 410`,2.4);
+P('M330 232L324 186L346 202L356 172L378 194L396 166L412 194L436 176L442 204L466 198L462 234Q400 204 330 232z',RED,INC,2.6);
+inc('M420 262l34 -5M400 284Q430 280 452 296',3);x.shadowColor=GOLD;x.shadowBlur=16;x.fillStyle=GOLD;x.beginPath();x.ellipse(440,254,11,5.6,-.12,0,TAU);x.fill();x.shadowBlur=0;inc('M418 244Q440 232 462 244',4);
+x.restore();// el hilo cortado
+x.shadowColor=GOLD;x.shadowBlur=12;inc('M60 560Q110 520 124 580T190 600',4,GOLD);inc('M700 420Q660 400 660 450T620 470',4,GOLD);x.shadowBlur=0;
+// los dos magos, chiquitos
+for(const X of [76,690]){P(`M${X-13} 738Q${X-9} 700 ${X} 688Q${X+9} 700 ${X+13} 738z`,X<200?INK:INK,INC,2);x.fillStyle=GOLD;x.beginPath();x.arc(X,704,3.4,0,TAU);x.fill()}
+rosette(74,300,22);rosette(696,470,0.1);
+finish('Cronos','el que corta el hilo');
+</script>
