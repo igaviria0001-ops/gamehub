@@ -103,7 +103,7 @@ const Game = (() => {
   }
   // la escalera (pedido 12), medida con subidas enteras de tres manos distintas (test/subidas.js): cuánto pegan y cuánto aguantan en cada piso.
   // Los pisos 1 y 2 enseñan, el 3 es el primer muro y el 7 una hazaña. Ningún golpe quita más del 45 % (hurtHero); el resto, en 07zc-bravas.
-  const DANO = [0.52, 0.95, 1.5, 2.1, 2.65, 3.2, 3.9], VIDA = [1, 1.35, 1.85, 2.6, 3.4, 4.6, 6.2];
+  const DANO = [0.52, 0.95, 1.5, 2.1, 2.65, 3.2, 3.9], VIDA = [1, 1.35, 1.85, 2.6, 3.4, 4.9, 6.8];
   const hpMul = () => VIDA[clamp(G.floor ? G.floor.n : 1, 1, 7) - 1];
   const live = () => G.foes.filter(e => e.state !== 'die' && e.state !== 'enter' && !e.inert);
 
@@ -122,7 +122,7 @@ const Game = (() => {
     const a = Math.atan2(e.y - from.y, e.x - from.x), km = e.boss ? 0 : brute(e) ? (opts.big ? 0.35 : 0.1) : (opts.big ? 0.7 : 0.32); if (km) { e.vx = (e.vx || 0) + Math.cos(a) * kb * km; e.vy = (e.vy || 0) + Math.sin(a) * kb * km * 0.6; } // (a los jefes no se les empuja: las cabezas y los pilares no llevan velocidad)
     if (e.state === 'wind' && opts.stagger && opts.big) { e.state = 'rec'; e.t = 0; removeTele(e); FX.text(e.x, e.y - 62, '¡INTERRUMPIDO!', '#ffd27a'); }
     if (from.id === 0 || from.id === 1) { e.last[from.id] = G.time;
-      if (Math.abs(e.last[0] - e.last[1]) < 1.2) { e.last = [-9, -9]; addLazo(3); FX.text(e.x, e.y - 58, '¡JUNTOS!', '#ffe39a'); } }
+      if (Math.abs(e.last[0] - e.last[1]) < 1.2) { e.last = [-9, -9]; addLazo(3); if (!(G.time - (G.juntosT || -9) < 2.2)) { G.juntosT = G.time; FX.text(e.x, e.y - 58, '¡JUNTOS!', '#ffe39a'); } } /* (de vez en cuando: si sale en cada golpe, tapa la pelea) */ }
     if (!opts.tiny || crit) FX.text(e.x + rr(-6, 6), e.y - 44, Math.round(amt), crit ? '#ffd23a' : opts.col || '#fff6e0', opts.big || crit);
     if (Game.onHit && !opts.noHook && (from.id === 0 || from.id === 1)) Game.onHit(e, from, opts, amt);
     // el golpe se ve (fase 9): destello, chispas con estela, pedazos; el color del Patrono del don con que se pegó
@@ -138,7 +138,7 @@ const Game = (() => {
     const chico = amt < 0.08; if (G.floor && !G.duel) amt = Math.min(0.45, amt * DANO[clamp(G.floor.n, 1, 7) - 1] * (G.sub ? 0.65 : 1)); /* (la Subida es el respiro) */ // (cada piso pega más, pero siempre justo: ningún golpe quita más de casi media vida, y el equipo lo baja)
     if (Game.hurtMod) amt = Game.hurtMod(h, amt); // el pecho y los juegos protegen
     if (!G.duel) {
-      const o = G.heroes[1 - h.id], levanta = o && o.down && dist(o, h) < 40; if (levanta && G.ctrl[h.id] === 'ai') amt *= 0.6; // (levantando al otro aguanta firme)
+      const o = G.heroes[1 - h.id], levanta = h.rope || (o && o.down && dist(o, h) < 40); if (levanta && G.ctrl[h.id] === 'ai') amt *= 0.6; // (levantando al otro, o sosteniendo la soga del puente, aguanta firme: no la suelta)
       else if (G.ctrl[h.id] === 'ai' && !G.demo && !chico && h.dashCd <= 0 && !h.fly && !h.vault && !(h.frozen > 0) && rnd() < (Game.aiMaña == null ? 0.5 : Game.aiMaña)) { const a = Math.atan2(h.y - (from.y || h.y), h.x - (from.x || h.x)); dodge(h, Math.cos(a) || h.face, Math.sin(a)); return true; } } // (el compañero de la máquina lee la mitad de los golpes y los rueda: ni estorba ni es invencible)
     if (Game.preHurt && Game.preHurt(h, amt, from)) return true; // (el pavo real de cristal para un golpe)
     if (h.crystal > 0) { h.crystal = 0; h.inv = 0.4; FX.burst(h.x, h.y, 30, 14, ['#bfefff', '#ffffff', '#9fd8ff'], 90, { add: true, g: 60 }); FX.text(h.x, h.y - 70, '¡CRISTAL!', '#bfefff'); return true; }
@@ -538,7 +538,7 @@ const Game = (() => {
       const side = Math.sign(e.x - tgt.x) || -e.face, adx = Math.abs(tgt.x - e.x), ady = Math.abs(tgt.y - e.y), ready = adx <= F.reach && adx > 8 && ady < (brute(e) ? 11 : 15);
       if (!ready) { const kx = tgt.x + side * F.reach * 0.72 - e.x, ky = tgt.y - e.y, l = Math.hypot(kx, ky) || 1; if (l > 2) { e.x += kx / l * spd * sim; e.y += ky / l * spd * 0.85 * sim; } e.anim = 'walk'; }
       else { e.anim = 'idle'; if (e.t > Bravas.pausa(F) && !e.noAtk) { e.state = 'wind'; e.t = 0; e.at = 0; e.face = Math.sign(tgt.x - e.x) || e.face;
-        e.tele = { k: 'tele', x: () => e.x + e.face * (brute(e) ? 20 : e.kind === 'scarab' ? 22 : 28), y: () => e.y, r: brute(e) ? 18 : e.kind === 'scarab' ? 16 : 22, life: 9 }; FX.add(e.tele); } } }
+        e.tele = { k: 'tele', x: () => e.x + e.face * (brute(e) ? 20 : e.kind === 'scarab' ? 22 : 28), y: () => e.y, r: brute(e) ? 18 : e.kind === 'scarab' ? 16 : 22, life: 9 }; } } }
     else if (e.state === 'wind') { e.anim = 'wind'; if (e.noAtk) { e.state = 'rec'; e.t = 0; removeTele(e); } if (!brute(e)) e.y += clamp(tgt.y - e.y, -36 * sim, 36 * sim); if (e.t > (e.seg ? Math.max(0.26, F.wind * 0.6) : Bravas.aviso(F))) { e.state = 'atk'; e.t = 0; e.at = 0; removeTele(e); if (!brute(e)) { e.vx = e.face * (e.kind === 'scarab' ? 260 : 230); e.vy = (tgt.y - e.y) * 1.2; } } }
     else if (e.state === 'atk') { e.anim = 'atk';
       const hx = e.x + e.face * (brute(e) ? 20 : 22), hy = e.y;
@@ -550,7 +550,7 @@ const Game = (() => {
         if (!e.struck && Game.foeStrike && Game.foeStrike(e, hx, hy, brute(e) ? 22 : e.kind === 'scarab' ? 15 : 18)) e.struck = true;
         if (brute(e) && !e.dust) { e.dust = true; G.shake = Math.max(G.shake, 3); FX.burst(hx, hy, 0, 10, ['#e8d8b0', '#c8a878'], 50, { g: 200 }); FX.add({ k: 'ring', x: hx, y: hy, r0: 3, r1: 22, w: 2, col: 'rgba(255,230,180,A)', life: 0.25 }); } }
       if (e.t > F.atk) { e.state = 'rec'; e.t = 0; e.struck = false; e.dust = false;
-        if (e.br === 'doble' && Bravas.repite(e) && !e.noAtk) { e.state = 'wind'; e.at = 0; e.face = Math.sign(tgt.x - e.x) || e.face; e.tele = { k: 'tele', x: () => e.x + e.face * (brute(e) ? 20 : 28), y: () => e.y, r: brute(e) ? 18 : 22, life: 9 }; FX.add(e.tele); } } } // (la furiosa pega otra vez enseguida)
+        if (e.br === 'doble' && Bravas.repite(e) && !e.noAtk) { e.state = 'wind'; e.at = 0; e.face = Math.sign(tgt.x - e.x) || e.face; e.tele = { k: 'tele', x: () => e.x + e.face * (brute(e) ? 20 : 28), y: () => e.y, r: brute(e) ? 18 : 22, life: 9 }; } } } // (la furiosa pega otra vez enseguida)
     else if (e.state === 'rec') { e.anim = 'idle'; if (e.t > Bravas.repone()) { e.state = 'walk'; e.t = 0; e.struck = false; } }
     const [x0, x1, y0, y1] = G.room.bounds; e.x = clamp(e.x, x0 - 4, x1 + 4); e.y = clamp(e.y, y0 - 8, y1);
   }
@@ -572,7 +572,7 @@ const Game = (() => {
     return W;
   }
   function startRun(kinds, save, puppet) {
-    G.kinds = kinds; G.floor = floorPlan(save && save.piso || 1, save && save.semilla); G.playT = 0; G.wipe = 0; G.caidas = 0; G.gold = 0; G.parts = 0; G.gear = [{}, {}]; G.dones = [[], []]; G.trans = null; G.roomN = 0;
+    G.kinds = kinds; G.floor = floorPlan(save && save.piso || 1, save && save.semilla); G.playT = 0; G.wipe = 0; G.reto = null; G.ev = null; G.caidas = 0; G.gold = 0; G.parts = 0; G.gear = [{}, {}]; G.dones = [[], []]; G.trans = null; G.roomN = 0;
     if (save) { G.floor.idx = save.idx || 0; G.gold = save.oro || 0; G.parts = save.partes || 0; G.gear = save.gear || [{}, {}]; G.dones = save.dones || [[], []]; G.lazo = save.lazo || 0; G.playT = save.tiempo || 0; G.caidas = save.caidas || 0; }
     if (typeof Modos !== 'undefined') Modos.load(save); // el ascenso corto y la torre de la semana (antes que las llamas: dice cuántas son)
     if (typeof Llamas !== 'undefined') Llamas.load(save);

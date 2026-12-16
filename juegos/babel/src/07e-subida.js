@@ -205,7 +205,7 @@ const Subida = (() => {
     // tandas de piedras: al azar, a donde están, en fila con un hueco, o un trozo de cornisa con gemas alrededor
     cascotes(S, sim) {
       S.nextT -= sim; if (S.nextT > 0) return;
-      const [x0, x1, y0, y1] = G.room.bounds, hs = G.heroes.filter(h => !h.down);
+      const [x0, x1, y0, y1] = G.room.bounds, hs = G.heroes.filter(h => !h.down); if (!hs.length) return; // (cayeron los dos: no hay a quién buscar)
       S.nextT = S.prog > 0.45 ? rr(1.5, 2.0) : rr(1.9, 2.5);
       const rock = (x, y, T, type) => G.hazards.push({ k: 'srock', x: Math.round(clamp(x, x0 + 8, x1 - 8)), y: Math.round(clamp(y, y0 + 8, y1 - 4)), r: type === 2 ? 30 : 15, max: type, t: 0, T, vx: Math.floor(rnd() * 3), vy: 0 });
       const pat = S.prog < 0.12 ? 'lluvia' : pick(['lluvia', 'acecho', 'fila', 'lluvia', 'acecho', 'roca']);

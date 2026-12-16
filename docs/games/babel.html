@@ -7002,7 +7002,7 @@ const Game = (() => {
   }
   // la escalera (pedido 12), medida con subidas enteras de tres manos distintas (test/subidas.js): cuánto pegan y cuánto aguantan en cada piso.
   // Los pisos 1 y 2 enseñan, el 3 es el primer muro y el 7 una hazaña. Ningún golpe quita más del 45 % (hurtHero); el resto, en 07zc-bravas.
-  const DANO = [0.52, 0.95, 1.5, 2.1, 2.65, 3.2, 3.9], VIDA = [1, 1.35, 1.85, 2.6, 3.4, 4.6, 6.2];
+  const DANO = [0.52, 0.95, 1.5, 2.1, 2.65, 3.2, 3.9], VIDA = [1, 1.35, 1.85, 2.6, 3.4, 4.9, 6.8];
   const hpMul = () => VIDA[clamp(G.floor ? G.floor.n : 1, 1, 7) - 1];
   const live = () => G.foes.filter(e => e.state !== 'die' && e.state !== 'enter' && !e.inert);
 
@@ -7018,10 +7018,10 @@ const Game = (() => {
     if (from.id === 0 || from.id === 1) G.dmg[from.id] = (G.dmg[from.id] || 0) + amt;
     e.hp -= amt; e.hurt = 0.12; G.hitStop = Math.max(G.hitStop, opts.tiny ? 0.02 : crit ? 0.1 : opts.big ? 0.08 : 0.045); G.shake = Math.max(G.shake, opts.tiny ? 0.8 : crit ? 5 : opts.big ? 4.5 : 2.2);
     if (crit) FX.text(e.x, e.y - 70, '¡CRÍTICO!', '#ffd23a');
-    const a = Math.atan2(e.y - from.y, e.x - from.x), km = e.boss ? 0 : brute(e) ? (opts.big ? 0.35 : 0.1) : (opts.big ? 0.7 : 0.32); e.vx += Math.cos(a) * kb * km; e.vy += Math.sin(a) * kb * km * 0.6;
+    const a = Math.atan2(e.y - from.y, e.x - from.x), km = e.boss ? 0 : brute(e) ? (opts.big ? 0.35 : 0.1) : (opts.big ? 0.7 : 0.32); if (km) { e.vx = (e.vx || 0) + Math.cos(a) * kb * km; e.vy = (e.vy || 0) + Math.sin(a) * kb * km * 0.6; } // (a los jefes no se les empuja: las cabezas y los pilares no llevan velocidad)
     if (e.state === 'wind' && opts.stagger && opts.big) { e.state = 'rec'; e.t = 0; removeTele(e); FX.text(e.x, e.y - 62, '¡INTERRUMPIDO!', '#ffd27a'); }
     if (from.id === 0 || from.id === 1) { e.last[from.id] = G.time;
-      if (Math.abs(e.last[0] - e.last[1]) < 1.2) { e.last = [-9, -9]; addLazo(3); FX.text(e.x, e.y - 58, '¡JUNTOS!', '#ffe39a'); } }
+      if (Math.abs(e.last[0] - e.last[1]) < 1.2) { e.last = [-9, -9]; addLazo(3); if (!(G.time - (G.juntosT || -9) < 2.2)) { G.juntosT = G.time; FX.text(e.x, e.y - 58, '¡JUNTOS!', '#ffe39a'); } } /* (de vez en cuando: si sale en cada golpe, tapa la pelea) */ }
     if (!opts.tiny || crit) FX.text(e.x + rr(-6, 6), e.y - 44, Math.round(amt), crit ? '#ffd23a' : opts.col || '#fff6e0', opts.big || crit);
     if (Game.onHit && !opts.noHook && (from.id === 0 || from.id === 1)) Game.onHit(e, from, opts, amt);
     // el golpe se ve (fase 9): destello, chispas con estela, pedazos; el color del Patrono del don con que se pegó
@@ -7037,7 +7037,7 @@ const Game = (() => {
     const chico = amt < 0.08; if (G.floor && !G.duel) amt = Math.min(0.45, amt * DANO[clamp(G.floor.n, 1, 7) - 1] * (G.sub ? 0.65 : 1)); /* (la Subida es el respiro) */ // (cada piso pega más, pero siempre justo: ningún golpe quita más de casi media vida, y el equipo lo baja)
     if (Game.hurtMod) amt = Game.hurtMod(h, amt); // el pecho y los juegos protegen
     if (!G.duel) {
-      const o = G.heroes[1 - h.id], levanta = o && o.down && dist(o, h) < 40; if (levanta && G.ctrl[h.id] === 'ai') amt *= 0.6; // (levantando al otro aguanta firme)
+      const o = G.heroes[1 - h.id], levanta = h.rope || (o && o.down && dist(o, h) < 40); if (levanta && G.ctrl[h.id] === 'ai') amt *= 0.6; // (levantando al otro, o sosteniendo la soga del puente, aguanta firme: no la suelta)
       else if (G.ctrl[h.id] === 'ai' && !G.demo && !chico && h.dashCd <= 0 && !h.fly && !h.vault && !(h.frozen > 0) && rnd() < (Game.aiMaña == null ? 0.5 : Game.aiMaña)) { const a = Math.atan2(h.y - (from.y || h.y), h.x - (from.x || h.x)); dodge(h, Math.cos(a) || h.face, Math.sin(a)); return true; } } // (el compañero de la máquina lee la mitad de los golpes y los rueda: ni estorba ni es invencible)
     if (Game.preHurt && Game.preHurt(h, amt, from)) return true; // (el pavo real de cristal para un golpe)
     if (h.crystal > 0) { h.crystal = 0; h.inv = 0.4; FX.burst(h.x, h.y, 30, 14, ['#bfefff', '#ffffff', '#9fd8ff'], 90, { add: true, g: 60 }); FX.text(h.x, h.y - 70, '¡CRISTAL!', '#bfefff'); return true; }
@@ -7298,7 +7298,7 @@ const Game = (() => {
         if (m === l) b.x = S.x0; else if (m === r2) b.x = S.x1; else if (m === t * 1.6) b.y = S.y0; else b.y = S.y1; } }
     for (const h of G.heroes) { const tb = G.trans && G.trans.ph && Game.transBounds ? Game.transBounds(h) : null;
       if (tb) { h.x = clamp(h.x, tb[0], tb[1]); h.y = clamp(h.y, tb[2], tb[3]); } else { h.x = clamp(h.x, x0, x1); h.y = clamp(h.y, y0, y1); if (R.oct) esquinas(h, R.oct); } if (h.hurt > 0) h.hurt -= real; if (h.inv > 0) h.inv -= sim; if (h.sp > 0) h.sp -= sim; if (h.dashCd > 0) h.dashCd -= sim; }
-    if (g.down && a.down && !G.wipe && !G.duel) { G.wipe = 2.5; G.banner = { s: 'CAYERON LOS DOS', t: 0, life: 2.4 }; }
+    if (g.down && a.down && !G.wipe && !G.duel) { G.wipe = 2.5; G.banner = { s: 'CAYERON LOS DOS', t: 0, life: 2.4 }; if (G.floor && !G.demo && typeof Llamas !== 'undefined') Llamas.alCaer(); }
     if (G.wipe) { G.wipe -= real; if (G.wipe <= 0) { G.wipe = 0; for (const h of G.heroes) { h.down = false; h.hp = 1; h.anim = 'idle'; } G.foes = []; if (G.floor) { if (Game.onWipe) Game.onWipe(); else enterRoom(G.floor.idx); } else { G.wave = 0; nextWave(1); } } }
     // --- criaturas y oleadas
     for (const e of G.foes) foeStep(e, sim, real);
@@ -7437,7 +7437,7 @@ const Game = (() => {
       const side = Math.sign(e.x - tgt.x) || -e.face, adx = Math.abs(tgt.x - e.x), ady = Math.abs(tgt.y - e.y), ready = adx <= F.reach && adx > 8 && ady < (brute(e) ? 11 : 15);
       if (!ready) { const kx = tgt.x + side * F.reach * 0.72 - e.x, ky = tgt.y - e.y, l = Math.hypot(kx, ky) || 1; if (l > 2) { e.x += kx / l * spd * sim; e.y += ky / l * spd * 0.85 * sim; } e.anim = 'walk'; }
       else { e.anim = 'idle'; if (e.t > Bravas.pausa(F) && !e.noAtk) { e.state = 'wind'; e.t = 0; e.at = 0; e.face = Math.sign(tgt.x - e.x) || e.face;
-        e.tele = { k: 'tele', x: () => e.x + e.face * (brute(e) ? 20 : e.kind === 'scarab' ? 22 : 28), y: () => e.y, r: brute(e) ? 18 : e.kind === 'scarab' ? 16 : 22, life: 9 }; FX.add(e.tele); } } }
+        e.tele = { k: 'tele', x: () => e.x + e.face * (brute(e) ? 20 : e.kind === 'scarab' ? 22 : 28), y: () => e.y, r: brute(e) ? 18 : e.kind === 'scarab' ? 16 : 22, life: 9 }; } } }
     else if (e.state === 'wind') { e.anim = 'wind'; if (e.noAtk) { e.state = 'rec'; e.t = 0; removeTele(e); } if (!brute(e)) e.y += clamp(tgt.y - e.y, -36 * sim, 36 * sim); if (e.t > (e.seg ? Math.max(0.26, F.wind * 0.6) : Bravas.aviso(F))) { e.state = 'atk'; e.t = 0; e.at = 0; removeTele(e); if (!brute(e)) { e.vx = e.face * (e.kind === 'scarab' ? 260 : 230); e.vy = (tgt.y - e.y) * 1.2; } } }
     else if (e.state === 'atk') { e.anim = 'atk';
       const hx = e.x + e.face * (brute(e) ? 20 : 22), hy = e.y;
@@ -7449,7 +7449,7 @@ const Game = (() => {
         if (!e.struck && Game.foeStrike && Game.foeStrike(e, hx, hy, brute(e) ? 22 : e.kind === 'scarab' ? 15 : 18)) e.struck = true;
         if (brute(e) && !e.dust) { e.dust = true; G.shake = Math.max(G.shake, 3); FX.burst(hx, hy, 0, 10, ['#e8d8b0', '#c8a878'], 50, { g: 200 }); FX.add({ k: 'ring', x: hx, y: hy, r0: 3, r1: 22, w: 2, col: 'rgba(255,230,180,A)', life: 0.25 }); } }
       if (e.t > F.atk) { e.state = 'rec'; e.t = 0; e.struck = false; e.dust = false;
-        if (e.br === 'doble' && Bravas.repite(e) && !e.noAtk) { e.state = 'wind'; e.at = 0; e.face = Math.sign(tgt.x - e.x) || e.face; e.tele = { k: 'tele', x: () => e.x + e.face * (brute(e) ? 20 : 28), y: () => e.y, r: brute(e) ? 18 : 22, life: 9 }; FX.add(e.tele); } } } // (la furiosa pega otra vez enseguida)
+        if (e.br === 'doble' && Bravas.repite(e) && !e.noAtk) { e.state = 'wind'; e.at = 0; e.face = Math.sign(tgt.x - e.x) || e.face; e.tele = { k: 'tele', x: () => e.x + e.face * (brute(e) ? 20 : 28), y: () => e.y, r: brute(e) ? 18 : 22, life: 9 }; } } } // (la furiosa pega otra vez enseguida)
     else if (e.state === 'rec') { e.anim = 'idle'; if (e.t > Bravas.repone()) { e.state = 'walk'; e.t = 0; e.struck = false; } }
     const [x0, x1, y0, y1] = G.room.bounds; e.x = clamp(e.x, x0 - 4, x1 + 4); e.y = clamp(e.y, y0 - 8, y1);
   }
@@ -7471,7 +7471,7 @@ const Game = (() => {
     return W;
   }
   function startRun(kinds, save, puppet) {
-    G.kinds = kinds; G.floor = floorPlan(save && save.piso || 1, save && save.semilla); G.playT = 0; G.caidas = 0; G.gold = 0; G.parts = 0; G.gear = [{}, {}]; G.dones = [[], []]; G.trans = null; G.roomN = 0;
+    G.kinds = kinds; G.floor = floorPlan(save && save.piso || 1, save && save.semilla); G.playT = 0; G.wipe = 0; G.reto = null; G.ev = null; G.caidas = 0; G.gold = 0; G.parts = 0; G.gear = [{}, {}]; G.dones = [[], []]; G.trans = null; G.roomN = 0;
     if (save) { G.floor.idx = save.idx || 0; G.gold = save.oro || 0; G.parts = save.partes || 0; G.gear = save.gear || [{}, {}]; G.dones = save.dones || [[], []]; G.lazo = save.lazo || 0; G.playT = save.tiempo || 0; G.caidas = save.caidas || 0; }
     if (typeof Modos !== 'undefined') Modos.load(save); // el ascenso corto y la torre de la semana (antes que las llamas: dice cuántas son)
     if (typeof Llamas !== 'undefined') Llamas.load(save);
@@ -7486,6 +7486,7 @@ const Game = (() => {
     const sp = G.floor.seq[G.floor.idx];
     enterRoom(G.floor.idx, save ? save.reward : null, !!(save && save.cleared), puppet);
     if (!puppet && Game.arrive && sp.kind !== 'subida') Game.arrive(Torre.cardFor(G.floor.idx)); // llegan subiendo la escalera
+    if (!puppet && typeof Llamas !== 'undefined' && Llamas.debe()) Game.onWipe(); // (cerraron el juego justo al caer: la llama se apaga igual)
   }
   function nextFloor() { G.floor = floorPlan(G.floor.n + 1, G.floor.seed); enterRoom(0); }
   function enterRoom(idx, reward, done, puppet) {
@@ -7617,12 +7618,12 @@ const Dones = (() => {
     const was = Object.assign({}, e.st);
     if (!(was[st] > 0) && st !== 'electrizado') FX.play('st', { x: e.x, y: e.y, h: hgt(e) * 0.6, s: st });
     if (st === 'quemado') { e.st.quemado = 3; if (e.state === 'wind') { e.state = 'rec'; e.t = 0; if (e.tele) { e.tele.life = 0; e.tele = null; } } if (was.enredado > 0) burn(e, by); if (was.mojado > 0 && hasDuo(by.id, 'vapor')) steam(e, by); }
-    if (st === 'mojado') { e.st.mojado = 4; const a = Math.atan2(e.y - by.y, e.x - by.x); e.vx += Math.cos(a) * 90; e.vy += Math.sin(a) * 50; if (was.quemado > 0 && hasDuo(by.id, 'vapor')) steam(e, by); }
+    if (st === 'mojado') { e.st.mojado = 4; const a = Math.atan2(e.y - by.y, e.x - by.x); if (!e.boss) { e.vx += Math.cos(a) * 90; e.vy += Math.sin(a) * 50; } if (was.quemado > 0 && hasDuo(by.id, 'vapor')) steam(e, by); }
     if (st === 'electrizado') { if (was.congelado > 0 && hasDuo(by.id, 'granizo')) hail(e, by); chain(e, by, was.mojado > 0);
       if (was.resonante > 0 && hasDuo(by.id, 'retumbo')) Game.later(0.18, () => { if (e.state !== 'die') { FX.text(e.x, e.y - 74, '¡RETUMBO!', '#e0b8ff'); chain(e, by, true, 'eco'); } }); }
     if (st === 'enredado') { const mg = was.mojado > 0 && hasDuo(by.id, 'manglar'); e.st.enredado = mg ? 2.8 : 1.4; by.hp = Math.min(1, by.hp + (G.duel ? 0.002 : 0.004)); if (was.quemado > 0) burn(e, by);
       if (mg && !(was.enredado > 0)) { for (const h of G.heroes) if (!h.down) h.hp = Math.min(1, h.hp + 0.02); FX.text(e.x, e.y - 64, '¡MANGLAR!', '#9fffd8'); FX.play('mangrove', { x: e.x, y: e.y }); } }
-    if (st === 'congelado') { e.st.congelado = 2.5; if (was.mojado > 0 && hasDuo(by.id, 'glaciar')) { e.st.congelado = 4; const o = G.heroes[1 - by.id]; const a = Math.atan2(o.y - e.y, o.x - e.x); e.vx += Math.cos(a) * 220; e.vy += Math.sin(a) * 120; FX.text(e.x, e.y - 64, '¡GLACIAR!', '#c4f2ff'); } }
+    if (st === 'congelado') { e.st.congelado = 2.5; if (was.mojado > 0 && hasDuo(by.id, 'glaciar')) { e.st.congelado = 4; const o = G.heroes[1 - by.id]; const a = Math.atan2(o.y - e.y, o.x - e.x); if (!e.boss) { e.vx += Math.cos(a) * 220; e.vy += Math.sin(a) * 120; } FX.text(e.x, e.y - 64, '¡GLACIAR!', '#c4f2ff'); } }
     if (st === 'resonante') e.st.resonante = 4;
     if (st === 'maldito') e.st.maldito = 4;
     if (st === 'envenenado') e.st.envenenado = 3.5; // (la cerbatana)
@@ -8128,7 +8129,7 @@ const Subida = (() => {
     // tandas de piedras: al azar, a donde están, en fila con un hueco, o un trozo de cornisa con gemas alrededor
     cascotes(S, sim) {
       S.nextT -= sim; if (S.nextT > 0) return;
-      const [x0, x1, y0, y1] = G.room.bounds, hs = G.heroes.filter(h => !h.down);
+      const [x0, x1, y0, y1] = G.room.bounds, hs = G.heroes.filter(h => !h.down); if (!hs.length) return; // (cayeron los dos: no hay a quién buscar)
       S.nextT = S.prog > 0.45 ? rr(1.5, 2.0) : rr(1.9, 2.5);
       const rock = (x, y, T, type) => G.hazards.push({ k: 'srock', x: Math.round(clamp(x, x0 + 8, x1 - 8)), y: Math.round(clamp(y, y0 + 8, y1 - 4)), r: type === 2 ? 30 : 15, max: type, t: 0, T, vx: Math.floor(rnd() * 3), vy: 0 });
       const pat = S.prog < 0.12 ? 'lluvia' : pick(['lluvia', 'acecho', 'fila', 'lluvia', 'acecho', 'roca']);
@@ -9471,7 +9472,7 @@ const Torre = (() => {
      el telar de la tejedora atrás a la derecha, el patio de la maestra adelante a la izquierda, el baúl
      adelante a la derecha; los demás rescatados, en las orillas. */
   function camp(R, sp, F, q) {
-    showMap(4.6);
+    showMap(4.6); if (!G.demo && Render.V.s) Mapa.hornea(F.world);
     // el baúl del campamento: ahí se cambia el equipo
     const bx = 452, by = 336; R.props.push({ x: bx, y: by, shadow: 14, draw: img => img(Util.chest(false, false), bx, by, 24, 38) }); R.solids.push({ x0: bx - 18, y0: by - 10, x1: bx + 18, y1: by + 1 });
     inter(R, { x: bx, y: by + 8, r: 32, o: { k: 'baul', ui: 1 }, label: () => 'EQUIPO Y MOCHILA', sub: () => 'Ver y cambiar las piezas', use: h => { if (typeof Equipo !== 'undefined' && (!G.net || typeof NetPlay === 'undefined' || NetPlay.local(h.id) >= 0)) Equipo.open(h.id); } });
@@ -9822,38 +9823,7 @@ const Torre = (() => {
   function mapTick(real) { if (mapT > 0) mapT -= real; }
   function drawMap(ctx) {
     const F = G.floor; if (!F || !F.rows || (!mapOpen && mapT <= 0) || G.trans || G.boonOffer) return;
-    const V = Render.V, W = V.Wd, H = V.Hd, d = V.dpr, u = IU.U(), m = Menus.M(), a = mapOpen ? 1 : clamp(mapT / 0.4, 0, 1), T = G.time, acc = IU.MUNDO[F.world];
-    const pw = Math.min(W * 0.84, 640 * m * d), ph = Math.min(H * 0.93, 366 * m * d), px = Math.round(W / 2 - pw / 2), py = Math.round(H / 2 - ph / 2);
-    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = a * (mapOpen ? 0.5 : 0.25); ctx.fillStyle = '#07040c'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = a;
-    IU.marco(ctx, px, py, pw, ph, { c: acc, alfa: 0.95 }); IU.cresta(ctx, W / 2, py + 3 * u, acc);
-    const cw = pw * 0.235, x0 = px + cw, mw = pw - cw * 2, cx = px + pw / 2, rows = F.rows, nR = rows.length, top = py + 49 * m * d, bot = py + ph - 31 * m * d, dy = (bot - top) / (nR - 1), dx = mw * 0.335;
-    IU.titulo(ctx, WORLD_NAME[F.world], cx, py + 31 * m * d, 17 * m, { max: mw });
-    const path = F.path || [0], P = id => { const n = F.seq[id]; if (n.kind === 'secret') { const k0 = path.indexOf(id), h = P(n.hosts && k0 > 0 && n.hosts.includes(path[k0 - 1]) ? path[k0 - 1] : n.host); return [h[0] + dx * 0.4, h[1] - dy * 0.36]; } if (n.kind === 'sotano') { const h = P(n.host); return [h[0] + dx * 0.3 * n.step, h[1] + dy * 0.5]; } const row = rows[n.row], k = row.length; return [cx + (row.indexOf(id) - (k - 1) / 2) * dx, bot - n.row * dy]; };
-    const cur = F.idx, seen = id => path.includes(id);
-    const reach = new Set([cur]); { const st = [cur]; while (st.length) { const id = st.pop(); for (const nx of F.seq[id].next || []) if (!reach.has(nx)) { reach.add(nx); st.push(nx); } } }
-    // los caminos: hileras de piedritas; las andadas, de oro; desde aquí, corren hacia las puertas que se pueden tomar
-    const dots = (x0, y0, x1, y1, c, sz, sp, off) => { const L = Math.hypot(x1 - x0, y1 - y0), n = Math.floor(L / sp); ctx.fillStyle = c; for (let k = 0; k < n; k++) { const t = (k + (off || 0)) / n; if (t < 0.02 || t > 0.98) continue; ctx.fillRect(Math.round((x0 + (x1 - x0) * t) / u) * u, Math.round((y0 + (y1 - y0) * t) / u) * u, sz, sz); } };
-    for (const n of F.seq) { if (HIDDEN[n.kind] && !seen(n.id)) continue; const [xa, ya] = P(n.id);
-      for (const id of n.next) { if (HIDDEN[F.seq[id].kind] && !seen(id)) continue; const [x1, y1] = P(id), k0 = path.indexOf(n.id), walked = seen(n.id) && seen(id) && path[k0 + 1] === id;
-        if (walked) { dots(xa, ya, x1, y1, '#2a1408', 3 * u, 4 * u, 0); dots(xa, ya, x1, y1, '#ffd36a', 2 * u, 4 * u, 0); } else if (n.id === cur) dots(xa, ya, x1, y1, '#fff0c0', 2 * u, 7 * u, (T * 1.6) % 1); else dots(xa, ya, x1, y1, reach.has(n.id) ? 'rgba(206,184,226,0.75)' : 'rgba(120,104,140,0.3)', u, 4 * u, 0); } }
-    // las salas
-    const pr = preso(F), imp = n => (n.kind === 'meet' && n.role === 'prisionero' && pr.oficio) || n.kind === 'fortuna' || n.kind === 'reto' || n.kind === 'ambulante';
-    for (const n of F.seq) { if (HIDDEN[n.kind] && !seen(n.id)) continue; const [x, y] = P(n.id), on = n.id === cur, was = seen(n.id), ok = reach.has(n.id) || was, k = doorKind(n), col = Util.SIGN_COL[n.ev || k] || '#ffffff', big = on || n.kind === 'boss' || n.kind === 'camp', r = big ? 12 : 10;
-      ctx.globalAlpha = a * (ok ? 1 : 0.32); if (ok && (on || (imp(n) && !was) || n.kind === 'boss')) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a * (on ? 0.65 : 0.4) * (0.75 + 0.25 * Math.sin(T * 4 + n.id)); const g2 = r * u * 2.6; ctx.drawImage(FX.glow(on ? '#ffe9b0' : col), x - g2, y - g2, g2 * 2, g2 * 2); ctx.restore(); }
-      const c = medallon(r, col, on ? 2 : was ? 1 : 0); IU.dib(ctx, c, x - c.width * u / 2, y - c.height * u / 2, u);
-      const ic = n.kind === 'fight' && n.reward && Render.rewIcon ? Render.rewIcon(n.reward) : Util.sign(k); IU.dib(ctx, ic, x - 7 * u, y - 7 * u, u);
-      if (n.ev) { const e = Util.sign(n.ev); IU.dib(ctx, e, x + r * u * 0.35, y - r * u - 5 * u, u); }
-      if (ok && !was && imp(n)) { const s = n.kind === 'meet' ? pr.name.split(',')[0] : n.kind === 'fortuna' ? 'La Viajera' : n.kind === 'reto' ? 'Reto' : 'Yusuf'; IU.txt(ctx, s, x, y + r * u + 9.5 * m * d, 8.5 * m, { c: '#ffe9a8', al: 'center', max: dx * 1.05 }); } }
-    ctx.globalAlpha = a;
-    // a la izquierda: qué es cada señal · a la derecha: en qué piso van y lo que no se pueden perder aquí
-    const kinds = ['fight', 'shop', 'shrine', 'treasure', 'traps', 'meet', 'preso', 'rest', 'reto', 'ambulante', 'fortuna'].filter(k => F.seq.some(n => doorKind(n) === k)).concat(['secret', 'sotano'].filter(k => path.some(i => F.seq[i] && F.seq[i].kind === k))), ly = Math.min(20 * m * d, (bot - top + 10 * d) / kinds.length), LX = px + 17 * u;
-    kinds.forEach((k, i) => { const y = top - 2 * m * d + i * ly; IU.dib(ctx, Util.sign(k), LX, y - 9 * u, u); IU.txt(ctx, LUGAR[k], LX + 18 * u, y + 1 * d, 9.5 * m, { c: '#d8c8e0', max: cw - 30 * u }); });
-    const rx = px + pw - cw * 0.5; Menus.torreMini(ctx, rx, top - 6 * m * d, 76 * m * d, F.n, u); IU.txt(ctx, 'Piso ' + F.n + ' de 7', rx, top + 88 * m * d, 11 * m, { c: '#ffe9a8', al: 'center' });
-    const N = [], ev = F.seq.find(n => n.ev); if (pr.oficio && F.seq.some(n => doorKind(n) === 'preso' && reach.has(n.id))) N.push(['preso', 'Hay alguien preso']); if (ev && reach.has(ev.id)) N.push([ev.ev, { eclipse: 'Un eclipse', festival: 'Un festival', tormenta: 'Una tormenta' }[ev.ev]]);
-    for (const [k, s] of [['fortuna', 'La Viajera'], ['reto', 'Sala de reto'], ['ambulante', 'Mercader raro']]) if (F.seq.some(n => n.kind === k && reach.has(n.id) && !seen(n.id))) N.push([k, s]);
-    if (N.length) { IU.regla(ctx, rx, top + 101 * m * d, cw * 0.8); IU.txt(ctx, 'En este piso', rx, top + 117 * m * d, 9 * m, { c: '#a892bc', al: 'center' }); N.slice(0, 4).forEach(([k, s], i) => { const y = top + (134 + i * 20) * m * d, X = px + pw - cw + 5 * u; IU.dib(ctx, Util.sign(k), X, y - 9 * u, u); IU.txt(ctx, s, X + 17 * u, y, 9.5 * m, { c: Util.SIGN_COL[k], max: cw - 34 * u }); }); }
-    if (mapOpen) IU.txt(ctx, Hud.touch ? 'Toca para cerrar' : 'Tab: cerrar', px + pw - 17 * u, py + ph - 15 * u, 9 * m, { c: '#a892bc', al: 'right' });
-    ctx.restore();
+    Mapa.draw(ctx, F, mapOpen ? 1 : clamp(mapT / 0.4, 0, 1), mapOpen, { preso, doorKind, medallon, LUGAR, HIDDEN, WORLD_NAME }); // (se dibuja en 09t-mapa)
   }
   const mapHit = (x, y) => { if (!mapOpen) return false; mapOpen = false; void x; void y; return true; };
 
@@ -13702,7 +13672,7 @@ const Llamas = (() => {
   /* ---------- guardar y cargar (las partidas de antes empiezan con todas sus llamas) ---------- */
   function load(save) {
     const L = save && save.llamas, n = G.floor.n; G.fs = null;
-    G.ll = nuevas(L && typeof L === 'object' ? { n: clamp(L.n | 0, 1, tope()), i: Math.max(1, L.i | 0), ini: clamp(L.ini | 0 || 1, 1, 7), rec: clamp(Math.max(L.rec | 0, n), 1, 7), recAnt: clamp(L.recAnt | 0, 0, 7), antes: Math.max(0, +L.antes || 0), compras: Math.max(0, L.compras | 0),
+    G.ll = nuevas(L && typeof L === 'object' ? { n: clamp(L.n | 0, 1, tope()), i: Math.max(1, L.i | 0), ini: clamp(L.ini | 0 || 1, 1, 7), rec: clamp(Math.max(L.rec | 0, n), 1, 7), recAnt: clamp(L.recAnt | 0, 0, 7), antes: Math.max(0, +L.antes || 0), cae: L.cae ? 1 : undefined, compras: Math.max(0, L.compras | 0),
       piso: L.piso && L.piso.n === n ? Object.assign(enBlanco(n), L.piso, { usado: Object.assign({}, L.piso.usado), ganado: Array.isArray(L.piso.ganado) ? L.piso.ganado.slice() : [] }) : enBlanco(n) } : null);
   }
   const saveData = () => (G.ll ? { llamas: G.ll } : {});
@@ -13738,7 +13708,11 @@ const Llamas = (() => {
 
   /* ---------- caen los dos ---------- */
   const NUM = ['ninguna', 'una', 'dos', 'tres'];
+  // al caer el último ya queda anotado en la partida: cerrar el juego en ese momento no salva la llama
+  function alCaer() { if (!G.ll || client()) return; G.ll.cae = 1; if (Partidas.cur) Partidas.write(); }
+  const debe = () => !!(G.ll && G.ll.cae);
   Game.onWipe = () => {
+    if (G.ll) delete G.ll.cae;
     const F = G.floor, sp = F.seq[F.idx], lost = Math.floor((G.gold || 0) * 0.3); G.gold -= lost; P(); const L = G.ll; L.n = Math.max(0, L.n - 1); P().veces++; if (sp.kind === 'boss') P().jefe++; G.llT = { k: 'no', t: 0, i: L.n };
     if (L.n <= 0) { termina(sp); return; }
     const aqui = sp.kind === 'subida' || sp.kind === 'final'; // (la Subida no tiene campamento: se vuelve a tomar)
@@ -13804,7 +13778,7 @@ const Llamas = (() => {
     if (was != null && was !== L[0]) G.llT = { k: L[0] > was ? 'si' : 'no', t: 0, i: Math.min(was, L[0]) }; if (q.f && G.floor && !G.fs) { G.fs = Object.assign({ t: 0 }, q.f); } else if (!q.f) G.fs = null; }
   // en el aparato del otro: su propio récord también cuenta
   function netRoom() { if (client() && G.floor && G.floor.rows && G.floor.idx === 0) anota(G.floor.n, false); }
-  return { MAX, olvida, load, saveData, P, usado, ganada, recuerda, oleadas, record, marcaDe, anota, faltan, precio, enciende, culpa, termina, mejorPieza, recordDe, hasta, otra, camp, atajo, hayAtajo, descanso, net, fromNet, netRoom, tope, BICHO, JEFE, get hay() { return enTorre() && !!G.ll; } };
+  return { MAX, olvida, alCaer, debe, load, saveData, P, usado, ganada, recuerda, oleadas, record, marcaDe, anota, faltan, precio, enciende, culpa, termina, mejorPieza, recordDe, hasta, otra, camp, atajo, hayAtajo, descanso, net, fromNet, netRoom, tope, BICHO, JEFE, get hay() { return enTorre() && !!G.ll; } };
 })();
 
 /* ===== 07zc-bravas.js ===== */
@@ -13840,9 +13814,9 @@ const Bravas = (() => {
   /* ---------- el ritmo ---------- */
   const AVISO = [1, 1, 0.97, 0.92, 0.88, 0.84, 0.8, 0.78], PAUSA = [1, 1, 0.92, 0.75, 0.58, 0.45, 0.32, 0.22];
   const aviso = F => Math.max(Math.min(F.wind, 0.3), F.wind * AVISO[piso()]), pausa = F => (F.wait || 0.6) * PAUSA[piso()];
-  const RITMO = [1, 1, 1.04, 1.1, 1.18, 1.26, 1.36, 1.46], JUNTAS = [6, 6, 6, 7, 8, 8, 9, 9], juntas = () => JUNTAS[piso()], repone = () => 0.6 * PAUSA[piso()];
+  const RITMO = [1, 1, 1.04, 1.07, 1.18, 1.26, 1.4, 1.55], JUNTAS = [6, 6, 6, 7, 8, 8, 9, 9], juntas = () => JUNTAS[piso()], repone = () => 0.6 * PAUSA[piso()];
   // (los jefes: más vida y más ritmo arriba; la vida se ajusta una vez, al aparecer)
-  const JEFE = [1, 1, 1.15, 1.25, 1.3, 1.2, 1.15, 1.35], crece = e => { if (e.esc || !G.floor || G.demo || e.inert || !(e.max > 1)) return; e.esc = 1; const k = e.kind === 'qpil' ? 1 : JEFE[piso()]; e.hp = Math.round(e.hp * k); e.max = Math.round(e.max * k); };
+  const JEFE = [1, 1, 1.15, 1.12, 1.3, 1.2, 1.2, 1.45], crece = e => { if (e.esc || !G.floor || G.demo || e.inert || !(e.max > 1)) return; e.esc = 1; const k = e.kind === 'qpil' ? 1 : JEFE[piso()]; e.hp = Math.round(e.hp * k); e.max = Math.round(e.max * k); };
   const ritmo = e => (crece(e), e.state === 'die' || e.state === 'enter' || !G.floor || G.demo ? 1 : RITMO[piso()] * (piso() > 1 && e.max && e.hp < e.max * 0.35 ? 1.08 : 1));
   /* ---------- los rasgos en la pelea ---------- */
   const cerca = (a, b) => Math.hypot(a.x - b.x, (a.y - b.y) * 1.3) < 135;
@@ -13859,17 +13833,20 @@ const Bravas = (() => {
         for (const e of G.foes) if (!e.boss && e.state !== 'die' && e.state !== 'enter' && Math.hypot(e.x - z.x, (e.y - z.y) * 1.6) < z.r + 4) Game.damage(e, 60, { x: z.x, y: z.y, id: 2 }, 200, { big: true, noCrit: true, col: '#ffb060' }); } if (z.t > z.T + 0.35) z.dead = true; } }
   const prevStep = Game.roomStep; Game.roomStep = (sim, real) => { if (prevStep) prevStep(sim, real); update(sim); };
   /* ---------- dibujo: el aro en el suelo, los hilos de la guía, el aviso del estallido (lienzo chico) ---------- */
+  // dónde va a caer el golpe de una criatura que está por pegar (sale de su estado: en línea, cada aparato lo ve sin mandar nada)
+  function golpe(e) { if (e.state !== 'wind' || e.boss || e.duel || e.noAtk) return null; const F = Game.FOE[e.kind]; if (!F) return null; const b = F.type === 'brute', s = e.kind === 'scarab'; return { x: e.x + e.face * (b ? 20 : s ? 22 : 28), y: e.y, r: b ? 18 : s ? 16 : 22, p: clamp(e.t / Math.max(0.2, aviso(F)), 0, 1) }; }
   const num = v => (typeof v === 'function' ? v() : v);
   // en el suelo (antes de la luz): los avisos de los golpes rellenos, para que se vean igual en la nieve que en lo oscuro; el aro de cada brava y el estallido
   function suelo(g) {
     const T = G.time; let n = 0; const el = (x, y, rx, ry) => { g.beginPath(); g.ellipse(Math.round(x), Math.round(y), rx, ry, 0, 0, TAU); };
     for (const o of FX.fx) if (o.k === 'tele') { const x = num(o.x), y = num(o.y), p = clamp(o.t / 0.45, 0, 1); n++; g.fillStyle = o.col === 'blue' ? 'rgba(30,90,170,0.3)' : 'rgba(200,24,10,0.3)'; el(x, y, o.r * (0.4 + 0.6 * p), o.r * 0.42 * (0.4 + 0.6 * p)); g.fill(); g.strokeStyle = o.col === 'blue' ? 'rgba(40,110,200,0.85)' : 'rgba(206,30,16,0.85)'; g.lineWidth = 1; el(x, y, o.r, o.r * 0.42); g.stroke(); }
+    for (const e of G.foes) { const q = golpe(e); if (!q) continue; n++; g.fillStyle = 'rgba(200,24,10,0.3)'; el(q.x, q.y, q.r * (0.4 + 0.6 * q.p), q.r * 0.42 * (0.4 + 0.6 * q.p)); g.fill(); g.strokeStyle = 'rgba(206,30,16,0.85)'; g.lineWidth = 1; el(q.x, q.y, q.r, q.r * 0.42); g.stroke(); }
     for (const e of G.foes) { if (!e.br || e.state === 'die') continue; n++; const c = Col.hex(RASGO[e.br].col), F = Game.FOE[e.kind] || Game.FOE.golem, r = F.shadow + 5, a = e.alpha == null ? 1 : e.alpha; g.fillStyle = Col.str(Col.mix(c, [30, 10, 20], 0.35), 0.22 * a); el(e.x, e.y + 1, r, r * 0.4); g.fill(); g.strokeStyle = Col.str(Col.mix(c, [40, 10, 10], 0.2), 0.95 * a); g.lineWidth = 2; el(e.x, e.y + 1, r, r * 0.4); g.stroke(); for (let k = 0; k < 4; k++) { const w = k / 4 * TAU + T * 1.4; g.fillStyle = Col.str(Col.mix(c, [255, 255, 255], 0.45), a); g.fillRect(Math.round(e.x + Math.cos(w) * r) - 1, Math.round(e.y + 1 + Math.sin(w) * r * 0.4) - 1, 3, 2); } }
     for (const z of G.hazards || []) { if (z.k !== 'estalla' || z.boom) continue; n++; const p = clamp(z.t / z.T, 0, 1), pul = 0.5 + 0.5 * Math.sin(z.t * (14 + p * 26)); g.fillStyle = `rgba(214,70,10,${0.2 + 0.2 * p * pul})`; el(z.x, z.y, z.r, z.r * 0.62); g.fill(); g.fillStyle = `rgba(255,130,30,${0.3 + 0.25 * pul})`; el(z.x, z.y, z.r * p, z.r * 0.62 * p); g.fill(); g.strokeStyle = 'rgba(190,40,8,0.95)'; g.lineWidth = 2; el(z.x, z.y, z.r, z.r * 0.62); g.stroke(); }
     return n; }
   // encima de la luz (brillos): los hilos de la guía y la brasa que va a estallar
   function drawLow(g) {
-    const T = G.time;
+    const T = G.time; for (const e of G.foes) { const q = golpe(e); if (!q) continue; g.strokeStyle = `rgba(255,70,50,${0.35 + 0.35 * Math.sin(e.t * 30)})`; g.lineWidth = 1; g.beginPath(); g.ellipse(Math.round(q.x), Math.round(q.y), q.r, q.r * 0.42, 0, 0, TAU); g.stroke(); }
     for (const e of G.foes) { if (e.br !== 'guia' || e.state === 'die') continue; const c = Col.hex(RASGO.guia.col);
       for (const o of G.foes) { if (o === e || o.br === 'guia' || o.boss || o.state === 'die' || o.state === 'enter' || !cerca(e, o)) continue; const L = Math.hypot(o.x - e.x, o.y - e.y), n = Math.floor(L / 5); for (let k = 1; k < n; k++) { const t = (k + (T * 3) % 1) / n, x = lerp(e.x, o.x, t), y = lerp(e.y, o.y, t) - 26 - Math.sin(t * PI) * 10; g.fillStyle = Col.str(c, 0.55 + 0.35 * Math.sin(k + T * 8)); g.fillRect(Math.round(x), Math.round(y), 2, 1); } g.strokeStyle = Col.str(c, 0.5); g.beginPath(); g.ellipse(Math.round(o.x), Math.round(o.y - 22), 12, 17, 0, 0, TAU); g.stroke(); } }
     for (const z of G.hazards || []) { if (z.k !== 'estalla' || z.boom) continue; const p = clamp(z.t / z.T, 0, 1), pul = 0.5 + 0.5 * Math.sin(z.t * (14 + p * 26)); g.strokeStyle = `rgba(255,170,80,${0.6 + 0.4 * pul})`; g.lineWidth = 1; g.beginPath(); g.ellipse(Math.round(z.x), Math.round(z.y), z.r, z.r * 0.62, 0, 0, TAU); g.stroke(); g.fillStyle = `rgba(255,240,190,${0.6 + 0.4 * pul})`; g.beginPath(); g.arc(Math.round(z.x), Math.round(z.y) - 5, 2 + p * 5, 0, TAU); g.fill(); }
@@ -13895,7 +13872,7 @@ const Bravas = (() => {
   FX.recipe('coraza', o => { chispas(o.x, o.y, 26, 7, ['#fff2c0', '#ffc850', '#ffffff'], 110, { add: true, g: 160 }); FX.clight(o.x, o.y - 26, 60, [255, 210, 120], 0.7, 0.12); });
   FX.recipe('estalla', o => { chispas(o.x, o.y, 8, 40, ['#ffe080', '#ff8a2a', '#ff5a1a', '#a03a18'], 190, { add: true, g: 90 }); chispas(o.x, o.y, 4, 14, ['#3a2018', '#5a3424'], 90, { sh: 'puff', r: 2, r1: 7, g: -20, life: 0.8 }); FX.cadd({ k: 'ring', x: o.x, y: o.y, r0: 8, r1: o.r + 6, w: 4, col: 'rgba(255,180,90,A)', life: 0.35 }); FX.clight(o.x, o.y - 16, 220, [255, 170, 80], 1, 0.35); });
   const cod = e => (e.br ? KEYS.indexOf(e.br) + 1 : 0), deCod = n => KEYS[(n | 0) - 1] || null;
-  return { RASGO, KEYS, reparte, nace, aviso, pausa, ritmo, repite, muere, primera, update, suelo, senales, drawLow, over, cosmetic, lights, cod, deCod, guiaDe, chispas, CUANTAS, CUALES, AVISO, PAUSA, RITMO, JUNTAS, JEFE, juntas, repone };
+  return { RASGO, KEYS, reparte, nace, aviso, pausa, ritmo, repite, muere, primera, update, golpe, suelo, senales, drawLow, over, cosmetic, lights, cod, deCod, guiaDe, chispas, CUANTAS, CUALES, AVISO, PAUSA, RITMO, JUNTAS, JEFE, juntas, repone };
 })();
 
 /* ===== 08-render.js ===== */
@@ -14333,7 +14310,8 @@ const Hud = (() => {
       const h = G.heroes[i], right = i === 1, px = right ? hw - 8 - safeR * k - 34 : side;
       if (h.down) ctx.globalAlpha = 0.45; P(px, top, portraitOf(h)); ctx.globalAlpha = 1;
       const bw = Math.round(Math.min(92, hw * 0.17)), bx = right ? px - 5 - bw : px + 39, by = top + 11;
-      Pix.text(ctx, (API.net && API.names && API.names[i] ? API.names[i].toUpperCase().slice(0, 12) + ' ·' : h.P.name) + ' ' + h.name + (G.floor && !G.demo && typeof Oficios !== 'undefined' ? ' · NV ' + Oficios.lvl(i) : '') + (G.ctrl[i] === 'ai' && !G.demo ? ' · IA' : ''), right ? bx + bw : bx, top + 1, { col: '#f6ead0', outline: NG, align: right ? 'right' : 'left' });
+      const q0 = API.net && API.names && API.names[i] ? API.names[i].toUpperCase().slice(0, 12) + ' ·' : h.P.name, nv = G.floor && !G.demo && typeof Oficios !== 'undefined' ? ' · NV ' + Oficios.lvl(i) : '', ia = G.ctrl[i] === 'ai' && !G.demo ? ' · IA' : '', cabe = hw / 2 - Math.min(150, hw * 0.3) / 2 - (touchUI ? (right ? 52 : 89) * k : 16) - 39 - side; // (sin montarse en el Lazo ni en los botones)
+      Pix.text(ctx, [q0 + ' ' + h.name + nv + ia, q0 + ' ' + h.name + ia, q0 + ' ' + h.name, h.name].find(s => Pix.textW(s) <= cabe) || h.name, right ? bx + bw : bx, top + 1, { col: '#f6ead0', outline: NG, align: right ? 'right' : 'left' });
       // la vida: canal hundido con filo de oro, y detrás la vida que se acaba de perder (se vacía despacio)
       const hp = clamp(h.hp, 0, 1); lag[i] = lag[i] == null || lag[i] < hp ? hp : Math.max(hp, lag[i] - 0.006); const low2 = hp < 0.3 && !h.down, fw = Math.round(bw * hp), lw2 = Math.round(bw * lag[i]), X = w => (right ? bx + bw - w : bx);
       ctx.fillStyle = NG; ctx.fillRect(bx - 2, by - 2, bw + 4, 11); ctx.fillStyle = gold(4); ctx.fillRect(bx - 1, by - 2, bw + 2, 1); ctx.fillStyle = gold(2); ctx.fillRect(bx - 1, by + 8, bw + 2, 1); ctx.fillStyle = gold(5); ctx.fillRect(bx - 3, by - 1, 2, 9); ctx.fillRect(bx + bw + 1, by - 1, 2, 9); ctx.fillStyle = gold(2); ctx.fillRect(bx - 3, by + 6, 2, 2); ctx.fillRect(bx + bw + 1, by + 6, 2, 2);
@@ -14359,7 +14337,7 @@ const Hud = (() => {
     { const R = [['oro', G.gold], ['parte', G.parts]].concat(G.keys ? [['llave', G.keys]] : [], typeof Viva !== 'undefined' && Viva.nCurses() ? [['maldicion', Viva.nCurses()]] : []); let w = -6; for (const [, n] of R) w += 15 + Pix.textW(String(n)) + 6; let x = Math.round(hw / 2 - w / 2); const y = ly + 20 + dy;
       for (const [ic, n] of R) { P(x, y - 3, IU.icono(ic)); x += 15; Pix.text(ctx, String(n), x, y, { col: ic === 'maldicion' ? '#d8a0ff' : '#f2dfa8', outline: NG }); x += Pix.textW(String(n)) + 6; } }
     // dónde están (al llegar y con la sala en calma; en plena pelea no estorba)
-    if (G.floor && !G.demo ? G.cleared || (G.rt || 0) < 5 : true) Pix.text(ctx, `PISO ${G.room.n} · ${G.room.name}`, hw / 2, ly + 32 + dy, { col: '#c9b48a', outline: NG, align: 'center' });
+    if (!G.sub && (G.floor && !G.demo ? G.cleared || (G.rt || 0) < 5 : true)) Pix.text(ctx, `PISO ${G.room.n} · ${G.room.name}`, hw / 2, ly + 32 + dy, { col: '#c9b48a', outline: NG, align: 'center' });
     if (typeof Sotano !== 'undefined') Sotano.hud(ctx, hw / 2, ly + 43 + dy);
     if (G.boss && G.boss.state !== 'enter') { const e = G.boss, bw = Math.round(Math.min(240, hw * 0.42)), bx = Math.round(hw / 2 - bw / 2), by = Math.round(hh - (touchUI ? 20 : 30)), f = clamp(e.hp / e.max, 0, 1), br = e.phase === 2 || e.phase === 3; if (blag.e !== e.kind || blag.v < f) { blag.e = e.kind; blag.v = f; } else blag.v = Math.max(f, blag.v - 0.004);
       ctx.fillStyle = NG; ctx.fillRect(bx - 4, by - 4, bw + 8, 14); ctx.fillStyle = gold(5); ctx.fillRect(bx - 3, by - 3, bw + 6, 1); ctx.fillStyle = gold(3); ctx.fillRect(bx - 3, by - 2, 1, 10); ctx.fillRect(bx + bw + 2, by - 2, 1, 10); ctx.fillStyle = gold(1); ctx.fillRect(bx - 3, by + 8, bw + 6, 1);
@@ -15527,6 +15505,98 @@ const Cierre = (() => {
   return { lampara, hud, tick, tarjeta, camp, ui, estado, abre, draw, tap, key, act, lay, pisoEn, get S() { return S; }, LW, LH };
 })();
 
+/* ===== 09t-mapa.js ===== */
+/* =========================================================================
+   EL MAPA DEL PISO (pedido 11) — dibujado sobre el lugar de verdad: el salón
+   del jefe de ese mundo, en penumbra, con sus muros arriba y su suelo como
+   tablero. El jefe espera en su puerta (en sombra hasta que lo venzan); cada
+   sala es un medallón y los caminos son escalones de piedra:
+     · dorados, los que ya subieron; · claros y con una luz que corre, los que
+       pueden tomar ahora; · de piedra, los de más adelante; · apagados, los
+       que ya no se alcanzan.
+   Las fichas de los dos héroes están en la sala donde van. Una sala ya ganada
+   o ya usada (en un intento anterior) lleva su marca. A la izquierda, qué es
+   cada señal; a la derecha, la torre con su récord, las llamas y lo que no se
+   pueden perder. La lógica de la torre sigue en Torre (07i); aquí se dibuja.
+   ========================================================================= */
+const Mapa = (() => {
+  const G = Game.G, WK = ['babilonia', 'egipto', 'angkor', 'andes', 'norte', 'persia', 'cima'], JEFE = { babilonia: 'lamassu', egipto: 'esfinge', angkor: 'naga', andes: 'amaru', norte: 'lobo', persia: 'simurgh', cima: 'arquitecto' };
+  const JN = { babilonia: 'El Lamassu', egipto: 'La Esfinge', angkor: 'La Naga', andes: 'El Amaru', norte: 'El Gran Lobo', persia: 'La Simurgh', cima: 'El Arquitecto' };
+  /* ---------- el jefe, de pie: en colores y en sombra (recortado a lo que ocupa) ---------- */
+  const figs = {};
+  function recorta(c0) { const c = Pix.canvas(c0.width, c0.height), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(c0, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data; let x0 = c.width, y0 = c.height, x1 = 0, y1 = 0; for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3] > 60) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } if (x1 <= x0) return c; const o = Pix.canvas(x1 - x0 + 1, y1 - y0 + 1); o.getContext('2d').drawImage(c, -x0, -y0); return o; }
+  function figura(w) { if (figs[w]) return figs[w]; let c = null; try {
+      const de = (A, a) => { const S = A.init().n, L = S[a] || S.idle; return L[0].r; };
+      if (w === 'babilonia') c = de(Lamassu, 'idle'); else if (w === 'egipto') c = de(Esfinge, 'idle'); else if (w === 'norte') c = de(GranLobo, 'idle'); else if (w === 'persia') c = de(Simurgh, 'perch'); else if (w === 'cima') c = de(Arquitecto, 'idle');
+      else if (w === 'angkor') { const S = Naga.init(), o = Pix.canvas(320, 160), g = o.getContext('2d'); g.drawImage(S.body, 10, 40); for (const i of [0, 6, 1, 5, 2, 4, 3]) { const k = i - 3, hx = 160 + k * 37, hy = 26 + Math.abs(k) * 12, n = 12; for (let q = 0; q <= n; q++) { const t = q / n, x = lerp(160 + k * 9, hx, t) + Math.sin(t * PI) * k * 5, y = lerp(74, hy + 8, t) - Math.sin(t * PI) * 8; g.drawImage(S.seg[0], Math.round(x - 9), Math.round(y - 8)); } const H = S.head(i === 3, 'idle', 0); g.drawImage(H.c || H, Math.round(hx - Naga.HOX), Math.round(hy - Naga.HOY + 16)); } c = o; }
+      else { const S = Amaru.init(), o = Pix.canvas(170, 120), g = o.getContext('2d'); for (const [el, x, f] of [['fire', 50, -1], ['ice', 120, 1]]) { for (let q = 0; q <= 14; q++) { const t = q / 14, X = lerp(85 + f * 8, x, t) + Math.sin(t * PI) * f * 14, Y = lerp(112, 52, t); g.drawImage(S.body[el], Math.round(X - 15), Math.round(Y - 12)); } const H = S.head(el, 'idle', 0), k = f > 0 ? H.r : H.l; g.drawImage(k, Math.round(x - (f > 0 ? Amaru.HOX : Amaru.W - Amaru.HOX)), Math.round(46 - Amaru.HOY + 8)); } c = o; }
+    } catch (e) { console.warn('mapa', w, e); } if (!c) c = Pix.canvas(8, 8); c = recorta(c); { const k = Math.min(1, 84 / c.height, 190 / c.width); if (k < 1) { const o = Pix.canvas(Math.round(c.width * k), Math.round(c.height * k)), g = o.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, o.width, o.height); c = o; } } const s = Pix.canvas(c.width, c.height), g = s.getContext('2d'); g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-atop'; const a = Col.hex(IU.MUNDO[w]), gr = g.createLinearGradient(0, 0, 0, c.height); gr.addColorStop(0, Col.str(Col.mix(a, [10, 5, 20], 0.62), 0.9)); gr.addColorStop(1, 'rgba(8,4,16,0.97)'); g.fillStyle = gr; g.fillRect(0, 0, c.width, c.height); return (figs[w] = { c, s }); }
+  /* ---------- el tablero: el salón del mundo, en penumbra (se hornea una vez por mundo y tamaño) ---------- */
+  const TOP = 46; // cuánto del muro se recorta arriba
+  function fondo(w, aw, ah) { return IU.get(`mapa|${w}|${aw}|${ah}`, () => { const c = Pix.canvas(aw, ah), g = c.getContext('2d'); g.fillStyle = '#0c0816'; g.fillRect(0, 0, aw, ah); g.imageSmoothingEnabled = false;
+      try { const R = Room.build('fight', 23, 1, w), x = Math.round(R.RW / 2 - aw / 2), sw = Math.min(aw, R.RW), dx = Math.max(0, -x); g.drawImage(R.bg, Math.max(0, x), TOP, sw, Math.min(ah, R.RH - TOP), dx, 0, sw, Math.min(ah, R.RH - TOP)); for (const p of R.props.slice().sort((a, b) => a.y - b.y)) if (p.img && p.img.width && p.y < 190) g.drawImage(p.img, Math.round(p.x - p.ox - x), Math.round(p.y - p.oy - TOP)); } catch (e) { console.warn('mapa', e); }
+      const a = Col.hex(IU.MUNDO[w]); g.globalCompositeOperation = 'multiply'; g.fillStyle = Col.str(Col.mix([92, 80, 138], a, 0.18)); g.fillRect(0, 0, aw, ah); g.globalCompositeOperation = 'source-over';
+      const v = g.createRadialGradient(aw / 2, ah * 0.5, ah * 0.2, aw / 2, ah * 0.5, aw * 0.6); v.addColorStop(0, 'rgba(10,6,20,0.3)'); v.addColorStop(0.6, 'rgba(10,6,20,0.5)'); v.addColorStop(1, 'rgba(8,4,16,0.88)'); g.fillStyle = v; g.fillRect(0, 0, aw, ah);
+      for (const s of [0, 1]) { const q = g.createLinearGradient(s ? aw : 0, 0, s ? aw - aw * 0.27 : aw * 0.27, 0); q.addColorStop(0, 'rgba(10,6,20,0.82)'); q.addColorStop(0.75, 'rgba(10,6,20,0.6)'); q.addColorStop(1, 'rgba(10,6,20,0)'); g.fillStyle = q; g.fillRect(0, 0, aw, ah); } // (las columnas de los lados: ahí se lee)
+      return c; }); }
+  /* ---------- la ficha de un héroe: su cara en un disco del color del jugador ---------- */
+  function ficha(h) { const k = `ficha|${h.kind}|${h.id}|${JSON.stringify((G.gear && G.gear[h.id]) || {})}`; return IU.get(k, () => { const r = 10, S = r * 2 + 3, c = Pix.canvas(S, S), g = c.getContext('2d'), q = S / 2, aro = h.P.ring; const disc = (R, col) => { g.fillStyle = col; for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) if (Math.hypot(x + 0.5 - q, y + 0.5 - q) <= R) g.fillRect(x, y, 1, 1); }; disc(r + 1.2, '#0f0a18'); disc(r, Col.str(aro)); disc(r - 1.6, '#0f0a18'); disc(r - 2.3, h.id ? '#16304e' : '#4a2230');
+      const f = h.spr.idle[0].r, t = Pix.canvas(S, S), tg = t.getContext('2d'); tg.drawImage(f, Hero.OX - 9, Hero.OY - 62, 18, 18, Math.round(q - 9), Math.round(q - 8), 18, 18); const im = tg.getImageData(0, 0, S, S); for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) if (Math.hypot(x + 0.5 - q, y + 0.5 - q) > r - 1.8) im.data[(y * S + x) * 4 + 3] = 0; tg.putImageData(im, 0, 0); g.drawImage(t, 0, 0); return c; }); }
+  const marca = () => IU.get('mapa|visto', () => Pix.bake(11, 10, g => { g.strokeStyle = '#8ef0a0'; g.lineWidth = 2; g.beginPath(); g.moveTo(2, 5); g.lineTo(4.5, 8); g.lineTo(9, 2); g.stroke(); }, { dither: 0, outline: 'dark', alpha: 100 }));
+  /* ---------- los caminos: escalones ---------- */
+  const PIEDRA = { oro: ['#2a1408', '#c88a2a', '#ffe08a'], ya: ['#160c10', '#b8a888', '#fff6dc'], luego: ['#100a18', '#4c4460', '#776c8e'], no: ['#0c0814', '#2c2638', '#3a3348'] };
+  function camino(ctx, x0, y0, x1, y1, r0, r1, st, u, T) { const L = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / L, uy = (y1 - y0) / L, a = r0 * u, b = L - r1 * u, n = Math.max(1, Math.round((b - a) / ((st === 'luego' || st === 'no' ? 8.5 : 7.5) * u))), [k0, k1, k2] = PIEDRA[st], luz = st === 'ya' ? Math.floor(T * 9) % (n + 5) : -9; for (let k = 0; k < n; k++) { const t = a + (k + 0.5) * (b - a) / n, X = Math.round((x0 + ux * t) / u) * u, Y = Math.round((y0 + uy * t) / u) * u, w = (st === 'oro' || st === 'ya' ? 3 : 2) * u, h = u, on = k === luz || k === luz - 1; ctx.fillStyle = k0; ctx.fillRect(X - w - u, Y - h - u, w * 2 + 2 * u, h * 2 + 3 * u); ctx.fillStyle = on ? '#ffd76a' : k1; ctx.fillRect(X - w, Y - h, w * 2, h * 2 + u); ctx.fillStyle = on ? '#fffbe0' : k2; ctx.fillRect(X - w, Y - h, w * 2, u); } }
+
+  /* ---------- el mapa entero ---------- */
+  function medidas() { const V = Render.V, d = V.dpr, u = IU.U(), m = Menus.M(), pw = Math.min(V.Wd * 0.9, 690 * m * d), ph = Math.min(V.Hd * 0.95, 425 * m * d), b = 7 * u; return { pw, ph, b, aw: Math.floor((pw - b * 2) / u), ah: Math.floor((ph - b * 2) / u) }; }
+  // al entrar al campamento, bajo la cortina negra: así el mapa sale sin tropezón
+  function hornea(w) { try { const q = medidas(); fondo(w, q.aw, q.ah); figura(w); } catch (e) { /* se hará al abrirlo */ } }
+  function draw(ctx, F, a, abierto, H0) {
+    const { preso, doorKind, medallon, LUGAR, HIDDEN, WORLD_NAME } = H0, V = Render.V, W = V.Wd, H = V.Hd, d = V.dpr, u = IU.U(), m = Menus.M(), T = G.time, acc = IU.MUNDO[F.world];
+    const { pw, ph, b, aw, ah } = medidas(), px = Math.round(W / 2 - pw / 2), py = Math.round(H / 2 - ph / 2);
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = a * (abierto ? 0.6 : 0.35); ctx.fillStyle = '#07040c'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = a;
+    IU.marco(ctx, px, py, pw, ph, { c: acc, alfa: 1 }); const bx = px + b, by = py + b;
+    ctx.save(); ctx.beginPath(); const q = 5 * u; ctx.moveTo(bx + q, by); ctx.lineTo(bx + aw * u - q, by); ctx.lineTo(bx + aw * u, by + q); ctx.lineTo(bx + aw * u, by + ah * u - q); ctx.lineTo(bx + aw * u - q, by + ah * u); ctx.lineTo(bx + q, by + ah * u); ctx.lineTo(bx, by + ah * u - q); ctx.lineTo(bx, by + q); ctx.closePath(); ctx.clip(); IU.dib(ctx, fondo(F.world, aw, ah), bx, by, u);
+    const cw = pw * 0.225, mw = pw - cw * 2, cx = px + pw / 2, rows = F.rows, nR = rows.length, path = F.path || [0], cur = F.idx, seen = id => path.includes(id), venc = seen(F.bossId) && cur !== F.bossId || Llamas.ganada(F.bossId);
+    // el jefe en su puerta: en sombra y con los ojos encendidos; vencido, en colores
+    const fig = figura(F.world), fh = Math.min(84, fig.c.height), fs = u, yb = by + (118 - TOP + 14) * u, fw = fig.c.width * fs; { const c = venc ? fig.c : fig.s, X = Math.round(cx - fw / 2), Y = Math.round(yb - fig.c.height * fs); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a * (0.4 + 0.12 * Math.sin(T * 2)); const r = 74 * u; ctx.drawImage(FX.glow(venc ? '#ffd890' : '#ff5a3a'), cx - r, yb - fh * fs * 0.6 - r * 0.8, r * 2, r * 1.6); ctx.restore(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = a * (venc ? 0.8 : 1); ctx.drawImage(c, X, Y, fw, fig.c.height * fs); ctx.globalAlpha = a; }
+    ctx.restore(); IU.cresta(ctx, W / 2, py + 3 * u, acc);
+    // dónde va cada sala: la Subida y el jefe arriba; las cinco filas y el campamento, en el suelo
+    const bot = py + ph - 27 * m * d, yJ = Math.max(yb - 1 * u, py + ph * 0.3), top = yJ + (bot - yJ) / (nR - 2), dy = (bot - yJ) / (nR - 2), dx = mw * 0.35, sub = { x: cx + dx * 0.92, y: yJ - 12 * u };
+    const P = id => { const n = F.seq[id]; if (n.kind === 'secret') { const k0 = path.indexOf(id), h = P(n.hosts && k0 > 0 && n.hosts.includes(path[k0 - 1]) ? path[k0 - 1] : n.host); return [h[0] + dx * 0.4, h[1] - dy * 0.36]; } if (n.kind === 'sotano') { const h = P(n.host); return [h[0] + dx * 0.3 * n.step, h[1] + dy * 0.5]; } if (n.row >= nR - 1) return [sub.x, sub.y]; const row = rows[n.row], k = row.length; return [cx + (row.indexOf(id) - (k - 1) / 2) * dx, bot - n.row * dy]; }; void top;
+    const reach = new Set([cur]); { const st = [cur]; while (st.length) { const id = st.pop(); for (const nx of F.seq[id].next || []) if (!reach.has(nx)) { reach.add(nx); st.push(nx); } } }
+    const puede = id => G.cleared && (F.seq[cur].next || []).includes(id), R = n => (n.id === cur || n.kind === 'boss' ? 12 : n.kind === 'camp' ? 11 : 10), capas = { no: [], luego: [], oro: [], ya: [] };
+    for (const n of F.seq) { if (HIDDEN[n.kind] && !seen(n.id)) continue; for (const id of n.next) { const N = F.seq[id]; if (HIDDEN[N.kind] && !seen(id)) continue; const k0 = path.indexOf(n.id), walked = seen(n.id) && seen(id) && path[k0 + 1] === id; capas[walked ? 'oro' : n.id === cur ? 'ya' : reach.has(n.id) ? 'luego' : 'no'].push([n, N]); } }
+    for (const k of ['no', 'luego', 'oro', 'ya']) for (const [n, N] of capas[k]) { const A = P(n.id), B = P(N.id); ctx.globalAlpha = a * (k === 'no' ? 0.55 : 1); camino(ctx, A[0], A[1], B[0], B[1], R(n) + 1, R(N) + 1, k, u, T); } ctx.globalAlpha = a;
+    // el atajo: del campamento al jefe por la orilla, colgado de su soga
+    if (Llamas.hayAtajo() && cur !== F.bossId) { const A = P(0), B = P(F.bossId), xx = cx + dx * 1.42, act = cur === 0; ctx.globalAlpha = a * (act ? 1 : 0.5); for (let k = 0; k < 40; k++) { const t = k / 39, e = Math.sin(t * PI), X = lerp(A[0], B[0], t) + (xx - cx) * Math.pow(e, 0.55), Y = lerp(A[1], B[1], t), on = act && Math.floor(T * 22) % 46 === k; ctx.fillStyle = '#140a08'; ctx.fillRect(Math.round(X - 1.5 * u), Math.round(Y - u), 3 * u, 3 * u); ctx.fillStyle = on ? '#fff2c0' : k % 3 ? '#b8743a' : '#e0a860'; ctx.fillRect(Math.round(X - 0.5 * u), Math.round(Y), u * (on ? 2 : 1), u * (on ? 2 : 1)); } const Y = lerp(A[1], B[1], 0.5); IU.placa(ctx, xx - 25 * m * d, Y - 9 * m * d, 50 * m * d, 17 * m * d, { c: '#e0904a' }); IU.txt(ctx, 'Atajo', xx, Y + 3.4 * m * d, 9.5 * m, { c: '#ffd8a0', al: 'center' }); ctx.globalAlpha = a; }
+    // las salas
+    const nombres = [], pr = preso(F), imp = n => (n.kind === 'meet' && n.role === 'prisionero' && pr.oficio) || n.kind === 'fortuna' || n.kind === 'reto' || n.kind === 'ambulante';
+    for (const n of F.seq) { if (HIDDEN[n.kind] && !seen(n.id)) continue; const [x, y] = P(n.id), on = n.id === cur, was = seen(n.id), ok = reach.has(n.id) || was, ya = puede(n.id), k = doorKind(n), col = Util.SIGN_COL[n.ev || k] || '#ffffff', r = R(n), hecho = !was && (Llamas.ganada(n.id) || Llamas.usado(n.id));
+      ctx.globalAlpha = a * (ok ? 1 : 0.42); if (ok && (on || ya || (imp(n) && !was) || n.kind === 'boss')) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a * (on ? 0.8 : ya ? 0.7 : 0.4) * (0.75 + 0.25 * Math.sin(T * 4 + n.id)); const g2 = r * u * (ya ? 2.4 : 2.7); ctx.drawImage(FX.glow(on ? '#ffe9b0' : ya ? '#fff2d0' : col), x - g2, y - g2, g2 * 2, g2 * 2); ctx.restore(); }
+      const c = medallon(r, col, on ? 2 : was ? 1 : 0); IU.dib(ctx, c, x - c.width * u / 2, y - c.height * u / 2, u); if (ya) { const z = (r + 3) * u + Math.sin(T * 5) * u * 0.8; for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { ctx.fillStyle = '#1a0e10'; ctx.fillRect(Math.round(x + sx * z * 0.8 - 2 * u), Math.round(y + sy * z * 0.8 - 2 * u), 4 * u, 4 * u); ctx.fillStyle = '#fff2c0'; ctx.fillRect(Math.round(x + sx * z * 0.8 - u), Math.round(y + sy * z * 0.8 - u), 2 * u, 2 * u); } }
+      const ic = n.kind === 'fight' && n.reward && !hecho && Render.rewIcon ? Render.rewIcon(n.reward) : Util.sign(k); ctx.globalAlpha = a * (ok ? (hecho ? 0.5 : 1) : 0.42); if (!on) IU.dib(ctx, ic, x - 7 * u, y - 7 * u, u); ctx.globalAlpha = a * (ok ? 1 : 0.42); if (hecho || (was && !on && n.kind !== 'camp')) { const z = marca(); IU.dib(ctx, z, x + r * u * 0.28, y + r * u * 0.2, u); }
+      if (n.ev) { const e = Util.sign(n.ev); IU.dib(ctx, e, x + r * u * 0.35, y - r * u - 5 * u, u); } if (ok && !was && imp(n)) { const s = n.kind === 'meet' ? pr.name.split(',')[0] : n.kind === 'fortuna' ? 'La Viajera' : n.kind === 'reto' ? 'Reto' : 'Yusuf'; nombres.push([s, x, y + r * u + 9 * m * d]); } }
+    for (const [s, x, y] of nombres) { ctx.font = `800 ${8.5 * m * d}px Nunito, sans-serif`; const w = ctx.measureText(s).width + 8 * d; ctx.fillStyle = 'rgba(12,7,20,0.78)'; ctx.fillRect(Math.round(x - w / 2), Math.round(y - 8 * m * d), Math.round(w), Math.round(10.5 * m * d)); IU.txt(ctx, s, x, y, 8.5 * m, { c: '#ffe9a8', al: 'center' }); }
+    ctx.globalAlpha = a; { const [x, y] = P(F.bossId), o = cur === F.bossId; if (!o) IU.txt(ctx, JN[F.world], x - 17 * u, y + 3 * u, 9.5 * m, { c: venc ? '#d8c8a0' : '#ffb08a', al: 'right' }); }
+    // las fichas de los dos, en la sala donde van
+    { const [x, y] = P(cur); G.heroes.forEach((h, i) => { const f = ficha(h), z = Math.round(Math.sin(T * 3 + i * 2) * 1.2) * u; IU.dib(ctx, f, x + (i ? 1 : -f.width + 1) * u - (i ? 2 : -2) * u, y - f.height * u / 2 + z, u); }); }
+    // la columna de la izquierda: el mundo y qué es cada señal
+    const LX = px + 15 * u, t0 = py + 27 * m * d; IU.titulo(ctx, WORLD_NAME[F.world], LX, t0, 16 * m, { al: 'left', max: cw + 14 * u });
+    const kinds = ['fight', 'shop', 'shrine', 'treasure', 'traps', 'meet', 'preso', 'rest', 'reto', 'ambulante', 'fortuna'].filter(k => F.seq.some(n => doorKind(n) === k)).concat(['secret', 'sotano'].filter(k => path.some(i => F.seq[i] && F.seq[i].kind === k))), l0 = t0 + 23 * m * d, ly = Math.min(20 * m * d, (bot - l0 + 12 * d) / kinds.length);
+    kinds.forEach((k, i) => { const y = l0 + i * ly; IU.dib(ctx, Util.sign(k), LX, y - 9 * u, u); IU.txt(ctx, LUGAR[k], LX + 18 * u, y + 1 * d, 9.5 * m, { c: '#e0d2ea', max: cw - 24 * u }); });
+    // la de la derecha: la torre con su récord, las llamas y lo importante
+    const rx = px + pw - cw * 0.5, ty = py + 19 * m * d, th = 74 * m * d; Menus.torreMini(ctx, rx, ty, th, F.n, u); const L = G.ll; if (L && L.rec > F.n) { const bh = Math.floor(th / 7 / u) * u, yy = ty + th - L.rec * bh + bh / 2; ctx.fillStyle = '#140a18'; ctx.fillRect(Math.round(rx + 11 * u), Math.round(yy - 6 * u), 9 * u, 8 * u); ctx.fillStyle = '#e8d8b0'; ctx.fillRect(Math.round(rx + 12 * u), Math.round(yy - 5 * u), u, 8 * u); ctx.fillStyle = '#6ec8ff'; ctx.fillRect(Math.round(rx + 13 * u), Math.round(yy - 5 * u), 6 * u, 4 * u); }
+    IU.txt(ctx, 'Piso ' + F.n + ' de 7', rx, ty + th + 14 * m * d, 11.5 * m, { c: '#ffe9a8', al: 'center' }); let y = ty + th + 27 * m * d; if (L) { if (L.rec > F.n) { IU.txt(ctx, 'Su récord: piso ' + L.rec, rx, y, 9 * m, { c: '#9fd8ff', al: 'center' }); y += 6 * m * d; } else y -= 5 * m * d; const s = u, dxL = 17 * u; for (let i = 0; i < L.max; i++) IU.dib(ctx, Cierre.lampara(i < L.n, Math.floor(T * 9 + i * 2) % 6), rx + (i - (L.max - 1) / 2) * dxL - 6.5 * s, y, s); y += 17 * u; }
+    const N = [], ev = F.seq.find(n => n.ev); if (pr.oficio && F.seq.some(n => doorKind(n) === 'preso' && reach.has(n.id) && !seen(n.id))) N.push(['preso', 'Hay alguien preso']); if (ev && reach.has(ev.id)) N.push([ev.ev, { eclipse: 'Un eclipse', festival: 'Un festival', tormenta: 'Una tormenta' }[ev.ev]]);
+    for (const [k, s] of [['fortuna', 'La Viajera'], ['reto', 'Sala de reto'], ['ambulante', 'Mercader raro']]) if (F.seq.some(n => n.kind === k && reach.has(n.id) && !seen(n.id))) N.push([k, s]);
+    if (N.length) { y += 12 * m * d; IU.regla(ctx, rx, y, cw * 0.8); y += 16 * m * d; IU.txt(ctx, 'En este piso', rx, y, 9 * m, { c: '#b8a4cc', al: 'center' }); N.slice(0, 4).forEach(([k, s], i) => { const Y = y + (17 + i * 19) * m * d, X = px + pw - cw + 8 * u; if (Y > bot + 4 * d) return; IU.dib(ctx, Util.sign(k), X, Y - 9 * u, u); IU.txt(ctx, s, X + 17 * u, Y, 9.5 * m, { c: Util.SIGN_COL[k], max: cw - 34 * u }); }); }
+    if (abierto) IU.txt(ctx, Hud.touch ? 'Toca para cerrar' : 'Tab: cerrar', px + pw - 15 * u, py + ph - 14 * u, 9 * m, { c: '#b8a4cc', al: 'right' });
+    ctx.restore();
+  }
+  return { draw, hornea, figura, ficha, fondo, JN, JEFE, WK };
+})();
+
 /* ===== 10-main.js ===== */
 /* =========================================================================
    ARRANQUE — hornea todo, arma la sala, corre el ciclo y lleva los menús.
@@ -15711,7 +15781,7 @@ const Main = (() => {
   Hub.onPlay(ev => { const f = () => (ready ? hubPlay(ev) : setTimeout(f, 60)); f(); });
   return { deCierre() { go(deStage); fade = 0.35; }, netBegin, hubPlay, get online() { return online; }, skip(k0 = 'guard', k1, isTwo = false) { two = isTwo; st.picks = [k0, k1 || Game.PARTNER[k0]]; begin(st.picks[0], st.picks[1]); }, continuar, salir, state, set stage(v) { if (v === 3 || v === 5) abrirLista(v); go(v); }, get stage() { return stage; }, get ready() { return ready; } };
 })();
-window.__babel = { IU, Llamas, Bravas, Cierre, Arena, Modos, Son, Opciones, Portada, Menus, Album, Game, Render, Hud, FX, Poderes, Main, Hero, Dones, Boss, Subida, Final: typeof Final !== 'undefined' ? Final : null, Partidas, Torre, Suerte, Util, Equipo, Oficios, Habitantes: typeof Habitantes !== 'undefined' ? Habitantes : null, Mascotas: typeof Mascotas !== 'undefined' ? Mascotas : null, Viva: typeof Viva !== 'undefined' ? Viva : null, NetGame: typeof NetGame !== 'undefined' ? NetGame : null, touch: v => Hud.setTouch(v) };
+window.__babel = { IU, Mapa, Llamas, Bravas, Cierre, Arena, Modos, Son, Opciones, Portada, Menus, Album, Game, Render, Hud, FX, Poderes, Main, Hero, Dones, Boss, Subida, Final: typeof Final !== 'undefined' ? Final : null, Partidas, Torre, Suerte, Util, Equipo, Oficios, Habitantes: typeof Habitantes !== 'undefined' ? Habitantes : null, Mascotas: typeof Mascotas !== 'undefined' ? Mascotas : null, Viva: typeof Viva !== 'undefined' ? Viva : null, NetGame: typeof NetGame !== 'undefined' ? NetGame : null, touch: v => Hud.setTouch(v) };
 
 </script>
 </body>

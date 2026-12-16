@@ -30,9 +30,9 @@ const Bravas = (() => {
   /* ---------- el ritmo ---------- */
   const AVISO = [1, 1, 0.97, 0.92, 0.88, 0.84, 0.8, 0.78], PAUSA = [1, 1, 0.92, 0.75, 0.58, 0.45, 0.32, 0.22];
   const aviso = F => Math.max(Math.min(F.wind, 0.3), F.wind * AVISO[piso()]), pausa = F => (F.wait || 0.6) * PAUSA[piso()];
-  const RITMO = [1, 1, 1.04, 1.1, 1.18, 1.26, 1.36, 1.46], JUNTAS = [6, 6, 6, 7, 8, 8, 9, 9], juntas = () => JUNTAS[piso()], repone = () => 0.6 * PAUSA[piso()];
+  const RITMO = [1, 1, 1.04, 1.07, 1.18, 1.26, 1.4, 1.55], JUNTAS = [6, 6, 6, 7, 8, 8, 9, 9], juntas = () => JUNTAS[piso()], repone = () => 0.6 * PAUSA[piso()];
   // (los jefes: más vida y más ritmo arriba; la vida se ajusta una vez, al aparecer)
-  const JEFE = [1, 1, 1.15, 1.25, 1.3, 1.2, 1.15, 1.35], crece = e => { if (e.esc || !G.floor || G.demo || e.inert || !(e.max > 1)) return; e.esc = 1; const k = e.kind === 'qpil' ? 1 : JEFE[piso()]; e.hp = Math.round(e.hp * k); e.max = Math.round(e.max * k); };
+  const JEFE = [1, 1, 1.15, 1.12, 1.3, 1.2, 1.2, 1.45], crece = e => { if (e.esc || !G.floor || G.demo || e.inert || !(e.max > 1)) return; e.esc = 1; const k = e.kind === 'qpil' ? 1 : JEFE[piso()]; e.hp = Math.round(e.hp * k); e.max = Math.round(e.max * k); };
   const ritmo = e => (crece(e), e.state === 'die' || e.state === 'enter' || !G.floor || G.demo ? 1 : RITMO[piso()] * (piso() > 1 && e.max && e.hp < e.max * 0.35 ? 1.08 : 1));
   /* ---------- los rasgos en la pelea ---------- */
   const cerca = (a, b) => Math.hypot(a.x - b.x, (a.y - b.y) * 1.3) < 135;
@@ -49,17 +49,20 @@ const Bravas = (() => {
         for (const e of G.foes) if (!e.boss && e.state !== 'die' && e.state !== 'enter' && Math.hypot(e.x - z.x, (e.y - z.y) * 1.6) < z.r + 4) Game.damage(e, 60, { x: z.x, y: z.y, id: 2 }, 200, { big: true, noCrit: true, col: '#ffb060' }); } if (z.t > z.T + 0.35) z.dead = true; } }
   const prevStep = Game.roomStep; Game.roomStep = (sim, real) => { if (prevStep) prevStep(sim, real); update(sim); };
   /* ---------- dibujo: el aro en el suelo, los hilos de la guía, el aviso del estallido (lienzo chico) ---------- */
+  // dónde va a caer el golpe de una criatura que está por pegar (sale de su estado: en línea, cada aparato lo ve sin mandar nada)
+  function golpe(e) { if (e.state !== 'wind' || e.boss || e.duel || e.noAtk) return null; const F = Game.FOE[e.kind]; if (!F) return null; const b = F.type === 'brute', s = e.kind === 'scarab'; return { x: e.x + e.face * (b ? 20 : s ? 22 : 28), y: e.y, r: b ? 18 : s ? 16 : 22, p: clamp(e.t / Math.max(0.2, aviso(F)), 0, 1) }; }
   const num = v => (typeof v === 'function' ? v() : v);
   // en el suelo (antes de la luz): los avisos de los golpes rellenos, para que se vean igual en la nieve que en lo oscuro; el aro de cada brava y el estallido
   function suelo(g) {
     const T = G.time; let n = 0; const el = (x, y, rx, ry) => { g.beginPath(); g.ellipse(Math.round(x), Math.round(y), rx, ry, 0, 0, TAU); };
     for (const o of FX.fx) if (o.k === 'tele') { const x = num(o.x), y = num(o.y), p = clamp(o.t / 0.45, 0, 1); n++; g.fillStyle = o.col === 'blue' ? 'rgba(30,90,170,0.3)' : 'rgba(200,24,10,0.3)'; el(x, y, o.r * (0.4 + 0.6 * p), o.r * 0.42 * (0.4 + 0.6 * p)); g.fill(); g.strokeStyle = o.col === 'blue' ? 'rgba(40,110,200,0.85)' : 'rgba(206,30,16,0.85)'; g.lineWidth = 1; el(x, y, o.r, o.r * 0.42); g.stroke(); }
+    for (const e of G.foes) { const q = golpe(e); if (!q) continue; n++; g.fillStyle = 'rgba(200,24,10,0.3)'; el(q.x, q.y, q.r * (0.4 + 0.6 * q.p), q.r * 0.42 * (0.4 + 0.6 * q.p)); g.fill(); g.strokeStyle = 'rgba(206,30,16,0.85)'; g.lineWidth = 1; el(q.x, q.y, q.r, q.r * 0.42); g.stroke(); }
     for (const e of G.foes) { if (!e.br || e.state === 'die') continue; n++; const c = Col.hex(RASGO[e.br].col), F = Game.FOE[e.kind] || Game.FOE.golem, r = F.shadow + 5, a = e.alpha == null ? 1 : e.alpha; g.fillStyle = Col.str(Col.mix(c, [30, 10, 20], 0.35), 0.22 * a); el(e.x, e.y + 1, r, r * 0.4); g.fill(); g.strokeStyle = Col.str(Col.mix(c, [40, 10, 10], 0.2), 0.95 * a); g.lineWidth = 2; el(e.x, e.y + 1, r, r * 0.4); g.stroke(); for (let k = 0; k < 4; k++) { const w = k / 4 * TAU + T * 1.4; g.fillStyle = Col.str(Col.mix(c, [255, 255, 255], 0.45), a); g.fillRect(Math.round(e.x + Math.cos(w) * r) - 1, Math.round(e.y + 1 + Math.sin(w) * r * 0.4) - 1, 3, 2); } }
     for (const z of G.hazards || []) { if (z.k !== 'estalla' || z.boom) continue; n++; const p = clamp(z.t / z.T, 0, 1), pul = 0.5 + 0.5 * Math.sin(z.t * (14 + p * 26)); g.fillStyle = `rgba(214,70,10,${0.2 + 0.2 * p * pul})`; el(z.x, z.y, z.r, z.r * 0.62); g.fill(); g.fillStyle = `rgba(255,130,30,${0.3 + 0.25 * pul})`; el(z.x, z.y, z.r * p, z.r * 0.62 * p); g.fill(); g.strokeStyle = 'rgba(190,40,8,0.95)'; g.lineWidth = 2; el(z.x, z.y, z.r, z.r * 0.62); g.stroke(); }
     return n; }
   // encima de la luz (brillos): los hilos de la guía y la brasa que va a estallar
   function drawLow(g) {
-    const T = G.time;
+    const T = G.time; for (const e of G.foes) { const q = golpe(e); if (!q) continue; g.strokeStyle = `rgba(255,70,50,${0.35 + 0.35 * Math.sin(e.t * 30)})`; g.lineWidth = 1; g.beginPath(); g.ellipse(Math.round(q.x), Math.round(q.y), q.r, q.r * 0.42, 0, 0, TAU); g.stroke(); }
     for (const e of G.foes) { if (e.br !== 'guia' || e.state === 'die') continue; const c = Col.hex(RASGO.guia.col);
       for (const o of G.foes) { if (o === e || o.br === 'guia' || o.boss || o.state === 'die' || o.state === 'enter' || !cerca(e, o)) continue; const L = Math.hypot(o.x - e.x, o.y - e.y), n = Math.floor(L / 5); for (let k = 1; k < n; k++) { const t = (k + (T * 3) % 1) / n, x = lerp(e.x, o.x, t), y = lerp(e.y, o.y, t) - 26 - Math.sin(t * PI) * 10; g.fillStyle = Col.str(c, 0.55 + 0.35 * Math.sin(k + T * 8)); g.fillRect(Math.round(x), Math.round(y), 2, 1); } g.strokeStyle = Col.str(c, 0.5); g.beginPath(); g.ellipse(Math.round(o.x), Math.round(o.y - 22), 12, 17, 0, 0, TAU); g.stroke(); } }
     for (const z of G.hazards || []) { if (z.k !== 'estalla' || z.boom) continue; const p = clamp(z.t / z.T, 0, 1), pul = 0.5 + 0.5 * Math.sin(z.t * (14 + p * 26)); g.strokeStyle = `rgba(255,170,80,${0.6 + 0.4 * pul})`; g.lineWidth = 1; g.beginPath(); g.ellipse(Math.round(z.x), Math.round(z.y), z.r, z.r * 0.62, 0, 0, TAU); g.stroke(); g.fillStyle = `rgba(255,240,190,${0.6 + 0.4 * pul})`; g.beginPath(); g.arc(Math.round(z.x), Math.round(z.y) - 5, 2 + p * 5, 0, TAU); g.fill(); }
@@ -85,5 +88,5 @@ const Bravas = (() => {
   FX.recipe('coraza', o => { chispas(o.x, o.y, 26, 7, ['#fff2c0', '#ffc850', '#ffffff'], 110, { add: true, g: 160 }); FX.clight(o.x, o.y - 26, 60, [255, 210, 120], 0.7, 0.12); });
   FX.recipe('estalla', o => { chispas(o.x, o.y, 8, 40, ['#ffe080', '#ff8a2a', '#ff5a1a', '#a03a18'], 190, { add: true, g: 90 }); chispas(o.x, o.y, 4, 14, ['#3a2018', '#5a3424'], 90, { sh: 'puff', r: 2, r1: 7, g: -20, life: 0.8 }); FX.cadd({ k: 'ring', x: o.x, y: o.y, r0: 8, r1: o.r + 6, w: 4, col: 'rgba(255,180,90,A)', life: 0.35 }); FX.clight(o.x, o.y - 16, 220, [255, 170, 80], 1, 0.35); });
   const cod = e => (e.br ? KEYS.indexOf(e.br) + 1 : 0), deCod = n => KEYS[(n | 0) - 1] || null;
-  return { RASGO, KEYS, reparte, nace, aviso, pausa, ritmo, repite, muere, primera, update, suelo, senales, drawLow, over, cosmetic, lights, cod, deCod, guiaDe, chispas, CUANTAS, CUALES, AVISO, PAUSA, RITMO, JUNTAS, JEFE, juntas, repone };
+  return { RASGO, KEYS, reparte, nace, aviso, pausa, ritmo, repite, muere, primera, update, golpe, suelo, senales, drawLow, over, cosmetic, lights, cod, deCod, guiaDe, chispas, CUANTAS, CUALES, AVISO, PAUSA, RITMO, JUNTAS, JEFE, juntas, repone };
 })();
