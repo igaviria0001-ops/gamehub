@@ -119,7 +119,7 @@ const Game = (() => {
     if (from.id === 0 || from.id === 1) G.dmg[from.id] = (G.dmg[from.id] || 0) + amt;
     e.hp -= amt; e.hurt = 0.12; G.hitStop = Math.max(G.hitStop, opts.tiny ? 0.02 : crit ? 0.1 : opts.big ? 0.08 : 0.045); G.shake = Math.max(G.shake, opts.tiny ? 0.8 : crit ? 5 : opts.big ? 4.5 : 2.2);
     if (crit) FX.text(e.x, e.y - 70, '¡CRÍTICO!', '#ffd23a');
-    const a = Math.atan2(e.y - from.y, e.x - from.x), km = e.boss ? 0 : brute(e) ? (opts.big ? 0.35 : 0.1) : (opts.big ? 0.7 : 0.32); e.vx += Math.cos(a) * kb * km; e.vy += Math.sin(a) * kb * km * 0.6;
+    const a = Math.atan2(e.y - from.y, e.x - from.x), km = e.boss ? 0 : brute(e) ? (opts.big ? 0.35 : 0.1) : (opts.big ? 0.7 : 0.32); if (km) { e.vx = (e.vx || 0) + Math.cos(a) * kb * km; e.vy = (e.vy || 0) + Math.sin(a) * kb * km * 0.6; } // (a los jefes no se les empuja: las cabezas y los pilares no llevan velocidad)
     if (e.state === 'wind' && opts.stagger && opts.big) { e.state = 'rec'; e.t = 0; removeTele(e); FX.text(e.x, e.y - 62, '¡INTERRUMPIDO!', '#ffd27a'); }
     if (from.id === 0 || from.id === 1) { e.last[from.id] = G.time;
       if (Math.abs(e.last[0] - e.last[1]) < 1.2) { e.last = [-9, -9]; addLazo(3); FX.text(e.x, e.y - 58, '¡JUNTOS!', '#ffe39a'); } }
@@ -399,7 +399,7 @@ const Game = (() => {
         if (m === l) b.x = S.x0; else if (m === r2) b.x = S.x1; else if (m === t * 1.6) b.y = S.y0; else b.y = S.y1; } }
     for (const h of G.heroes) { const tb = G.trans && G.trans.ph && Game.transBounds ? Game.transBounds(h) : null;
       if (tb) { h.x = clamp(h.x, tb[0], tb[1]); h.y = clamp(h.y, tb[2], tb[3]); } else { h.x = clamp(h.x, x0, x1); h.y = clamp(h.y, y0, y1); if (R.oct) esquinas(h, R.oct); } if (h.hurt > 0) h.hurt -= real; if (h.inv > 0) h.inv -= sim; if (h.sp > 0) h.sp -= sim; if (h.dashCd > 0) h.dashCd -= sim; }
-    if (g.down && a.down && !G.wipe && !G.duel) { G.wipe = 2.5; G.banner = { s: 'CAYERON LOS DOS', t: 0, life: 2.4 }; }
+    if (g.down && a.down && !G.wipe && !G.duel) { G.wipe = 2.5; G.banner = { s: 'CAYERON LOS DOS', t: 0, life: 2.4 }; if (G.floor && !G.demo && typeof Llamas !== 'undefined') Llamas.alCaer(); }
     if (G.wipe) { G.wipe -= real; if (G.wipe <= 0) { G.wipe = 0; for (const h of G.heroes) { h.down = false; h.hp = 1; h.anim = 'idle'; } G.foes = []; if (G.floor) { if (Game.onWipe) Game.onWipe(); else enterRoom(G.floor.idx); } else { G.wave = 0; nextWave(1); } } }
     // --- criaturas y oleadas
     for (const e of G.foes) foeStep(e, sim, real);
@@ -572,7 +572,7 @@ const Game = (() => {
     return W;
   }
   function startRun(kinds, save, puppet) {
-    G.kinds = kinds; G.floor = floorPlan(save && save.piso || 1, save && save.semilla); G.playT = 0; G.caidas = 0; G.gold = 0; G.parts = 0; G.gear = [{}, {}]; G.dones = [[], []]; G.trans = null; G.roomN = 0;
+    G.kinds = kinds; G.floor = floorPlan(save && save.piso || 1, save && save.semilla); G.playT = 0; G.wipe = 0; G.caidas = 0; G.gold = 0; G.parts = 0; G.gear = [{}, {}]; G.dones = [[], []]; G.trans = null; G.roomN = 0;
     if (save) { G.floor.idx = save.idx || 0; G.gold = save.oro || 0; G.parts = save.partes || 0; G.gear = save.gear || [{}, {}]; G.dones = save.dones || [[], []]; G.lazo = save.lazo || 0; G.playT = save.tiempo || 0; G.caidas = save.caidas || 0; }
     if (typeof Modos !== 'undefined') Modos.load(save); // el ascenso corto y la torre de la semana (antes que las llamas: dice cuántas son)
     if (typeof Llamas !== 'undefined') Llamas.load(save);
@@ -587,6 +587,7 @@ const Game = (() => {
     const sp = G.floor.seq[G.floor.idx];
     enterRoom(G.floor.idx, save ? save.reward : null, !!(save && save.cleared), puppet);
     if (!puppet && Game.arrive && sp.kind !== 'subida') Game.arrive(Torre.cardFor(G.floor.idx)); // llegan subiendo la escalera
+    if (!puppet && typeof Llamas !== 'undefined' && Llamas.debe()) Game.onWipe(); // (cerraron el juego justo al caer: la llama se apaga igual)
   }
   function nextFloor() { G.floor = floorPlan(G.floor.n + 1, G.floor.seed); enterRoom(0); }
   function enterRoom(idx, reward, done, puppet) {

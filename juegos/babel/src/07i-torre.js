@@ -509,7 +509,7 @@ const Torre = (() => {
      el telar de la tejedora atrás a la derecha, el patio de la maestra adelante a la izquierda, el baúl
      adelante a la derecha; los demás rescatados, en las orillas. */
   function camp(R, sp, F, q) {
-    showMap(4.6);
+    showMap(4.6); if (!G.demo && Render.V.s) Mapa.hornea(F.world);
     // el baúl del campamento: ahí se cambia el equipo
     const bx = 452, by = 336; R.props.push({ x: bx, y: by, shadow: 14, draw: img => img(Util.chest(false, false), bx, by, 24, 38) }); R.solids.push({ x0: bx - 18, y0: by - 10, x1: bx + 18, y1: by + 1 });
     inter(R, { x: bx, y: by + 8, r: 32, o: { k: 'baul', ui: 1 }, label: () => 'EQUIPO Y MOCHILA', sub: () => 'Ver y cambiar las piezas', use: h => { if (typeof Equipo !== 'undefined' && (!G.net || typeof NetPlay === 'undefined' || NetPlay.local(h.id) >= 0)) Equipo.open(h.id); } });
@@ -860,38 +860,7 @@ const Torre = (() => {
   function mapTick(real) { if (mapT > 0) mapT -= real; }
   function drawMap(ctx) {
     const F = G.floor; if (!F || !F.rows || (!mapOpen && mapT <= 0) || G.trans || G.boonOffer) return;
-    const V = Render.V, W = V.Wd, H = V.Hd, d = V.dpr, u = IU.U(), m = Menus.M(), a = mapOpen ? 1 : clamp(mapT / 0.4, 0, 1), T = G.time, acc = IU.MUNDO[F.world];
-    const pw = Math.min(W * 0.84, 640 * m * d), ph = Math.min(H * 0.93, 366 * m * d), px = Math.round(W / 2 - pw / 2), py = Math.round(H / 2 - ph / 2);
-    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = a * (mapOpen ? 0.5 : 0.25); ctx.fillStyle = '#07040c'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = a;
-    IU.marco(ctx, px, py, pw, ph, { c: acc, alfa: 0.95 }); IU.cresta(ctx, W / 2, py + 3 * u, acc);
-    const cw = pw * 0.235, x0 = px + cw, mw = pw - cw * 2, cx = px + pw / 2, rows = F.rows, nR = rows.length, top = py + 49 * m * d, bot = py + ph - 31 * m * d, dy = (bot - top) / (nR - 1), dx = mw * 0.335;
-    IU.titulo(ctx, WORLD_NAME[F.world], cx, py + 31 * m * d, 17 * m, { max: mw });
-    const path = F.path || [0], P = id => { const n = F.seq[id]; if (n.kind === 'secret') { const k0 = path.indexOf(id), h = P(n.hosts && k0 > 0 && n.hosts.includes(path[k0 - 1]) ? path[k0 - 1] : n.host); return [h[0] + dx * 0.4, h[1] - dy * 0.36]; } if (n.kind === 'sotano') { const h = P(n.host); return [h[0] + dx * 0.3 * n.step, h[1] + dy * 0.5]; } const row = rows[n.row], k = row.length; return [cx + (row.indexOf(id) - (k - 1) / 2) * dx, bot - n.row * dy]; };
-    const cur = F.idx, seen = id => path.includes(id);
-    const reach = new Set([cur]); { const st = [cur]; while (st.length) { const id = st.pop(); for (const nx of F.seq[id].next || []) if (!reach.has(nx)) { reach.add(nx); st.push(nx); } } }
-    // los caminos: hileras de piedritas; las andadas, de oro; desde aquí, corren hacia las puertas que se pueden tomar
-    const dots = (x0, y0, x1, y1, c, sz, sp, off) => { const L = Math.hypot(x1 - x0, y1 - y0), n = Math.floor(L / sp); ctx.fillStyle = c; for (let k = 0; k < n; k++) { const t = (k + (off || 0)) / n; if (t < 0.02 || t > 0.98) continue; ctx.fillRect(Math.round((x0 + (x1 - x0) * t) / u) * u, Math.round((y0 + (y1 - y0) * t) / u) * u, sz, sz); } };
-    for (const n of F.seq) { if (HIDDEN[n.kind] && !seen(n.id)) continue; const [xa, ya] = P(n.id);
-      for (const id of n.next) { if (HIDDEN[F.seq[id].kind] && !seen(id)) continue; const [x1, y1] = P(id), k0 = path.indexOf(n.id), walked = seen(n.id) && seen(id) && path[k0 + 1] === id;
-        if (walked) { dots(xa, ya, x1, y1, '#2a1408', 3 * u, 4 * u, 0); dots(xa, ya, x1, y1, '#ffd36a', 2 * u, 4 * u, 0); } else if (n.id === cur) dots(xa, ya, x1, y1, '#fff0c0', 2 * u, 7 * u, (T * 1.6) % 1); else dots(xa, ya, x1, y1, reach.has(n.id) ? 'rgba(206,184,226,0.75)' : 'rgba(120,104,140,0.3)', u, 4 * u, 0); } }
-    // las salas
-    const pr = preso(F), imp = n => (n.kind === 'meet' && n.role === 'prisionero' && pr.oficio) || n.kind === 'fortuna' || n.kind === 'reto' || n.kind === 'ambulante';
-    for (const n of F.seq) { if (HIDDEN[n.kind] && !seen(n.id)) continue; const [x, y] = P(n.id), on = n.id === cur, was = seen(n.id), ok = reach.has(n.id) || was, k = doorKind(n), col = Util.SIGN_COL[n.ev || k] || '#ffffff', big = on || n.kind === 'boss' || n.kind === 'camp', r = big ? 12 : 10;
-      ctx.globalAlpha = a * (ok ? 1 : 0.32); if (ok && (on || (imp(n) && !was) || n.kind === 'boss')) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a * (on ? 0.65 : 0.4) * (0.75 + 0.25 * Math.sin(T * 4 + n.id)); const g2 = r * u * 2.6; ctx.drawImage(FX.glow(on ? '#ffe9b0' : col), x - g2, y - g2, g2 * 2, g2 * 2); ctx.restore(); }
-      const c = medallon(r, col, on ? 2 : was ? 1 : 0); IU.dib(ctx, c, x - c.width * u / 2, y - c.height * u / 2, u);
-      const ic = n.kind === 'fight' && n.reward && Render.rewIcon ? Render.rewIcon(n.reward) : Util.sign(k); IU.dib(ctx, ic, x - 7 * u, y - 7 * u, u);
-      if (n.ev) { const e = Util.sign(n.ev); IU.dib(ctx, e, x + r * u * 0.35, y - r * u - 5 * u, u); }
-      if (ok && !was && imp(n)) { const s = n.kind === 'meet' ? pr.name.split(',')[0] : n.kind === 'fortuna' ? 'La Viajera' : n.kind === 'reto' ? 'Reto' : 'Yusuf'; IU.txt(ctx, s, x, y + r * u + 9.5 * m * d, 8.5 * m, { c: '#ffe9a8', al: 'center', max: dx * 1.05 }); } }
-    ctx.globalAlpha = a;
-    // a la izquierda: qué es cada señal · a la derecha: en qué piso van y lo que no se pueden perder aquí
-    const kinds = ['fight', 'shop', 'shrine', 'treasure', 'traps', 'meet', 'preso', 'rest', 'reto', 'ambulante', 'fortuna'].filter(k => F.seq.some(n => doorKind(n) === k)).concat(['secret', 'sotano'].filter(k => path.some(i => F.seq[i] && F.seq[i].kind === k))), ly = Math.min(20 * m * d, (bot - top + 10 * d) / kinds.length), LX = px + 17 * u;
-    kinds.forEach((k, i) => { const y = top - 2 * m * d + i * ly; IU.dib(ctx, Util.sign(k), LX, y - 9 * u, u); IU.txt(ctx, LUGAR[k], LX + 18 * u, y + 1 * d, 9.5 * m, { c: '#d8c8e0', max: cw - 30 * u }); });
-    const rx = px + pw - cw * 0.5; Menus.torreMini(ctx, rx, top - 6 * m * d, 76 * m * d, F.n, u); IU.txt(ctx, 'Piso ' + F.n + ' de 7', rx, top + 88 * m * d, 11 * m, { c: '#ffe9a8', al: 'center' });
-    const N = [], ev = F.seq.find(n => n.ev); if (pr.oficio && F.seq.some(n => doorKind(n) === 'preso' && reach.has(n.id))) N.push(['preso', 'Hay alguien preso']); if (ev && reach.has(ev.id)) N.push([ev.ev, { eclipse: 'Un eclipse', festival: 'Un festival', tormenta: 'Una tormenta' }[ev.ev]]);
-    for (const [k, s] of [['fortuna', 'La Viajera'], ['reto', 'Sala de reto'], ['ambulante', 'Mercader raro']]) if (F.seq.some(n => n.kind === k && reach.has(n.id) && !seen(n.id))) N.push([k, s]);
-    if (N.length) { IU.regla(ctx, rx, top + 101 * m * d, cw * 0.8); IU.txt(ctx, 'En este piso', rx, top + 117 * m * d, 9 * m, { c: '#a892bc', al: 'center' }); N.slice(0, 4).forEach(([k, s], i) => { const y = top + (134 + i * 20) * m * d, X = px + pw - cw + 5 * u; IU.dib(ctx, Util.sign(k), X, y - 9 * u, u); IU.txt(ctx, s, X + 17 * u, y, 9.5 * m, { c: Util.SIGN_COL[k], max: cw - 34 * u }); }); }
-    if (mapOpen) IU.txt(ctx, Hud.touch ? 'Toca para cerrar' : 'Tab: cerrar', px + pw - 17 * u, py + ph - 15 * u, 9 * m, { c: '#a892bc', al: 'right' });
-    ctx.restore();
+    Mapa.draw(ctx, F, mapOpen ? 1 : clamp(mapT / 0.4, 0, 1), mapOpen, { preso, doorKind, medallon, LUGAR, HIDDEN, WORLD_NAME }); // (se dibuja en 09t-mapa)
   }
   const mapHit = (x, y) => { if (!mapOpen) return false; mapOpen = false; void x; void y; return true; };
 

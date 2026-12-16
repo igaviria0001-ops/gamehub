@@ -53,12 +53,12 @@ const Dones = (() => {
     const was = Object.assign({}, e.st);
     if (!(was[st] > 0) && st !== 'electrizado') FX.play('st', { x: e.x, y: e.y, h: hgt(e) * 0.6, s: st });
     if (st === 'quemado') { e.st.quemado = 3; if (e.state === 'wind') { e.state = 'rec'; e.t = 0; if (e.tele) { e.tele.life = 0; e.tele = null; } } if (was.enredado > 0) burn(e, by); if (was.mojado > 0 && hasDuo(by.id, 'vapor')) steam(e, by); }
-    if (st === 'mojado') { e.st.mojado = 4; const a = Math.atan2(e.y - by.y, e.x - by.x); e.vx += Math.cos(a) * 90; e.vy += Math.sin(a) * 50; if (was.quemado > 0 && hasDuo(by.id, 'vapor')) steam(e, by); }
+    if (st === 'mojado') { e.st.mojado = 4; const a = Math.atan2(e.y - by.y, e.x - by.x); if (!e.boss) { e.vx += Math.cos(a) * 90; e.vy += Math.sin(a) * 50; } if (was.quemado > 0 && hasDuo(by.id, 'vapor')) steam(e, by); }
     if (st === 'electrizado') { if (was.congelado > 0 && hasDuo(by.id, 'granizo')) hail(e, by); chain(e, by, was.mojado > 0);
       if (was.resonante > 0 && hasDuo(by.id, 'retumbo')) Game.later(0.18, () => { if (e.state !== 'die') { FX.text(e.x, e.y - 74, '¡RETUMBO!', '#e0b8ff'); chain(e, by, true, 'eco'); } }); }
     if (st === 'enredado') { const mg = was.mojado > 0 && hasDuo(by.id, 'manglar'); e.st.enredado = mg ? 2.8 : 1.4; by.hp = Math.min(1, by.hp + (G.duel ? 0.002 : 0.004)); if (was.quemado > 0) burn(e, by);
       if (mg && !(was.enredado > 0)) { for (const h of G.heroes) if (!h.down) h.hp = Math.min(1, h.hp + 0.02); FX.text(e.x, e.y - 64, '¡MANGLAR!', '#9fffd8'); FX.play('mangrove', { x: e.x, y: e.y }); } }
-    if (st === 'congelado') { e.st.congelado = 2.5; if (was.mojado > 0 && hasDuo(by.id, 'glaciar')) { e.st.congelado = 4; const o = G.heroes[1 - by.id]; const a = Math.atan2(o.y - e.y, o.x - e.x); e.vx += Math.cos(a) * 220; e.vy += Math.sin(a) * 120; FX.text(e.x, e.y - 64, '¡GLACIAR!', '#c4f2ff'); } }
+    if (st === 'congelado') { e.st.congelado = 2.5; if (was.mojado > 0 && hasDuo(by.id, 'glaciar')) { e.st.congelado = 4; const o = G.heroes[1 - by.id]; const a = Math.atan2(o.y - e.y, o.x - e.x); if (!e.boss) { e.vx += Math.cos(a) * 220; e.vy += Math.sin(a) * 120; } FX.text(e.x, e.y - 64, '¡GLACIAR!', '#c4f2ff'); } }
     if (st === 'resonante') e.st.resonante = 4;
     if (st === 'maldito') e.st.maldito = 4;
     if (st === 'envenenado') e.st.envenenado = 3.5; // (la cerbatana)

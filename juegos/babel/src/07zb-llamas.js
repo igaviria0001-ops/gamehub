@@ -36,7 +36,7 @@ const Llamas = (() => {
   /* ---------- guardar y cargar (las partidas de antes empiezan con todas sus llamas) ---------- */
   function load(save) {
     const L = save && save.llamas, n = G.floor.n; G.fs = null;
-    G.ll = nuevas(L && typeof L === 'object' ? { n: clamp(L.n | 0, 1, tope()), i: Math.max(1, L.i | 0), ini: clamp(L.ini | 0 || 1, 1, 7), rec: clamp(Math.max(L.rec | 0, n), 1, 7), recAnt: clamp(L.recAnt | 0, 0, 7), antes: Math.max(0, +L.antes || 0), compras: Math.max(0, L.compras | 0),
+    G.ll = nuevas(L && typeof L === 'object' ? { n: clamp(L.n | 0, 1, tope()), i: Math.max(1, L.i | 0), ini: clamp(L.ini | 0 || 1, 1, 7), rec: clamp(Math.max(L.rec | 0, n), 1, 7), recAnt: clamp(L.recAnt | 0, 0, 7), antes: Math.max(0, +L.antes || 0), cae: L.cae ? 1 : undefined, compras: Math.max(0, L.compras | 0),
       piso: L.piso && L.piso.n === n ? Object.assign(enBlanco(n), L.piso, { usado: Object.assign({}, L.piso.usado), ganado: Array.isArray(L.piso.ganado) ? L.piso.ganado.slice() : [] }) : enBlanco(n) } : null);
   }
   const saveData = () => (G.ll ? { llamas: G.ll } : {});
@@ -72,7 +72,11 @@ const Llamas = (() => {
 
   /* ---------- caen los dos ---------- */
   const NUM = ['ninguna', 'una', 'dos', 'tres'];
+  // al caer el último ya queda anotado en la partida: cerrar el juego en ese momento no salva la llama
+  function alCaer() { if (!G.ll || client()) return; G.ll.cae = 1; if (Partidas.cur) Partidas.write(); }
+  const debe = () => !!(G.ll && G.ll.cae);
   Game.onWipe = () => {
+    if (G.ll) delete G.ll.cae;
     const F = G.floor, sp = F.seq[F.idx], lost = Math.floor((G.gold || 0) * 0.3); G.gold -= lost; P(); const L = G.ll; L.n = Math.max(0, L.n - 1); P().veces++; if (sp.kind === 'boss') P().jefe++; G.llT = { k: 'no', t: 0, i: L.n };
     if (L.n <= 0) { termina(sp); return; }
     const aqui = sp.kind === 'subida' || sp.kind === 'final'; // (la Subida no tiene campamento: se vuelve a tomar)
@@ -138,5 +142,5 @@ const Llamas = (() => {
     if (was != null && was !== L[0]) G.llT = { k: L[0] > was ? 'si' : 'no', t: 0, i: Math.min(was, L[0]) }; if (q.f && G.floor && !G.fs) { G.fs = Object.assign({ t: 0 }, q.f); } else if (!q.f) G.fs = null; }
   // en el aparato del otro: su propio récord también cuenta
   function netRoom() { if (client() && G.floor && G.floor.rows && G.floor.idx === 0) anota(G.floor.n, false); }
-  return { MAX, olvida, load, saveData, P, usado, ganada, recuerda, oleadas, record, marcaDe, anota, faltan, precio, enciende, culpa, termina, mejorPieza, recordDe, hasta, otra, camp, atajo, hayAtajo, descanso, net, fromNet, netRoom, tope, BICHO, JEFE, get hay() { return enTorre() && !!G.ll; } };
+  return { MAX, olvida, alCaer, debe, load, saveData, P, usado, ganada, recuerda, oleadas, record, marcaDe, anota, faltan, precio, enciende, culpa, termina, mejorPieza, recordDe, hasta, otra, camp, atajo, hayAtajo, descanso, net, fromNet, netRoom, tope, BICHO, JEFE, get hay() { return enTorre() && !!G.ll; } };
 })();
