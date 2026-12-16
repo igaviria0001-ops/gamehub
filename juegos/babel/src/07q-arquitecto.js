@@ -153,7 +153,7 @@ const ArqJefe = (() => {
     // con escudo: uno distrae y el otro rompe pilares (la máquina hace lo que el compañero no está haciendo)
     const pl = pils().filter(p => !p.inert); if (!pl.length) return null;
     const oDistracts = o && !o.down && dist(o, e) < 120, distract = !oDistracts && (G.ctrl[o.id] === 'human' ? Math.min(...pl.map(p => dist(p, o))) < 70 : h.id === 0);
-    if (distract) { const tx = e.x + (h.x < e.x ? -78 : 78), ty = e.y + 12, d = Math.hypot(tx - h.x, ty - h.y); if (d > 12) return [(tx - h.x) / d, (ty - h.y) / d]; h.face = Math.sign(e.x - h.x) || h.face; return [0, 0]; }
+    if (distract) { const tx = e.x + (e.x < 200 ? 78 : e.x > 472 ? -78 : h.x < e.x ? -78 : 78), ty = e.y + 12, d = Math.hypot(tx - h.x, ty - h.y); if (d > 12) return [(tx - h.x) / d, (ty - h.y) / d]; h.face = Math.sign(e.x - h.x) || h.face; return [0, 0]; }
     return null; // romper pilares: la máquina ya va al más cercano (el coloso con escudo no cuenta como blanco)
   };
 

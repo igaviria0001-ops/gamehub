@@ -159,6 +159,10 @@ const Portada = (() => {
   function bakeStep() { build(); if (S.step < STEPS.length) { STEPS[S.step](); S.step++; return false; } return true; }
   function bakeAll() { while (!bakeStep()); }
 
+  // la torre a oscuras (los pisos que todavía no alcanzan), una sola vez
+  function torreOscura() { if (S.T.osc) return S.T.osc; const c = Pix.canvas(S.T.W, S.T.H), g = c.getContext('2d'); g.drawImage(S.T.c, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(12,8,40,0.8)'; g.fillRect(0, 0, S.T.W, S.T.H); return (S.T.osc = c); }
+  // banderín en la orilla de un piso (el de ellos, de oro; el del récord, celeste)
+  function bandera(g, x, y, col, t, alto) { g.fillStyle = '#1a1028'; g.fillRect(x - 1, y - alto - 1, 3, alto + 2); g.fillStyle = '#e8d8b0'; g.fillRect(x, y - alto, 1, alto); for (let k = 0; k < 17; k++) { const w = Math.round(Math.sin(t * 5 - k * 0.45) * (k * 0.12)), h = k > 12 ? 9 - (k - 12) * 1.4 : 9; g.fillStyle = '#1a1028'; g.fillRect(x + 1 + k, y - alto + w - 1, 1, Math.max(2, h + 2)); g.fillStyle = k % 6 < 1 ? '#ffffff' : col; g.fillRect(x + 1 + k, y - alto + w, 1, Math.max(1, h)); } }
   /* ---------- cada cuadro ---------- */
   function draw(ctx, o = {}) {
     build(); while (S.step < Math.min(STEPS.length, 2)) bakeStep(); if (S.step < STEPS.length) bakeStep();
@@ -175,10 +179,15 @@ const Portada = (() => {
     // el rayo que sube de la Cima
     const ry = ty0 + T.topY - 6; g.globalCompositeOperation = 'lighter'; for (const [w, a] of [[26, 0.1], [13, 0.2], [5, 0.55]]) { const ww = w * (0.85 + 0.15 * Math.sin(t * 3 + w)); const gr = g.createLinearGradient(0, 0, 0, ry); gr.addColorStop(0, `rgba(255,240,200,${a * 0.35})`); gr.addColorStop(1, `rgba(255,236,190,${a})`); g.fillStyle = gr; g.fillRect(Math.round(bx + T.cx - ww / 2), 0, Math.round(ww), ry); } g.globalCompositeOperation = 'source-over';
     // sombra de aire alrededor de la torre (la despega del cielo) y la torre
-    g.drawImage(T.c, bx, ty0);
-    g.globalCompositeOperation = 'lighter'; for (const [x, y, w, p, i] of T.win) { const f = 0.55 + 0.3 * Math.sin(t * 2.2 + p * 3) + 0.15 * Math.sin(t * 7.3 + p * 7); g.globalAlpha = f * 0.55; const r = 5 + w * 0.9; g.drawImage(FX.glow(i === 6 ? '#ffe9b0' : '#ff9a40'), bx + x - r, ty0 + y - r, r * 2, r * 2); }
-    g.globalAlpha = 0.6 + 0.2 * Math.sin(t * 2); g.drawImage(FX.glow('#fff0c8'), bx + T.cx - 40, ry - 34, 80, 68); g.globalAlpha = 0.6; g.drawImage(FX.glow('#ffb050'), bx + T.cx - 30, ty0 + T.base - 24, 60, 50);
+    const Z = o.torre, subT = Z ? clamp(Z.hasta * (Z.sube == null ? 1 : Z.sube), 0, 7) : 7, nh = Math.floor(subT), corte = Z ? (nh >= 7 ? -60 : lerp(nh > 0 ? T.tiers[nh - 1].yt : T.base + 14, T.tiers[Math.min(6, nh)].yt, subT - nh)) : 0;
+    if (o.noche) { g.globalCompositeOperation = 'multiply'; g.fillStyle = 'rgb(104,92,168)'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; } // (el cierre de una subida: la misma escena, ya de noche)
+    if (Z) { g.drawImage(torreOscura(), bx, ty0); g.save(); g.beginPath(); g.rect(0, ty0 + corte, W, H); g.clip(); g.drawImage(T.c, bx, ty0); g.restore(); } else g.drawImage(T.c, bx, ty0);
+    g.globalCompositeOperation = 'lighter'; for (const [x, y, w, p, i] of T.win) { if (Z && y < corte) continue; const f = 0.55 + 0.3 * Math.sin(t * 2.2 + p * 3) + 0.15 * Math.sin(t * 7.3 + p * 7); g.globalAlpha = f * 0.55; const r = 5 + w * 0.9; g.drawImage(FX.glow(i === 6 ? '#ffe9b0' : '#ff9a40'), bx + x - r, ty0 + y - r, r * 2, r * 2); }
+    if (!Z || nh >= 7) { g.globalAlpha = 0.6 + 0.2 * Math.sin(t * 2); g.drawImage(FX.glow('#fff0c8'), bx + T.cx - 40, ry - 34, 80, 68); } g.globalAlpha = 0.6; g.drawImage(FX.glow('#ffb050'), bx + T.cx - 30, ty0 + T.base - 24, 60, 50);
     g.globalAlpha = 0.5; g.drawImage(gl, bx + T.cx - HW[0] - 70, ty0 + T.base - 120, 130, 170); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; // (el sol se come el filo izquierdo)
+    if (Z) { const A = T.tiers[clamp(Z.aqui, 1, 7) - 1], X = bx + T.cx, yA = ty0 + A.yt, listo = subT >= Math.min(Z.aqui, Z.hasta) - 0.02; // el piso donde quedaron: aro de luz, bandera; y la marca del récord, si es otro
+      if (listo) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.5 + 0.2 * Math.sin(t * 3); g.drawImage(FX.glow('#ffd070'), X - A.hw - 40, yA - 16, A.hw * 2 + 80, A.yb - A.yt + 44); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; bandera(g, Math.round(X + A.hw * 0.72), Math.round(yA + 6), '#ffc440', t, 30); }
+      if (Z.rec && Z.rec !== Z.aqui) { const B = T.tiers[clamp(Z.rec, 1, 7) - 1], yB = ty0 + B.yt; bandera(g, Math.round(X - B.hw * 0.78), Math.round(yB + 6), '#6ec8ff', t + 2, 24); } }
     // nubes que pasan por delante de la torre, a dos alturas, y la bruma del pie
     cl(1, W * 0.55, ty0 + T.tiers[4].yb - 18, 3.4, 0.95); cl(0, W * 0.95, ty0 + T.tiers[2].yb - 26, 4.2, 0.96); cl(3, W * 0.3, ty0 + T.tiers[5].yt - 14, 2.8, 0.85); cl(2, W * 0.72, ty0 + T.base - 8, 3, 1); cl(2, W * 0.1, ty0 + T.base - 2, 2.4, 1); cl(0, W * 0.4, ty0 + T.base + 2, 3.6, 1);
     // pájaros
@@ -186,7 +195,7 @@ const Portada = (() => {
     // el borde de adelante con los dos héroes, el brasero y la palma
     if (S.cl) { const x1 = Math.round(W * 0.545); g.drawImage(S.cl.c, Math.round(px * 0.5) - 3, 0); g.drawImage(S.cl.c, 0, 0, 4, H, 0, 0, 4, H);
       if (o.heroes !== false) { const ks = o.kinds || (() => { const a = Store.get('oficios', ['guard', 'arch']); return Array.isArray(a) && a.length === 2 && Game.NAMES[a[0]] && Game.NAMES[a[1]] ? a : ['guard', 'arch']; })();
-        const off = Math.round(px * 0.5) - 3; [[x1 - 66, 0], [x1 - 20, 1]].forEach(([x, i]) => { const k = ks[i], spr = Hero.get(k, i, {}), fr = spr.idle[Math.floor(t * 5 + i * 2) % spr.idle.length].r, yy = Math.round(S.cl.top(x)) + 1; g.fillStyle = 'rgba(10,4,16,0.4)'; g.beginPath(); g.ellipse(x + off, yy, 13, 3, 0, 0, TAU); g.fill();
+        const off = Math.round(px * 0.5) - 3; [[x1 - 66, 0], [x1 - 20, 1]].forEach(([x, i]) => { const k = ks[i], spr = Hero.get(k, i, (o.gear || [])[i] || {}), fr = spr.idle[Math.floor(t * 5 + i * 2) % spr.idle.length].r, yy = Math.round(S.cl.top(x)) + 1; g.fillStyle = 'rgba(10,4,16,0.4)'; g.beginPath(); g.ellipse(x + off, yy, 13, 3, 0, 0, TAU); g.fill();
           g.drawImage(fr, x + off - Hero.OX, yy - Hero.OY); // filo de sol: la silueta corrida un pixel, encendida
           g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.16; g.drawImage(FX.glow('#ffb060'), x + off + 2, yy - 70, 40, 70); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; });
         // chispas del brasero entre los dos
@@ -197,6 +206,7 @@ const Portada = (() => {
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'source-over'; ctx.imageSmoothingEnabled = false; ctx.drawImage(S.cv, 0, 0, W * U, H * U);
     // penumbra a la izquierda para que el título y los botones se lean
     if (o.lado !== false) { const gr = ctx.createLinearGradient(0, 0, W * U * 0.6, 0); gr.addColorStop(0, 'rgba(8,4,20,0.62)'); gr.addColorStop(0.55, 'rgba(8,4,20,0.34)'); gr.addColorStop(1, 'rgba(8,4,20,0)'); ctx.fillStyle = gr; ctx.fillRect(0, 0, W * U, H * U); }
+    return { U, cx: bx + T.cx, y0: ty0, tiers: T.tiers }; // (para tocar un piso de la torre)
   }
   return { draw, ready, bakeStep, bakeAll, W7, get S() { return S; } };
 })();

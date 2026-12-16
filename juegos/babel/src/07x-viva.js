@@ -162,7 +162,7 @@ const Viva = (() => {
     if (!lastN || G.roomN !== lastRoom) { lastN = n; lastRoom = G.roomN; lastGold = G.gold; for (const h of G.heroes) { lastHp[h.id] = h.hp; lastDown[h.id] = h.down; } return; } lastN = n;
     for (const h of G.heroes) { const i = h.id;
       // el té de raíces: vida poco a poco
-      if (pot(h, 'raices') && !h.down && h.hp < 1) h.hp = Math.min(1, h.hp + real * 0.006);
+      if (pot(h, 'raices') && !h.down && h.hp < 1 && !G.cleared) h.hp = Math.min(1, h.hp + real * 0.006);
       // la sed: toda curación cura la mitad (se mira cuánto subió la vida desde el cuadro anterior)
       if (on('sed') && !h.down && !lastDown[i] && h.hp > lastHp[i]) h.hp = lastHp[i] + (h.hp - lastHp[i]) * 0.5;
       if (lastDown[i] && !h.down) S().levanta[1 - i]++; if (!lastDown[i] && h.down) S().cae[i]++;
@@ -236,7 +236,7 @@ const Viva = (() => {
       IU.titulo(ctx, txt, X + w / 2, Y + hh * 0.6, (urg ? 26 + Math.sin(G.time * 12) * 1.2 : 25) * m, { rampa: urg ? 'brasa' : 'oro' }); IU.txt(ctx, 'Oleada ' + clamp(G.wave, 1, 3) + ' de 3', X + w / 2, Y + hh - 7 * u, 9.5 * m, { c: '#d8c8e0', al: 'center' }); ctx.restore(); } }
   /* ---------- la sala de reto y el mercader ambulante ---------- */
   const prevSpecial = Game.startSpecial;
-  Game.startSpecial = sp => { if (sp.kind === 'reto') { G.roomWaves = Game.wavesFor(3); Game.nextWave(1.6); G.reto = { room: G.roomN, t: 50, on: true, won: false }; G.banner = { s: 'SALA DE RETO · TRES OLEADAS EN 50 SEGUNDOS', t: 0, life: 2.6 }; return true; }
+  Game.startSpecial = sp => { if (sp.kind === 'reto' && !Llamas.ganada(sp.id)) { G.roomWaves = Game.wavesFor(3); Game.nextWave(1.6); G.reto = { room: G.roomN, t: 50, on: true, won: false }; G.banner = { s: 'SALA DE RETO · TRES OLEADAS EN 50 SEGUNDOS', t: 0, life: 2.6 }; return true; }
     if (sp.kind === 'ambulante') { G.banner = { s: 'EL MERCADER AMBULANTE', t: 0, life: 2.2 }; Game.roomCleared(true); return true; }
     return prevSpecial ? prevSpecial(sp) : false; };
   const prevClear = Game.onCleared;

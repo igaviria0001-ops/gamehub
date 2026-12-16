@@ -112,7 +112,7 @@ const Equipo = (() => {
   // rareza al azar según de dónde sale (pesos de común → mítica) y el piso
   const SRC = { cofre: [50, 40, 9, 1, 0], llave: [0, 55, 35, 10, 0], mercader: [0, 70, 26, 4, 0], premio: [35, 45, 17, 3, 0], sotano: [0, 0, 60, 34, 6], reliquia: [0, 20, 55, 25, 0], escriba: [0, 80, 20, 0, 0] };
   function roll(src) {
-    let w = (SRC[src] || SRC.premio).slice(); const n = G.floor ? G.floor.n : 1; if (Game.lootBias) w = Game.lootBias(w); // (las maldiciones: mejor botín) if (n > 1) { w[0] = Math.max(0, w[0] - 12 * (n - 1)); w[2] += 6 * (n - 1); w[3] += 3 * (n - 1); }
+    let w = (SRC[src] || SRC.premio).slice(); const n = G.floor ? G.floor.n : 1; if (Game.lootBias) w = Game.lootBias(w); /* las maldiciones: mejor botín; y más arriba, mejores piezas */ if (n > 1) { w[0] = Math.max(0, w[0] - 12 * (n - 1)); w[2] += 6 * (n - 1); w[3] += 3 * (n - 1); }
     const tot = w.reduce((a, b) => a + b, 0); let r = rnd() * tot; for (let k = 0; k < 5; k++) { r -= w[k]; if (r < 0) return k; } return 1;
   }
   function drop(i, src, set, slot) {
@@ -141,7 +141,7 @@ const Equipo = (() => {
   Game.onHit = (e, from, opts, amt) => { if (prevOnHit) prevOnHit(e, from, opts, amt);
     if (e && e.state !== 'die' && !e.inert && typeof Dones !== 'undefined' && hasSet(from, 'amaru')) { from.amaruN = (from.amaruN || 0) + 1; if (from.amaruN % 5 === 0) Dones.apply(e, from.amaruN % 10 ? 'quemado' : 'congelado', from); } };
   const prevCrit = Game.critMul; // (solo se pide en un crítico: ahí cura el juego de la Esfinge)
-  Game.critMul = h => { if (hasSet(h, 'esfinge') && !h.down) h.hp = Math.min(1, h.hp + 0.012); return (prevCrit ? prevCrit(h) : 1) * (1 + v(h, 'head')) * (hasSet(h, 'simurgh') ? 1.25 : 1); };
+  Game.critMul = h => { if (hasSet(h, 'esfinge') && !h.down) h.hp = Math.min(1, h.hp + 0.007); return (prevCrit ? prevCrit(h) : 1) * (1 + v(h, 'head')) * (hasSet(h, 'simurgh') ? 1.25 : 1); };
   Game.hurtMod = (h, amt) => { const o = G.heroes[1 - h.id]; return amt * (1 - v(h, 'chest')) * (hasSet(h, 'nilo') ? 0.9 : 1) * (hasSet(h, 'lobo') && o && !o.down && dist(h, o) < 60 ? 0.85 : 1) * (hasSet(h, 'arquitecto') ? 0.9 : 1); };
   // los rasgos de los mundos (cuántas piezas puestas lo traen)
   const tcount = (h, w) => { let n = 0; for (const s of SLOTS) { const it = eqOf(h)[s]; if (it && traitsOf(it).includes(w)) n++; } return n; };
@@ -167,7 +167,7 @@ const Equipo = (() => {
   const prevClear = Game.onCleared;
   Game.onCleared = () => { if (prevClear) prevClear(); for (const h of G.heroes) { const a = v(h, 'amulet'); if (a > 0 && !h.down && h.hp < 1) { h.hp = Math.min(1, h.hp + a); FX.text(h.x, h.y - 60, '+' + pc(a) + ' % VIDA', '#ff9a9a'); } } };
   function tick(real) { // la selva: vida poco a poco
-    if (!G.floor || G.demo) return; for (const h of G.heroes) if (!h.down && h.hp < 1 && hasSet(h, 'selva')) h.hp = Math.min(1, h.hp + real * 0.004);
+    if (!G.floor || G.demo) return; for (const h of G.heroes) if (!h.down && h.hp < 1 && !G.cleared && hasSet(h, 'selva')) h.hp = Math.min(1, h.hp + real * 0.004);
     if (G.itemCard) { G.itemCard.t += real; if (G.itemCard.t > 3.2) G.itemCard = null; }
   }
   /* ---------- tarjeta de la pieza nueva (arriba, unos segundos) ---------- */
@@ -476,6 +476,6 @@ const Equipo = (() => {
   }
   // en línea: el anfitrión hace lo que pide el otro
   if (typeof NetPlay !== 'undefined') NetPlay.onMsg(dm => { if (dm && dm.t === 'equip' && NetPlay.isHost && G.net && (dm.who === 0 || dm.who === 1) && NetPlay.local(dm.who) < 0) act(dm.who, String(dm.op), dm.k, dm.op === 'forjar' || dm.op === 'fundir' ? String(dm.idx) : dm.idx | 0); });
-  return { lay, flay, WNAME, WHOW, TRAIT, traitsOf, SLOTS, RAR, SET, WORLD_SET, make, give, drop, bossDrop, load, saveData, sync, name, desc, val, icon, tick, drawCard, hasSet, setCount, fromGear, ensure, open, close, isOpen: () => !!UI || !!FUI, draw: ctx => { draw(ctx); forgeDraw(ctx); },
+  return { lay, flay, WNAME, WHOW, TRAIT, traitsOf, SLOTS, RAR, SET, WORLD_SET, make, give, drop, bossDrop, load, saveData, sync, name, desc, val, icon, iconOf, tick, drawCard, hasSet, setCount, fromGear, ensure, open, close, isOpen: () => !!UI || !!FUI, draw: ctx => { draw(ctx); forgeDraw(ctx); },
     tap: (x, y) => (FUI ? forgeTap(x, y) : tap(x, y)), key: e => (FUI ? forgeKey(e) : key(e)), act, openForge, forgeOpen, forgeCost, upCost };
 })();

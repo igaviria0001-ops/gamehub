@@ -10,6 +10,7 @@
      4 · pausa (Esc o el botón de arriba): seguir, mapa, mochila, salir.
      5 · en línea, «Seguir una partida»: el anfitrión elige cuál (o una nueva).
      6 · en línea, el remoto espera a que el anfitrión elija.
+     9 · la subida de esa partida terminó: desde qué piso vuelven a salir (Cierre).
    ========================================================================= */
 const Main = (() => {
   const cv = document.getElementById('game');
@@ -41,6 +42,7 @@ const Main = (() => {
   /* ---------- tocar (o el ratón) ---------- */
   function onTap(e) {
     if (!stage && typeof Final !== 'undefined' && Final.active()) { e.stopImmediatePropagation(); Final.tap(); return; } // el final: tocar salta / vuelve
+    if ((!stage && Cierre.ui()) || stage === 9) { e.stopImmediatePropagation(); if (e.pointerType !== 'mouse') Hud.setTouch(true); Cierre.tap(e.clientX, e.clientY); return; } // (el cierre de una subida, o escoger desde dónde volver)
     if (!stage && Equipo.isOpen()) { e.stopImmediatePropagation(); Equipo.tap(e.clientX, e.clientY); return; }
     if (!stage && Modos.ui()) { e.stopImmediatePropagation(); Modos.tap(e.clientX, e.clientY); return; } // (el final del ascenso corto)
     if (!stage && Arena.ui()) { e.stopImmediatePropagation(); Arena.tap(e.clientX, e.clientY); return; } // (el cierre de un duelo)
@@ -66,7 +68,7 @@ const Main = (() => {
     else if (stage === 3 || stage === 5) {
       if (id === 'volver') go(1); else if (id === 'sala') Hub.exit(); else if (id === 'antes') st.lscroll--; else if (id === 'mas') st.lscroll++;
       else if (id === 'borrar') borra(b.it);
-      else if (id === 'card') { st.delId = null; if (stage === 5) NetGame.choose(b.it.nueva ? null : b.it); else if (b.it.nueva) nuevaPartida(false); else continuar(b.it); } }
+      else if (id === 'card') { st.delId = null; if (stage === 5) { if (b.it.fin) aCierre(b.it); else NetGame.choose(b.it.nueva ? null : b.it); } else if (b.it.nueva) nuevaPartida(false); else continuar(b.it); } }
     else if (stage === 4) { if (id === 'seguir') go(0); else if (id === 'salir') salir(); else if (id === 'mapa') { go(0); Torre.toggleMap(true); } else if (id === 'mochila') { go(0); openBag(); } }
   }
   function borra(it) { if (!it || it.nueva) return; if (st.delId === it.id) { Partidas.borrar(it.id); st.delId = null; st.lsel = Math.max(0, st.lsel - 1); if (!Partidas.all().length) go(1); } else st.delId = it.id; }
@@ -74,6 +76,7 @@ const Main = (() => {
   function atras() { if (two && st.picker) { st.picker = 0; st.picks = []; } else { if (st.duelo) { Hub.leave(); st.duelo = null; two = false; } if (st.modo) { st.modo = null; go(7); } else go(1); } }
   function onKey(e) {
     if (!stage && typeof Final !== 'undefined' && Final.active() && !e.repeat && ['KeyJ', 'Digit1', 'Numpad1', 'Enter', 'Space', 'Comma'].includes(e.code)) { e.stopImmediatePropagation(); e.preventDefault(); Final.tap(); return; }
+    if ((!stage && Cierre.ui()) || stage === 9) { if (!['Shift', 'Control', 'Alt', 'Meta', 'Tab'].includes(e.key) && !/^F\d/.test(e.key)) { e.stopImmediatePropagation(); e.preventDefault(); if (stage === 9) Hud.setTouch(false); Cierre.key(e); } return; }
     if (!stage && Equipo.isOpen()) { if (['KeyB', 'KeyN'].includes(e.code)) { Equipo.close(); e.stopImmediatePropagation(); e.preventDefault(); return; } if (Equipo.key(e)) { e.stopImmediatePropagation(); e.preventDefault(); } return; }
     if (!stage && Modos.ui() && !e.repeat) { e.stopImmediatePropagation(); e.preventDefault(); Modos.key(e); return; }
     if (!stage && Arena.ui() && !e.repeat) { e.stopImmediatePropagation(); e.preventDefault(); Arena.key(e); return; }
@@ -121,7 +124,10 @@ const Main = (() => {
     Partidas.nueva([k0, k1], two ? 'dos' : 'solo', null, ar ? { modo: ar.modo } : null);
     Game.startRun([k0, k1], ar || undefined);
   }
+  // la subida de esa partida ya terminó: primero se escoge desde qué piso vuelven a subir
+  let deStage = 3; function aCierre(p) { deStage = stage === 9 ? deStage : stage || 3; Cierre.abre(p.fin, p, true); go(9); fade = 0.35; }
   function continuar(p) {
+    if (p.fin) { aCierre(p); return; }
     two = p.mode === 'dos'; go(0); fade = 0.5; Hud.local = 0; Hud.split = two;
     Game.setControl('human', two ? 'human' : 'ai');
     Partidas.abrir(p); Game.startRun(p.kinds, p);
@@ -149,8 +155,11 @@ const Main = (() => {
   function step(now) {
     const real = Math.min(0.05, (now - last) / 1000); last = now; FX.frameTime(real);
     const menu = stage !== 0 && stage !== 4 && !(stage === 8 && st.opDe === 4); Render.quiet = (stage !== 0 && !(online && (stage === 4 || stage === 8))) || Equipo.isOpen(); Hud.update();
+    if (stage === 9) { const c = cv.getContext('2d'); Game.G.time += real; Cierre.draw(c, real); telonFin(c, real); Son.mira(real, true); return; }
     if (menu) { const c = cv.getContext('2d'); Game.G.time += real; Menus.draw(c, stage, state()); Album.draw(c, real); telonFin(c, real); Son.mira(real, true); return; } // (en los menús solo corre la escena de la portada: el celular descansa)
-    if (((stage !== 4 && stage !== 8) || online) && !(window.__babel && window.__babel.hold) && !((Equipo.isOpen() || Modos.ui()) && !online)) { try { Game.update(real); Dones.tick(real); Equipo.tick(real); Partidas.tick(); Modos.tick(); Album.mira(real); } catch (e) { if (errN++ < 3) console.error(e); } Album.toma(cv); } Render.draw(real); // (si la lógica falla, la imagen igual se dibuja: nunca se queda pegada)
+    if (((stage !== 4 && stage !== 8) || online) && !(window.__babel && window.__babel.hold) && !((Equipo.isOpen() || Modos.ui() || Cierre.ui()) && !online)) { try { Game.update(real); Dones.tick(real); Equipo.tick(real); Partidas.tick(); Modos.tick(); Cierre.tick(real); Album.mira(real); } catch (e) { if (errN++ < 3) console.error(e); } Album.toma(cv); }
+    if (stage === 0 && Cierre.ui()) { const c = cv.getContext('2d'); Cierre.estado(); Cierre.draw(c, real); telonFin(c, real); Son.mira(real, true); return; } // (sin llamas: la pantalla de cierre lo cubre todo)
+    Render.draw(real); // (si la lógica falla, la imagen igual se dibuja: nunca se queda pegada)
     const ctx = cv.getContext('2d');
     if (stage === 4 || stage === 8) { Hud.draw(ctx); Menus.draw(ctx, stage, state()); } else { if (!Game.G.asc && !Game.G.fin && !Equipo.isOpen()) Hud.draw(ctx); Equipo.drawCard(ctx); Dones.draw(ctx); Torre.drawMap(ctx); Arena.drawTop(ctx); Torre.drawTrans(ctx); Modos.draw(ctx, real); if (typeof Final !== 'undefined') Final.drawTop(ctx, Render.V); Equipo.draw(ctx); if (Hud.touch && !Game.G.fin && !Game.G.asc && !Game.G.boonOffer && !Torre.mapOpen && !(Game.G.trans && Game.G.trans.ph === 'dark')) { if (!Equipo.isOpen()) { if (!Arena.ui()) drawPauseBtn(ctx); if (!Game.G.duel) drawBagBtn(ctx); } } }
     Album.aviso(ctx, real); telonFin(ctx, real); Son.mira(real);
@@ -170,6 +179,6 @@ const Main = (() => {
   // las dos letras tienen que estar listas antes de hornear títulos (si algo falla, arranca igual)
   (document.fonts && document.fonts.load ? Promise.all([document.fonts.load('800 24px Cinzel', 'BABELáñ'), document.fonts.load('800 12px Nunito', 'áñ')]).catch(() => {}) : Promise.resolve()).then(boot);
   Hub.onPlay(ev => { const f = () => (ready ? hubPlay(ev) : setTimeout(f, 60)); f(); });
-  return { netBegin, hubPlay, get online() { return online; }, skip(k0 = 'guard', k1, isTwo = false) { two = isTwo; st.picks = [k0, k1 || Game.PARTNER[k0]]; begin(st.picks[0], st.picks[1]); }, continuar, salir, state, set stage(v) { if (v === 3 || v === 5) abrirLista(v); go(v); }, get stage() { return stage; }, get ready() { return ready; } };
+  return { deCierre() { go(deStage); fade = 0.35; }, netBegin, hubPlay, get online() { return online; }, skip(k0 = 'guard', k1, isTwo = false) { two = isTwo; st.picks = [k0, k1 || Game.PARTNER[k0]]; begin(st.picks[0], st.picks[1]); }, continuar, salir, state, set stage(v) { if (v === 3 || v === 5) abrirLista(v); go(v); }, get stage() { return stage; }, get ready() { return ready; } };
 })();
-window.__babel = { IU, Arena, Modos, Son, Opciones, Portada, Menus, Album, Game, Render, Hud, FX, Poderes, Main, Hero, Dones, Boss, Subida, Final: typeof Final !== 'undefined' ? Final : null, Partidas, Torre, Suerte, Util, Equipo, Oficios, Habitantes: typeof Habitantes !== 'undefined' ? Habitantes : null, Mascotas: typeof Mascotas !== 'undefined' ? Mascotas : null, Viva: typeof Viva !== 'undefined' ? Viva : null, NetGame: typeof NetGame !== 'undefined' ? NetGame : null, touch: v => Hud.setTouch(v) };
+window.__babel = { IU, Llamas, Bravas, Cierre, Arena, Modos, Son, Opciones, Portada, Menus, Album, Game, Render, Hud, FX, Poderes, Main, Hero, Dones, Boss, Subida, Final: typeof Final !== 'undefined' ? Final : null, Partidas, Torre, Suerte, Util, Equipo, Oficios, Habitantes: typeof Habitantes !== 'undefined' ? Habitantes : null, Mascotas: typeof Mascotas !== 'undefined' ? Mascotas : null, Viva: typeof Viva !== 'undefined' ? Viva : null, NetGame: typeof NetGame !== 'undefined' ? NetGame : null, touch: v => Hud.setTouch(v) };

@@ -112,11 +112,11 @@ const Render = (() => {
         if (dev) { ctx.globalCompositeOperation = 'lighter'; glowAt(Util.SIGN_COL[dev], D.x, y - 15, 16, 0.5 * fa); ctx.globalCompositeOperation = 'source-over'; img(Util.sign(dev), D.x, y - 15, 7, 7, fa); }
         if (fight) { img(Util.sign('fight'), D.x - 8, y, 7, 7, fa); img(ic, D.x + 8, y, 7, 7, fa); } else img(ic, D.x, y, 7, 7, fa);
         const lab = fight ? Game.REWARDS[D.reward] : D.secret ? '¿?' : (Torre.KN[D.kind] || '');
-        ctx.save(); ctx.globalAlpha = fa; ctx.setTransform(V.s, 0, 0, V.s, sx(D.x), sy(y + 10)); Pix.text(ctx, lab, 0, 0, { col: '#ffe9a8', outline: '#140c14', align: 'center' }); const sub2 = dev ? Torre.EV_LAB[dev] : D.kind === 'preso' && G.floor ? Torre.preso(G.floor).corto : null; if (sub2) Pix.text(ctx, sub2, 0, 9, { col: Util.SIGN_COL[dev || D.kind], outline: '#140c14', align: 'center' }); ctx.restore(); }
+        ctx.save(); ctx.globalAlpha = fa; ctx.setTransform(V.s, 0, 0, V.s, sx(D.x), sy(y + 10)); Pix.text(ctx, lab, 0, 0, { col: '#ffe9a8', outline: '#140c14', align: 'center' }); const sub2 = dev ? Torre.EV_LAB[dev] : D.kind === 'preso' && G.floor ? Torre.preso(G.floor).corto : D.kind === 'fight' && !D.reward && Llamas.ganada(D.to) ? 'YA GANADA' : null; if (sub2) Pix.text(ctx, sub2, 0, 9, { col: Util.SIGN_COL[dev || D.kind], outline: '#140c14', align: 'center' }); ctx.restore(); }
       else if (D.reward) { const ic = spr.rew[D.reward]; ctx.globalCompositeOperation = 'lighter'; glowAt(D.reward === 'jefe' ? '#ff6a40' : '#ffd890', D.x, y, 22, 0.6 + 0.2 * Math.sin(T * 4)); ctx.globalCompositeOperation = 'source-over';
         img(ic, D.x, y, 7, 7); ctx.save(); ctx.setTransform(V.s, 0, 0, V.s, sx(D.x), sy(y + 10)); Pix.text(ctx, Game.REWARDS[D.reward], 0, 0, { col: '#ffe9a8', outline: '#140c14', align: 'center' }); ctx.restore(); } }
     // en el suelo: charcos de la Alquimista, quemaduras, escarcha, círculos de los poderes, la Ascensión (lienzo chico)
-    if (typeof Poderes !== 'undefined') low(gc, gg, g => { if (typeof AmaruJefe !== 'undefined') AmaruJefe.drawGround(g); if (G.sub) Subida.drawGround(g); Poderes.drawGround(g, api); });
+    if (typeof Poderes !== 'undefined') low(gc, gg, g => { if (typeof AmaruJefe !== 'undefined') AmaruJefe.drawGround(g); if (G.sub) Subida.drawGround(g); const n = Poderes.drawGround(g, api); return Bravas.suelo(g) > 0 ? true : n; });
     if (typeof Torre !== 'undefined') Torre.drawLow(img);
     if (typeof Reglas !== 'undefined') Reglas.drawLow(ctx, V, sx, sy);
     // sombras y aros de los jugadores (en el suelo)
@@ -178,7 +178,7 @@ const Render = (() => {
     ctx.drawImage(lc, Math.round((Math.floor(V.cx / 2) * 2 - V.cx) * V.s), Math.round((Math.floor(V.cy / 2) * 2 - V.cy) * V.s), lc.width * 2 * V.s, lc.height * 2 * V.s);
     ctx.imageSmoothingEnabled = false;
     // capa de efectos en pixel art (aditiva, después de la luz: los poderes brillan también a oscuras)
-    low(fxc, fxg, g => { FX.drawLow(g); Boss.drawLow(g); EsfingeJefe.drawLow(g); NagaJefe.drawLow(g); AmaruJefe.drawLow(g); LoboJefe.drawLow(g); SimurghJefe.drawLow(g); ArqJefe.drawLow(g); if (G.sub) Subida.drawLow(g); if (G.fin && typeof Final !== 'undefined') Final.drawLow(g); if (typeof Poderes !== 'undefined') Poderes.drawAdd(g, api); FX.drawShapes(g, true); }, 'lighter');
+    low(fxc, fxg, g => { FX.drawLow(g); Bravas.drawLow(g); Boss.drawLow(g); EsfingeJefe.drawLow(g); NagaJefe.drawLow(g); AmaruJefe.drawLow(g); LoboJefe.drawLow(g); SimurghJefe.drawLow(g); ArqJefe.drawLow(g); if (G.sub) Subida.drawLow(g); if (G.fin && typeof Final !== 'undefined') Final.drawLow(g); if (typeof Poderes !== 'undefined') Poderes.drawAdd(g, api); FX.drawShapes(g, true); }, 'lighter');
     // brillos aditivos
     ctx.globalCompositeOperation = 'lighter';
     if (typeof Poderes !== 'undefined') Poderes.glow(glowAt, api);
@@ -193,7 +193,7 @@ const Render = (() => {
     FX.drawParts(ctx, V, true);
     // rayos de sol que entran en diagonal
     if (R.sun && FX.budget > 0.6) sunShafts(T); // (si el aparato va lento, sin rayos de sol)
-    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalCompositeOperation = 'source-over'; Bravas.senales(img, glowAt, ctx);
     if (G.sub) Subida.drawTop(ctx, V);
     if (typeof AmaruJefe !== 'undefined') AmaruJefe.drawTop(ctx, V);
     if (typeof SimurghJefe !== 'undefined') SimurghJefe.drawTop(ctx, V);
@@ -274,6 +274,7 @@ const Render = (() => {
     img(e.face > 0 ? fr.r : fr.l, e.x, e.y + dy, ox, Beast.OY, a);
     if (e.hurt > 0) img(e.face > 0 ? fr.wr : fr.wl, e.x, e.y, ox, Beast.OY, Math.min(1, e.hurt / 0.12) * 0.9);
     if (typeof Poderes !== 'undefined' && e.state !== 'die') Poderes.foeOver(e, e.face > 0 ? fr.r : fr.l, ox, Beast.OY, api);
+    if (e.br && e.state !== 'die') Bravas.over(e, img, glowAt, ctx);
     if (e.mark > 0 && e.state !== 'die') { const y = e.y - (Game.FOE[e.kind] || Game.FOE.golem).markY + Math.sin(Game.G.time * 6) * 1.5; ctx.save(); ctx.setTransform(V.s, 0, 0, V.s, sx(e.x), sy(y)); ctx.fillStyle = '#ff6a4a'; ctx.fillRect(-1, -3, 2, 1); ctx.fillRect(-3, -1, 1, 2); ctx.fillRect(2, -1, 1, 2); ctx.fillRect(-1, 2, 2, 1); ctx.fillStyle = '#ffe0d0'; ctx.fillRect(0, 0, 1, 1); ctx.restore(); }
     if (e.state !== 'die' && e.hp < e.max) { const w = 22, x = Math.round(e.x - w / 2), y = Math.round(e.y + 4); ctx.fillStyle = 'rgba(20,10,16,0.8)'; ctx.fillRect(sx(x - 1), sy(y - 1), (w + 2) * V.s, 3 * V.s); ctx.fillStyle = '#e04a3a'; ctx.fillRect(sx(x), sy(y), Math.max(0, Math.round(w * e.hp / e.max)) * V.s, V.s); ctx.fillStyle = '#ff9a7a'; ctx.fillRect(sx(x), sy(y), Math.max(0, Math.round(w * e.hp / e.max)) * V.s, Math.max(1, V.s >> 1)); }
   }
@@ -292,7 +293,7 @@ const Render = (() => {
     if (G.fin && typeof Final !== 'undefined') Final.lights(L);
     if (typeof Sotano !== 'undefined') Sotano.lights(L);
     for (const c of G.cauldrons) L(c.x, c.y - 8, 90, [120, 255, 160], 0.45); for (const p of G.pools) if (p.k !== 'smoke') L(p.x, p.y, p.r * 2.4, [80, 220, 130], 0.25);
-    FX.drawLights(L); if (typeof Poderes !== 'undefined') Poderes.lights(L); if (typeof AmaruJefe !== 'undefined') AmaruJefe.lights(L); if (typeof LoboJefe !== 'undefined') LoboJefe.lights(L); if (typeof SimurghJefe !== 'undefined') SimurghJefe.lights(L); if (typeof ArqJefe !== 'undefined') ArqJefe.lights(L);
+    FX.drawLights(L); Bravas.lights(L); if (typeof Poderes !== 'undefined') Poderes.lights(L); if (typeof AmaruJefe !== 'undefined') AmaruJefe.lights(L); if (typeof LoboJefe !== 'undefined') LoboJefe.lights(L); if (typeof SimurghJefe !== 'undefined') SimurghJefe.lights(L); if (typeof ArqJefe !== 'undefined') ArqJefe.lights(L);
   }
   function sunShafts(T) {
     ctx.globalCompositeOperation = 'screen';

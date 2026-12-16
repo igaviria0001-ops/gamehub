@@ -308,7 +308,7 @@ const Subida = (() => {
     opt = opt || {}; const R = G.room, [A, B] = Game.foesOf(), kind = opt.kind || (rnd() < 0.55 ? A : B), F = Game.FOE[kind];
     const x = opt.x != null ? opt.x : rr(R.bounds[0] + 30, R.bounds[1] - 30), y = opt.y != null ? opt.y : rr(R.bounds[2] + 40, R.bounds[3] - 30);
     FX.add({ k: 'tele', x: () => x, y: () => y, r: 18, life: 0.55 });
-    Game.later(0.55, () => { if (!G.sub || G.sub.done) return; const hp = F.hp * Game.hpMul() * (opt.thief ? 0.5 : 1);
+    Game.later(0.55, () => { if (!G.sub || G.sub.done) return; const hp = F.hp * (1 + (Game.hpMul() - 1) * 0.6) * (opt.thief ? 0.5 : 1); // (aguantan menos que en las salas: es el respiro entre pisos)
       G.foes.push(Object.assign({ kind, x, y, vx: 0, vy: 0, face: x < R.RW / 2 ? 1 : -1, anim: 'walk', at: 0, hp, max: hp, state: 'enter', t: 0.3, hurt: 0, last: [-9, -9], alpha: 0.6, r: F.r, tele: null, mark: 0, slow: 0 },
         opt.thief ? { thief: 1, noAtk: true, lhp: hp } : null, opt.hunt ? { hunt: 1 } : null));
       G.shake = Math.max(G.shake, 3); FX.burst(x, y, 0, 14, ['#e8d8b0', '#c8a878'], 80, { g: 300 }); FX.add({ k: 'ring', x, y, r0: 4, r1: 30, w: 2, col: 'rgba(232,216,176,A)', life: 0.3 }); });

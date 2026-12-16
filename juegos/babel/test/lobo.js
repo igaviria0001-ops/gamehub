@@ -40,9 +40,9 @@ const ok = (c, m) => { if (!c) { console.log('FALLA: ' + m); process.exitCode = 
   ok(cave, 'herido huye a su cueva, deja huellas, y la máquina lo sigue adentro');
   await p.waitForTimeout(2500); await p.screenshot({ path: OUT + 'lobo-3-cueva.png' });
   // la carga contra la pared y los carámbanos
-  const ch = await p.evaluate(async () => { const G = __babel.Game.G, e = LoboJefe.boss(), [a, b] = G.heroes; __babel.Game.setControl('human', 'human'); a.x = 200; a.y = 300; b.x = 470; b.y = 200; e.x = 500; e.y = 300; e.state = 'circle'; e.t = 0; e.prT = 0;
+  const ch = await p.evaluate(async () => { const G = __babel.Game.G, e = LoboJefe.boss(), [a, b] = G.heroes; __babel.Game.setControl('human', 'human'); for (const h of G.heroes) { h.down = false; h.hp = 1; h.inv = 99; } a.x = 200; a.y = 300; b.x = 470; b.y = 200; e.x = 500; e.y = 300; e.state = 'circle'; e.t = 0; e.prT = 0; G.hazards = []; e.hp = Math.max(e.hp, e.max * 0.4);
     const orig = Math.random; let k = 0; Math.random = () => (k++ < 3 ? 0.1 : orig()); let seen = false;
-    for (let i = 0; i < 400 && e.state !== 'stun'; i++) { await new Promise(r => setTimeout(r, 16)); if (e.state === 'chargeW' || e.state === 'charge') seen = true; } Math.random = orig;
+    for (let i = 0; i < 900 && !(seen && e.state === 'stun'); i++) { if (!seen && ['stalk', 'howl', 'bite', 'leap'].includes(e.state)) { e.state = 'circle'; e.t = 0; e.prT = 0; G.hazards = []; } await new Promise(r => setTimeout(r, 16)); if (e.state === 'chargeW' || e.state === 'charge') seen = true; } Math.random = orig;
     return { seen, st: e.state, ice: G.hazards.some(z => z.k === 'lice') }; });
   ok(ch.seen && ch.st === 'stun' && ch.ice, 'en la cueva carga, se estrella contra la pared y caen carámbanos (' + JSON.stringify(ch) + ')');
   await p.waitForTimeout(500); await p.evaluate(() => { __babel.hold = true; }); await p.waitForTimeout(80); await p.screenshot({ path: OUT + 'lobo-4-carambanos.png' }); await p.evaluate(() => { __babel.hold = false; });

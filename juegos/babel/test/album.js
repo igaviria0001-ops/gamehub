@@ -19,7 +19,7 @@ const ok = (c, m) => { if (!c) { console.log('FALLA: ' + m); process.exitCode = 
   await p.evaluate(() => { const { Game } = __babel, G = Game.G; G.dones = [[{ p: 'sol', slot: 'ataque' }], [{ p: 'marea', slot: 'ataque' }]]; G.lazo = 100; Game.ascension(); });
   ok(await espera('ascension'), 'la Ascensión doble deja su foto'); await juego(2.5);
   // 2 · la caída más tonta
-  await p.evaluate(() => { const { Game } = __babel, G = Game.G; G.heroes[0].inv = 0; Game.hurtHero(G.heroes[0], 3, G.heroes[1]); }); ok(await espera('caida'), 'la caída más tonta también');
+  await p.evaluate(() => { const { Game } = __babel, G = Game.G; G.heroes[0].inv = 0; G.heroes[0].hp = 0.05; Game.hurtHero(G.heroes[0], 3, G.heroes[1]); }); ok(await espera('caida'), 'la caída más tonta también');
   // 3 · el golpe final al Lamassu
   await p.evaluate(() => { const { Game } = __babel, G = Game.G; Game.enterRoom(G.floor.bossId); G.trans = null; }); await juego(3.5);
   await p.evaluate(() => { const { Game } = __babel, G = Game.G; G.heroes.forEach(h => { h.hp = 1; h.down = false; h.x = G.boss.x - 40; h.y = G.boss.y + 20; }); G.boss.state = 'idle'; G.boss.hp = 1; Game.damage(G.boss, 60, G.heroes[0], 0, { big: true }); });

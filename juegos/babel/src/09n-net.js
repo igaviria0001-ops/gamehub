@@ -85,7 +85,7 @@ const NetGame = (() => {
     return {
       rm: [G.floor.n, G.floor.idx, G.roomN || 0, G.floor.seed || 0],
       h: G.heroes.map(h => [r1(h.x), r1(h.y), r1(h.z), h.face, h.anim, r2(h.at), r2(h.hp), h.down ? 1 : 0, r2(h.revive), r2(Math.max(0, h.hurt)), r2(Math.max(0, h.inv)), r2(Math.max(0, h.sp)), r2(Math.max(0, h.block)), r2(Math.max(0, h.crystal)), r2(Math.max(0, h.dash)), h.fly ? 1 : 0, Math.round(h.vx), Math.round(h.vy), r2(Math.max(0, h.dashCd)), r2(h.sink || 0), r2(Math.max(0, h.rooted || 0)), r2(h.cold || 0), r2(Math.max(0, h.frozen || 0)), r2(h.fall || 0)]),
-      f: G.foes.map(e => [idOf(e), e.kind, e.boss ? 1 : 0, r1(e.x), r1(e.y), e.face, e.anim, r2(e.at), r2(e.t), Math.round(e.hp), Math.round(e.max), e.state, r2(e.alpha == null ? 1 : e.alpha), r2(Math.max(0, e.hurt)), r2(Math.max(0, e.mark || 0)), stMask(e), e.phase || 0, e.dir ? [r2(e.dir[0]), r2(e.dir[1])] : 0]),
+      f: G.foes.map(e => [idOf(e), e.kind, e.boss ? 1 : 0, r1(e.x), r1(e.y), e.face, e.anim, r2(e.at), r2(e.t), Math.round(e.hp), Math.round(e.max), e.state, r2(e.alpha == null ? 1 : e.alpha), r2(Math.max(0, e.hurt)), r2(Math.max(0, e.mark || 0)), stMask(e), e.phase || 0, e.dir ? [r2(e.dir[0]), r2(e.dir[1])] : 0, Bravas.cod(e)]),
       s: G.shots.map(x => [idOf(x), x.k, r1(x.x), r1(x.y), r1(x.z || 0), Math.round(x.vx || 0), Math.round(x.vy || 0), r1(x.rot || 0), (x.pierce ? 1 : 0) | (x.bolt ? 2 : 0) | (x.amph ? 4 : 0)]),
       l: G.loot.map(x => [idOf(x), x.kind === 'part' ? 1 : 0, r1(x.x), r1(x.y), r1(x.z)]),
       p: G.pools.map(x => [r1(x.x), r1(x.y), r1(x.r), r2(x.t), r2(x.life), x.k === 'smoke' ? 1 : 0]),
@@ -102,7 +102,7 @@ const NetGame = (() => {
       u: G.sub ? [r1(G.sub.y), r1(G.sub.chain), r2(G.sub.prog), G.sub.jam == null ? -1 : G.sub.jam, G.sub.fixed, G.sub.done ? 1 : 0, r2(G.sub.t), Subida.KINDS.indexOf(G.sub.kind), r2(G.sub.a || 0), r2(G.sub.b || 0), r2(G.sub.after || 0)] : 0,
       du: typeof Arena !== 'undefined' && G.duel ? Arena.net() : 0,
       sl: NetPlay.slow('sl', { gear: G.gear, dones: G.dones, doors: (R.doors || []).map(d => [d.open ? 1 : 0, d.reward || '', d.to == null ? -1 : d.to, d.kind || '']), kinds: G.kinds, ctrl: G.ctrl,
-        mo: G.modo || null, ci: G.cierre ? Object.assign({}, G.cierre, { t: 0 }) : null, xr: G.xpRun || [0, 0], tal: G.tal, lv: Oficios.lvls(), hab: G.hab || {}, tej: G.tej || [{}, {}], pet: G.pet || [null, null], cu: G.curse || null, po: G.pocion || [null, null], aw: typeof Viva !== 'undefined' ? Viva.netAwards() : null, ev: typeof Viva !== 'undefined' ? Viva.netEv() : null, hb: G.herrero || (G.rescued || []).some(x => x.herrero) ? 1 : 0,
+        ll: Llamas.net(), mo: G.modo || null, ci: G.cierre ? Object.assign({}, G.cierre, { t: 0 }) : null, xr: G.xpRun || [0, 0], tal: G.tal, lv: Oficios.lvls(), hab: G.hab || {}, tej: G.tej || [{}, {}], pet: G.pet || [null, null], cu: G.curse || null, po: G.pocion || [null, null], aw: typeof Viva !== 'undefined' ? Viva.netAwards() : null, ev: typeof Viva !== 'undefined' ? Viva.netEv() : null, hb: G.herrero || (G.rescued || []).some(x => x.herrero) ? 1 : 0,
         ro: Torre.state(), path: G.floor.path, res: G.rescued || [], eq: G.eq, bag: G.bag, ic: G.itemCard ? { it: G.itemCard.it, who: G.itemCard.who, put: G.itemCard.put, kind: G.itemCard.kind } : null,
         bo: G.boonOffer ? { cards: G.boonOffer.cards, order: G.boonOffer.order, step: G.boonOffer.step } : null }),
     };
@@ -117,7 +117,7 @@ const NetGame = (() => {
     if (Array.isArray(sl.kinds) && sl.kinds.length === 2) G.kinds = sl.kinds;
     if (Array.isArray(sl.gear)) { G.gear = sl.gear; G.heroes.forEach((h, i) => { const k = JSON.stringify(G.gear[i] || {}); if (k !== gearKey[i]) { gearKey[i] = k; h.spr = Hero.get(h.kind, i, G.gear[i] || {}); } }); }
     if (Array.isArray(sl.dones)) G.dones = sl.dones;
-    if ('mo' in sl) G.modo = sl.mo || null; if ('ci' in sl) G.cierre = sl.ci ? G.cierre || Object.assign({}, sl.ci) : null;
+    if ('mo' in sl) G.modo = sl.mo || null; if (sl.ll) Llamas.fromNet(sl.ll); if ('ci' in sl) G.cierre = sl.ci ? G.cierre || Object.assign({}, sl.ci) : null;
     if (sl.xr) Oficios.fromHost(sl.xr, sl.lv); if (Array.isArray(sl.tal)) G.tal = sl.tal;
     if (typeof Habitantes !== 'undefined') Habitantes.fromHost(sl.hab, sl.tej); if (typeof Mascotas !== 'undefined') Mascotas.fromHost(sl.pet); if (typeof Viva !== 'undefined') { Viva.fromHost(sl.cu, sl.po, sl.aw); if (sl.ev) Viva.fromEv(sl.ev.ev, sl.ev.rt); } if ('hb' in sl) G.herrero = !!sl.hb; // (la tejedora, la maestra y el herrero: también en el campamento de este aparato)
     if (Array.isArray(sl.eq)) G.eq = sl.eq; if (Array.isArray(sl.bag)) G.bag = sl.bag;
@@ -152,7 +152,7 @@ const NetGame = (() => {
       e.x = near ? lerp(a[3], b[3], k) : b[3]; e.y = near ? lerp(a[4], b[4], k) : b[4]; e.face = b[5]; e.anim = b[6];
       e.at = a[6] === b[6] && b[7] >= a[7] ? lerp(a[7], b[7], k) : b[7]; e.t = a[11] === b[11] && b[8] >= a[8] ? lerp(a[8], b[8], k) : b[8];
       e.hp = b[9]; e.max = b[10]; e.state = b[11]; e.alpha = lerp(a[12], b[12], k); e.hurt = b[13]; e.mark = b[14];
-      const m = b[15]; for (let i = 0; i < ST.length; i++) e.st[ST[i]] = m & (1 << i) ? 1 : 0; e.phase = b[16]; e.dir = b[17] || null; list.push(e); }
+      const m = b[15]; for (let i = 0; i < ST.length; i++) e.st[ST[i]] = m & (1 << i) ? 1 : 0; e.phase = b[16]; e.dir = b[17] || null; e.br = Bravas.deCod(b[18]); list.push(e); }
     for (const id of [...fmap.keys()]) if (!seen.has(id)) fmap.delete(id);
     G.foes = list; G.boss = list.find(e => e.boss) || null;
     // flechas, frascos, botín y peligros del jefe: por número, a mitad de camino

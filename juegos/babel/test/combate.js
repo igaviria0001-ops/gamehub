@@ -16,11 +16,11 @@ const { chromium } = require('./util'), path = require('path');
   const r = await p.evaluate(() => { const G = __babel.Game.G; return { kills: G.kills, wave: G.wave, gold: G.gold, parts: G.parts, hp: G.heroes.map(h => +h.hp.toFixed(2)), lazo: Math.round(G.lazo), ctrl: G.ctrl }; });
   console.log(JSON.stringify(r));
   // caer y levantar
-  await p.evaluate(() => { const G = __babel.Game.G; G.heroes[0].inv = 0; __babel.Game.hurtHero(G.heroes[0], 2, G.heroes[1]); });
+  await p.evaluate(() => { const G = __babel.Game.G; G.heroes[0].inv = 0; G.heroes[0].hp = 0.05; __babel.Game.hurtHero(G.heroes[0], 2, G.heroes[1]); });
   const d0 = await p.evaluate(() => __babel.Game.G.heroes[0].down);
-  await p.waitForTimeout(10000);
+  let sube = false; for (let i = 0; i < 40 && !sube; i++) { await p.waitForTimeout(300); sube = await p.evaluate(() => !__babel.Game.G.heroes[0].down); } // (quieto entre criaturas puede volver a caer: basta con que lo levante)
   const r2 = await p.evaluate(() => { const G = __babel.Game.G; return { down: G.heroes.map(h => h.down), revive: +G.heroes[0].revive.toFixed(2) }; });
-  console.log('cayó:', d0, '· después', JSON.stringify(r2));
+  console.log('cayó:', d0, '· lo levantó:', sube, '· después', JSON.stringify(r2));
   // cada oficio como jugador: atacar, especial, pareja, rodar
   const res = {};
   for (const k of ['arch', 'alch', 'dancer']) {
@@ -35,5 +35,5 @@ const { chromium } = require('./util'), path = require('path');
   }
   console.log('oficios', JSON.stringify(res));
   console.log(errs.join('\n') || 'sin errores'); await b.close();
-  if (errs.length || r.kills < 2 || !d0 || r2.down[0] || Object.values(res).some(v => v.kills < 1)) process.exit(1);
+  if (errs.length || r.kills < 2 || !d0 || !sube || Object.values(res).some(v => v.kills < 1)) process.exit(1);
 })();

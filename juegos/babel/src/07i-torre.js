@@ -186,7 +186,7 @@ const Torre = (() => {
   function furnish(R, sp, F) {
     if (sp.kind !== 'camp') mapT = 0;
     if (typeof Suerte !== 'undefined') Suerte.entra(F, sp); // (al pasar de piso se anota lo que salió y lo que no)
-    RS = { u: [], say: null }; fort = null; R.inter = []; R.npcs = []; R.solids = []; R.traps = null; R.crack = null; R.node = sp;
+    guardaSala(); RS = { u: [], say: null, id: sp.id, n: F.n }; fort = null; R.inter = []; R.npcs = []; R.solids = []; R.traps = null; R.crack = null; R.node = sp;
     const q = mulberry((F.seed + sp.id * 7919) | 0);
     if (sp.kind === 'shop') shop(R, sp, F, q);
     else if (sp.kind === 'shrine') shrine(R, sp, F, q);
@@ -202,8 +202,11 @@ const Torre = (() => {
     if (sp.secret != null) crack(R, sp, F, q);
     if (typeof Reglas !== 'undefined') Reglas.furnish(R, sp, F, q);
     if (typeof Mascotas !== 'undefined') Mascotas.furnish(R, sp, F); // (una mascota escondida, si es su sala)
-    if (pending && pending.idx === sp.id && Array.isArray(pending.u)) { applyState({ u: pending.u }); } pending = null;
+    if (pending && pending.idx === sp.id && Array.isArray(pending.u)) applyState({ u: pending.u }); else if (Llamas.usado(sp.id)) applyState({ u: Llamas.usado(sp.id).slice() }); pending = null; // (lo que ya usaron en este piso sigue usado)
+    if (R.prisoner && RS.u[R.prisoner.jaula]) { R.prisoner.fuera = true; R.prisoner.lines = null; R.prisoner = null; } // (ya lo habían liberado)
   }
+  // al salir de una sala (o al caer los dos): lo usado queda anotado para cuando vuelvan a pasar por ella
+  function guardaSala() { if (RS && RS.id != null) Llamas.recuerda(RS.id, RS.n, RS.u.map(v => (fort && v === 2 ? 0 : v))); }
   const lin = (g, x0, y0, x1, y1, st) => { const gr = g.createLinearGradient(x0, y0, x1, y1); st.forEach((s, i) => gr.addColorStop(i / (st.length - 1), s)); return gr; };
   // alfombra pintada en el suelo (bordes, flecos, motivos de cada mundo)
   function rug(R, cx, cy, w, h, world) {
@@ -219,7 +222,7 @@ const Torre = (() => {
   function npc(R, world, role, x, y, extra) {
     const L = look(world, role), o = Object.assign({ role, name: L.name, look: L.look, lines: L.lines || null, x, y, face: 1, last: -99 }, extra || {});
     o.i = R.npcs.length; R.npcs.push(o);
-    R.props.push({ x, y, shadow: 9, draw: img => { const fr = Util.person(o.look, Math.floor((G.rt || 0) / 0.6 + o.i) % 2), hs = G.heroes.filter(h => !h.down);
+    R.props.push({ x, y, shadow: 9, draw: img => { if (o.fuera) return; const fr = Util.person(o.look, Math.floor((G.rt || 0) / 0.6 + o.i) % 2), hs = G.heroes.filter(h => !h.down);
       if (hs.length) { const h = hs.reduce((a, b) => (dist(a, o) < dist(b, o) ? a : b)); if (Math.abs(h.x - o.x) > 6) o.face = Math.sign(h.x - o.x); }
       img(o.face > 0 ? fr : flip(fr), o.x, o.y, 24, 64, o.alpha); } });
     return o;
@@ -298,10 +301,11 @@ const Torre = (() => {
     const cx = RW / 2, fy = 252;
     R.props.push({ x: cx, y: fy, img: Util.fountain(F.world), ox: 32, oy: 46, shadow: 30 }); solid(R, cx - 30, fy - 16, cx + 30, fy + 2);
     const o = slot({ k: 'fount' });
-    inter(R, { x: cx, y: fy + 8, r: 40, o, label: () => (RS.u[o.slot] ? null : 'BEBER DE LA FUENTE'), sub: () => 'Cura a los dos del todo', use: h => {
+    inter(R, { x: cx, y: fy + 8, r: 40, o, label: () => (RS.u[o.slot] ? null : 'BEBER DE LA FUENTE'), sub: () => (Llamas.faltan() ? 'Cura a los dos del todo · o enciendan una llama' : 'Cura a los dos del todo'), use: h => {
       if (RS.u[o.slot]) return; RS.u[o.slot] = 1; Game.play(h, 'a1');
       for (const x of G.heroes) { x.down = false; x.hp = 1; FX.play('gift', { x: Math.round(x.x), y: Math.round(x.y), x0: Math.round(cx), y0: Math.round(fy - 30), k: 'heal' }); }
       Game.addLazo(20); FX.text(cx, fy - 60, 'VIDA LLENA', '#9fe8ff', true); FX.add({ k: 'ring', x: cx, y: fy, r0: 6, r1: 70, w: 3, col: 'rgba(160,230,255,A)', life: 0.5 }); } });
+    Llamas.descanso(R, { inter, solid }, o, () => RS); // (beber o encender una llama)
     const e = npc(R, F.world, 'escriba', cx - 120, fy - 10, { greet: true, lines: HINT[F.world] || HINT.babilonia });
     inter(R, { x: e.x, y: e.y + 8, r: 30, o: e, label: () => 'HABLAR', sub: () => e.name, use: () => say(e, (HINT[F.world] || HINT.babilonia)[(e.k = ((e.k || 0) + 1) % 3)]) });
     R.ambient = R.ambient.map(v => Math.round(v * 0.8)); R.grade = Object.assign({}, R.grade, { tint: [150, 210, 255], amt: 0.06 });
@@ -383,7 +387,7 @@ const Torre = (() => {
     if (role === 'prisionero') {
       const hk = typeof Habitantes !== 'undefined' ? Habitantes.captive(F) : null, HL = hk ? Habitantes.LINES[hk] : null; // (la tejedora o la maestra)
       const p = hk ? npc(R, Habitantes.KIND[hk].world, hk, cx, 212, { lines: HL.pre, look: Object.assign({}, look(Habitantes.KIND[hk].world, hk).look, { hold: 'cadenas' }) }) : npc(R, F.world, 'prisionero', cx, 212, { lines: LINES.pre });
-      const o = slot({ k: 'cage' });
+      const o = slot({ k: 'cage' }); p.jaula = o.slot;
       R.props.push({ x: cx, y: 214, shadow: 18, draw: img => img(Util.cage(!!RS.u[o.slot]), cx, 214, 20, 58) }); solid(R, cx - 18, 200, cx + 18, 215);
       inter(R, { x: cx, y: 224, r: 34, o, label: () => (RS.u[o.slot] ? null : 'LIBERAR AL PRISIONERO'), sub: () => p.name, use: h => {
         if (RS.u[o.slot]) return; RS.u[o.slot] = 1; Game.play(h, 'a2'); G.shake = 5; FX.burst(cx, 190, 20, 24, ['#c8a060', '#ffe0a0'], 120, { g: 200 });
@@ -513,10 +517,11 @@ const Torre = (() => {
       const hb = npc(R, 'babilonia', 'herrero', ax - 28, ay - 6, { lines: ['El bronce espera. Tráiganme partes de jefe.', 'Con lo que dejan los jefes forjo piezas de su juego.', 'Una pieza buena se puede mejorar dos veces.'], greet: true });
       R.lights.push({ x: ax, y: ay - 14, r: 70, c: [255, 140, 60], a: 0.45, flick: true });
       inter(R, { x: ax, y: ay + 8, r: 34, o: { k: 'forja', ui: 1 }, label: () => 'LA FORJA', sub: () => hb.name, use: h => { if (typeof Equipo !== 'undefined' && (!G.net || typeof NetPlay === 'undefined' || NetPlay.local(h.id) >= 0)) Equipo.openForge(h.id); } }); }
+    Llamas.camp(R, { npc, inter, solid, rug, say });
     if (typeof Habitantes !== 'undefined') Habitantes.camp(R, F, { npc, inter, solid, rug, say });
     if (typeof Album !== 'undefined') Album.camp(R, { inter, solid }); // el libro de fotos, en su atril
     const list = (G.rescued || []).filter(x => !x.herrero).slice(-3); if (!list.length) return;
-    list.forEach((p, i) => { const x = [606, 580, 252][i], y = [236, 180, 160][i], n = npc(R, p.w, p.r, x, y, { lines: LINES.rescued });
+    list.forEach((p, i) => { const x = [606, 580, 252][i], y = [236, 180, 146][i], n = npc(R, p.w, p.r, x, y, { lines: LINES.rescued });
       const o = slot({ k: 'gift' });
       inter(R, { x, y: y + 8, r: 30, o, label: () => (RS.u[o.slot] ? null : 'HABLAR'), sub: () => n.name, use: h => {
         if (RS.u[o.slot]) return; RS.u[o.slot] = 1; say(n, pick2(LINES.rescued)); Game.giftFrom(x, y - 34);
@@ -644,7 +649,8 @@ const Torre = (() => {
      EMPEZAR UNA SALA ESPECIAL (anfitrión) · cada cuadro · adornos
      ===================================================================== */
   function start(sp) {
-    if (sp.kind === 'meet' && sp.role === 'prisionero') { G.roomWaves = Game.wavesFor(sp.lvl || 2); Game.nextWave(1.2); G.banner = { s: 'UN PRISIONERO', t: 0, life: 2 }; return true; }
+    if (sp.kind === 'reto' && Llamas.ganada(sp.id)) { G.banner = { s: 'SALA DE RETO · YA LA SUPERARON', t: 0, life: 2 }; Game.roomCleared(true); return true; }
+    if (sp.kind === 'meet' && sp.role === 'prisionero') { G.roomWaves = Llamas.oleadas(Game.wavesFor(sp.lvl || 2), sp.id); Game.nextWave(1.2); G.banner = { s: 'UN PRISIONERO', t: 0, life: 2 }; return true; }
     if (sp.kind === 'sotano' && typeof Sotano !== 'undefined') { Sotano.start(sp); return true; }
     const title = { fortuna: 'LA VIAJERA DE LAS MIL PUERTAS', shop: 'EL MERCADER', shrine: 'SANTUARIO ' + ((Dones.PAT[sp.pat] || {}).de || '').toUpperCase(), rest: 'UN LUGAR PARA DESCANSAR', treasure: 'LA SALA DEL TESORO', traps: 'SALA DE TRAMPAS', meet: 'UN ENCUENTRO', secret: 'LA SALA SECRETA' }[sp.kind];
     if (!title) return false;
@@ -695,7 +701,8 @@ const Torre = (() => {
   function cardFor(id) {
     const F = G.floor, sp = F.seq[id]; if (!sp) return null;
     let sub = '';
-    if (sp.kind === 'fight') sub = 'Recompensa: ' + (Game.REWARDS[sp.reward] || '').toLowerCase() + (sp.ev ? ' · ' + ({ eclipse: '¡eclipse!', festival: '¡festival!', tormenta: '¡tormenta!' }[sp.ev] || '') : '');
+    if (sp.kind === 'fight' && Llamas.ganada(id)) sub = 'Ya la ganaron: sin premio';
+    else if (sp.kind === 'fight') sub = 'Recompensa: ' + (Game.REWARDS[sp.reward] || '').toLowerCase() + (sp.ev ? ' · ' + ({ eclipse: '¡eclipse!', festival: '¡festival!', tormenta: '¡tormenta!' }[sp.ev] || '') : '');
     else if (sp.kind === 'reto') sub = 'Contrarreloj: premio raro';
     else if (sp.kind === 'ambulante') sub = 'Algo raro, una sola vez';
     else if (sp.kind === 'shop') sub = look(F.world, 'mercader').name;
@@ -725,7 +732,7 @@ const Torre = (() => {
     T.t += real;
     if (T.ph === 'out' && T.t >= OUT) { T.ph = 'dark'; T.t = 0; T.go = false; }
     if (T.ph === 'dark' && !T.go && T.t >= 0.08) { T.go = true; if (T.fn) T.fn(); else { const id = T.door.to; Game.enterRoom(id, G.floor.seq[id].reward); } }
-    if (T.ph === 'dark' && T.t >= (T.largo ? DARK_PISO : DARK)) { T.ph = 'in'; T.t = 0; }
+    if (T.ph === 'dark' && T.t >= (T.largo ? DARK_PISO : esLlama(T) ? DARK_LLAMA : DARK)) { T.ph = 'in'; T.t = 0; }
     if (T.ph === 'in' && T.t >= IN) G.trans = null;
   }
   // al llegar a una sala: los dos abajo, en la escalera, y suben
@@ -819,10 +826,10 @@ const Torre = (() => {
     if (r < R0 * 1.9) { ctx.beginPath(); ctx.rect(0, 0, W, H); if (r > 0.5) ctx.arc(c[0], c[1], r, 0, TAU, true); ctx.fillStyle = '#06040c'; ctx.fill('evenodd');
       if (r > 2) { ctx.strokeStyle = 'rgba(255,214,140,0.45)'; ctx.lineWidth = 2 * d; ctx.beginPath(); ctx.arc(c[0], c[1], r, 0, TAU); ctx.stroke(); } }
     // la tarjeta: la señal de la sala en su medallón y el nombre; al cambiar de piso, la torre con la luz que sube
-    const C = T.card; let a = 0; const L = T.largo ? DARK_PISO : DARK;
+    const C = T.card; let a = 0; const L = T.largo ? DARK_PISO : esLlama(T) ? DARK_LLAMA : DARK;
     if (T.ph === 'dark') a = Math.min(1, T.t / 0.2, (L - T.t) / 0.2 + 0.4); else if (T.ph === 'in') a = Math.max(0, 1 - T.t / 0.3);
     if (C && a > 0) { const u = IU.U(); ctx.globalAlpha = clamp(a, 0, 1);
-      if (T.largo) pisoCard(ctx, T, W, H, d, u);
+      if (T.largo) pisoCard(ctx, T, W, H, d, u); else if (esLlama(T)) Cierre.tarjeta(ctx, T, W, H, d, u);
       else { const tam = Math.min(H * 0.085, W * 0.06) / d, y = H * 0.53, col = Util.SIGN_COL[C.k] || '#ffd890', my = y - tam * d * 2.1, r = 25 * d;
         ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha *= 0.5; ctx.drawImage(FX.glow(col), W / 2 - r * 2.2, my - r * 2.2, r * 4.4, r * 4.4); ctx.restore();
         const md = medallon(17, col, 0); IU.dib(ctx, md, W / 2 - md.width * u / 2 * 1, my - md.height * u / 2, u); const ic = C.k && Util.sign(C.k); if (ic) IU.dib(ctx, ic, W / 2 - 7 * u * 1.5, my - 7 * u * 1.5, u * 1.5);
@@ -830,7 +837,7 @@ const Torre = (() => {
     ctx.restore();
   }
   // de un piso a otro: la viñeta del mundo que espera y, al lado, la torre con la luz que sube al piso nuevo
-  const DARK_PISO = 2.6;
+  const DARK_PISO = 2.6, DARK_LLAMA = 3, esLlama = T => !!(T.card && /^llama\d\d$/.test(T.card.k || ''));
   function pisoCard(ctx, T, W, H, d, u) {
     const C = T.card, n = parseInt((/\d+/.exec(C.title) || ['1'])[0], 10), w = Object.keys(WORLD_NAME)[clamp(n, 1, 7) - 1], m = Menus.M(), t = T.ph === 'in' ? 9 : T.t, e = 1 - Math.pow(1 - clamp(t / 0.5, 0, 1), 3), v = Menus.vineta(w); Menus.tick();
     const vw = Math.min(W * 0.56, 380 * m * d), vh = vw * 112 / 226, x = W * 0.43 - vw / 2, y = H * 0.47 - vh / 2 + (1 - e) * 14 * d, acc = IU.MUNDO[w];
@@ -910,10 +917,8 @@ const Torre = (() => {
     if (o.down || G.ctrl[o.id] !== 'human') return null;
     const tx = o.x - (o.face || 1) * 34, ty = o.y + 10, dx = tx - h.x, dy = ty - h.y, l = Math.hypot(dx, dy); return l < 18 ? [0, 0] : [dx / l * Math.min(1, l / 60), dy / l * Math.min(1, l / 60)];
   }
-  // si caen los dos: se pierde un poco de oro y se vuelve a empezar la sala
-  Game.onWipe = () => { const F = G.floor, sp = F.seq[F.idx], lost = Math.floor((G.gold || 0) * 0.25); G.gold -= lost;
-    G.trans = { ph: 'dark', t: 0, fn: () => Game.enterRoom(F.idx, sp.reward), card: { k: sp.kind, title: 'DE NUEVO', sub: lost ? `En la caída se perdieron ${lost} de oro` : 'La torre no perdona' } }; };
+  // (si caen los dos: Llamas, 07zb)
   Object.assign(Game, { doorStep, transWalk, transBounds, roomStep: step, interact, aiIdle, startSpecial: start, arrive });
-  return { recordar(idx, u) { pending = { idx, u }; }, plan, legacy, lugar, furnish, slot, inter, start, step, cosmetic, nearInter, interact, doorStep, arrive, place, transWalk, transBounds, heroAlpha, heroClip, drawLow, glow, drawDarts, drawTop, drawTrans, drawMap, doorKind, preso, EV_LAB, toggleMap, showMap, mapTick, mapHit, state, applyState, saveData, load, aiIdle, cardFor, trapAhead, KN, LUGAR, PH,
+  return { recordar(idx, u) { pending = { idx, u }; }, guardaSala, plan, legacy, lugar, furnish, slot, inter, start, step, cosmetic, nearInter, interact, doorStep, arrive, place, transWalk, transBounds, heroAlpha, heroClip, drawLow, glow, drawDarts, drawTop, drawTrans, drawMap, doorKind, preso, EV_LAB, toggleMap, showMap, mapTick, mapHit, state, applyState, saveData, load, aiIdle, cardFor, trapAhead, KN, LUGAR, PH,
     get mapOpen() { return mapOpen; }, get RS() { return RS; } };
 })();

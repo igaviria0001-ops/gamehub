@@ -128,6 +128,16 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok · ' : 'FALLA: ') + m
     ok(!!cur, 'el remoto ve llegar la cortina de las cornisas: ' + JSON.stringify(cur));
     await C.screenshot({ path: OUT + 'netbabel-subida-remoto.png' });
   }
+  // pedido 12: las llamas. Las decide el anfitrión; los dos ven lo mismo: la tarjeta, el campamento, el atajo, las bravas, el cierre y la subida nueva
+  if (fh3 && fc3) {
+    const tira = f => f.evaluate(() => { const G = Game.G; G.heroes.forEach(h => { h.hp = 0; h.down = true; }); }), ve = async (f, g, n = 50) => { for (let i = 0; i < n; i++) { const r = await f.evaluate(g); if (r) return r; await wait(200); } return null; };
+    await fh3.evaluate(() => { const G = Game.G; G.ll.n = 3; G.trans = null; Game.enterRoom(G.floor.bossId); }); await wait(1800); await tira(fh3);
+    const tj = await ve(fc3, () => Game.G.trans && /^llama23$/.test((Game.G.trans.card || {}).k || '') && Game.G.trans.card.title); ok(!!tj, 'el remoto ve que se apagó una llama (' + tj + ')'); await wait(1200); await C.screenshot({ path: OUT + 'netbabel-llama-remoto.png' });
+    const cp = await ve(fc3, () => Game.G.floor.idx === 0 && !Game.G.trans && { n: Game.G.ll.n, at: Llamas.hayAtajo() }); ok(cp && cp.n === 2 && cp.at, 'los dos despiertan en el campamento, con el atajo: ' + JSON.stringify(cp));
+    await fh3.evaluate(() => { const G = Game.G; G.floor = Game.floorPlan(5, G.floor.seed); const f = G.floor.seq.find(x => x.kind === 'fight'); Game.enterRoom(f.id); G.trans = null; }); const br = await ve(fc3, () => { const e = Game.G.foes.find(q => q.br); return e && e.br; }, 120); ok(!!br, 'el remoto reconoce a las criaturas bravas (' + br + ')');
+    await fh3.evaluate(() => { Game.G.ll.n = 1; }); await wait(300); await tira(fh3); const fs = await ve(fc3, () => Game.G.fs && { piso: Game.G.fs.piso, q: Game.G.fs.quien, b: Cierre.lay().map(x => x.id).join() }); ok(fs && fs.piso === 5 && fs.b === 'postal', 'sin llamas, los dos ven el cierre y solo el anfitrión decide: ' + JSON.stringify(fs)); await wait(6500); await C.screenshot({ path: OUT + 'netbabel-cierre-remoto.png' });
+    await fh3.evaluate(() => { Cierre.act('otra'); Cierre.act('subir'); }); const nu = f => ve(f, () => Game.G.net && !Game.G.fs && Game.G.floor && Game.G.floor.n === 3 && Game.G.ll && Game.G.ll.n === 3 && { i: Game.G.ll.i, k: Game.G.kinds.join('+') }, 80), na = await nu(fh3), nb = await nu(fc3); ok(na && nb && na.i === 2 && nb.i === 2 && na.k === nb.k, 'vuelven a subir juntos desde el piso 3: ' + JSON.stringify(nb));
+  }
   // fase 14: el duelo de la Arena y la torre de la semana, en línea
   const entra = async (modo, mapa, cond) => { const f0 = await frameOf(H, () => typeof Hub !== 'undefined'); if (f0) await f0.evaluate(() => Hub.exit()); await wait(2500); await H.click('[data-ong="babel"]').catch(() => {}); await wait(300); await H.click(`[data-onmode="${modo}"]`); await wait(250); if (mapa) await H.click(`[data-onmap="${mapa}"]`).catch(() => {}); await wait(200); await H.click('#on-go');
     const a = await frameOf(H, () => typeof NetPlay !== 'undefined' && NetPlay.pickState.on), c = await frameOf(C, () => typeof NetPlay !== 'undefined' && NetPlay.pickState.on); if (!a || !c) return [null, null];

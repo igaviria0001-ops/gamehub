@@ -51,7 +51,7 @@ const ok = (c, m) => { if (!c) { console.log('FALLA: ' + m); process.exitCode = 
     const all = Object.values(G.eq[0]).concat(G.bag[0]); return { leg: all.some(x => x.rar === 3), gold: G.gold, again: it.label() }; });
   ok(r.leg && r.gold < 2000 && r.again === null, 'compra una pieza legendaria y ya no hay más (' + JSON.stringify(r) + ')');
   // 6 · la sala de reto en los Andes: tres oleadas contra el reloj; si se gana, piezas y el pichón de cóndor
-  const reto = () => p.evaluate(() => { const { Game } = __babel, G = Game.G; for (let s = 1; s < 400; s++) { const P = Game.floorPlan(4, s), node = P.seq.find(x => x.kind === 'reto'); if (node) { G.floor = P; Game.enterRoom(node.id); G.trans = null; __babel.Torre.showMap(0); return { seed: s, reto: G.reto }; } } return null; });
+  const reto = () => p.evaluate(() => { const { Game } = __babel, G = Game.G; for (let s = 1; s < 400; s++) { const P = Game.floorPlan(4, s), node = P.seq.find(x => x.kind === 'reto'); if (node) { __babel.Llamas.olvida(); __babel.Torre.RS.id = null; G.floor = P; Game.enterRoom(node.id); G.trans = null; __babel.Torre.showMap(0); return { seed: s, reto: G.reto }; } } return null; });
   r = await reto(); ok(r && r.reto && r.reto.on && r.reto.t === 50, 'la sala de reto arranca con 50 segundos (' + JSON.stringify(r) + ')');
   await p.waitForTimeout(2500); await p.screenshot({ path: OUT + 'eventos-reto.png' });
   r = await p.evaluate(() => { const { Game } = __babel, G = Game.G; const n0 = [0, 1].map(i => Object.keys(G.eq[i]).length + G.bag[i].length); G.foes = []; G.queue = []; G.wave = 3; Game.roomCleared();

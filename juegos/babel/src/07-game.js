@@ -25,6 +25,7 @@ const Game = (() => {
   const ADUR_K = { dancer: { a1: 0.17, a2: 0.19, a3: 0.34 }, alch: { a1: 0.3, a2: 0.32, a3: 0.46 } };
   const AHIT = { guard: { a1: 0.42, a2: 0.48, a3: 0.54 }, dancer: { a1: 0.5, a2: 0.5, a3: 0.55 }, alch: { a1: 0.55, a2: 0.55, a3: 0.5 } };
   const ADMG = { guard: { a1: 14, a2: 16, a3: 30 }, dancer: { a1: 9, a2: 10, a3: 20 } };
+  const CURA = [1, 0.7, 0.5, 0.35, 0.25, 0.2]; // (cada caldero de la misma sala cura menos: la vida hay que cuidarla)
   const SPCD = { guard: 3.2, arch: 7, alch: 11, dancer: 6 };
   ADMG.alch = { a1: 10, a2: 11, a3: 18 }; // (el incensario pega de cerca)
   /* armas: cuatro tipos por oficio (el 0 es el de siempre); el arma puesta dice cuál (G.gear[i].wt, viaja en línea).
@@ -89,19 +90,21 @@ const Game = (() => {
   function nextWave(delay) {
     const W = G.roomWaves || WAVES;
     G.wave++; if (G.wave > W.length) G.wave = 1;
-    const list = []; for (const [k, n] of W[G.wave - 1]) for (let i = 0; i < n; i++) list.push(k);
-    G.queue = list.sort(() => rnd() - 0.5); G.waveT = delay || 0;
+    let list = []; for (const [k, n] of W[G.wave - 1]) for (let i = 0; i < n; i++) list.push(k);
+    list = list.sort(() => rnd() - 0.5); G.queue = typeof Bravas !== 'undefined' ? Bravas.reparte(list, G.wave, W.length) : list; // (arriba, algunas vienen con un rasgo: 'golem!guia') G.waveT = delay || 0;
     G.banner = { s: 'OLEADA ' + G.wave + ' DE ' + W.length, t: 0, life: 1.6 };
   }
   function spawn(kind) {
+    let br = null; if (kind.includes('!')) [kind, br] = kind.split('!');
     const R = G.room, F = FOE[kind], fromGate = rnd() < 0.55;
     const x = fromGate ? R.RW / 2 + rr(-30, 30) : pick([R.bounds[0] + 8, R.bounds[1] - 8]), y = fromGate ? R.bounds[2] + 2 : rr(R.bounds[2] + 50, R.bounds[3] - 50);
-    G.foes.push({ kind, x, y, vx: 0, vy: 0, face: x < R.RW / 2 ? 1 : -1, anim: 'walk', at: rr(0, 1), hp: F.hp * hpMul(), max: F.hp * hpMul(), state: 'enter', t: 0, hurt: 0, last: [-9, -9], alpha: 0, r: F.r, tele: null, mark: 0, slow: 0, echo: R.id === 'cima' });
+    G.foes.push({ kind, x, y, vx: 0, vy: 0, face: x < R.RW / 2 ? 1 : -1, anim: 'walk', at: rr(0, 1), hp: F.hp * hpMul(), max: F.hp * hpMul(), state: 'enter', t: 0, hurt: 0, last: [-9, -9], alpha: 0, r: F.r, tele: null, mark: 0, slow: 0, echo: R.id === 'cima' }); if (br) Bravas.nace(G.foes[G.foes.length - 1], br);
     FX.burst(x, y, 4, 10, ['#d8c49a', '#b89a6a'], 40, { g: 120 });
   }
-  // la dificultad de cada piso, medida con la máquina jugando (test/balance.js): cuánto pegan y cuánto aguantan
-  const DANO = [0.68, 1, 1.1, 1.4, 1.6, 1.75, 1.8];
-  const hpMul = () => 1 + 0.35 * ((G.floor ? G.floor.n : 1) - 1);
+  // la escalera (pedido 12), medida con subidas enteras de tres manos distintas (test/subidas.js): cuánto pegan y cuánto aguantan en cada piso.
+  // Los pisos 1 y 2 enseñan, el 3 es el primer muro y el 7 una hazaña. Ningún golpe quita más del 45 % (hurtHero); el resto, en 07zc-bravas.
+  const DANO = [0.52, 0.95, 1.5, 2.1, 2.65, 3.2, 3.9], VIDA = [1, 1.35, 1.85, 2.6, 3.4, 4.6, 6.2];
+  const hpMul = () => VIDA[clamp(G.floor ? G.floor.n : 1, 1, 7) - 1];
   const live = () => G.foes.filter(e => e.state !== 'die' && e.state !== 'enter' && !e.inert);
 
   /* ---------- daño ---------- */
@@ -127,18 +130,21 @@ const Game = (() => {
     FX.play('hit', { x: e.x, y: e.y, h: hh, a: Math.atan2(e.y - from.y, e.x - from.x), f: e.kind, b: opts.big ? 1 : 0, c: crit ? 1 : 0, t: opts.tiny && !crit ? 1 : 0, p: pat || '' });
     if (e.boss) { if (e.hp <= 0 && Game.onBossHit) Game.onBossHit(e); return; }
     if (e.hp <= 0) { e.state = 'die'; e.t = 0; removeTele(e); G.kills++; e._kd = Math.sign(e.x - from.x) || 1; // se deshace en pixeles (Poderes, en cada aparato)
-      G.loot.push({ x: e.x, y: e.y, t: 0, kind: rnd() < 0.3 ? 'part' : 'gold', vz: 90, z: 6 }); addLazo(3);
+      if (e.br) Bravas.muere(e); if (!G.repetida) G.loot.push({ x: e.x, y: e.y, t: 0, kind: rnd() < 0.3 ? 'part' : 'gold', vz: 90, z: 6 }); addLazo(3); // (en una sala ya ganada no queda botín)
       if (!G.queue.length && !G.foes.some(f => f !== e && f.state !== 'die')) { G.slow = 0.45; G.shake = 7; } }
   }
   function hurtHero(h, amt, from) {
     if (h.down || h.inv > 0 || h.z > 10 || G.asc) return false;
-    if (G.floor && !G.duel) amt *= DANO[clamp(G.floor.n, 1, 7) - 1]; // (cada piso pega un poco más)
+    const chico = amt < 0.08; if (G.floor && !G.duel) amt = Math.min(0.45, amt * DANO[clamp(G.floor.n, 1, 7) - 1] * (G.sub ? 0.65 : 1)); /* (la Subida es el respiro) */ // (cada piso pega más, pero siempre justo: ningún golpe quita más de casi media vida, y el equipo lo baja)
     if (Game.hurtMod) amt = Game.hurtMod(h, amt); // el pecho y los juegos protegen
+    if (!G.duel) {
+      const o = G.heroes[1 - h.id], levanta = o && o.down && dist(o, h) < 40; if (levanta && G.ctrl[h.id] === 'ai') amt *= 0.6; // (levantando al otro aguanta firme)
+      else if (G.ctrl[h.id] === 'ai' && !G.demo && !chico && h.dashCd <= 0 && !h.fly && !h.vault && !(h.frozen > 0) && rnd() < (Game.aiMaña == null ? 0.5 : Game.aiMaña)) { const a = Math.atan2(h.y - (from.y || h.y), h.x - (from.x || h.x)); dodge(h, Math.cos(a) || h.face, Math.sin(a)); return true; } } // (el compañero de la máquina lee la mitad de los golpes y los rueda: ni estorba ni es invencible)
     if (Game.preHurt && Game.preHurt(h, amt, from)) return true; // (el pavo real de cristal para un golpe)
     if (h.crystal > 0) { h.crystal = 0; h.inv = 0.4; FX.burst(h.x, h.y, 30, 14, ['#bfefff', '#ffffff', '#9fd8ff'], 90, { add: true, g: 60 }); FX.text(h.x, h.y - 70, '¡CRISTAL!', '#bfefff'); return true; }
     const lost = Math.min(amt, h.hp); h.hp = Math.max(0, h.hp - amt); h.hurt = 0.35; h.inv = 0.45; G.shake = Math.max(G.shake, 4); G.hurtFlash[h.id] = 0.35;
     h.vx += Math.sign(h.x - from.x || 1) * 120; FX.text(h.x, h.y - 66, '-' + Math.round(lost * 100), '#ff8a7a');
-    if (h.hp <= 0) { h.down = true; h.revive = 0; G.caidas = (G.caidas || 0) + 1; if (G.boss) G.bossFall = true; h.anim = 'hurt'; h.at = 1; FX.text(h.x, h.y - 76, '¡CAÍDO!', '#ff9a8a', true); FX.burst(h.x, h.y, 10, 12, ['#e8d8b0', '#c8a878'], 60, { g: 200 }); }
+    if (h.hp <= 0) { h.down = true; h.revive = 0; G.caidas = (G.caidas || 0) + 1; h.caeSala = (h.caeSala || 0) + 1; if (typeof Llamas !== 'undefined') Llamas.culpa(h, from); if (G.boss) G.bossFall = true; h.anim = 'hurt'; h.at = 1; FX.text(h.x, h.y - 76, '¡CAÍDO!', '#ff9a8a', true); FX.burst(h.x, h.y, 10, 12, ['#e8d8b0', '#c8a878'], 60, { g: 200 }); }
     else if (!busy(h) || ['shoot', 'charge', 'rain', 'brew', 'mark'].includes(h.anim)) play(h, 'hurt');
     return true;
   }
@@ -259,7 +265,7 @@ const Game = (() => {
       play(h, 'rain'); h.face = Math.sign(c.x - h.x) || h.face; h.sp = SPCD.arch; const cx = c.x, cy = c.y;
       const rp = Game.patOf ? Game.patOf(h, 'especial') : null; FX.play('volley', { x: cx, y: cy, r: 40, p: rp || '' });
       for (let i = 0; i < 14; i++) later(0.35 + i * 0.07, () => { const x = cx + rr(-38, 38), y = cy + rr(-16, 16); G.shots.push({ k: 'rain', x, y, z: 120, vz: -520, from: h, p: rp }); }); }
-    else if (h.kind === 'alch') { play(h, 'brew'); h.sp = SPCD.alch; G.cauldrons.push({ x: h.x + h.face * 14, y: h.y + 2, t: 0, life: 5, by: h }); FX.text(h.x, h.y - 70, 'CALDERO', '#9fffc0'); }
+    else if (h.kind === 'alch') { play(h, 'brew'); h.sp = SPCD.alch; G.calderos = (G.calderos || 0) + 1; G.cauldrons.push({ x: h.x + h.face * 14, y: h.y + 2, t: 0, life: 5, by: h, cura: G.demo || G.duel ? 1 : CURA[Math.min(CURA.length, G.calderos) - 1] }); FX.text(h.x, h.y - 70, 'CALDERO', '#9fffc0'); }
     else if (h.kind === 'dancer') { play(h, 'whirl'); h.sp = SPCD.dancer; h.whirlT = 0; h.inv = Math.max(h.inv, 0.3); FX.text(h.x, h.y - 70, 'TORBELLINO', '#ffe0b0'); }
     if (h.sp > 0 && Game.spcdMod) h.sp *= Game.spcdMod(h); // los guantes acortan la espera
   }
@@ -305,13 +311,13 @@ const Game = (() => {
     const o = G.heroes[1 - h.id], R = G.room, [, , , y1] = R.bounds;
     if (h.goTo) { let ax = h.goTo.x - h.x, ay = h.goTo.y - h.y; const l = Math.hypot(ax, ay); h.goTo.t -= sim; if (l < 8 || h.goTo.t < 0) h.goTo = null; return l > 6 ? [ax / l, ay / l] : [0, 0]; }
     if (Game.aiNav) { const w = Game.aiNav(h, o, sim); if (w) return w; } // salas con reglas propias (la quebrada del Amaru: puentes, sogas, orillas)
+    for (const z of G.hazards || []) if (z.k === 'estalla' && !z.boom && Math.hypot(h.x - z.x, (h.y - z.y) * 1.6) < z.r + 12) { const a = Math.atan2(h.y - z.y, h.x - z.x); return [Math.cos(a) || 1, Math.sin(a)]; } // (se aparta de la que va a estallar)
     if (o.down) { const l = dist(h, o); return l > 14 ? [(o.x - h.x) / l, (o.y - h.y) / l] : [0, 0]; }
-    const e = nearestFoe(h);
+    let e = nearestFoe(h); if (e) { const g = G.foes.find(q => q.br === 'guia' && q.state !== 'die' && q.state !== 'enter'); if (g && dist(g, h) < 190) e = g; } // (primero la guía)
     if (!e && Game.aiIdle) { const w = Game.aiIdle(h, o); if (w) return w; }
     if (!e) { const tx = R.RW / 2 + (h.id ? 40 : -40), ty = y1 - 70, ax = (tx - h.x) / 60, ay = (ty - h.y) / 60; return Math.hypot(ax, ay) < 0.2 ? [0, 0] : [ax, ay]; }
     const wp = wpn(h), d = dist(e, h), melee = (h.kind === 'guard' || h.kind === 'dancer' || wp === 'incensario') && wp !== 'chakram'; // (cada arma a su distancia)
     h.aiCd -= sim;
-    if (G.foes.some(f => f.state === 'atk' && dist(f, h) < 40) && h.dashCd <= 0 && rnd() < (melee ? 0.25 : 0.5) * (Game.aiMaña == null ? 0.4 : Game.aiMaña)) { const a = Math.atan2(h.y - e.y, h.x - e.x); dodge(h, Math.cos(a), Math.sin(a)); }
     if (h.sp <= 0 && !busy(h)) {
       if (h.kind === 'guard' && G.foes.some(f => f.state === 'wind' && dist(f, h) < 60)) { h.face = Math.sign(e.x - h.x) || h.face; special(h); }
       else if (h.kind === 'arch' && live().length >= 2) special(h);
@@ -332,6 +338,15 @@ const Game = (() => {
     if (!busy(h)) h.face = Math.sign(e.x - h.x) || h.face;
     if (h.aiCd <= 0 && d < (wp === 'chakram' ? 150 : wp === 'cerbatana' ? 230 : h.kind === 'alch' ? 170 : 240) && !busy(h)) { attack(h); h.aiCd = wp === 'chakram' ? 0.5 : h.kind === 'alch' ? 0.75 : 0.85; }
     return [ax, ay];
+  }
+
+  // si quiere caminar y no avanza (una jaula, un altar o un pilar en medio), le da la vuelta: nunca se queda empujando
+  function rodea(h, ix, iy, sim) {
+    const q = Math.hypot(ix, iy), m = Math.hypot(h.x - (h.ax0 == null ? h.x : h.ax0), h.y - (h.ay0 == null ? h.y : h.ay0)); h.ax0 = h.x; h.ay0 = h.y;
+    if (q > 0.5 && !busy(h) && m < SPEED[h.kind] * sim * 0.35) h.trab = (h.trab || 0) + sim; else h.trab = Math.max(0, (h.trab || 0) - sim * 2);
+    if (h.trab > 0.22 && !(h.rodT > 0)) { h.rodT = 0.55; h.trab = 0; h.rodS = h.rodS === 1 ? -1 : 1; }
+    if (h.rodT > 0) { h.rodT -= sim; const a = h.rodS * 1.35, c = Math.cos(a), s = Math.sin(a); return [ix * c - iy * s, ix * s + iy * c]; }
+    return [ix, iy];
   }
 
   /* ---------- actualización ---------- */
@@ -361,7 +376,7 @@ const Game = (() => {
       if (h.down) { reviveStep(h, sim); continue; }
       let ix = 0, iy = 0;
       if (G.trans && G.trans.ph && Game.transWalk) { [ix, iy] = Game.transWalk(h) || [0, 0]; }
-      else if (G.ctrl[h.id] === 'human') { const p = Input.p[h.id]; ix = p.mx; iy = p.my; } else if (!G.asc) [ix, iy] = ai(h, sim);
+      else if (G.ctrl[h.id] === 'human') { const p = Input.p[h.id]; ix = p.mx; iy = p.my; } else if (!G.asc) { [ix, iy] = ai(h, sim); if (!G.sub) [ix, iy] = rodea(h, ix, iy, sim); }
       if (h.fall || (G.duel && G.duel.ph !== 'pelea')) ix = iy = 0; // cayendo al abismo (o la ronda del duelo no ha empezado)
       if (h.vault) { h.vault.t += sim; const p = h.vault.t / 0.8; h.z = Math.sin(Math.min(1, p) * PI) * 46; ix = iy = 0;
         if (h.vault.t > 0.32 && !h.vault.done) { h.vault.done = true; aerial(h); }
@@ -389,7 +404,7 @@ const Game = (() => {
     // --- criaturas y oleadas
     for (const e of G.foes) foeStep(e, sim, real);
     G.waveT -= sim;
-    if (G.queue.length && G.waveT <= 0 && G.foes.filter(e => e.state !== 'die').length < 6) { spawn(G.queue.shift()); G.waveT = rr(0.25, 0.7); }
+    if (G.queue.length && G.waveT <= 0 && G.foes.filter(e => e.state !== 'die').length < (typeof Bravas !== 'undefined' ? Bravas.juntas() : 6)) { spawn(G.queue.shift()); G.waveT = rr(0.25, 0.7); }
     if (G.floor) floorStep(real);
     else { if (!G.queue.length && !G.foes.length && !G.clearT) { G.clearT = 2.2; G.banner = { s: '¡SALA DESPEJADA!', t: 0, life: 2 }; addLazo(8); }
       if (G.clearT) { G.clearT -= real; if (G.clearT <= 0) { G.clearT = 0; nextWave(0.5); } } }
@@ -401,7 +416,7 @@ const Game = (() => {
     // charcos y caldero
     for (const p of G.pools) { p.t += sim; if (Math.floor(p.t / 0.4) !== Math.floor((p.t - sim) / 0.4)) for (const e of crowd(p.x, p.y, p.r)) { if (!ajena(e, p.by)) continue; if (p.k === 'smoke') { damage(e, 2, p.by, 0, { tiny: true, noCrit: true, col: '#e0dcf0' }); e.slow = 0.6; if (!e.boss) { e.st = e.st || {}; e.st.cegado = Math.max(e.st.cegado || 0, 0.9); } } else { damage(e, 3, p.by, 0, { tiny: true, noCrit: true, col: '#b8ffcf' }); e.slow = 0.5; } } }
     G.pools = G.pools.filter(p => p.t < p.life);
-    for (const c of G.cauldrons) { c.t += sim; for (const h of G.heroes) if (!h.down && dist(h, c) < 44 && !(G.duel && c.by !== h)) h.hp = Math.min(1, h.hp + sim * (G.duel ? 0.035 : 0.12)); }
+    for (const c of G.cauldrons) { c.t += sim; for (const h of G.heroes) if (!h.down && dist(h, c) < 44 && !(G.duel && c.by !== h)) h.hp = Math.min(1, h.hp + sim * (G.duel ? 0.035 : 0.085 * (c.cura == null ? 1 : c.cura))); }
     G.cauldrons = G.cauldrons.filter(c => c.t < c.life);
     lootStep(sim);
     addLazo(real * (G.demo ? 1.5 : 0.2)); G.autoAsc -= real;
@@ -431,6 +446,7 @@ const Game = (() => {
     if (G.sub && Subida.cosmetic) Subida.cosmetic(real, sim);
     if (G.fin && typeof Final !== 'undefined') Final.tick(real);
     if (typeof Torre !== 'undefined') { Torre.cosmetic(real); Torre.mapTick(real); }
+    if (typeof Bravas !== 'undefined') Bravas.cosmetic();
     if (typeof EsfingeJefe !== 'undefined') EsfingeJefe.cosmetic();
     if (typeof NagaJefe !== 'undefined') NagaJefe.cosmetic();
     if (typeof AmaruJefe !== 'undefined') AmaruJefe.cosmetic();
@@ -481,9 +497,9 @@ const Game = (() => {
   function reviveStep(h, sim) {
     if (G.duel) return; // (en el duelo nadie levanta al que cayó: se acabó la ronda)
     const o = G.heroes[1 - h.id];
-    if (!o.down && dist(o, h) < 26) { h.revive += sim / 1.6; if (Math.random() < 0.3) FX.cpart({ x: h.x + rr(-8, 8), y: h.y, z: 2, vx: 0, vy: 0, vz: rr(20, 40), g: 0, life: 0.7, col: o.P.hex, add: true, size: 1, floor: false, drag: 1 }); }
+    if (!o.down && dist(o, h) < 26) { h.revive += sim / Math.min(2.8, 1.2 + 0.4 * (h.caeSala || 1)); if (Math.random() < 0.3) FX.cpart({ x: h.x + rr(-8, 8), y: h.y, z: 2, vx: 0, vy: 0, vz: rr(20, 40), g: 0, life: 0.7, col: o.P.hex, add: true, size: 1, floor: false, drag: 1 }); }
     else h.revive = Math.max(0, h.revive - sim * 0.25);
-    if (h.revive >= 1) { h.down = false; h.hp = 0.45; h.inv = 1.2; h.anim = 'idle'; h.at = 0; FX.text(h.x, h.y - 70, '¡DE PIE!', o.P.hex, true); FX.play('revive', { x: h.x, y: h.y, i: o.id }); addLazo(12); }
+    if (h.revive >= 1) { h.down = false; h.hp = G.demo ? 0.45 : Math.max(0.2, 0.55 - 0.1 * (h.caeSala || 1)); h.inv = 1.2; h.anim = 'idle'; h.at = 0; FX.text(h.x, h.y - 70, '¡DE PIE!', o.P.hex, true); FX.play('revive', { x: h.x, y: h.y, i: o.id }); addLazo(12); }
   }
   function heroStep(h, ix, iy, dt, spd) {
     const l = Math.hypot(ix, iy); if (l > 1) { ix /= l; iy /= l; }
@@ -508,7 +524,7 @@ const Game = (() => {
     const F = FOE[e.kind];
     if (Game.onFoeStep && e.state !== 'die') Game.onFoeStep(e, sim);
     if (e.duel) { if (typeof Arena !== 'undefined') Arena.sombra(e, sim, real); return; }
-    if (e.boss) { (e.kind === 'sphinx' ? EsfingeJefe : e.kind === 'naga' || e.kind === 'nhead' ? NagaJefe : e.kind === 'amaru' || e.kind === 'ahead' ? AmaruJefe : e.kind === 'fenrir' ? LoboJefe : e.kind === 'simurgh' ? SimurghJefe : e.kind === 'arq' || e.kind === 'qpil' ? ArqJefe : Boss).step(e, sim, real); return; }
+    if (e.boss) { (e.kind === 'sphinx' ? EsfingeJefe : e.kind === 'naga' || e.kind === 'nhead' ? NagaJefe : e.kind === 'amaru' || e.kind === 'ahead' ? AmaruJefe : e.kind === 'fenrir' ? LoboJefe : e.kind === 'simurgh' ? SimurghJefe : e.kind === 'arq' || e.kind === 'qpil' ? ArqJefe : Boss).step(e, sim * (typeof Bravas !== 'undefined' ? Bravas.ritmo(e) : 1), real); return; }
     e.t += sim; if (e.hurt > 0) e.hurt -= real; e.at += sim; if (e.mark > 0) e.mark -= sim; if (e.slow > 0) e.slow -= sim;
     e.x += e.vx * sim; e.y += e.vy * sim; const k = Math.pow(0.002, sim); e.vx *= k; e.vy *= k;
     if (e.state === 'enter') { e.alpha = clamp(e.t / 0.5, 0, 1); e.anim = 'walk'; if (e.y < G.room.bounds[2] + 30) e.y += 30 * sim; if (e.t > 0.5) { e.state = 'walk'; e.t = 0; } return; }
@@ -521,9 +537,9 @@ const Game = (() => {
       // se pone al lado del héroe, a su misma altura (así el golpe sí llega): cada uno se queda del lado por donde viene
       const side = Math.sign(e.x - tgt.x) || -e.face, adx = Math.abs(tgt.x - e.x), ady = Math.abs(tgt.y - e.y), ready = adx <= F.reach && adx > 8 && ady < (brute(e) ? 11 : 15);
       if (!ready) { const kx = tgt.x + side * F.reach * 0.72 - e.x, ky = tgt.y - e.y, l = Math.hypot(kx, ky) || 1; if (l > 2) { e.x += kx / l * spd * sim; e.y += ky / l * spd * 0.85 * sim; } e.anim = 'walk'; }
-      else { e.anim = 'idle'; if (e.t > (F.wait || 0.6) && !e.noAtk) { e.state = 'wind'; e.t = 0; e.at = 0; e.face = Math.sign(tgt.x - e.x) || e.face;
+      else { e.anim = 'idle'; if (e.t > Bravas.pausa(F) && !e.noAtk) { e.state = 'wind'; e.t = 0; e.at = 0; e.face = Math.sign(tgt.x - e.x) || e.face;
         e.tele = { k: 'tele', x: () => e.x + e.face * (brute(e) ? 20 : e.kind === 'scarab' ? 22 : 28), y: () => e.y, r: brute(e) ? 18 : e.kind === 'scarab' ? 16 : 22, life: 9 }; FX.add(e.tele); } } }
-    else if (e.state === 'wind') { e.anim = 'wind'; if (e.noAtk) { e.state = 'rec'; e.t = 0; removeTele(e); } if (!brute(e)) e.y += clamp(tgt.y - e.y, -36 * sim, 36 * sim); if (e.t > F.wind) { e.state = 'atk'; e.t = 0; e.at = 0; removeTele(e); if (!brute(e)) { e.vx = e.face * (e.kind === 'scarab' ? 260 : 230); e.vy = (tgt.y - e.y) * 1.2; } } }
+    else if (e.state === 'wind') { e.anim = 'wind'; if (e.noAtk) { e.state = 'rec'; e.t = 0; removeTele(e); } if (!brute(e)) e.y += clamp(tgt.y - e.y, -36 * sim, 36 * sim); if (e.t > (e.seg ? Math.max(0.26, F.wind * 0.6) : Bravas.aviso(F))) { e.state = 'atk'; e.t = 0; e.at = 0; removeTele(e); if (!brute(e)) { e.vx = e.face * (e.kind === 'scarab' ? 260 : 230); e.vy = (tgt.y - e.y) * 1.2; } } }
     else if (e.state === 'atk') { e.anim = 'atk';
       const hx = e.x + e.face * (brute(e) ? 20 : 22), hy = e.y;
       if (!e.struck && e.t > (brute(e) ? 0.1 : 0.02)) { for (const h of G.heroes) {
@@ -533,8 +549,9 @@ const Game = (() => {
             else if (hurtHero(h, F.dmg, e)) e.struck = true; } }
         if (!e.struck && Game.foeStrike && Game.foeStrike(e, hx, hy, brute(e) ? 22 : e.kind === 'scarab' ? 15 : 18)) e.struck = true;
         if (brute(e) && !e.dust) { e.dust = true; G.shake = Math.max(G.shake, 3); FX.burst(hx, hy, 0, 10, ['#e8d8b0', '#c8a878'], 50, { g: 200 }); FX.add({ k: 'ring', x: hx, y: hy, r0: 3, r1: 22, w: 2, col: 'rgba(255,230,180,A)', life: 0.25 }); } }
-      if (e.t > F.atk) { e.state = 'rec'; e.t = 0; e.struck = false; e.dust = false; } }
-    else if (e.state === 'rec') { e.anim = 'idle'; if (e.t > 0.6) { e.state = 'walk'; e.t = 0; e.struck = false; } }
+      if (e.t > F.atk) { e.state = 'rec'; e.t = 0; e.struck = false; e.dust = false;
+        if (e.br === 'doble' && Bravas.repite(e) && !e.noAtk) { e.state = 'wind'; e.at = 0; e.face = Math.sign(tgt.x - e.x) || e.face; e.tele = { k: 'tele', x: () => e.x + e.face * (brute(e) ? 20 : 28), y: () => e.y, r: brute(e) ? 18 : 22, life: 9 }; FX.add(e.tele); } } } // (la furiosa pega otra vez enseguida)
+    else if (e.state === 'rec') { e.anim = 'idle'; if (e.t > Bravas.repone()) { e.state = 'walk'; e.t = 0; e.struck = false; } }
     const [x0, x1, y0, y1] = G.room.bounds; e.x = clamp(e.x, x0 - 4, x1 + 4); e.y = clamp(e.y, y0 - 8, y1);
   }
   /* ---------- la torre: salas, puertas y recompensas ---------- */
@@ -557,12 +574,13 @@ const Game = (() => {
   function startRun(kinds, save, puppet) {
     G.kinds = kinds; G.floor = floorPlan(save && save.piso || 1, save && save.semilla); G.playT = 0; G.caidas = 0; G.gold = 0; G.parts = 0; G.gear = [{}, {}]; G.dones = [[], []]; G.trans = null; G.roomN = 0;
     if (save) { G.floor.idx = save.idx || 0; G.gold = save.oro || 0; G.parts = save.partes || 0; G.gear = save.gear || [{}, {}]; G.dones = save.dones || [[], []]; G.lazo = save.lazo || 0; G.playT = save.tiempo || 0; G.caidas = save.caidas || 0; }
+    if (typeof Modos !== 'undefined') Modos.load(save); // el ascenso corto y la torre de la semana (antes que las llamas: dice cuántas son)
+    if (typeof Llamas !== 'undefined') Llamas.load(save);
     if (typeof Torre !== 'undefined') Torre.load(save, G.floor); // (partidas de antes del mapa: a la sala que corresponde)
     G.heroes = [hero(kinds[0], 0, 0, 0), hero(kinds[1], 0, 0, 1)];
     G.heroes.forEach((h, i) => { h.spr = Hero.get(h.kind, i, G.gear[i]); if (save && save.hp) h.hp = save.hp[i]; });
     if (typeof Habitantes !== 'undefined') Habitantes.load(save); // la tejedora y la maestra; el tinte y el tejido de cada héroe (antes del equipo: van en lo que se dibuja)
     if (typeof Viva !== 'undefined') Viva.load(save); // maldiciones y pociones del piso
-    if (typeof Modos !== 'undefined') Modos.load(save); // el ascenso corto y la torre de la semana
     if (typeof Mascotas !== 'undefined') Mascotas.load(); // la mascota de cada héroe (la que lleva su oficio en este aparato)
     if (typeof Equipo !== 'undefined') Equipo.load(save); // piezas puestas, mochila y baúl (las partidas viejas se convierten)
     if (typeof Oficios !== 'undefined') Oficios.load(); // nivel y talentos de cada oficio (de este aparato)
@@ -572,19 +590,19 @@ const Game = (() => {
   }
   function nextFloor() { G.floor = floorPlan(G.floor.n + 1, G.floor.seed); enterRoom(0); }
   function enterRoom(idx, reward, done, puppet) {
-    G.dmg = [0, 0]; G.roomN = (G.roomN || 0) + 1; G.duel = null;
+    G.dmg = [0, 0]; G.roomN = (G.roomN || 0) + 1; G.duel = null; G.calderos = 0; G.repetida = false;
     const F = G.floor, sp = F.seq[idx]; F.idx = idx; if (F.path && F.path[F.path.length - 1] !== idx) F.path.push(idx);
     const pk = sp.kind === 'subida' || sp.kind === 'boss' || sp.kind === 'final' ? 'boss' : sp.kind === 'camp' || sp.kind === 'fight' ? sp.kind : 'hall';
     const room = sp.kind === 'arena' ? Arena.sala(F) : Room.build(pk, 100 + F.n * 37 + idx * 11 + ((F.seed || 0) % 997), sp.next ? sp.next.length : sp.doors || 2, F.world, sp.kind === 'subida' || sp.kind === 'final' ? { plain: true } : undefined); room.n = F.n; G.room = room; G.hazards = [];
     G.foes = []; G.shots = []; G.loot = []; G.ghosts = []; G.pools = []; G.cauldrons = []; G.asc = null; timers = []; G.rt = 0; if (typeof Poderes !== 'undefined') Poderes.clear();
     G.reward = reward || null; G.cleared = false; G.clearT = 0; G.wave = 0; G.queue = []; G.boss = null; G.sub = null; G.fin = null; G.roomWaves = null; G.bossFall = false;
     const cx = room.RW / 2, cy = room.bounds[3] - 24;
-    G.heroes.forEach((h, i) => { h.x = cx + (i ? 22 : -22); h.y = cy; h.vx = 0; h.vy = -60; h.face = i ? -1 : 1; h.anim = 'run'; h.down = false; h.z = 0; h.vault = null; h.fly = null; if (sp.kind === 'camp') h.hp = 1; });
+    G.heroes.forEach((h, i) => { h.x = cx + (i ? 22 : -22); h.y = cy; h.vx = 0; h.vy = -60; h.face = i ? -1 : 1; h.anim = 'run'; h.down = false; h.caeSala = 0; h.z = 0; h.vault = null; h.fly = null; if (sp.kind === 'camp') h.hp = 1; });
     if (G.trans && G.trans.ph && Torre.place) Torre.place(); // llegan por la escalera del frente
     if (typeof Torre !== 'undefined') Torre.furnish(room, sp, F);
     if (puppet) { if (sp.kind === 'subida' && Game.startSubida) Game.startSubida(true); if (sp.kind === 'final' && Game.startFinal) Game.startFinal(true); return; } // en línea, el remoto: la sala igual, sin criaturas (llegan de la red)
     if (done && sp.kind !== 'camp') { G.roomWaves = null; G.banner = { s: 'PISO ' + F.n + ' · ' + (typeof Torre !== 'undefined' ? Torre.KN[sp.kind] : 'SALA ' + idx), t: 0, life: 2 }; roomCleared(true); }
-    else if (sp.kind === 'fight') { G.roomWaves = wavesFor(sp.lvl); nextWave(1); }
+    else if (sp.kind === 'fight') { G.roomWaves = Llamas.oleadas(wavesFor(sp.lvl), idx); if (G.repetida) G.reward = null; nextWave(1); }
     else if (sp.kind === 'camp') { G.roomWaves = null; G.banner = { s: 'CAMPAMENTO · PISO ' + F.n, t: 0, life: 2.2 }; roomCleared(true); }
     else if (sp.kind === 'boss' && F.world === 'babilonia') { G.roomWaves = null; G.hazards = []; if (Game.startBoss) Game.startBoss(); }
     else if (sp.kind === 'boss' && F.world === 'egipto') { G.roomWaves = null; G.hazards = []; if (Game.startSphinx) Game.startSphinx(); }
@@ -620,7 +638,7 @@ const Game = (() => {
     const F = G.floor, sp = F.seq[F.idx], doors = G.room.doors;
     if (sp.next) { // el mapa: cada puerta lleva a una sala de la fila siguiente (de izquierda a derecha como en el mapa)
       doors.forEach((d, i) => { if (d.secret) return; const id = sp.next[Math.min(i, sp.next.length - 1)], nn = F.seq[id]; if (!d.open) d.openT = G.time; d.open = true; d.to = id; d.kind = typeof Torre !== 'undefined' ? Torre.doorKind(nn) : nn.kind;
-        d.reward = nn.kind === 'fight' ? nn.reward : nn.kind === 'boss' ? 'jefe' : nn.kind === 'subida' ? 'subida' : null; }); }
+        d.reward = nn.kind === 'fight' ? (Llamas.ganada(id) ? null : nn.reward) : nn.kind === 'boss' ? 'jefe' : nn.kind === 'subida' ? 'subida' : null; }); }
     else { const nx = F.seq[F.idx + 1], pool = ['don', 'oro', 'salud', 'equipo'].sort(() => rnd() - 0.5);
       doors.forEach((d, i) => { d.open = true; d.reward = !nx ? null : nx.kind === 'boss' ? 'jefe' : nx.kind === 'subida' ? 'subida' : pool[i]; }); }
     if (Game.onCleared) Game.onCleared();
@@ -641,5 +659,5 @@ const Game = (() => {
     const nx = 1 / o.kx, ny = 1 / o.ky, k = over / (nx * nx + ny * ny); h.x -= Math.sign(h.x - o.cx) * nx * k; h.y -= Math.sign(h.y - o.cy) * ny * k; }
   function mid() { const [g, a] = G.heroes; return { x: (g.x + a.x) / 2, y: (g.y + a.y) / 2, id: 2 }; }
   const BOSS_TITLE = { lamassu: 'EL LAMASSU · GUARDIÁN DE LA PUERTA', sphinx: 'LA ESFINGE · GUARDIANA DEL ACERTIJO' };
-  return { WT, wpn, G, Input, start, startRun, nextFloor, floorPlan, cosmetic, foesOf, brute, BOSS_TITLE, grant, wavesFor, nextWave, play, special, dodge, pareja, attack, enterRoom, roomCleared, update, press, release, setControl, setKinds, hurtHero, damage, ascension, mid, later, addLazo, crowd, live, nearestFoe, hpMul, ADUR, AHIT, SPEED, PCOL, SPCD, NAMES, PARTNER, REWARDS, FOE, busy };
+  return { WT, wpn, DANO, VIDA, G, Input, start, startRun, nextFloor, floorPlan, cosmetic, foesOf, brute, BOSS_TITLE, grant, wavesFor, nextWave, play, special, dodge, pareja, attack, enterRoom, roomCleared, update, press, release, setControl, setKinds, hurtHero, damage, ascension, mid, later, addLazo, crowd, live, nearestFoe, hpMul, ADUR, AHIT, SPEED, PCOL, SPCD, NAMES, PARTNER, REWARDS, FOE, busy };
 })();

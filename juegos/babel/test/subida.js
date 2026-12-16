@@ -21,7 +21,7 @@ const ok = (c, m) => { if (!c) { console.log('FALLA: ' + m); process.exitCode = 
   const PLAN = [['cascotes', 2], ['luces', 3], ['cornisas', 1], ['pasajero', 5], ['ladrones', 6], ['tornos', 4]];
   for (const [kind, n] of PLAN) {
     await p.evaluate(([k, n]) => { const G = __babel.Game.G; G.floor = __babel.Game.floorPlan(n, 4242); G.subForce = k; G.gold = 0;
-      G.heroes.forEach(h => { h.hp = 1; h.down = false; }); __babel.Game.enterRoom(G.floor.subidaId); G.subForce = null; G.trans = null; G.sub.T = k === 'cornisas' ? 26 : 16;
+      G.heroes.forEach(h => { h.hp = 1; h.down = false; }); G.ll.n = 3; G.fs = null; __babel.Game.enterRoom(G.floor.subidaId); G.subForce = null; G.trans = null; G.sub.T = k === 'cornisas' ? 26 : 16;
       window.__st = { rocks: 0, gems: 0, orbs: 0, dark: 0, curt: 0, swept: 0, hunt: 0, thief: 0, stole: 0, back: 0, maxA: G.sub.a, minA: G.sub.a, items: 0, fixed: 0, lit: 0 };
       window.__items0 = [0, 1].reduce((s, i) => s + Object.keys(G.eq[i] || {}).length + (G.bag[i] || []).length + (G.baul && G.baul[i] ? G.baul[i].length : 0), 0); }, [kind, n]);
     let shot = false, done = false;

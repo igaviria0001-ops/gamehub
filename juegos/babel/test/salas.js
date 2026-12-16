@@ -12,7 +12,7 @@ const ok = (c, m) => { if (!c) { console.log('FALLA: ' + m); process.exitCode = 
   await p.evaluate(() => { __babel.touch(true); __babel.Main.skip('guard', 'arch'); });
   const seed = await p.evaluate(() => { for (let s = 1; s < 5000; s++) { const F = __babel.Game.floorPlan(1, s); const k = F.seq.map(n => n.kind + (n.role || '')); if (k.includes('shrine') && k.includes('treasure') && k.includes('shop') && k.includes('traps') && F.seq.some(n => n.role === 'prisionero') && F.seq.some(n => n.role === 'apostador')) return s; } return 0; });
   console.log('semilla', seed);
-  const go = async (kind, role) => { await p.evaluate(([kind, role, seed]) => { const G = __babel.Game.G; G.floor = __babel.Game.floorPlan(1, seed); const n = G.floor.seq.find(n => n.kind === kind && (!role || n.role === role)); __babel.Game.enterRoom(n.id, n.reward); G.trans = null; }, [kind, role, seed]); await p.waitForTimeout(500); };
+  const go = async (kind, role) => { await p.evaluate(([kind, role, seed]) => { const G = __babel.Game.G; __babel.Llamas.olvida(); __babel.Torre.RS.id = null; G.floor = __babel.Game.floorPlan(1, seed); const n = G.floor.seq.find(n => n.kind === kind && (!role || n.role === role)); __babel.Game.enterRoom(n.id, n.reward); G.trans = null; }, [kind, role, seed]); await p.waitForTimeout(500); };
   const useAt = (i, who = 0) => p.evaluate(([i, who]) => { const G = __babel.Game.G, it = G.room.inter[i], h = G.heroes[who]; h.x = it.x; h.y = it.y; h.anim = 'idle'; __babel.Game.press('ataque', who); return it.label ? it.label(h) : ''; }, [i, who]);
   await p.evaluate(() => __babel.Game.setControl('human', 'ai'));
   // mercader
