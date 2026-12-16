@@ -105,9 +105,11 @@ const Render = (() => {
       if (D.kind && typeof Util !== 'undefined') {
         const fight = D.kind === 'fight' && D.reward, ic = fight ? spr.rew[D.reward] : D.kind === 'boss' ? spr.rew.jefe : D.kind === 'subida' ? spr.rew.subida : Util.sign(D.kind), col = Util.SIGN_COL[D.kind] || '#ffd890';
         ctx.globalCompositeOperation = 'lighter'; glowAt(col, D.x, y, 20, (0.45 + 0.2 * Math.sin(T * 4)) * fa); ctx.globalCompositeOperation = 'source-over';
+        const dn = fight && G.floor && G.floor.seq && D.to != null ? G.floor.seq[D.to] : null, dev = dn && dn.ev; // (el cielo de esa sala: eclipse, festival, tormenta)
+        if (dev) { ctx.globalCompositeOperation = 'lighter'; glowAt(Util.SIGN_COL[dev], D.x, y - 15, 16, 0.5 * fa); ctx.globalCompositeOperation = 'source-over'; img(Util.sign(dev), D.x, y - 15, 7, 7, fa); }
         if (fight) { img(Util.sign('fight'), D.x - 8, y, 7, 7, fa); img(ic, D.x + 8, y, 7, 7, fa); } else img(ic, D.x, y, 7, 7, fa);
         const lab = fight ? Game.REWARDS[D.reward] : D.secret ? '¿?' : (Torre.KN[D.kind] || '');
-        ctx.save(); ctx.globalAlpha = fa; ctx.setTransform(V.s, 0, 0, V.s, sx(D.x), sy(y + 10)); Pix.text(ctx, lab, 0, 0, { col: '#ffe9a8', outline: '#140c14', align: 'center' }); ctx.restore(); }
+        ctx.save(); ctx.globalAlpha = fa; ctx.setTransform(V.s, 0, 0, V.s, sx(D.x), sy(y + 10)); Pix.text(ctx, lab, 0, 0, { col: '#ffe9a8', outline: '#140c14', align: 'center' }); const sub2 = dev ? Torre.EV_LAB[dev] : D.kind === 'preso' && G.floor ? Torre.preso(G.floor).corto : null; if (sub2) Pix.text(ctx, sub2, 0, 9, { col: Util.SIGN_COL[dev || D.kind], outline: '#140c14', align: 'center' }); ctx.restore(); }
       else if (D.reward) { const ic = spr.rew[D.reward]; ctx.globalCompositeOperation = 'lighter'; glowAt(D.reward === 'jefe' ? '#ff6a40' : '#ffd890', D.x, y, 22, 0.6 + 0.2 * Math.sin(T * 4)); ctx.globalCompositeOperation = 'source-over';
         img(ic, D.x, y, 7, 7); ctx.save(); ctx.setTransform(V.s, 0, 0, V.s, sx(D.x), sy(y + 10)); Pix.text(ctx, Game.REWARDS[D.reward], 0, 0, { col: '#ffe9a8', outline: '#140c14', align: 'center' }); ctx.restore(); } }
     // en el suelo: charcos de la Alquimista, quemaduras, escarcha, círculos de los poderes, la Ascensión (lienzo chico)

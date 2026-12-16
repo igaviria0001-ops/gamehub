@@ -16,8 +16,8 @@
    ========================================================================= */
 const Torre = (() => {
   const G = Game.G, RW = 672, RH = 416, WALL = 118, FRONT = 398;
-  const KN = { camp: 'CAMPAMENTO', fight: 'COMBATE', shop: 'MERCADER', shrine: 'SANTUARIO', treasure: 'TESORO', traps: 'TRAMPAS', meet: 'ENCUENTRO', rest: 'DESCANSO', secret: 'SALA SECRETA', sotano: 'EL SÓTANO', boss: 'JEFE', subida: 'LA SUBIDA', fortuna: 'LA VIAJERA', final: 'LA CIMA', reto: 'SALA DE RETO', ambulante: 'MERCADER AMBULANTE' };
-  const LUGAR = { camp: 'Campamento', fight: 'Combate', shop: 'Mercader', shrine: 'Santuario', treasure: 'Tesoro', traps: 'Trampas', meet: 'Encuentro', rest: 'Descanso', secret: 'Sala secreta', sotano: 'Sótano', boss: 'Sala del jefe', subida: 'La Subida', fortuna: 'La Viajera', final: 'La cima de la torre', reto: 'Sala de reto', ambulante: 'Mercader ambulante' };
+  const KN = { camp: 'CAMPAMENTO', fight: 'COMBATE', shop: 'MERCADER', shrine: 'SANTUARIO', treasure: 'TESORO', traps: 'TRAMPAS', meet: 'ENCUENTRO', preso: 'PRISIONERO', rest: 'DESCANSO', secret: 'SALA SECRETA', sotano: 'EL SÓTANO', boss: 'JEFE', subida: 'LA SUBIDA', fortuna: 'LA VIAJERA', final: 'LA CIMA', reto: 'SALA DE RETO', ambulante: 'MERCADER AMBULANTE' };
+  const LUGAR = { camp: 'Campamento', fight: 'Combate', shop: 'Mercader', shrine: 'Santuario', treasure: 'Tesoro', traps: 'Trampas', meet: 'Encuentro', preso: 'Un prisionero', rest: 'Descanso', secret: 'Sala secreta', sotano: 'Sótano', boss: 'Sala del jefe', subida: 'La Subida', fortuna: 'La Viajera', final: 'La cima de la torre', reto: 'Sala de reto', ambulante: 'Mercader ambulante' };
   const HIDDEN = { secret: 1, sotano: 1 };
   const WORLD_NAME = { babilonia: 'Babilonia', egipto: 'Egipto', angkor: 'Angkor', andes: 'Los Andes', norte: 'Escandinavia', persia: 'Persia', cima: 'La Cima' };
   const OUT = 0.75, DARK = 1.0, IN = 1.05;
@@ -30,16 +30,26 @@ const Torre = (() => {
      prisionero, que también es pelea) · fila 4: [santuario, tesoro,
      trampas, encuentro, combate] · fila 5: descanso o un combate duro
      (o el mercader, si no hubo). Siempre hay al menos un mercader.
+
+     LO IMPORTANTE SIEMPRE TOCA (pedido 10-A; solo en las partidas nuevas, con
+     semilla de Suerte.BASE en adelante): lo que es «por partida» ya viene
+     repartido en `Suerte.destino` (eventos, la Viajera, sótanos, grieta,
+     santuarios, encuentros) y lo que tiene que ofrecerse por cualquier camino
+     —el prisionero, el mercader, la fuente, la Viajera, el evento, el
+     santuario seguro— queda con una puerta desde TODAS las salas de la fila
+     de antes (`offer`). Las partidas guardadas de antes no cambian de mapa.
      ===================================================================== */
   const ROLES = ['prisionero', 'apostador', 'sacerdote', 'escriba'];
   function plan(n, world, seed) {
-    seed = (seed >>> 0) || ((Math.random() * 4e9) >>> 0);
+    seed = (seed >>> 0) || (typeof Suerte !== 'undefined' ? Suerte.semilla() : (Math.random() * 4e9) >>> 0);
+    const D = typeof Suerte !== 'undefined' && Suerte.nueva(seed) ? Suerte.destino(seed) : null;
     const q = mulberry((seed ^ Math.imul(n, 2654435761)) | 0), pk = a => a[Math.floor(q() * a.length)];
     const sh = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(q() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
     const pats = Object.keys(Dones.PAT), nodes = [], rows = [];
     const add = o => { o.id = nodes.length; o.next = []; nodes.push(o); return o; };
     rows.push([add({ kind: 'camp', row: 0, col: 0 })]);
-    const roles = sh(ROLES.slice(1)); let shops = 0, prisoner = false;
+    const roles = sh(ROLES.slice(1)); let shops = 0;
+    if (D) { roles.length = 0; for (let i = 2; i >= 0; i--) roles.push(D.roles[(n - 1 + i) % 3]); } // (los encuentros rotan de un piso a otro: en una partida salen los tres)
     const fight = (lvl, reward) => ({ kind: 'fight', lvl, reward });
     const special = (k, row) => {
       if (k === 'shop') shops++;
@@ -52,8 +62,8 @@ const Torre = (() => {
     { const rw = sh(['don', 'oro', 'equipo']); content.push(rw.slice(0, W[0]).map(r => fight(1, r))); }
     { const sp = sh(['shop', 'traps', 'meet', 'treasure']).slice(0, 2); content.push(sh([fight(1, pk(['don', 'oro', 'salud']))].concat(sp.map(k => special(k, 2))))); }
     { const rw = sh(['don', 'equipo', 'salud', 'oro']), r3 = rw.slice(0, W[2]).map(r => fight(2, r));
-      if (n === 1 || q() < 0.5) { r3[Math.floor(q() * r3.length)] = { kind: 'meet', role: 'prisionero', lvl: 2 }; prisoner = true; } // en el piso 1 siempre: el herrero
-      else if (world === 'angkor' || world === 'andes' || world === 'persia' || world === 'norte') { r3[(seed >>> 5) % r3.length] = { kind: 'meet', role: 'prisionero', lvl: 2 }; prisoner = true; } // los habitantes con oficio (sin tocar la semilla)
+      if (n === 1 || q() < 0.5) { r3[Math.floor(q() * r3.length)] = { kind: 'meet', role: 'prisionero', lvl: 2 }; } // en el piso 1 siempre: el herrero
+      else if (world === 'angkor' || world === 'andes' || world === 'persia' || world === 'norte') { r3[(seed >>> 5) % r3.length] = { kind: 'meet', role: 'prisionero', lvl: 2 }; } // los habitantes con oficio (sin tocar la semilla)
       content.push(r3); }
     { let ks = sh(['shrine', 'treasure', 'traps', 'meet', 'fight']).slice(0, 3);
       if (!shops) { const i = ks.findIndex(k => k !== 'fight'); ks[i] = 'shop'; }
@@ -61,6 +71,8 @@ const Torre = (() => {
     content.push(sh([{ kind: 'rest' }, shops ? fight(3, pk(['equipo', 'don'])) : special('shop', 5)]));
     // la Viajera (la suerte, ocasional): dos pisos por partida —uno del 2 o 3, otro del 4 al 6— toma el lugar de una sala especial
     // de la fila 4 (o de la 2). Sale de la semilla aparte, así el resto del mapa queda igual.
+    if (D) repartir(D, n, world, content);
+    else {
     const hf = Math.imul((seed ^ 0x2545f491) >>> 0, 2654435761) >>> 0, fa = 2 + (hf % 2), fb = 4 + ((hf >>> 4) % 3);
     if (n === fa || n === fb) { const offer = ['cofre', 'trato', 'rueda'][((hf >>> 8) + n) % 3];
       for (const r of [3, 1]) { const i = content[r].findIndex(o => o.kind !== 'fight' && o.kind !== 'shop' && !(o.kind === 'meet' && o.role === 'prisionero')); if (i >= 0) { content[r][i] = { kind: 'fortuna', offer }; break; } } }
@@ -71,7 +83,7 @@ const Torre = (() => {
     if (n >= 2 && world !== 'cima' && he % 100 < 60) { let ev = ['eclipse', 'festival', 'tormenta', 'ambulante', 'reto'][((he >>> 7) + n * 3) % 5]; if (world === 'andes' && (he >>> 13) % 2) ev = 'reto';
       if (ev === 'ambulante' || ev === 'reto') { for (const r of [1, 3]) { const i = content[r].findIndex(o => o.kind !== 'fight' && o.kind !== 'shop' && o.kind !== 'fortuna' && !(o.kind === 'meet' && o.role === 'prisionero')); if (i >= 0) { content[r][i] = { kind: ev, lvl: 2 }; break; } } }
       else for (const r of [2, 1, 3]) { const o = content[r].find(o => o.kind === 'fight'); if (o) { o.ev = ev; break; } } }
-    void prisoner;
+    }
     content.forEach((list, r) => rows.push(list.map((o, c) => add(Object.assign(o, { row: r + 1, col: c })))));
     const boss = add({ kind: 'boss', row: 6, col: 0 }), sub = add({ kind: world === 'cima' ? 'final' : 'subida', row: 7, col: 0 }); // (vencido el Arquitecto, la cima: el final)
     rows.push([boss], [sub]);
@@ -91,12 +103,47 @@ const Torre = (() => {
       for (const a of A) if (a.next.length === 1 && q() < 0.8) { const c = nodes[a.next[0]].col, alt = [c - 1, c + 1].filter(x => x >= 0 && x < B.length); if (alt.length) a.next.push(B[alt[Math.floor(q() * alt.length)]].id); }
       A.forEach(a => a.next.sort((x, y) => nodes[x].col - nodes[y].col));
     }
+    if (D) puertas(D, n, nodes, rows);
     // salas secretas detrás de una grieta: una siempre, a veces dos
     const hosts = sh(nodes.filter(o => o.row >= 1 && o.row <= 4 && ['fight', 'treasure', 'traps'].includes(o.kind)));
     const nSec = 1 + (q() < 0.4 ? 1 : 0);
+    if (D) { // la primera se abre desde cualquier sala de su fila (por el camino que sea se pasa junto a una grieta) y de ella se sale a toda la fila siguiente
+      const rw = rows[D.crack[n]], ids = rows[D.crack[n] + 1].map(o => o.id), bajada = D.sot.includes(n), subs = ['oro', 'altar', 'reliquia'];
+      const sec = (hs, sub, next) => { const h = hs[0], s = add({ kind: 'secret', sub, pat: pk(pats), row: h.row, col: h.col, host: h.id, hosts: hs.map(o => o.id) }); s.next = next.slice(); for (const o of hs) { o.secret = s.id; o.crack = q(); }
+        if (sub === 'bajada') { const a = add({ kind: 'sotano', step: 1, row: h.row, col: h.col, host: s.id }), b = add({ kind: 'sotano', step: 2, row: h.row, col: h.col, host: s.id }); a.next = [b.id]; b.next = next.slice(); s.down = a.id; } };
+      sec(rw, bajada ? 'bajada' : pk(subs), ids);
+      const h2 = nSec > 1 && hosts.find(h => h.row !== D.crack[n]); if (h2) sec([h2], pk(subs), h2.next);
+      return { n, world, seed, idx: 0, seq: nodes, path: [0], bossId: boss.id, subidaId: sub.id, rows: rows.map(r => r.map(o => o.id)) };
+    }
     hosts.slice(0, nSec).forEach((h, k) => { const s = add({ kind: 'secret', sub: k === 0 && q() < 0.55 ? 'bajada' : pk(['oro', 'altar', 'reliquia']), pat: pk(pats), row: h.row, col: h.col, host: h.id }); s.next = h.next.slice(); h.secret = s.id; h.crack = q();
       if (s.sub === 'bajada') { const a = add({ kind: 'sotano', step: 1, row: h.row, col: h.col, host: s.id }), b = add({ kind: 'sotano', step: 2, row: h.row, col: h.col, host: s.id }); a.next = [b.id]; b.next = h.next.slice(); s.down = a.id; } });
     return { n, world, seed, idx: 0, seq: nodes, path: [0], bossId: boss.id, subidaId: sub.id, rows: rows.map(r => r.map(o => o.id)) };
+  }
+  // quién está preso en este piso: los habitantes con oficio (el herrero, la tejedora…) van con nombre y son importantes
+  const EV_LAB = { eclipse: '¡ECLIPSE!', festival: '¡FESTIVAL!', tormenta: '¡TORMENTA!' };
+  function preso(F) { const hk = typeof Habitantes !== 'undefined' ? Habitantes.captive(F) : null; if (hk) return { name: look(Habitantes.KIND[hk].world, hk).name, oficio: hk, corto: Habitantes.KIND[hk].corto };
+    if (F.n === 1 && !G.herrero && !(G.rescued || []).some(x => x.herrero)) return { name: 'Un herrero de manos fuertes', oficio: 'herrero', corto: '¿UN HERRERO?' }; return { name: look(F.world, 'prisionero').name, oficio: null }; }
+  const doorKind = o => (o.kind === 'meet' && o.role === 'prisionero' ? 'preso' : o.kind);
+  // lo «por partida» en su piso: la Viajera, el santuario seguro y el evento (toman el lugar de una sala especial o marcan los combates de una fila)
+  const isPres = o => o.kind === 'meet' && o.role === 'prisionero';
+  function repartir(D, n, world, content) {
+    const put = (o, rs, fights) => { for (const pass of fights ? [0, 1] : [0]) for (const r of rs) { const L = content[r], i = L.findIndex(x => (pass ? x.kind === 'fight' : ['traps', 'treasure', 'meet', 'shrine'].includes(x.kind)) && !isPres(x) && !x.seguro);
+        if (i >= 0) { L[i] = Object.assign({ seguro: 1 }, o); if (L.length === 3) { const t = L[1]; L[1] = L[i]; L[i] = t; } return true; } } return false; }; // (en una fila de tres va en el medio: los caminos no se cruzan)
+    if (D.via[n]) put({ kind: 'fortuna', offer: D.via[n] }, [3, 1]);
+    if (D.shrine.includes(n)) { const s = content[3].find(o => o.kind === 'shrine'); if (s) s.seguro = 1; else put({ kind: 'shrine', pat: Object.keys(Dones.PAT)[(D.crack[n] * 3 + n * 5 + D.sot[0]) % Object.keys(Dones.PAT).length] }, [3, 1], true); }
+    if (D.meet[n]) { const m = content[1].concat(content[3]).find(o => o.kind === 'meet'); if (m) { m.role = D.meet[n]; m.seguro = 1; } else put({ kind: 'meet', role: D.meet[n], lvl: 1 }, [3, 1], true); }
+    const ev = D.ev[n];
+    if (ev === 'ambulante' || ev === 'reto') put({ kind: ev, lvl: 2 }, [1, 3], true);
+    else if (ev) for (const o of content[D.evRow[n] - 1]) if (o.kind === 'fight') o.ev = ev; // (el cielo es el mismo para toda la fila: se ve por cualquier puerta de combate)
+    const r3 = content[2], i = r3.findIndex(isPres); if (i >= 0 && r3.length === 3 && i !== 1) { const t = r3[1]; r3[1] = r3[i]; r3[i] = t; }
+  }
+  // las puertas que hacen falta para que lo importante se ofrezca por cualquier camino
+  function puertas(D, n, nodes, rows) {
+    const missing = X => rows[X.row - 1].filter(a => !a.next.includes(X.id));
+    const offer = X => { for (const a of missing(X)) { a.next.push(X.id); a.next.sort((x, y) => nodes[x].col - nodes[y].col); } };
+    for (const o of nodes) if (o.row >= 1 && o.row <= 5 && (isPres(o) || o.seguro || o.kind === 'rest')) offer(o);
+    { const L = nodes.filter(o => o.kind === 'shop').sort((a, b) => missing(a).length - missing(b).length); if (L.length) offer(L[0]); } // el mercader al que le falten menos puertas
+    const er = D.ev[n] && D.evRow[n]; if (er > 1) for (const a of rows[er - 1]) if (!a.next.some(id => nodes[id].ev)) { const X = rows[er].filter(o => o.ev).sort((x, y) => Math.abs(x.col - a.col) - Math.abs(y.col - a.col))[0]; if (X) { a.next.push(X.id); a.next.sort((x, y) => nodes[x].col - nodes[y].col); } }
   }
   // partidas guardadas antes del mapa (salas 0…5 en fila): a cuál sala del mapa corresponde
   function legacy(F, idx) { if (!(idx > 0)) return 0; if (idx >= 5) return F.subidaId; if (idx === 4) return F.bossId; return F.rows[idx][0]; }
@@ -138,6 +185,7 @@ const Torre = (() => {
   const price = (base, F) => Math.round(base * (1 + 0.3 * (F.n - 1)) / 5) * 5;
   function furnish(R, sp, F) {
     if (sp.kind !== 'camp') mapT = 0;
+    if (typeof Suerte !== 'undefined') Suerte.entra(F, sp); // (al pasar de piso se anota lo que salió y lo que no)
     RS = { u: [], say: null }; fort = null; R.inter = []; R.npcs = []; R.solids = []; R.traps = null; R.crack = null; R.node = sp;
     const q = mulberry((F.seed + sp.id * 7919) | 0);
     if (sp.kind === 'shop') shop(R, sp, F, q);
@@ -650,6 +698,7 @@ const Torre = (() => {
     else if (sp.kind === 'ambulante') sub = 'Algo raro, una sola vez';
     else if (sp.kind === 'shop') sub = look(F.world, 'mercader').name;
     else if (sp.kind === 'shrine') sub = 'Santuario ' + (Dones.PAT[sp.pat] || {}).de;
+    else if (sp.kind === 'meet' && sp.role === 'prisionero') sub = preso(F).name;
     else if (sp.kind === 'meet') sub = look(F.world, sp.role).name;
     else if (sp.kind === 'boss') sub = WORLD_NAME[F.world] + ' · Piso ' + F.n;
     else if (sp.kind === 'secret') sub = 'Detrás de la grieta';
@@ -659,7 +708,8 @@ const Torre = (() => {
     else if (sp.kind === 'fortuna') sub = 'Una decisión: ' + ({ cofre: 'el cofre maldito', trato: 'un trato', rueda: 'la rueda de la fortuna' }[sp.offer] || 'la suerte');
     else if (sp.kind === 'traps') sub = 'Miren el suelo antes de pisar';
     else if (sp.kind === 'rest') sub = 'Una fuente y un poco de calma';
-    return { k: sp.kind, title: KN[sp.kind], sub };
+    if (doorKind(sp) === 'preso') return { k: 'preso', title: preso(F).oficio ? 'HAY ALGUIEN PRESO' : 'UN PRISIONERO', sub };
+    return { k: sp.ev || sp.kind, title: KN[sp.kind], sub };
   }
   function doorStep(real) {
     const T = G.trans;
@@ -794,8 +844,8 @@ const Torre = (() => {
     ctx.fillStyle = 'rgba(10,7,16,0.9)'; ctx.beginPath(); ctx.roundRect(px, py, pw, ph, 14 * d); ctx.fill(); ctx.strokeStyle = 'rgba(232,181,77,0.7)'; ctx.lineWidth = 1.5 * d; ctx.stroke();
     ctx.textAlign = 'center'; ctx.font = `800 ${15 * d}px Cinzel, serif`; ctx.fillStyle = '#ffd27a'; ctx.fillText(`Piso ${F.n} · ${WORLD_NAME[F.world]}`, W / 2, py + 22 * d);
     const rows = F.rows, nR = rows.length, top = py + 44 * d, bot = py + ph - 40 * d, dy = (bot - top) / (nR - 1), dx = pw * 0.26;
-    const P = id => { const n = F.seq[id]; if (n.kind === 'secret') { const h = P(n.host); return [h[0] + dx * 0.36, h[1] - dy * 0.32]; } if (n.kind === 'sotano') { const h = P(n.host); return [h[0] + dx * 0.3 * n.step, h[1] + dy * 0.5]; } const row = rows[n.row], k = row.length; return [W / 2 + (row.indexOf(id) - (k - 1) / 2) * dx, bot - n.row * dy]; };
-    const path = F.path || [0], cur = F.idx, curRow = F.seq[cur] ? F.seq[cur].row : 0, seen = id => path.includes(id);
+    const path = F.path || [0], P = id => { const n = F.seq[id]; if (n.kind === 'secret') { const k0 = path.indexOf(id), h = P(n.hosts && k0 > 0 && n.hosts.includes(path[k0 - 1]) ? path[k0 - 1] : n.host); return [h[0] + dx * 0.36, h[1] - dy * 0.32]; } if (n.kind === 'sotano') { const h = P(n.host); return [h[0] + dx * 0.3 * n.step, h[1] + dy * 0.5]; } const row = rows[n.row], k = row.length; return [W / 2 + (row.indexOf(id) - (k - 1) / 2) * dx, bot - n.row * dy]; };
+    const cur = F.idx, curRow = F.seq[cur] ? F.seq[cur].row : 0, seen = id => path.includes(id);
     const reach = new Set([cur]); { const st = [cur]; while (st.length) { const id = st.pop(); for (const nx of F.seq[id].next || []) if (!reach.has(nx)) { reach.add(nx); st.push(nx); } } }
     // caminos
     for (const n of F.seq) { if (HIDDEN[n.kind] && !seen(n.id)) continue; const [x0, y0] = P(n.id);
@@ -846,6 +896,6 @@ const Torre = (() => {
   Game.onWipe = () => { const F = G.floor, sp = F.seq[F.idx], lost = Math.floor((G.gold || 0) * 0.25); G.gold -= lost;
     G.trans = { ph: 'dark', t: 0, fn: () => Game.enterRoom(F.idx, sp.reward), card: { k: sp.kind, title: 'DE NUEVO', sub: lost ? `En la caída se perdieron ${lost} de oro` : 'La torre no perdona' } }; };
   Object.assign(Game, { doorStep, transWalk, transBounds, roomStep: step, interact, aiIdle, startSpecial: start, arrive });
-  return { plan, legacy, lugar, furnish, slot, inter, start, step, cosmetic, nearInter, interact, doorStep, arrive, place, transWalk, transBounds, heroAlpha, heroClip, drawLow, glow, drawDarts, drawTop, drawTrans, drawMap, toggleMap, showMap, mapTick, mapHit, state, applyState, saveData, load, aiIdle, cardFor, trapAhead, KN, LUGAR, PH,
+  return { plan, legacy, lugar, furnish, slot, inter, start, step, cosmetic, nearInter, interact, doorStep, arrive, place, transWalk, transBounds, heroAlpha, heroClip, drawLow, glow, drawDarts, drawTop, drawTrans, drawMap, doorKind, preso, EV_LAB, toggleMap, showMap, mapTick, mapHit, state, applyState, saveData, load, aiIdle, cardFor, trapAhead, KN, LUGAR, PH,
     get mapOpen() { return mapOpen; }, get RS() { return RS; } };
 })();

@@ -295,7 +295,7 @@ const Util = (() => {
     else for (const x of [-6, 3]) { g.fillStyle = C('bone', 5); g.fillRect(x, -15, 4, 4); g.fillStyle = C('ink', 1); g.fillRect(x + 1, -14, 1, 1); g.fillRect(x + 2, -12, 1, 1); }
   }, { pal: Pal.set('wood', 'faience', 'wool', 'ink', 'bone'), dither: 0.2, outline: true, rim: 0.3 }));
   // íconos de las salas (puertas y mapa del piso), 14×14
-  const SIGN_COL = { reto: '#ff7a3a', ambulante: '#ffb0f0', final: '#fff2c0', fortuna: '#d07aff', sotano: '#b8a8e8', fight: '#ffb070', shop: '#ffd24a', shrine: '#ff9ae0', treasure: '#ffd24a', traps: '#ff6a5a', meet: '#9fe0ff', rest: '#7fd8ff', secret: '#c9a0ff', camp: '#ff9a40', boss: '#ff6a40', subida: '#9fe0ff' };
+  const SIGN_COL = { preso: '#ffc46a', eclipse: '#b08aff', festival: '#ffc840', tormenta: '#8ac8ff', reto: '#ff7a3a', ambulante: '#ffb0f0', final: '#fff2c0', fortuna: '#d07aff', sotano: '#b8a8e8', fight: '#ffb070', shop: '#ffd24a', shrine: '#ff9ae0', treasure: '#ffd24a', traps: '#ff6a5a', meet: '#9fe0ff', rest: '#7fd8ff', secret: '#c9a0ff', camp: '#ff9a40', boss: '#ff6a40', subida: '#9fe0ff' };
   const sign = k => get('sign' + k, () => Pix.bake(14, 14, g => {
     const c = SIGN_COL[k] || '#ffffff'; g.fillStyle = c; g.strokeStyle = c; g.lineCap = 'round';
     if (k === 'fight') { g.lineWidth = 1.6; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(7 - s * 5, 2); g.lineTo(7 + s * 4, 11); g.stroke(); g.fillRect(s < 0 ? 9 : 2, 9, 3, 1); } }
@@ -305,6 +305,12 @@ const Util = (() => {
     else if (k === 'traps') { for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(1 + i * 3, 12); g.lineTo(2.5 + i * 3, 3 + (i % 2) * 2); g.lineTo(4 + i * 3, 12); g.closePath(); g.fill(); } g.fillRect(0, 12, 14, 1); }
     else if (k === 'meet') { g.beginPath(); g.arc(4.5, 5.5, 2.6, 0, TAU); g.fill(); g.beginPath(); g.moveTo(0, 13); g.quadraticCurveTo(0.5, 8.5, 4.5, 8.5); g.quadraticCurveTo(8.5, 8.5, 9, 13); g.closePath(); g.fill();
       g.fillStyle = '#ffffff'; g.beginPath(); g.roundRect(7, 0, 7, 5.5, 2); g.fill(); g.beginPath(); g.moveTo(8.5, 5); g.lineTo(8, 7.5); g.lineTo(10.5, 5); g.fill(); g.fillStyle = '#2a3a50'; for (const x of [8.5, 10.5, 12.5]) g.fillRect(x - 0.5, 2.5, 1, 1); }
+    else if (k === 'preso') { // alguien detrás de los barrotes
+      g.fillStyle = '#f0d0a0'; g.beginPath(); g.arc(7, 6, 2.4, 0, TAU); g.fill(); g.beginPath(); g.moveTo(3, 13); g.quadraticCurveTo(3.4, 9, 7, 9); g.quadraticCurveTo(10.6, 9, 11, 13); g.closePath(); g.fill();
+      g.fillStyle = c; g.fillRect(0, 0, 14, 2); g.fillRect(0, 12, 14, 2); for (const x of [0, 4, 9, 13]) g.fillRect(x, 1, 1, 12); g.fillStyle = '#8a5a20'; g.fillRect(0, 13, 14, 1); }
+    else if (k === 'eclipse') { g.beginPath(); g.arc(7, 7, 5.5, 0, TAU); g.fill(); g.fillStyle = '#14081e'; g.beginPath(); g.arc(7.6, 6.6, 4.3, 0, TAU); g.fill(); g.fillStyle = '#ffffff'; g.fillRect(2, 8, 1, 2); g.fillStyle = c; for (const [x, y] of [[6, 0], [0, 6], [13, 7], [7, 13], [1, 1], [12, 12]]) g.fillRect(x, y, 1, 1); }
+    else if (k === 'festival') { g.fillStyle = '#e8403a'; g.beginPath(); g.ellipse(7, 7.4, 4.6, 4.4, 0, 0, TAU); g.fill(); g.fillStyle = c; g.fillRect(4, 2, 6, 2); g.fillRect(4, 11, 6, 1); g.fillRect(6, 0, 2, 2); g.fillRect(6, 12, 2, 2); g.fillStyle = '#ffb0a0'; g.fillRect(4, 6, 1, 3); g.fillStyle = '#a02020'; g.fillRect(7, 4, 1, 7); }
+    else if (k === 'tormenta') { g.fillStyle = '#a8b8d0'; g.beginPath(); g.arc(4.5, 5, 3, 0, TAU); g.arc(8.5, 4, 3.6, 0, TAU); g.arc(11, 6, 2.4, 0, TAU); g.fill(); g.fillRect(3, 5, 9, 3); g.fillStyle = '#ffe45a'; g.beginPath(); g.moveTo(8, 7); g.lineTo(4.5, 11); g.lineTo(7, 11); g.lineTo(5.5, 14); g.lineTo(10, 10); g.lineTo(7.6, 10); g.lineTo(9.5, 7); g.closePath(); g.fill(); g.fillStyle = c; g.fillRect(2, 10, 1, 2); g.fillRect(11, 10, 1, 2); }
     else if (k === 'rest') { g.fillStyle = '#6a8aa8'; g.beginPath(); g.ellipse(7, 11, 6.5, 2.6, 0, 0, TAU); g.fill(); g.fillStyle = c; g.beginPath(); g.ellipse(7, 10.5, 5, 1.8, 0, 0, TAU); g.fill(); g.fillRect(6, 4, 2, 6);
       g.lineWidth = 1.2; g.beginPath(); g.moveTo(7, 4); g.quadraticCurveTo(3, 2, 2.5, 8); g.moveTo(7, 4); g.quadraticCurveTo(11, 2, 11.5, 8); g.stroke(); g.fillStyle = '#ffffff'; g.fillRect(6, 1, 2, 2); }
     else if (k === 'secret') { g.lineWidth = 1.4; g.beginPath(); g.ellipse(7, 7, 6, 3.6, 0, 0, TAU); g.stroke(); g.beginPath(); g.arc(7, 7, 2.2, 0, TAU); g.fill(); }

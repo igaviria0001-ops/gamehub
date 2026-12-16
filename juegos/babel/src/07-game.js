@@ -602,7 +602,7 @@ const Game = (() => {
     if (G.reward) { grant(G.reward); G.reward = null; }
     const F = G.floor, sp = F.seq[F.idx], doors = G.room.doors;
     if (sp.next) { // el mapa: cada puerta lleva a una sala de la fila siguiente (de izquierda a derecha como en el mapa)
-      doors.forEach((d, i) => { if (d.secret) return; const id = sp.next[Math.min(i, sp.next.length - 1)], nn = F.seq[id]; if (!d.open) d.openT = G.time; d.open = true; d.to = id; d.kind = nn.kind;
+      doors.forEach((d, i) => { if (d.secret) return; const id = sp.next[Math.min(i, sp.next.length - 1)], nn = F.seq[id]; if (!d.open) d.openT = G.time; d.open = true; d.to = id; d.kind = typeof Torre !== 'undefined' ? Torre.doorKind(nn) : nn.kind;
         d.reward = nn.kind === 'fight' ? nn.reward : nn.kind === 'boss' ? 'jefe' : nn.kind === 'subida' ? 'subida' : null; }); }
     else { const nx = F.seq[F.idx + 1], pool = ['don', 'oro', 'salud', 'equipo'].sort(() => rnd() - 0.5);
       doors.forEach((d, i) => { d.open = true; d.reward = !nx ? null : nx.kind === 'boss' ? 'jefe' : nx.kind === 'subida' ? 'subida' : pool[i]; }); }
