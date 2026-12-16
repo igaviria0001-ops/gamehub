@@ -59,7 +59,7 @@ Quinto juego de GameHub. RPG de acción **cooperativo** para dos: suben juntos l
 
 ## Estado actual y siguiente paso (se actualiza al pausar)
 
-**Última actualización: 16 dic 2026. Versión 1.1.1, publicada en `main`. Ver «VERSIÓN 1.1» y «NIVEL HUMANO (1.1.1)» más abajo.**
+**Última actualización: 16 dic 2026. Versión 1.1.2, publicada en `main`. Ver «VERSIÓN 1.1» y «NIVEL HUMANO (1.1.1)» más abajo.**
 
 - **Fases 0 a 9 terminadas (versión 0.12).** Lo de la fase 8 (RPG) sigue como estaba; la tejedora y la maestra de armas llegan con los Andes y Persia (fase 11).
 - **Fase 9 (Gráficos IV · poderes y efectos) — cómo está hecho:**
@@ -238,6 +238,7 @@ Quinto juego de GameHub. RPG de acción **cooperativo** para dos: suben juntos l
     | hábil | 7,5 · 7 de 11 la terminan | 7,8 · 12 de 15 la terminan | — |
 
     Golpes de las ligeras que llegaban sin tiempo de verlos: de ~20 % a menos del 5 %.
+- **Deslizar la lista de partidas (versión 1.1.2, pedido de Ignacio).** Los menús actúan al apoyar el dedo; en las listas eso no dejaba deslizar (abría la partida al primer roce). Ahora, en la lista de partidas (también la de en línea) y en el álbum, el toque cuenta al **soltar** y solo si el dedo no se movió (`toma`/`onDrag`/`onUp` en `10-main.js`; `st.lpos` = por dónde va la lista, en tarjetas). La lista sigue al dedo, tiene impulso y cede en las puntas; con el ratón también. **Cualquier lista nueva que se deslice debe usar esto.** Pruebas con dedo de verdad en `test/menus.js` y `test/album.js`.
 - **Siguiente:** lo que diga Ignacio al jugarla: si se siente dura o blanda y en qué piso (mover `DANO`, `MINIMO`, `TURNOS`; si a alguien hábil le queda fácil, subir solo los pisos 6 y 7), si las llamas alcanzan, la música y el volumen. También: prueba real con dos celulares; si algo se ve raro en un celular de verdad, la pasada visual (pedido 10-E) va aquí; el artefacto de GameHub en claude.ai no se republicó (gasta mucho).
 
 ## Bitácora
@@ -283,3 +284,4 @@ Quinto juego de GameHub. RPG de acción **cooperativo** para dos: suben juntos l
 | 16 dic 2026 | **Pedido 11 de Ignacio (versión 1.0.1, en la rama).** Arreglado el error que apagaba la luz y las barras peleando contra la Naga con la Alquimista, y «Seguir» ahora deja elegir la partida. Queda mejorar el mapa del piso. |
 | 16 dic 2026 | **Pedidos 12 y 11: las llamas, la escalera de dificultad y el mapa nuevo (versión 1.1, en la rama, sin publicar).** Tres llamas por subida; al caer los dos se apaga una y despiertan en el campamento, con atajo al jefe; sin llamas, pantalla de cierre con la torre de noche, récord, consejo y postal, y se vuelve a subir hasta dos pisos por debajo del récord. Criaturas bravas con cuatro rasgos, jefes más apretados, avisos que se ven en cualquier suelo. Medido con subidas enteras: la mano mediana se queda en el 5 y terminar es raro. Mapa del piso dibujado sobre el salón de cada mundo. Los 4 oficios revisados contra los 7 jefes. |
 | 16 dic 2026 | **Medida con nivel humano y publicación automática (versión 1.1.1, publicada).** Una persona simulada que reacciona tarde, se distrae y aprieta los botones de verdad examinó la torre: las criaturas ligeras avisaban más rápido de lo que alguien alcanza a reaccionar. Ahora todos los avisos dan tiempo, las criaturas se turnan, los golpes no se encadenan y las ondas de los jefes son más lentas. Con esto sale a todos la 1.1 (llamas, mapa nuevo, criaturas bravas). Desde hoy BABEL se publica solo. |
+| 16 dic 2026 | **La lista de partidas se desliza con el dedo (versión 1.1.2, publicada).** Antes abría una partida al primer roce y no dejaba ver las demás. Ahora sigue al dedo y solo abre al tocar y soltar. El álbum también pasa de página deslizando. |

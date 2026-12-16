@@ -6,7 +6,8 @@
          Dos en este aparato (cada uno su lado) y Partidas.
      2 · elegir oficio: tocar un nicho lo muestra; otra vez (o el botón) lo
          elige. Abajo, quién acompaña. En «Dos», elige J1 y luego J2.
-     3 · partidas guardadas: tocar una para seguirla; ✕ dos veces la borra.
+     3 · partidas guardadas: se desliza con el dedo para verlas todas; tocar
+         una (y soltar sin mover) la sigue; ✕ dos veces la borra.
      4 · pausa (Esc o el botón de arriba): seguir, mapa, mochila, salir.
      5 · en línea, «Seguir una partida»: el anfitrión elige cuál (o una nueva).
      6 · en línea, el remoto espera a que el anfitrión elija.
@@ -16,16 +17,16 @@ const Main = (() => {
   const cv = document.getElementById('game');
   const KINDS = Menus.KINDS;
   let stage = 1, stT = 0, fade = 0, last = performance.now(), ready = false, two = false, online = null;
-  const st = { embedded: false, online: null, two: false, picker: 0, picks: [], sel: 0, socio: null, msel: 0, lsel: 0, lscroll: 0, delId: null, t: 0, selT: 0 };
+  const st = { embedded: false, online: null, two: false, picker: 0, picks: [], sel: 0, socio: null, msel: 0, lsel: 0, lscroll: 0, lpos: 0, lpres: null, delId: null, t: 0, selT: 0 };
   const embedded = typeof Hub !== 'undefined' && Hub.embedded;
   const state = () => { st.embedded = embedded; st.online = online; st.two = two; st.t = (performance.now() - stT) / 1000; return st; };
-  function go(n) { if (stage !== n) { stage = n; stT = performance.now(); } }
+  function go(n) { if (n === 3 || n === 5) { st.lpos = st.lscroll; st.lpres = null; } if (stage !== n) { stage = n; stT = performance.now(); } }
   function boot() {
     Hero.get('guard', 0, {}); Beast.init(); Lamassu.init();
     const room = Room.build();
     Render.init(cv); Render.calidad(Opciones.q); resize();
     Game.start(room, ['guard', 'arch']); Game.setControl('ai', 'ai'); Hud.bind(cv);
-    cv.addEventListener('pointerdown', onTap, true);
+    cv.addEventListener('pointerdown', onTap, true); cv.addEventListener('pointermove', onDrag); cv.addEventListener('pointerup', onUp); cv.addEventListener('pointercancel', onUp);
     addEventListener('keydown', onKey, true); cv.addEventListener('pointermove', onMove); cv.addEventListener('wheel', onWheel, { passive: true });
     stT = performance.now(); ready = true; requestAnimationFrame(frame);
     if (typeof Hub !== 'undefined') Hub.ready();
@@ -43,17 +44,32 @@ const Main = (() => {
   function onTap(e) {
     if (!stage && typeof Final !== 'undefined' && Final.active()) { e.stopImmediatePropagation(); Final.tap(); return; } // el final: tocar salta / vuelve
     if ((!stage && Cierre.ui()) || stage === 9) { e.stopImmediatePropagation(); if (e.pointerType !== 'mouse') Hud.setTouch(true); Cierre.tap(e.clientX, e.clientY); return; } // (el cierre de una subida, o escoger desde dónde volver)
-    if (!stage && Equipo.isOpen()) { e.stopImmediatePropagation(); Equipo.tap(e.clientX, e.clientY); return; }
+    if (!stage && Equipo.isOpen()) { e.stopImmediatePropagation(); if (Album.isOpen()) toma(e, { album: 1 }); else Equipo.tap(e.clientX, e.clientY); return; }
     if (!stage && Modos.ui()) { e.stopImmediatePropagation(); Modos.tap(e.clientX, e.clientY); return; } // (el final del ascenso corto)
     if (!stage && Arena.ui()) { e.stopImmediatePropagation(); Arena.tap(e.clientX, e.clientY); return; } // (el cierre de un duelo)
     if (!stage && Game.G.boonOffer) { e.stopImmediatePropagation(); Dones.tap(e.clientX, e.clientY); return; }
     if (!stage) { const b = pauseBtn(), m2 = bagBtn(), m3 = mapBtn(); if (Hud.touch && !Torre.mapOpen && canBag() && Game.G.floor && Game.G.floor.rows && Math.hypot(e.clientX - m3.x, e.clientY - m3.y) < m3.r + 5) { e.stopImmediatePropagation(); Torre.toggleMap(true); return; } if (Hud.touch && Math.hypot(e.clientX - b.x, e.clientY - b.y) < b.r + 8) { e.stopImmediatePropagation(); go(4); } else if (Hud.touch && Math.hypot(e.clientX - m2.x, e.clientY - m2.y) < m2.r + 8 && openBag()) e.stopImmediatePropagation(); return; }
     e.stopImmediatePropagation(); if (e.pointerType !== 'mouse') { goFull(); Hud.setTouch(true); }
-    if (Album.isOpen()) { Album.tap(e.clientX, e.clientY); return; }
+    if (Album.isOpen()) { toma(e, { album: 1 }); return; }
     if (stage === 6) return;
+    if (enLista()) { toma(e, { b: Menus.hit(stage, state(), e.clientX, e.clientY), pos0: st.lpos, rueda: Math.abs(st.lpos - st.lscroll) > 0.15 }); return; }
     Opciones.x = e.clientX; const b = Menus.hit(stage, state(), e.clientX, e.clientY); if (!b) { st.delId = null; return; }
     act(b);
   }
+  /* ---------- deslizar: en la lista de partidas y en el álbum el toque cuenta al SOLTAR. Si el dedo se movió, la lista lo sigue y no se abre nada ---------- */
+  let ges = null; const ROCE = 9, enLista = () => stage === 3 || stage === 5; // (ROCE: cuánto puede temblar un dedo sin que sea deslizar)
+  function toma(e, g) { if ((ges && !e.isPrimary) || (e.pointerType === 'mouse' && e.button)) return; ges = Object.assign({ id: e.pointerId, stage, x0: e.clientX, y0: e.clientY, bx: 0, x: e.clientX, t: performance.now(), tm: 0, v: 0, mov: false }, g); try { cv.setPointerCapture(e.pointerId); } catch (_) { /* nada */ } }
+  function onDrag(e) {
+    const g = ges; if (!g || e.pointerId !== g.id) return; if (g.stage !== stage) { ges = null; return; } const now = performance.now();
+    if (!g.mov) { if (Math.hypot(e.clientX - g.x0, e.clientY - g.y0) <= ROCE) return; g.mov = true; g.bx = g.x = e.clientX; g.tm = now; st.delId = null; if (e.pointerType === 'mouse') cv.style.cursor = 'grabbing'; }
+    if (now > g.tm) { g.v = g.v * 0.4 + (e.clientX - g.x) / (now - g.tm) * 0.6; g.x = e.clientX; g.tm = now; } if (g.album) return;
+    const L = Menus.lay(stage, state()), p = g.pos0 - (e.clientX - g.bx) / L.paso; st.lpos = p < 0 ? p * 0.3 : p > L.max ? L.max + (p - L.max) * 0.3 : p; } // (en las puntas cede un poco y vuelve)
+  function onUp(e) {
+    const g = ges; if (!g || e.pointerId !== g.id) return; ges = null; st.lpres = null; if (g.mov) cv.style.cursor = ''; if (g.stage !== stage) return; const quieto = performance.now() - g.tm > 90, dx = e.clientX - g.x0, sale = e.type === 'pointercancel';
+    if (g.album) { if (sale || !Album.isOpen()) return; if (!g.mov) Album.tap(g.x0, g.y0); else if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(e.clientY - g.y0)) Album.desliza(dx < 0 ? 1 : -1); return; }
+    if (g.mov) { const L = Menus.lay(stage, state()), d = (g.bx - e.clientX) / L.paso, de = Math.round(g.pos0); let q = Math.round(st.lpos - (quieto || sale ? 0 : g.v * 200 / L.paso)); if (q === de && Math.abs(d) > 0.18) q += Math.sign(d); st.lscroll = clamp(q, 0, L.max); return; }
+    if (sale) return; if (!g.b) { st.delId = null; return; } if (g.rueda && g.b.id === 'card') return; act(g.b); } // (tocar una lista que todavía se mueve no abre nada)
+  function listaTick(real) { const now = performance.now(); st.lpres = ges && !ges.mov && !ges.rueda && ges.b && ges.b.id === 'card' && now - ges.t > 90 ? ges.b.i : null; if (ges && ges.mov && !ges.album) return; const f = st.lscroll - st.lpos; st.lpos = Math.abs(f) < 0.003 ? st.lscroll : st.lpos + f * (1 - Math.exp(-real * 13)); }
   const abrirModos = () => { st.modoSel = 0; st.modoDos = !!st.modoDos; st.modoPiso = clamp(st.modoPiso || Math.min(5, Modos.alcance()), 1, Math.min(5, Modos.alcance())); go(7); };
   const nuevaPartida = (dos, modo) => { two = !!dos; st.modo = modo || null; st.picker = 0; st.picks = []; st.socio = null; const L = Store.get('oficios', null); st.sel = Array.isArray(L) && KINDS.includes(L[0]) ? KINDS.indexOf(L[0]) : 0; go(2); stT = performance.now(); };
   const abrirLista = n => { st.lsel = Partidas.all().length ? 1 : 0; st.lscroll = 0; st.delId = null; go(n || 3); };
@@ -98,7 +114,7 @@ const Main = (() => {
       if (st.lsel < st.lscroll) st.lscroll = st.lsel; else if (st.lsel >= st.lscroll + L.vis) st.lscroll = st.lsel - L.vis + 1; return; }
     if (stage === 4) { if (esc || ok) go(0); else if (k === 'q' || e.code === 'Delete') salir(); else if (k === 'm') { go(0); Torre.toggleMap(true); } else if (k === 'o') act({ id: 'opciones' }); }
   }
-  function onMove(e) { if (e.pointerType !== 'mouse' || !stage) { if (stage === 0 && cv.style.cursor) cv.style.cursor = ''; return; } const b = Menus.hit(stage, state(), e.clientX, e.clientY); cv.style.cursor = b ? 'pointer' : ''; if (!b) return; if (stage === 1 && b.k != null) st.msel = b.k; else if ((stage === 3 || stage === 5) && b.id === 'card') st.lsel = b.i; else if (stage === 7 && (b.id === 'corto' || b.id === 'semana')) st.modoSel = b.id === 'semana' ? 1 : 0; }
+  function onMove(e) { if (ges && ges.mov) return; if (e.pointerType !== 'mouse' || !stage) { if (stage === 0 && cv.style.cursor) cv.style.cursor = ''; return; } const b = Menus.hit(stage, state(), e.clientX, e.clientY); cv.style.cursor = b ? 'pointer' : ''; if (!b) return; if (stage === 1 && b.k != null) st.msel = b.k; else if ((stage === 3 || stage === 5) && b.id === 'card') st.lsel = b.i; else if (stage === 7 && (b.id === 'corto' || b.id === 'semana')) st.modoSel = b.id === 'semana' ? 1 : 0; }
   function onWheel(e) { if (stage !== 3 && stage !== 5) return; const s = Math.sign(e.deltaY || e.deltaX); if (s) st.lscroll += s; }
   function choose(kind) {
     st.picks[st.picker] = kind;
@@ -156,7 +172,7 @@ const Main = (() => {
     const real = Math.min(0.05, (now - last) / 1000); last = now; FX.frameTime(real);
     const menu = stage !== 0 && stage !== 4 && !(stage === 8 && st.opDe === 4); Render.quiet = (stage !== 0 && !(online && (stage === 4 || stage === 8))) || Equipo.isOpen(); Hud.update();
     if (stage === 9) { const c = cv.getContext('2d'); Game.G.time += real; Cierre.draw(c, real); telonFin(c, real); Son.mira(real, true); return; }
-    if (menu) { const c = cv.getContext('2d'); Game.G.time += real; Menus.draw(c, stage, state()); Album.draw(c, real); telonFin(c, real); Son.mira(real, true); return; } // (en los menús solo corre la escena de la portada: el celular descansa)
+    if (menu) { const c = cv.getContext('2d'); Game.G.time += real; if (enLista()) listaTick(real); Menus.draw(c, stage, state()); Album.draw(c, real); telonFin(c, real); Son.mira(real, true); return; } // (en los menús solo corre la escena de la portada: el celular descansa)
     if (((stage !== 4 && stage !== 8) || online) && !(window.__babel && window.__babel.hold) && !((Equipo.isOpen() || Modos.ui() || Cierre.ui()) && !online)) { try { Game.update(real); Dones.tick(real); Equipo.tick(real); Partidas.tick(); Modos.tick(); Cierre.tick(real); Album.mira(real); } catch (e) { if (errN++ < 3) console.error(e); } Album.toma(cv); }
     if (stage === 0 && Cierre.ui()) { const c = cv.getContext('2d'); Cierre.estado(); Cierre.draw(c, real); telonFin(c, real); Son.mira(real, true); return; } // (sin llamas: la pantalla de cierre lo cubre todo)
     Render.draw(real); // (si la lógica falla, la imagen igual se dibuja: nunca se queda pegada)

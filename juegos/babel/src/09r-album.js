@@ -84,6 +84,8 @@ const Album = (() => {
   const inR = (x, y, r) => r && x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
   const pages = () => Math.max(1, Math.ceil(fotos().length / 4));
   function pasa(n) { const p = clamp(UI.page + n, 0, pages() - 1); if (p !== UI.page) { UI.page = p; UI.dir = n; UI.flip = 0; UI.cur = 0; } }
+  // deslizar con el dedo: pasa la página (o la foto, si hay una abierta)
+  function desliza(n) { if (!UI || UI.show) return; if (UI.big) { const L = fotos(), i = L.indexOf(UI.big) + n; if (L[i]) { UI.big = L[i]; UI.del = 0; UI.page = i >> 2; } } else pasa(n); }
   function tap(x, y) { const L = lay(); if (!UI) return; if (UI.show) { if (inR(x, y, L.saltar) || UI.t > 0.6) { if (inR(x, y, L.saltar)) close(); else UI.st = 99; } return; }
     if (UI.big) { for (const b of L.btns) if (inR(x, y, b)) return accion(b.id); if (!inR(x, y, L.big)) UI.big = null; return; }
     if (inR(x, y, L.done)) return close(); if (inR(x, y, L.prev)) return pasa(-1); if (inR(x, y, L.next)) return pasa(1); L.cards.forEach((c, k) => { const f = fotos()[UI.page * 4 + k]; if (f && inR(x, y, c)) { UI.big = f; UI.del = 0; UI.cur = k; } }); }
@@ -128,5 +130,5 @@ const Album = (() => {
     T.inter(R, { x, y: y + 10, r: 30, o: { k: 'album', ui: 1 }, label: () => 'EL ÁLBUM', sub: () => (list.length ? list.length + (list.length === 1 ? ' foto' : ' fotos') : 'Las fotos se toman solas'), use: h => { if (G.ctrl[h.id] === 'human' && (!G.net || typeof NetPlay === 'undefined' || NetPlay.local(h.id) >= 0)) open(); } }); }
   // se cuelga de las pantallas (como los demás puestos)
   { const _o = Equipo.isOpen, _d = Equipo.draw, _t = Equipo.tap, _k = Equipo.key, _c = Equipo.close; Equipo.isOpen = () => _o() || !!UI; Equipo.draw = ctx => { _d(ctx); if (UI) draw(ctx); }; Equipo.tap = (x, y) => { if (!UI) return _t(x, y); tap(x, y); return true; }; Equipo.key = e => { if (!UI) return _k(e); key(e); return true; }; Equipo.close = () => { _c(); UI = null; }; }
-  return { open, close, isOpen: () => !!UI, draw, tap, key, mira, toma, aviso, camp, lay, postal, pide, fotos: () => list, get ui() { return UI; }, ready: () => loaded, opening, put, del, prune, BN };
+  return { open, close, isOpen: () => !!UI, draw, tap, desliza, key, mira, toma, aviso, camp, lay, postal, pide, fotos: () => list, get ui() { return UI; }, ready: () => loaded, opening, put, del, prune, BN };
 })();

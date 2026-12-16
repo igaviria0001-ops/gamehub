@@ -57,8 +57,9 @@ const Menus = (() => {
     if (stage === 3 || stage === 5) { // tarjetas ilustradas de lado a lado
       const items = (stage === 5 ? [{ nueva: true }].concat(Partidas.all().filter(p => p.mode === 'linea')) : [{ nueva: true }].concat(Partidas.all()));
       const cw = 226 * m, ch = H * 0.64, gap = 14 * m, vis = Math.max(1, Math.floor((W - 90 * m + gap) / (cw + gap))), y = H * 0.185; out.items = items; out.vis = vis; st.lscroll = clamp(st.lscroll, 0, Math.max(0, items.length - vis));
-      const n = Math.min(vis, items.length), x0 = W / 2 - (n * cw + (n - 1) * gap) / 2;
-      items.slice(st.lscroll, st.lscroll + vis).forEach((it, i) => { const x = x0 + i * (cw + gap); out.push({ id: 'card', it, i: st.lscroll + i, x, y, w: cw, h: ch }); if (!it.nueva && stage === 3) out.push({ id: 'borrar', it, x: x + cw - 35 * m, y: y + 6 * m, w: 29 * m, h: 27 * m }); });
+      const n = Math.min(vis, items.length), x0 = W / 2 - (n * cw + (n - 1) * gap) / 2, pos = st.lpos == null ? st.lscroll : st.lpos; out.paso = cw + gap; out.max = Math.max(0, items.length - vis);
+      // (la lista sigue al dedo: «pos» es dónde va, en tarjetas; la que entra o sale por un lado aparece o se desvanece)
+      for (let i = Math.max(0, Math.floor(pos) - 1); i < Math.min(items.length, Math.ceil(pos) + vis + 1); i++) { const it = items[i], al = clamp(1 - Math.max(0, pos - i, i - pos - vis + 1) * 1.5, 0, 1), x = x0 + (i - pos) * (cw + gap); if (al < 0.03 && out.max) continue; out.push({ id: 'card', it, i, al: out.max ? al : 1, x, y, w: cw, h: ch }); if (!it.nueva && stage === 3) out.push({ id: 'borrar', it, i, al: out.max ? al : 1, x: x + cw - 35 * m, y: y + 6 * m, w: 29 * m, h: 27 * m }); }
       const by = H * 0.96 - 38 * m; out.push({ id: stage === 5 ? 'sala' : 'volver', x: W / 2 - 80 * m, y: by, w: 160 * m, h: 36 * m, s: stage === 5 ? 'Volver a la sala' : 'Volver' });
       if (items.length > vis) { out.push({ id: 'antes', x: Math.max(6, x0 - 40 * m), y: y + ch / 2 - 26 * m, w: 32 * m, h: 52 * m, s: '‹', off: st.lscroll <= 0 }); out.push({ id: 'mas', x: Math.min(W - 38 * m, x0 + n * cw + (n - 1) * gap + 8 * m), y: y + ch / 2 - 26 * m, w: 32 * m, h: 52 * m, s: '›', off: st.lscroll >= items.length - vis }); }
       return out;
@@ -171,8 +172,8 @@ const Menus = (() => {
       if (now) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.5 + 0.3 * Math.sin(performance.now() / 260); ctx.drawImage(FX.glow('#ffe0a0'), x - w, yy - 7 * u, w * 2, bh + 14 * u); ctx.restore(); ctx.fillStyle = '#fff2c0'; ctx.fillRect(Math.round(x - w / 2) - 5 * u, Math.round(yy + bh / 2 - 2 * u), 2 * u, 3 * u); } } }
   function drawPartidas(ctx, L, stage, st, W, H, d, m, T, u) {
     IU.telon(ctx, '#b070ff', 0.6); IU.titulo(ctx, stage === 5 ? 'Partidas en línea' : 'Partidas', W / 2, H * 0.12, 26 * m, { sombra: true });
-    for (const b of L) { const x = b.x * d, w = b.w * d, h = b.h * d, n = b.i != null ? b.i - st.lscroll : 0, e = easeOut((st.t - n * 0.07) / 0.45), y = b.y * d + (1 - e) * 24 * d;
-      if (b.id === 'card') { const on = !Hud.touch && b.i === st.lsel; ctx.globalAlpha = e;
+    for (const b of L) { const x = b.x * d, w = b.w * d, h = b.h * d, n = b.i != null ? b.i - st.lscroll : 0, e0 = easeOut((st.t - n * 0.07) / 0.45), e = e0 * (b.al == null ? 1 : b.al), y = b.y * d + (1 - e0) * 24 * d;
+      if (b.id === 'card') { const on = (!Hud.touch && b.i === st.lsel) || b.i === st.lpres; ctx.globalAlpha = e;
         if (b.it.nueva) { IU.placa(ctx, x, y, w, h, { c: '#e8b54d', on, tono: 'noche' }); const cx = x + w / 2, cy = y + h * 0.4, r = 25 * m * d; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = e * (0.4 + 0.15 * Math.sin(T * 3)); ctx.drawImage(FX.glow('#ffc860'), cx - r * 2.6, cy - r * 2.6, r * 5.2, r * 5.2); ctx.restore(); const q = Math.round(r / u) * u, t2 = 4 * u; for (const [c, o] of [[Col.str(IU.NEG), u], ['#ffd27a', 0]]) { ctx.fillStyle = c; ctx.fillRect(Math.round(cx - q / 2 - o), Math.round(cy - t2 / 2 - o), q + o * 2, t2 + o * 2); ctx.fillRect(Math.round(cx - t2 / 2 - o), Math.round(cy - q / 2 - o), t2 + o * 2, q + o * 2); } ctx.fillStyle = '#fff6d0'; ctx.fillRect(Math.round(cx - q / 2), Math.round(cy - t2 / 2), q, u);
           IU.titulo(ctx, 'Nueva', cx, y + h * 0.68, 19 * m); IU.parrafo(ctx, stage === 5 ? 'Con los oficios que eligieron' : 'Otra torre, otro camino', cx, y + h * 0.77, 10.5 * m, w - 30 * u, { c: '#cdbfe0', al: 'center' }); }
         else { const it = b.it, wd = worldOf(it), acc = IU.MUNDO[wd]; IU.placa(ctx, x, y, w, h, { c: acc, on }); const b4 = (on ? 5 : 4) * u, vw = w - b4 * 2, vh = Math.min(h * 0.47, vw * VH / VW), v = vineta(wd), vx = x + b4, vy = y + b4;
@@ -190,6 +191,7 @@ const Menus = (() => {
       else if (b.id === 'borrar') { const q = st.delId === b.it.id; if (q) { const bw = 86 * m * d; IU.boton(ctx, x + w - bw, y, bw, h, '¿Borrar?', { on: 1, c: '#d8303a', tam: 11 * m }); } else { ctx.globalAlpha = e * 0.9; IU.boton(ctx, x, y, w, h, '', { c: '#a02a3a' }); const cx = x + w / 2, cy = y + h / 2 - u / 2, r = 3; ctx.fillStyle = '#ffd8d0'; for (let k = -r; k <= r; k++) { ctx.fillRect(Math.round(cx + k * u - u / 2), Math.round(cy + k * u - u / 2), u, u); ctx.fillRect(Math.round(cx + k * u - u / 2), Math.round(cy - k * u - u / 2), u, u); } ctx.globalAlpha = 1; } }
       else IU.boton(ctx, x, b.y * d, w, h, b.s, { tam: (b.id === 'antes' || b.id === 'mas' ? 22 : 13.5) * m, off: b.off }); }
     if (stage === 5 && L.items.length < 2) IU.txt(ctx, 'En este aparato no hay partidas en línea guardadas todavía.', W / 2, H * 0.87 - 6 * d, 10.5 * m, { c: '#cdb9d8', al: 'center' });
+    if (Hud.touch && L.max) IU.txt(ctx, 'Desliza para ver las demás · toca una para seguirla', W / 2, H - 4 * d, 9, { c: '#cdb9d8', al: 'center' });
     if (!Hud.touch) IU.txt(ctx, stage === 5 ? 'A / D: elegir · Enter: seguir · Esc: volver a la sala' : 'A / D: elegir · Enter: seguir · Supr dos veces: borrar · Esc: volver', W / 2, H - 4 * d, 9, { c: '#cdb9d8', al: 'center' });
   }
   function drawPausa(ctx, L, st, W, H, d, m) {
