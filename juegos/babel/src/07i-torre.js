@@ -16,7 +16,7 @@
    ========================================================================= */
 const Torre = (() => {
   const G = Game.G, RW = 672, RH = 416, WALL = 118, FRONT = 398;
-  const KN = { camp: 'CAMPAMENTO', fight: 'COMBATE', shop: 'MERCADER', shrine: 'SANTUARIO', treasure: 'TESORO', traps: 'TRAMPAS', meet: 'ENCUENTRO', preso: 'PRISIONERO', rest: 'DESCANSO', secret: 'SALA SECRETA', sotano: 'EL SÓTANO', boss: 'JEFE', subida: 'LA SUBIDA', fortuna: 'LA VIAJERA', final: 'LA CIMA', reto: 'SALA DE RETO', ambulante: 'MERCADER AMBULANTE' };
+  const KN = { arena: 'LA ARENA', camp: 'CAMPAMENTO', fight: 'COMBATE', shop: 'MERCADER', shrine: 'SANTUARIO', treasure: 'TESORO', traps: 'TRAMPAS', meet: 'ENCUENTRO', preso: 'PRISIONERO', rest: 'DESCANSO', secret: 'SALA SECRETA', sotano: 'EL SÓTANO', boss: 'JEFE', subida: 'LA SUBIDA', fortuna: 'LA VIAJERA', final: 'LA CIMA', reto: 'SALA DE RETO', ambulante: 'MERCADER AMBULANTE' };
   const LUGAR = { camp: 'Campamento', fight: 'Combate', shop: 'Mercader', shrine: 'Santuario', treasure: 'Tesoro', traps: 'Trampas', meet: 'Encuentro', preso: 'Un prisionero', rest: 'Descanso', secret: 'Sala secreta', sotano: 'Sótano', boss: 'Sala del jefe', subida: 'La Subida', fortuna: 'La Viajera', final: 'La cima de la torre', reto: 'Sala de reto', ambulante: 'Mercader ambulante' };
   const HIDDEN = { secret: 1, sotano: 1 };
   const WORLD_NAME = { babilonia: 'Babilonia', egipto: 'Egipto', angkor: 'Angkor', andes: 'Los Andes', norte: 'Escandinavia', persia: 'Persia', cima: 'La Cima' };
@@ -733,7 +733,7 @@ const Torre = (() => {
   function arrive(card) { place(); G.trans = { ph: 'in', t: 0, card: card || null }; }
   const doorTop = d => 34 + (54 - d.w) * 0.9;
   function transWalk(h) {
-    const T = G.trans; if (!T) return null;
+    const T = G.trans; if (!T) return null; if (G.duel) return [0, 0];
     let tx, ty;
     if (T.ph === 'out') { const d = T.door; if (!d || d.x == null) return [0, 0]; tx = d.x + (h.id ? 7 : -7); ty = d.floorY != null ? d.floorY : WALL - 24; }
     else if (T.ph === 'in') { tx = RW / 2 + (h.id ? 16 : -16); ty = R().bounds[3] - 36 - h.id * 4; }
@@ -741,7 +741,7 @@ const Torre = (() => {
     const dx = tx - h.x, dy = (ty - h.y) / 0.8, l = Math.hypot(dx, dy); return l < 5 ? [0, 0] : [dx / l, dy / l];
   }
   function transBounds(h) {
-    const T = G.trans, b = R().bounds; if (!T) return null;
+    const T = G.trans, b = R().bounds; if (!T || G.duel) return null;
     if (T.ph === 'out' && T.door && T.door.floorY != null) return [b[0], b[1], b[2], b[3]];
     if (T.ph === 'out' && T.door && T.door.x != null && h.y < b[2] + 2) return [T.door.x - T.door.w + 8, T.door.x + T.door.w - 8, WALL - 26, b[3]];
     if (T.ph === 'out') return [b[0], b[1], WALL - 26, b[3]];
@@ -749,7 +749,7 @@ const Torre = (() => {
   }
   function heroAlpha(h) {
     const T = G.trans; if (!T) return 1;
-    if (T.ph === 'dark') return 0;
+    if (T.ph === 'dark') return 0; if (G.duel) return 1;
     if (T.ph === 'out' && T.door && T.door.floorY != null) return clamp(Math.hypot(h.x - T.door.x, h.y - T.door.floorY) / 40, 0, 1);
     if (h.y < WALL + 6) return clamp((h.y - (WALL - 26)) / 32, 0, 1);
     if (h.y > FRONT) return clamp(1 - (h.y - FRONT) / 34, 0.25, 1);
@@ -914,6 +914,6 @@ const Torre = (() => {
   Game.onWipe = () => { const F = G.floor, sp = F.seq[F.idx], lost = Math.floor((G.gold || 0) * 0.25); G.gold -= lost;
     G.trans = { ph: 'dark', t: 0, fn: () => Game.enterRoom(F.idx, sp.reward), card: { k: sp.kind, title: 'DE NUEVO', sub: lost ? `En la caída se perdieron ${lost} de oro` : 'La torre no perdona' } }; };
   Object.assign(Game, { doorStep, transWalk, transBounds, roomStep: step, interact, aiIdle, startSpecial: start, arrive });
-  return { plan, legacy, lugar, furnish, slot, inter, start, step, cosmetic, nearInter, interact, doorStep, arrive, place, transWalk, transBounds, heroAlpha, heroClip, drawLow, glow, drawDarts, drawTop, drawTrans, drawMap, doorKind, preso, EV_LAB, toggleMap, showMap, mapTick, mapHit, state, applyState, saveData, load, aiIdle, cardFor, trapAhead, KN, LUGAR, PH,
+  return { recordar(idx, u) { pending = { idx, u }; }, plan, legacy, lugar, furnish, slot, inter, start, step, cosmetic, nearInter, interact, doorStep, arrive, place, transWalk, transBounds, heroAlpha, heroClip, drawLow, glow, drawDarts, drawTop, drawTrans, drawMap, doorKind, preso, EV_LAB, toggleMap, showMap, mapTick, mapHit, state, applyState, saveData, load, aiIdle, cardFor, trapAhead, KN, LUGAR, PH,
     get mapOpen() { return mapOpen; }, get RS() { return RS; } };
 })();

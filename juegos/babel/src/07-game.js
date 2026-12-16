@@ -60,6 +60,10 @@ const Game = (() => {
     inmortal: { hp: 200, r: 12, spd: 46, reach: 46, wind: 0.6, dmg: 0.27, atk: 0.3, wait: 0.6, type: 'brute', shadow: 14, eye: '#ffd68c', markY: 78, wa: 0.62, cols: ['#6a2a8a', '#e8a020', '#d8a040', '#2a1a20'] },
     pavo: { hp: 70, r: 11, spd: 100, reach: 56, wind: 0.38, dmg: 0.14, atk: 0.26, wait: 0.4, type: 'lunger', shadow: 13, eye: '#fff0a0', markY: 48, wa: 0.46, cols: ['#3ab8d8', '#1aa0b0', '#e8a020', '#ffffff'] },
   };
+  // el duelo (07y-arena): cada héroe lleva una «sombra» en la lista de criaturas, que es el blanco del otro (e.duel = su héroe): así todos
+  // los golpes, flechas, charcos y estados sirven igual entre héroes. La sombra propia nunca cuenta.
+  for (const k of ['rival0', 'rival1']) FOE[k] = { hp: 200, r: 10, spd: 0, reach: 0, wind: 9, dmg: 0, atk: 9, wait: 9, type: 'lunger', shadow: 11, eye: '#ffffff', markY: 60, wa: 0.5, cols: ['#e8d8b0', '#c8a878', '#ffffff', '#8a5a3a'] };
+  const ajena = (e, h) => !(e.duel && h && e.duel.id === h.id), blanco = (e, h) => !e.duel || (e.duel.id !== h.id && !(e.duel.inv > 0) && e.duel.z < 14);
   const brute = e => (FOE[e.kind] || {}).type === 'brute';
   // qué criaturas hay en cada mundo: [la pesada, la que se lanza]
   const WORLD_FOES = { babilonia: ['golem', 'mush'], egipto: ['jackal', 'scarab'], angkor: ['yaksha', 'macaque'], andes: ['bronce', 'puma'], norte: ['draugr', 'lobo'], persia: ['inmortal', 'pavo'] };
@@ -77,7 +81,7 @@ const Game = (() => {
     kinds = kinds || G.kinds || ['guard', 'arch']; G.kinds = kinds; G.floor = null; G.roomWaves = null; G.cleared = false; G.trans = null; G.sub = null; G.fin = null;
     const cx = room.RW / 2, cy = room.bounds[3] - 80;
     G.heroes = [hero(kinds[0], cx - 30, cy, 0), hero(kinds[1], cx + 34, cy + 12, 1)];
-    G.wave = 0; G.clearT = 0; G.wipe = 0; nextWave(1.2);
+    G.wave = 0; G.clearT = 0; G.wipe = 0; G.duel = null; nextWave(1.2);
   }
   function setKinds(k0, k1) { G.kinds = [k0, k1]; G.heroes.forEach((h, i) => { const k = i ? k1 : k0; if (h.kind !== k) { h.kind = k; h.name = NAMES[k]; h.spr = Hero.get(k, i, {}); h.anim = 'idle'; h.at = 0; } }); }
   function setControl(c0, c1) { G.ctrl = [c0, c1]; G.demo = c0 === 'ai' && c1 === 'ai'; }
@@ -101,6 +105,7 @@ const Game = (() => {
   /* ---------- daño ---------- */
   function damage(e, amt, from, kb, opts = {}) {
     if (e.state === 'die' || e.state === 'enter' || e.inert) return;
+    if (e.duel) { if (typeof Arena !== 'undefined') Arena.golpe(e, amt, from, kb, opts); return; }
     if (Game.dmgMod && (from.id === 0 || from.id === 1)) amt = Game.dmgMod(e, from, amt, opts);
     let crit = false;
     if ((from.id === 0 || from.id === 1) && !opts.noCrit && (e.state === 'wind' || e.state === 'stun' || (!e.boss && Math.sign(from.x - e.x) === -e.face) || opts.crit)) { crit = true; amt *= 1.5; }
@@ -141,12 +146,12 @@ const Game = (() => {
   const dur = h => ((ADUR_K[h.kind] && ADUR_K[h.kind][h.anim]) || ADUR[h.anim]) * (h.anim === 'shoot' || /^a\d$/.test(h.anim) ? WDUR[wpn(h)] || 1 : 1) * (h.anim === 'shoot' && h.reloadT > 0 ? 2.2 : 1);
   function nearestFoe(h, maxD, cone) {
     let b = null, bd = maxD || 1e9;
-    for (const e of live()) { const dx = e.x - h.x, d = Math.hypot(dx, (e.y - h.y) * 1.3);
+    for (const e of live()) { if (e.duel && !ajena(e, h)) continue; const dx = e.x - h.x, d = Math.hypot(dx, (e.y - h.y) * 1.3);
       if (cone && Math.sign(dx) !== h.face && Math.abs(dx) > 14) continue; if (d < bd) { bd = d; b = e; } }
     return b;
   }
   function crowd(cx, cy, r) { return live().filter(e => Math.hypot(e.x - cx, (e.y - cy) * 1.4) < r); }
-  function bestCluster(from, maxD) { let best = null, bn = 0; for (const e of live()) { if (dist(e, from) > maxD) continue; const n = crowd(e.x, e.y, 46).length; if (n > bn) { bn = n; best = e; } } return best; }
+  function bestCluster(from, maxD) { let best = null, bn = 0; for (const e of live()) { if (dist(e, from) > maxD || !ajena(e, from)) continue; const n = crowd(e.x, e.y, 46).length; if (n > bn) { bn = n; best = e; } } return best; }
   let timers = [];
   function later(t, fn) { timers.push({ t, fn }); }
   const running = h => h.dash > 0 || G.time - (h.dashEnd || -9) < 0.14;
@@ -169,7 +174,7 @@ const Game = (() => {
     if (w === 'chakram') return throwRing(h, big);
     const P = MEL[w] || MEL.lanza, i = big ? 2 : h.anim === 'a2' ? 1 : 0, ringR = big && P.ring, reach = P.reach[i], depth = P.depth[i], base = ADMG[h.kind] || ADMG.guard;
     let any = false, reaped = 0;
-    for (const e of G.foes) { if (e.state === 'die') continue; const dx = (e.x - h.x) * h.face, dy = Math.abs(e.y - h.y);
+    for (const e of G.foes) { if (e.state === 'die' || !ajena(e, h)) continue; const dx = (e.x - h.x) * h.face, dy = Math.abs(e.y - h.y);
       const inside = ringR ? Math.hypot(e.x - h.x, (e.y - h.y) * 1.4) < ringR + e.r : dx > P.back && dx < reach + (h.dashStrike ? 10 : 0) && dy < depth + e.r * 0.4;
       if (!inside) continue; const alive = e.hp > 0 && e.state !== 'enter' && !e.inert;
       damage(e, base[h.anim] * P.dmg * rr(0.9, 1.1) * (h.dashStrike ? 1.5 : 1), h, big && P.pull ? -P.pull : big || h.dashStrike ? P.kb[1] : P.kb[0], { big: big || h.dashStrike, stagger: true, crit: h.dashStrike, slot: 'ataque' }); any = true;
@@ -281,7 +286,7 @@ const Game = (() => {
   function press(id, who) {
     if (G.asc && G.ctrl[who] === 'human' && G.asc.t > 0.25 && G.asc.t < 1.1) { G.asc.t = 1.1; return; } // la Ascensión se puede saltar
     if (G.fin) { if (id === 'ataque' && typeof Final !== 'undefined') Final.tap(); return; } // el final: solo saltar y volver
-    const h = G.heroes[who]; if (!h || G.asc || h.down || h.fall || G.ctrl[who] !== 'human' || (G.trans && G.trans.ph)) return;
+    const h = G.heroes[who]; if (!h || G.asc || h.down || h.fall || G.ctrl[who] !== 'human' || (G.trans && G.trans.ph) || (G.duel && G.duel.ph !== 'pelea')) return;
     const inp = Input.p[who];
     if (id === 'ataque' && Game.interact && Game.interact(h)) return; // cerca de algo que se usa (comprar, abrir, liberar…)
     if (id === 'ataque') attack(h); else if (id === 'especial') special(h); else if (id === 'esquive') dodge(h, inp.mx, inp.my); else if (id === 'pareja') pareja(h);
@@ -353,7 +358,7 @@ const Game = (() => {
       let ix = 0, iy = 0;
       if (G.trans && G.trans.ph && Game.transWalk) { [ix, iy] = Game.transWalk(h) || [0, 0]; }
       else if (G.ctrl[h.id] === 'human') { const p = Input.p[h.id]; ix = p.mx; iy = p.my; } else if (!G.asc) [ix, iy] = ai(h, sim);
-      if (h.fall) ix = iy = 0; // cayendo al abismo
+      if (h.fall || (G.duel && G.duel.ph !== 'pelea')) ix = iy = 0; // cayendo al abismo (o la ronda del duelo no ha empezado)
       if (h.vault) { h.vault.t += sim; const p = h.vault.t / 0.8; h.z = Math.sin(Math.min(1, p) * PI) * 46; ix = iy = 0;
         if (h.vault.t > 0.32 && !h.vault.done) { h.vault.done = true; aerial(h); }
         if (p >= 1) { h.vault = null; h.z = 0; FX.play('slam', { x: h.x, y: h.y, r: 30 }); } }
@@ -368,14 +373,14 @@ const Game = (() => {
       if (h.crystal > 0) h.crystal -= sim;
     }
     const [g, a] = G.heroes;
-    const dh = dist(g, a); if (dh > 300 && !g.down && !a.down && !G.trans) { const k = (dh - 300) * 0.03; a.x += (g.x - a.x) / dh * k; a.y += (g.y - a.y) / dh * k; }
+    const dh = dist(g, a); if (dh > 300 && !G.duel && !g.down && !a.down && !G.trans) { const k = (dh - 300) * 0.03; a.x += (g.x - a.x) / dh * k; a.y += (g.y - a.y) / dh * k; }
     // cosas sólidas de la sala (puesto del mercader, altar, fuente, cofres…): nadie las atraviesa
     if (R.solids && R.solids.length) for (const b of G.heroes.concat(G.foes)) { if (b.down || b.fly || b.fall || b.boss || b.state === 'die') continue;
       for (const S of R.solids) if (b.x > S.x0 && b.x < S.x1 && b.y > S.y0 && b.y < S.y1) { const l = b.x - S.x0, r2 = S.x1 - b.x, t = b.y - S.y0, d2 = S.y1 - b.y, m = Math.min(l, r2, t * 1.6, d2 * 1.6);
         if (m === l) b.x = S.x0; else if (m === r2) b.x = S.x1; else if (m === t * 1.6) b.y = S.y0; else b.y = S.y1; } }
     for (const h of G.heroes) { const tb = G.trans && G.trans.ph && Game.transBounds ? Game.transBounds(h) : null;
-      if (tb) { h.x = clamp(h.x, tb[0], tb[1]); h.y = clamp(h.y, tb[2], tb[3]); } else { h.x = clamp(h.x, x0, x1); h.y = clamp(h.y, y0, y1); } if (h.hurt > 0) h.hurt -= real; if (h.inv > 0) h.inv -= sim; if (h.sp > 0) h.sp -= sim; if (h.dashCd > 0) h.dashCd -= sim; }
-    if (g.down && a.down && !G.wipe) { G.wipe = 2.5; G.banner = { s: 'CAYERON LOS DOS', t: 0, life: 2.4 }; }
+      if (tb) { h.x = clamp(h.x, tb[0], tb[1]); h.y = clamp(h.y, tb[2], tb[3]); } else { h.x = clamp(h.x, x0, x1); h.y = clamp(h.y, y0, y1); if (R.oct) esquinas(h, R.oct); } if (h.hurt > 0) h.hurt -= real; if (h.inv > 0) h.inv -= sim; if (h.sp > 0) h.sp -= sim; if (h.dashCd > 0) h.dashCd -= sim; }
+    if (g.down && a.down && !G.wipe && !G.duel) { G.wipe = 2.5; G.banner = { s: 'CAYERON LOS DOS', t: 0, life: 2.4 }; }
     if (G.wipe) { G.wipe -= real; if (G.wipe <= 0) { G.wipe = 0; for (const h of G.heroes) { h.down = false; h.hp = 1; h.anim = 'idle'; } G.foes = []; if (G.floor) { if (Game.onWipe) Game.onWipe(); else enterRoom(G.floor.idx); } else { G.wave = 0; nextWave(1); } } }
     // --- criaturas y oleadas
     for (const e of G.foes) foeStep(e, sim, real);
@@ -390,9 +395,9 @@ const Game = (() => {
     G.foes = G.foes.filter(e => !(e.state === 'die' && e.t > (e.boss ? 3.2 : 0.45)));
     shotsStep(sim); if (G.hazards) { Boss.update(sim); EsfingeJefe.update(sim); NagaJefe.update(sim); AmaruJefe.update(sim); LoboJefe.update(sim); SimurghJefe.update(sim); ArqJefe.update(sim); } if (G.sub) Subida.update(sim, real); if (G.floor && Game.roomStep) Game.roomStep(sim, real);
     // charcos y caldero
-    for (const p of G.pools) { p.t += sim; if (Math.floor(p.t / 0.4) !== Math.floor((p.t - sim) / 0.4)) for (const e of crowd(p.x, p.y, p.r)) { if (p.k === 'smoke') { damage(e, 2, p.by, 0, { tiny: true, noCrit: true, col: '#e0dcf0' }); e.slow = 0.6; if (!e.boss) { e.st = e.st || {}; e.st.cegado = Math.max(e.st.cegado || 0, 0.9); } } else { damage(e, 3, p.by, 0, { tiny: true, noCrit: true, col: '#b8ffcf' }); e.slow = 0.5; } } }
+    for (const p of G.pools) { p.t += sim; if (Math.floor(p.t / 0.4) !== Math.floor((p.t - sim) / 0.4)) for (const e of crowd(p.x, p.y, p.r)) { if (!ajena(e, p.by)) continue; if (p.k === 'smoke') { damage(e, 2, p.by, 0, { tiny: true, noCrit: true, col: '#e0dcf0' }); e.slow = 0.6; if (!e.boss) { e.st = e.st || {}; e.st.cegado = Math.max(e.st.cegado || 0, 0.9); } } else { damage(e, 3, p.by, 0, { tiny: true, noCrit: true, col: '#b8ffcf' }); e.slow = 0.5; } } }
     G.pools = G.pools.filter(p => p.t < p.life);
-    for (const c of G.cauldrons) { c.t += sim; for (const h of G.heroes) if (!h.down && dist(h, c) < 44) h.hp = Math.min(1, h.hp + sim * 0.12); }
+    for (const c of G.cauldrons) { c.t += sim; for (const h of G.heroes) if (!h.down && dist(h, c) < 44 && !(G.duel && c.by !== h)) h.hp = Math.min(1, h.hp + sim * (G.duel ? 0.035 : 0.12)); }
     G.cauldrons = G.cauldrons.filter(c => c.t < c.life);
     lootStep(sim);
     addLazo(real * (G.demo ? 1.5 : 0.2)); G.autoAsc -= real;
@@ -441,23 +446,23 @@ const Game = (() => {
     for (const s of G.shots) {
       if (s.k === 'arrow') { s.px = s.x; s.py = s.y; s.x += s.vx * sim; s.y += s.vy * sim; s.life -= sim;
         if (sim > 0) FX.cadd({ k: 'trail', x0: s.px, y0: s.py, x1: s.x, y1: s.y, life: s.pierce ? 0.25 : 0.12 });
-        for (const e of G.foes) if (e.state !== 'die' && e.state !== 'enter' && !s.hitSet.has(e) && Math.hypot(e.x - s.x, (e.y - 22) - s.y) < e.r + 4) {
+        for (const e of G.foes) if (e.state !== 'die' && e.state !== 'enter' && blanco(e, s.from) && !s.hitSet.has(e) && Math.hypot(e.x - s.x, (e.y - 22) - s.y) < e.r + 4) {
           damage(e, s.power, s.from, s.kb || (s.pierce ? 120 : 70), { crit: s.crit, big: s.pierce || s.bolt, slot: s.slot }); s.hitSet.add(e); if (s.pierceN > 0) { s.pierceN--; s.keep = true; } else s.keep = false; FX.burst(s.x, s.y, 0, 5, ['#d8f0ff', '#ffffff'], 60, { add: true, g: 0, floor: false }); if (!s.pierce && !s.keep) { s.life = 0; break; } }
         if (s.x < 0 || s.x > R.RW || s.y < 0 || s.y > R.RH) s.life = 0; }
       else if (s.k === 'flask' || s.k === 'crystal') { s.t += sim; const p = Math.min(1, s.t / s.T); s.x = lerp(s.x0, s.tx, p); s.y = lerp(s.y0, s.ty, p); s.z = 30 * (1 - p) + Math.sin(p * PI) * 46; s.rot = (s.rot || 0) + sim * 16;
         if (p >= 1) { s.life = 0; if (s.k === 'flask') splash(s); else { const o = s.to; if (!o.down) { o.crystal = 8; FX.text(o.x, o.y - 70, '¡CUBIERTO DE CRISTAL!', '#bfefff'); FX.burst(o.x, o.y, 20, 16, ['#bfefff', '#ffffff'], 70, { add: true, g: 60 }); } } } else s.life = 1; }
       else if (s.k === 'dart') { s.px = s.x; s.py = s.y; s.x += s.vx * sim; s.y += s.vy * sim; s.life -= sim; if (sim > 0) FX.cadd({ k: 'trail', x0: s.px, y0: s.py, x1: s.x, y1: s.y, life: 0.08 });
-        for (const e of G.foes) if (e.state !== 'die' && e.state !== 'enter' && !s.hitSet.has(e) && Math.hypot(e.x - s.x, (e.y - 22) - s.y) < e.r + 3) {
+        for (const e of G.foes) if (e.state !== 'die' && e.state !== 'enter' && blanco(e, s.from) && !s.hitSet.has(e) && Math.hypot(e.x - s.x, (e.y - 22) - s.y) < e.r + 3) {
           damage(e, s.power, s.from, 30, { slot: s.slot, col: '#c8ff9a' }); s.hitSet.add(e); if (typeof Dones !== 'undefined') Dones.apply(e, 'envenenado', s.from); FX.burst(s.x, s.y, 0, 4, ['#a8ff70', '#ffffff'], 40, { add: true, g: 0, floor: false }); s.life = 0; break; }
         if (s.x < 0 || s.x > R.RW || s.y < 0 || s.y > R.RH) s.life = 0; }
       else if (s.k === 'ring') { s.t += sim; s.rot = (s.rot || 0) + sim * 22; const h = s.from;
         if (!s.back && s.t > s.T) { s.back = true; s.hitSet = new Set(); }
         if (s.back) { const dx = h.x - s.x, dy = (h.y - 24) - s.y, l = Math.hypot(dx, dy) || 1, sp = 460 + s.t * 120; s.vx = dx / l * sp; s.vy = dy / l * sp; if (l < 14 || h.down) { s.life = 0; continue; } }
         s.x += s.vx * sim; s.y += s.vy * sim; s.life -= sim;
-        for (const e of G.foes) if (e.state !== 'die' && e.state !== 'enter' && !s.hitSet.has(e) && Math.hypot(e.x - s.x, (e.y - 22) - s.y) < e.r + 8) {
+        for (const e of G.foes) if (e.state !== 'die' && e.state !== 'enter' && blanco(e, s.from) && !s.hitSet.has(e) && Math.hypot(e.x - s.x, (e.y - 22) - s.y) < e.r + 8) {
           damage(e, s.power, h, 70, { slot: 'ataque' }); s.hitSet.add(e); FX.burst(s.x, s.y, 0, 6, ['#e8f4ff', '#ffffff', '#ffd27a'], 70, { add: true, g: 0, floor: false }); } }
       else if (s.k === 'gust') { s.x += s.vx * sim; s.y += s.vy * sim; s.life -= sim;
-        for (const e of G.foes) if (e.state !== 'die' && e.state !== 'enter' && !s.hitSet.has(e) && Math.abs(e.x - s.x) < e.r + 10 && Math.abs(e.y - s.y) < 16 + e.r * 0.4) {
+        for (const e of G.foes) if (e.state !== 'die' && e.state !== 'enter' && blanco(e, s.from) && !s.hitSet.has(e) && Math.abs(e.x - s.x) < e.r + 10 && Math.abs(e.y - s.y) < 16 + e.r * 0.4) {
           s.hitSet.add(e); damage(e, s.power, s.from, 0, { tiny: true, slot: 'ataque', col: '#e8f4ff' }); if (!e.boss) { const km = brute(e) ? 0.4 : 1; e.vx += Math.sign(s.vx) * 260 * km; } } }
       else if (s.k === 'rain') { s.z += s.vz * sim; if (s.z <= 0) { s.life = 0; for (const e of crowd(s.x, s.y, 12)) damage(e, 7, s.from, 30, { tiny: true, slot: 'especial' }); FX.play('rainhit', { x: s.x, y: s.y, p: s.p || '' }); } else s.life = 1; }
     }
@@ -470,6 +475,7 @@ const Game = (() => {
     G.loot = G.loot.filter(l => !l.got);
   }
   function reviveStep(h, sim) {
+    if (G.duel) return; // (en el duelo nadie levanta al que cayó: se acabó la ronda)
     const o = G.heroes[1 - h.id];
     if (!o.down && dist(o, h) < 26) { h.revive += sim / 1.6; if (Math.random() < 0.3) FX.cpart({ x: h.x + rr(-8, 8), y: h.y, z: 2, vx: 0, vy: 0, vz: rr(20, 40), g: 0, life: 0.7, col: o.P.hex, add: true, size: 1, floor: false, drag: 1 }); }
     else h.revive = Math.max(0, h.revive - sim * 0.25);
@@ -497,6 +503,7 @@ const Game = (() => {
   function foeStep(e, sim, real) {
     const F = FOE[e.kind];
     if (Game.onFoeStep && e.state !== 'die') Game.onFoeStep(e, sim);
+    if (e.duel) { if (typeof Arena !== 'undefined') Arena.sombra(e, sim, real); return; }
     if (e.boss) { (e.kind === 'sphinx' ? EsfingeJefe : e.kind === 'naga' || e.kind === 'nhead' ? NagaJefe : e.kind === 'amaru' || e.kind === 'ahead' ? AmaruJefe : e.kind === 'fenrir' ? LoboJefe : e.kind === 'simurgh' ? SimurghJefe : e.kind === 'arq' || e.kind === 'qpil' ? ArqJefe : Boss).step(e, sim, real); return; }
     e.t += sim; if (e.hurt > 0) e.hurt -= real; e.at += sim; if (e.mark > 0) e.mark -= sim; if (e.slow > 0) e.slow -= sim;
     e.x += e.vx * sim; e.y += e.vy * sim; const k = Math.pow(0.002, sim); e.vx *= k; e.vy *= k;
@@ -530,6 +537,7 @@ const Game = (() => {
   const WORLDS = ['babilonia', 'egipto', 'angkor', 'andes', 'norte', 'persia', 'cima']; // un mundo por piso; la Cima es el último
   const REWARDS = { don: 'DON', oro: 'ORO', salud: 'SALUD', equipo: 'EQUIPO', jefe: 'JEFE', subida: 'LA SUBIDA' };
   function floorPlan(n, seed) {
+    if (n >= 90 && typeof Arena !== 'undefined') return Arena.plan(n, seed); // (90 en adelante: los lugares del duelo)
     const world = WORLDS[Math.min(n, WORLDS.length) - 1];
     if (typeof Torre !== 'undefined') return Torre.plan(n, world, seed);
     return { n, world, idx: 0, seq: [{ kind: 'camp' }, { kind: 'fight', lvl: 1 }, { kind: 'fight', lvl: 2 }, { kind: 'fight', lvl: 3, doors: 1 }, { kind: 'boss' }, { kind: 'subida' }] };
@@ -548,6 +556,7 @@ const Game = (() => {
     G.heroes.forEach((h, i) => { h.spr = Hero.get(h.kind, i, G.gear[i]); if (save && save.hp) h.hp = save.hp[i]; });
     if (typeof Habitantes !== 'undefined') Habitantes.load(save); // la tejedora y la maestra; el tinte y el tejido de cada héroe (antes del equipo: van en lo que se dibuja)
     if (typeof Viva !== 'undefined') Viva.load(save); // maldiciones y pociones del piso
+    if (typeof Modos !== 'undefined') Modos.load(save); // el ascenso corto y la torre de la semana
     if (typeof Mascotas !== 'undefined') Mascotas.load(); // la mascota de cada héroe (la que lleva su oficio en este aparato)
     if (typeof Equipo !== 'undefined') Equipo.load(save); // piezas puestas, mochila y baúl (las partidas viejas se convierten)
     if (typeof Oficios !== 'undefined') Oficios.load(); // nivel y talentos de cada oficio (de este aparato)
@@ -557,10 +566,10 @@ const Game = (() => {
   }
   function nextFloor() { G.floor = floorPlan(G.floor.n + 1, G.floor.seed); enterRoom(0); }
   function enterRoom(idx, reward, done, puppet) {
-    G.dmg = [0, 0]; G.roomN = (G.roomN || 0) + 1;
+    G.dmg = [0, 0]; G.roomN = (G.roomN || 0) + 1; G.duel = null;
     const F = G.floor, sp = F.seq[idx]; F.idx = idx; if (F.path && F.path[F.path.length - 1] !== idx) F.path.push(idx);
     const pk = sp.kind === 'subida' || sp.kind === 'boss' || sp.kind === 'final' ? 'boss' : sp.kind === 'camp' || sp.kind === 'fight' ? sp.kind : 'hall';
-    const room = Room.build(pk, 100 + F.n * 37 + idx * 11 + ((F.seed || 0) % 997), sp.next ? sp.next.length : sp.doors || 2, F.world, sp.kind === 'subida' || sp.kind === 'final' ? { plain: true } : undefined); room.n = F.n; G.room = room; G.hazards = [];
+    const room = sp.kind === 'arena' ? Arena.sala(F) : Room.build(pk, 100 + F.n * 37 + idx * 11 + ((F.seed || 0) % 997), sp.next ? sp.next.length : sp.doors || 2, F.world, sp.kind === 'subida' || sp.kind === 'final' ? { plain: true } : undefined); room.n = F.n; G.room = room; G.hazards = [];
     G.foes = []; G.shots = []; G.loot = []; G.ghosts = []; G.pools = []; G.cauldrons = []; G.asc = null; timers = []; G.rt = 0; if (typeof Poderes !== 'undefined') Poderes.clear();
     G.reward = reward || null; G.cleared = false; G.clearT = 0; G.wave = 0; G.queue = []; G.boss = null; G.sub = null; G.fin = null; G.roomWaves = null; G.bossFall = false;
     const cx = room.RW / 2, cy = room.bounds[3] - 24;
@@ -582,10 +591,12 @@ const Game = (() => {
       const [A, B] = foesOf(); G.roomWaves = wavesFor(3).concat([[[A, 3], [B, B === 'scarab' ? 8 : 4]]]); nextWave(1); G.banner = { s: 'LOS GUARDIANES DEL PISO', t: 0, life: 2.4 }; }
     else if (sp.kind === 'subida') { G.roomWaves = null; if (Game.startSubida) Game.startSubida(); }
     else if (sp.kind === 'final') { G.roomWaves = null; if (Game.startFinal) Game.startFinal(); }
+    else if (sp.kind === 'arena') Arena.armar(F);
     else if (Game.startSpecial) Game.startSpecial(sp);
     if (Game.onRoom) Game.onRoom(idx);
   }
   function floorStep(real) {
+    if (G.duel) { Arena.step(real); if (Game.doorStep && G.trans) Game.doorStep(real); return; }
     if (G.roomWaves && !G.cleared) { // oleadas (combate, guardianes, el prisionero, la emboscada del cofre)
       if (!G.queue.length && !G.foes.length) { if (G.wave < G.roomWaves.length) { if (!G.clearT) G.clearT = 1.1; G.clearT -= real; if (G.clearT <= 0) { G.clearT = 0; nextWave(0.4); } } else roomCleared(); } }
     if (Game.doorStep) { Game.doorStep(real); return; } // puertas de verdad (Torre)
@@ -619,7 +630,10 @@ const Game = (() => {
       FX.burst(h.x, h.y, 30, 24, ['#d9b8ff', '#ffffff', '#ffd767'], 90, { add: true, g: 40 }); FX.add({ k: 'ring', x: h.x, y: h.y, r0: 4, r1: 40, w: 3, col: 'rgba(220,190,255,A)', life: 0.5 }); }
     else if (r === 'don') { if (Game.offerBoon) Game.offerBoon(); }
   }
+  // el foso de ocho lados de la Zurkhaneh: nadie se sale por las esquinas cortadas
+  function esquinas(h, o) { const ax = Math.abs(h.x - o.cx), ay = Math.abs(h.y - o.cy), over = (ax - (o.rx - o.kx)) / o.kx + (ay - (o.ry - o.ky)) / o.ky - 1; if (over <= 0 || ax < o.rx - o.kx || ay < o.ry - o.ky) return;
+    const nx = 1 / o.kx, ny = 1 / o.ky, k = over / (nx * nx + ny * ny); h.x -= Math.sign(h.x - o.cx) * nx * k; h.y -= Math.sign(h.y - o.cy) * ny * k; }
   function mid() { const [g, a] = G.heroes; return { x: (g.x + a.x) / 2, y: (g.y + a.y) / 2, id: 2 }; }
   const BOSS_TITLE = { lamassu: 'EL LAMASSU · GUARDIÁN DE LA PUERTA', sphinx: 'LA ESFINGE · GUARDIANA DEL ACERTIJO' };
-  return { WT, wpn, G, Input, start, startRun, nextFloor, floorPlan, cosmetic, foesOf, brute, BOSS_TITLE, grant, wavesFor, nextWave, play, special, dodge, pareja, attack, enterRoom, roomCleared, update, press, release, setControl, setKinds, hurtHero, damage, ascension, mid, later, addLazo, crowd, live, nearestFoe, hpMul, ADUR, PCOL, SPCD, NAMES, PARTNER, REWARDS, FOE, busy };
+  return { WT, wpn, G, Input, start, startRun, nextFloor, floorPlan, cosmetic, foesOf, brute, BOSS_TITLE, grant, wavesFor, nextWave, play, special, dodge, pareja, attack, enterRoom, roomCleared, update, press, release, setControl, setKinds, hurtHero, damage, ascension, mid, later, addLazo, crowd, live, nearestFoe, hpMul, ADUR, AHIT, SPEED, PCOL, SPCD, NAMES, PARTNER, REWARDS, FOE, busy };
 })();

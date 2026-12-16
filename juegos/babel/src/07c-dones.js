@@ -49,14 +49,14 @@ const Dones = (() => {
 
   /* ---------- estados en las criaturas ---------- */
   function apply(e, st, by) {
-    if (!e || e.state === 'die') return; e.st = e.st || {};
+    if (!e || e.state === 'die' || (e.duel && by && e.duel.id === by.id)) return; e.st = e.st || {}; // (en el duelo, los estados propios no le caen a uno mismo)
     const was = Object.assign({}, e.st);
     if (!(was[st] > 0) && st !== 'electrizado') FX.play('st', { x: e.x, y: e.y, h: hgt(e) * 0.6, s: st });
     if (st === 'quemado') { e.st.quemado = 3; if (e.state === 'wind') { e.state = 'rec'; e.t = 0; if (e.tele) { e.tele.life = 0; e.tele = null; } } if (was.enredado > 0) burn(e, by); if (was.mojado > 0 && hasDuo(by.id, 'vapor')) steam(e, by); }
     if (st === 'mojado') { e.st.mojado = 4; const a = Math.atan2(e.y - by.y, e.x - by.x); e.vx += Math.cos(a) * 90; e.vy += Math.sin(a) * 50; if (was.quemado > 0 && hasDuo(by.id, 'vapor')) steam(e, by); }
     if (st === 'electrizado') { if (was.congelado > 0 && hasDuo(by.id, 'granizo')) hail(e, by); chain(e, by, was.mojado > 0);
       if (was.resonante > 0 && hasDuo(by.id, 'retumbo')) Game.later(0.18, () => { if (e.state !== 'die') { FX.text(e.x, e.y - 74, '¡RETUMBO!', '#e0b8ff'); chain(e, by, true, 'eco'); } }); }
-    if (st === 'enredado') { const mg = was.mojado > 0 && hasDuo(by.id, 'manglar'); e.st.enredado = mg ? 2.8 : 1.4; by.hp = Math.min(1, by.hp + 0.01); if (was.quemado > 0) burn(e, by);
+    if (st === 'enredado') { const mg = was.mojado > 0 && hasDuo(by.id, 'manglar'); e.st.enredado = mg ? 2.8 : 1.4; by.hp = Math.min(1, by.hp + (G.duel ? 0.002 : 0.01)); if (was.quemado > 0) burn(e, by);
       if (mg && !(was.enredado > 0)) { for (const h of G.heroes) if (!h.down) h.hp = Math.min(1, h.hp + 0.03); FX.text(e.x, e.y - 64, '¡MANGLAR!', '#9fffd8'); FX.play('mangrove', { x: e.x, y: e.y }); } }
     if (st === 'congelado') { e.st.congelado = 2.5; if (was.mojado > 0 && hasDuo(by.id, 'glaciar')) { e.st.congelado = 4; const o = G.heroes[1 - by.id]; const a = Math.atan2(o.y - e.y, o.x - e.x); e.vx += Math.cos(a) * 220; e.vy += Math.sin(a) * 120; FX.text(e.x, e.y - 64, '¡GLACIAR!', '#c4f2ff'); } }
     if (st === 'resonante') e.st.resonante = 4;
@@ -67,12 +67,12 @@ const Dones = (() => {
   // Vapor: el vapor quema a los de al lado y los deja ciegos (no atacan)
   function steam(e, by) {
     if (e._steamT && G.time - e._steamT < 1) return; e._steamT = G.time;
-    for (const o of Game.crowd(e.x, e.y, 40)) { Game.damage(o, 12, by, 40, { noHook: true, tiny: true, col: '#f0f4f8' }); if (!o.boss) { o.st = o.st || {}; o.st.cegado = 1.8; if (o.state === 'wind') { o.state = 'rec'; o.t = 0; if (o.tele) { o.tele.life = 0; o.tele = null; } } } }
+    for (const o of Game.crowd(e.x, e.y, 40)) { if (o.duel && o.duel.id === by.id) continue; Game.damage(o, 12, by, 40, { noHook: true, tiny: true, col: '#f0f4f8' }); if (!o.boss) { o.st = o.st || {}; o.st.cegado = 1.8; if (o.state === 'wind') { o.state = 'rec'; o.t = 0; if (o.tele) { o.tele.life = 0; o.tele = null; } } } }
     FX.text(e.x, e.y - 64, '¡VAPOR!', '#f0f4f8'); FX.play('steam', { x: e.x, y: e.y });
   }
   // Granizo: el congelado revienta en granizo que congela y lastima a los de cerca
   function hail(e, by) {
-    e.st.congelado = 0; const ts = Game.live().filter(o => o !== e && dist(o, e) < 110).sort((a, b) => dist(a, e) - dist(b, e)).slice(0, 4);
+    e.st.congelado = 0; const ts = Game.live().filter(o => o !== e && !(o.duel && o.duel.id === by.id) && dist(o, e) < 110).sort((a, b) => dist(a, e) - dist(b, e)).slice(0, 4);
     Game.damage(e, 16, by, 80, { noHook: true, big: true, col: '#c4f2ff' });
     for (const o of ts) { Game.damage(o, 14, by, 60, { noHook: true, tiny: true, col: '#c4f2ff' }); o.st = o.st || {}; o.st.congelado = Math.max(o.st.congelado || 0, 1.5); }
     FX.text(e.x, e.y - 64, '¡GRANIZO!', '#c4f2ff'); FX.play('hail', { pts: [{ x: e.x, y: e.y }].concat(ts.map(o => ({ x: o.x, y: o.y }))) });
@@ -86,7 +86,7 @@ const Dones = (() => {
   function chain(e, by, wet, tint) {
     const tmp = hasDuo(by.id, 'tempestad'), pts = [{ x: e.x, y: e.y - 24 }], used = new Set([e]), boost = tint === 'eco' ? 1.5 : 1;
     let from = e, n = wet ? 99 : 2, range = wet ? (tmp ? 140 : 90) : 70;
-    for (let k = 0; k < n; k++) { let best = null, bd = range; for (const o of Game.live()) { if (used.has(o)) continue; if (wet && !tint && !(o.st && o.st.mojado > 0)) continue; const d = dist(o, from); if (d < bd) { bd = d; best = o; } }
+    for (let k = 0; k < n; k++) { let best = null, bd = range; for (const o of Game.live()) { if (used.has(o) || (o.duel && o.duel.id === by.id)) continue; if (wet && !tint && !(o.st && o.st.mojado > 0)) continue; const d = dist(o, from); if (d < bd) { bd = d; best = o; } }
       if (!best) break; used.add(best); pts.push({ x: best.x, y: best.y - 24 }); from = best; }
     if (pts.length < 2 && !wet) { // sola: un rayo baja del cielo sobre ella (y queda chispeando un momento)
       FX.play('zap', { pts: [{ x: e.x + rr(-8, 8), y: e.y - 110 }, { x: e.x, y: e.y - 24 }], d: 0, c: tint || '' }); e.st = e.st || {}; e.st.electrizado = 0.6;
@@ -137,7 +137,7 @@ const Dones = (() => {
   Game.critMul = h => (pasivo(h, 'sombra') ? 1.4 : 1);
   // el rastro del Paso: quien lo pisa recibe el estado (una vez por rastro) y un golpecito
   function trailStep(e) { if (!G.dtrails || !G.dtrails.length || e.state === 'die' || e.inert) return;
-    for (const t of G.dtrails) { if (G.time - t.t0 > 2.3 || t.hit.has(e)) continue; const ax = t.x1 - t.x0, ay = t.y1 - t.y0, L2 = ax * ax + ay * ay || 1, u = clamp(((e.x - t.x0) * ax + (e.y - t.y0) * ay) / L2, 0, 1);
+    for (const t of G.dtrails) { if (G.time - t.t0 > 2.3 || t.hit.has(e) || (e.duel && e.duel.id === t.by)) continue; const ax = t.x1 - t.x0, ay = t.y1 - t.y0, L2 = ax * ax + ay * ay || 1, u = clamp(((e.x - t.x0) * ax + (e.y - t.y0) * ay) / L2, 0, 1);
       if (Math.hypot(e.x - (t.x0 + ax * u), (e.y - (t.y0 + ay * u)) * 1.4) < (e.r || 12) + 10) { t.hit.add(e); const by = G.heroes[t.by]; Game.damage(e, 5, by, 30, { noHook: true, tiny: true, col: PAT[t.p].col }); apply(e, PAT[t.p].st, by); } } }
   Game.onFoeStep = (e, sim) => {
     trailStep(e);
@@ -153,13 +153,13 @@ const Dones = (() => {
       if (s.congelado > 0) mul *= 0.5;
       fxFoe(e);
     }
-    for (const h of G.heroes) if (!h.down && pasivo(h, 'escarcha') && dist(h, e) < 50) mul *= 0.75;
+    for (const h of G.heroes) if (!h.down && !(e.duel && e.duel.id === h.id) && pasivo(h, 'escarcha') && dist(h, e) < 50) mul *= 0.75;
     e.spdMul = mul; e.root = s && s.enredado > 0 ? 1 : 0;
   };
   // lo que se ve de cada estado (cada aparato lo hace por su cuenta; en línea no viaja): ver Poderes
   function fxFoe(e) { if (e.st) Poderes.stateFx(e); }
   function tick(real) {
-    for (const h of G.heroes) if (!h.down && pasivo(h, 'raiz')) h.hp = Math.min(1, h.hp + real * 0.006);
+    for (const h of G.heroes) if (!h.down && pasivo(h, 'raiz')) h.hp = Math.min(1, h.hp + real * (G.duel ? (G.duel.ph === 'pelea' ? 0.003 : 0) : 0.006));
     const O = G.boonOffer; if (!O) return;
     O.t += real;
     const p = O.order[O.step]; if (p == null || !O.cards.length) { G.boonOffer = null; return; }
@@ -242,5 +242,5 @@ const Dones = (() => {
   function key(e) { const O = G.boonOffer; if (!O) return false; const p = O.order[O.step]; if (G.ctrl[p] !== 'human') return true; const k = e.key.toLowerCase(), n = O.cards.length;
     const left = p === 0 ? k === 'a' : e.code === 'ArrowLeft', right = p === 0 ? k === 'd' : e.code === 'ArrowRight', ok = p === 0 ? (k === 'j' || k === ' ' || k === 'enter') : (e.code === 'Numpad1' || e.code === 'Comma' || k === 'enter');
     if (left) O.sel = (O.sel + n - 1) % n; if (right) O.sel = (O.sel + 1) % n; if (ok) take(O.cards[O.sel]); return true; }
-  return { PAT, SLOTS, DUO, draw, tap, key, tick, apply, sigil, nameOf, has, take, fxFoe, offerFor };
+  return { frio: i => !!G.heroes[i] && pasivo(G.heroes[i], 'escarcha'), PAT, SLOTS, DUO, draw, tap, key, tick, apply, sigil, nameOf, has, take, fxFoe, offerFor };
 })();

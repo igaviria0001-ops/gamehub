@@ -15,6 +15,7 @@ const Menus = (() => {
     alch: { r: 'Controla el suelo y cura', a: 'Frascos que dejan charcos', e: 'Caldero que cura a los dos', p: 'Cubre al otro de cristal', q: [3, 4, 2, 3] },
     dancer: { r: 'La más veloz: entra, corta y sale', a: 'Dos espadas, golpes seguidos', e: 'Torbellino que lo barre todo', p: 'Lanza al otro contra el grupo', q: [4, 1, 5, 2] },
   };
+  const FURIA = { guard: 'Cae con el escudo sobre el otro', arch: 'Andanada de seis flechas', alch: 'Se cubre de cristal y llueven frascos', dancer: 'Salto con las dos espadas' };
   const Q = [['fuerza', 'Fuerza', '#ff8a5a'], ['alcance', 'Alcance', '#7fd0ff'], ['rapidez', 'Rapidez', '#a8f07a'], ['aguante', 'Aguante', '#6a9aff']];
   const MODO = { solo: ['maquina', 'Con la máquina'], dos: ['dos', 'Dos en un aparato'], linea: ['linea', 'En línea'] };
   const WN = { babilonia: 'Babilonia', egipto: 'Egipto', angkor: 'Angkor', andes: 'Los Andes', norte: 'Escandinavia', persia: 'Persia', cima: 'La Cima' }, WK = Object.keys(WN);
@@ -26,20 +27,31 @@ const Menus = (() => {
   function lay(stage, st) {
     const W = innerWidth, H = innerHeight, m = M(), out = [];
     if (stage === 1) { // portada: botones apilados bajo el título
-      const L = Partidas.all(), ids = L.length ? ['seguir', 'nueva', 'dos', 'partidas'] : ['nueva', 'dos'], nf = Album.fotos().length, h = (L.length ? 37 : 46) * m, gap = 8 * m, w = Math.min(236 * m, W * 0.4), cx = Math.max(W * 0.25, sal() + 16 + w / 2), y0 = H * 0.46;
-      const T = { seguir: ['Seguir', L.length ? Partidas.lugar(L[0]) + ' · ' + Game.NAMES[L[0].kinds[0]] : ''], nueva: [L.length ? 'Nueva partida' : 'Jugar', L.length ? '' : 'Con un compañero de la máquina'], dos: [Hud.touch ? 'Dos en este celular' : 'Dos en este teclado', L.length ? '' : 'Cada uno con su lado'], partidas: ['Partidas', L.length + (L.length === 1 ? ' guardada' : ' guardadas')] };
-      let y = y0; ids.forEach((id, i) => { const hh = id === 'seguir' ? h * 1.2 : h, half = L.length && i >= 2, w1 = w * 0.6 - gap / 2; out.push({ id, x: cx - w / 2 + (half && i === 3 ? w1 + gap : 0), y, w: half ? (i === 3 ? w - w1 - gap : w1) : w, h: hh, s: T[id][0], sub: T[id][1], main: i === 0, k: i }); if (!(half && i === 2)) y += hh + gap; });
+      const L = Partidas.all(), ids = L.length ? ['seguir', 'nueva', 'dos', 'partidas', 'modos'] : ['nueva', 'dos', 'modos'], nf = Album.fotos().length, h = (L.length ? 33 : 40) * m, gap = 7 * m, w = Math.min(236 * m, W * 0.4), cx = Math.max(W * 0.25, sal() + 16 + w / 2), y0 = H * 0.46;
+      const T = { seguir: ['Seguir', L.length ? Partidas.lugar(L[0]) + ' · ' + Game.NAMES[L[0].kinds[0]] : ''], nueva: [L.length ? 'Nueva partida' : 'Jugar', L.length ? '' : 'Con un compañero de la máquina'], dos: [Hud.touch ? 'Dos en este celular' : 'Dos en este teclado', L.length ? '' : 'Cada uno con su lado'], partidas: ['Partidas', L.length + (L.length === 1 ? ' guardada' : ' guardadas')], modos: ['La torre de la semana y más', ''] };
+      let y = y0; ids.forEach((id, i) => { const hh = id === 'seguir' ? h * 1.2 : h, half = L.length && (i === 2 || i === 3), w1 = w * 0.6 - gap / 2; out.push({ id, x: cx - w / 2 + (half && i === 3 ? w1 + gap : 0), y, w: half ? (i === 3 ? w - w1 - gap : w1) : w, h: hh, s: T[id][0], sub: T[id][1], main: i === 0, k: i }); if (!(half && i === 2)) y += hh + gap; });
+      out.push({ id: 'opciones', x: W - 12 - (nf || L.length ? 224 : 112) * m, y: 10 + sat(), w: 112 * m, h: 34 * m, s: 'Opciones', k: ids.length + (nf || L.length ? 1 : 0) });
       if (nf || L.length) out.push({ id: 'album', x: W - 12 - 104 * m, y: 10 + sat(), w: 104 * m, h: 34 * m, s: 'Álbum', k: ids.length });
       if (st.embedded && !st.online) out.push({ id: 'hub', x: 12 + sal(), y: 10 + sat(), w: 104, h: 30, s: '⌂ GameHub' });
       return out;
     }
+    if (stage === 8) { const F = Opciones.filas(), w = Math.min(470 * m, W * 0.92), fh = Math.min(43 * m, (H * 0.9 - 112 * m) / F.length), h = 74 * m + fh * F.length + 52 * m, x = W / 2 - w / 2, y = Math.max(8, H / 2 - h / 2); out.push({ id: 'ventana', x, y, w, h, quieto: true });
+      F.forEach((f, i) => { const fy = y + 66 * m + i * fh; out.push({ id: 'fila', k: f.k, f, i, x: x + 20 * m, y: fy, w: w - 40 * m, h: fh - 5 * m, quieto: true }); if (f.tipo === 'barra') out.push({ id: 'op', k: f.k, barra: 1, x: x + w - 226 * m, y: fy, w: 200 * m, h: fh - 5 * m }); else out.push({ id: 'op', k: f.k, x: x + w - 226 * m, y: fy, w: 200 * m, h: fh - 5 * m, s: f.valor }); });
+      out.push({ id: 'volver', x: W / 2 - 80 * m, y: y + h - 46 * m, w: 160 * m, h: 35 * m, s: 'Listo', main: true }); return out; }
+    if (stage === 7) { // otros modos: dos tableros lado a lado
+      const tw = Math.min(W * 0.94 - sal() * 2, 1000 * Math.max(1, m * 0.8)), g = 14 * m, pw = (tw - g) / 2, x0 = W / 2 - tw / 2, y = H * 0.165, h = H * 0.67, by = H * 0.955 - 38 * m;
+      out.push({ id: 'tabla1', x: x0, y, w: pw, h, quieto: true }, { id: 'tabla2', x: x0 + pw + g, y, w: pw, h, quieto: true });
+      out.push({ id: 'menos', x: x0 + 18 * m, y: y + h * 0.36, w: 34 * m, h: 44 * m, s: '‹', off: (st.modoPiso || 1) <= 1 }, { id: 'mas', x: x0 + pw - 52 * m, y: y + h * 0.36, w: 34 * m, h: 44 * m, s: '›', off: (st.modoPiso || 1) >= Math.min(5, Modos.alcance()) });
+      out.push({ id: 'corto', x: x0 + pw / 2 - 100 * m, y: y + h - 50 * m, w: 200 * m, h: 36 * m, s: 'Subir tres pisos', main: true }, { id: 'semana', x: x0 + pw + g + pw / 2 - 100 * m, y: y + h - 50 * m, w: 200 * m, h: 36 * m, s: 'Subir la de esta semana', main: true });
+      out.push({ id: 'volver', x: x0, y: by, w: 110 * m, h: 36 * m, s: 'Volver' }, { id: 'quien', x: x0 + tw - 250 * m, y: by, w: 250 * m, h: 36 * m, s: st.modoDos ? (Hud.touch ? 'Dos en este celular' : 'Dos en este teclado') : 'Con la máquina' });
+      return out; }
     if (stage === 2) { // cuatro nichos a la izquierda y la hoja del oficio a la derecha
       const x0 = Math.max(16, sal() + 8), full = Math.min(W - x0 * 2, 1180 * Math.max(1, m * 0.8)), x1 = (W - full) / 2, pw = full * 0.33, gap = 9 * m, nw = (full - pw - gap * 4) / 4, y = H * 0.17, nh = H * 0.79 - 46 * m;
       KINDS.forEach((k, i) => out.push({ id: 'of', k, i, x: x1 + i * (nw + gap), y, w: nw, h: nh }));
       const px = x1 + 4 * (nw + gap); out.push({ id: 'hoja', x: px, y, w: pw, h: H * 0.79 - 46 * m, quieto: true });
       const by = H * 0.96 - 40 * m; out.push({ id: 'volver', x: x1, y: by, w: 104 * m, h: 38 * m, s: 'Volver' });
       if (!st.two) out.push({ id: 'socio', x: x1 + 4 * (nw + gap) - gap - 236 * m, y: by, w: 236 * m, h: 38 * m });
-      out.push({ id: 'elegir', x: px, y: by, w: pw, h: 38 * m, s: st.two && !st.picker ? 'Elegir para J1' : st.two ? 'Elegir para J2' : 'Subir la torre', main: true });
+      out.push({ id: 'elegir', x: px, y: by, w: pw, h: 38 * m, s: st.duelo ? (st.picker ? '¡A pelear!' : 'Listo') : st.two && !st.picker ? 'Elegir para J1' : st.two ? 'Elegir para J2' : 'Subir la torre', main: true });
       return out;
     }
     if (stage === 3 || stage === 5) { // tarjetas ilustradas de lado a lado
@@ -51,6 +63,8 @@ const Menus = (() => {
       if (items.length > vis) { out.push({ id: 'antes', x: Math.max(6, x0 - 40 * m), y: y + ch / 2 - 26 * m, w: 32 * m, h: 52 * m, s: '‹', off: st.lscroll <= 0 }); out.push({ id: 'mas', x: Math.min(W - 38 * m, x0 + n * cw + (n - 1) * gap + 8 * m), y: y + ch / 2 - 26 * m, w: 32 * m, h: 52 * m, s: '›', off: st.lscroll >= items.length - vis }); }
       return out;
     }
+    if (stage === 4) out.push({ id: 'opciones', x: W / 2 - 60 * m, y: H / 2 + (Game.G.duel ? 108 : 130) * m, w: 120 * m, h: 30 * m, s: 'Opciones' });
+    if (stage === 4 && Game.G.duel) { const w = 300 * m, h = 190 * m, x = W / 2 - w / 2, y = H / 2 - h / 2 + 6 * m, bw = w - 64 * m, bx = W / 2 - bw / 2; out.push({ id: 'ventana', x, y, w, h, quieto: true }, { id: 'seguir', x: bx, y: y + 90 * m, w: bw, h: 38 * m, s: 'Seguir peleando', main: true }, { id: 'salir', x: bx, y: y + 135 * m, w: bw, h: 34 * m, s: st.online ? 'Volver a la sala' : Game.G.duel.modo === 'practica' ? 'Volver al campamento' : 'Salir del duelo' }); return out; }
     if (stage === 4) { const w = 300 * m, h = 236 * m, x = W / 2 - w / 2, y = H / 2 - h / 2 + 6 * m; out.push({ id: 'ventana', x, y, w, h, quieto: true });
       const bw = w - 64 * m, bx = W / 2 - bw / 2; out.push({ id: 'seguir', x: bx, y: y + 92 * m, w: bw, h: 38 * m, s: 'Seguir jugando', main: true }, { id: 'mapa', x: bx, y: y + 137 * m, w: bw / 2 - 4 * m, h: 34 * m, s: 'El mapa' }, { id: 'mochila', x: bx + bw / 2 + 4 * m, y: y + 137 * m, w: bw / 2 - 4 * m, h: 34 * m, s: 'La mochila' }, { id: 'salir', x: bx, y: y + 178 * m, w: bw, h: 34 * m, s: st.online ? 'Volver a la sala' : 'Guardar y salir' }); }
     return out;
@@ -85,13 +99,15 @@ const Menus = (() => {
   function draw(ctx, stage, st) {
     const V = Render.V, W = V.Wd, H = V.Hd, d = V.dpr, m = M(), T = performance.now() / 1000, u = IU.U(), L = lay(stage, st); tick();
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.textBaseline = 'alphabetic';
-    if (stage !== 4) Portada.draw(ctx, { lado: stage === 1 || stage === 6, heroes: stage === 1 || stage === 6 });
+    if (stage !== 4 && !(stage === 8 && st.opDe === 4)) Portada.draw(ctx, { lado: stage === 1 || stage === 6, heroes: stage === 1 || stage === 6 });
     if (stage === 1) drawTitle(ctx, L, st, W, H, d, m, T, u);
+    else if (stage === 7) drawModos(ctx, L, st, W, H, d, m, T, u);
     else if (stage === 2) drawOficio(ctx, L, st, W, H, d, m, T, u);
     else if (stage === 3 || stage === 5) drawPartidas(ctx, L, stage, st, W, H, d, m, T, u);
     else if (stage === 6) { const cx = W * 0.25; IU.titulo(ctx, 'BABEL', cx, H * 0.36, Math.min(innerHeight * 0.22, innerWidth * 0.12), { grande: true, sombra: true }); IU.regla(ctx, cx, H * 0.43, W * 0.32); ctx.globalAlpha = 0.65 + 0.35 * Math.sin(T * 3); IU.txt(ctx, 'El anfitrión está eligiendo la partida…', cx, H * 0.52, 13 * m, { c: '#ffe9a8', al: 'center', max: W * 0.44 }); ctx.globalAlpha = 1; }
     else if (stage === 4) drawPausa(ctx, L, st, W, H, d, m);
-    if (stage !== 4) { ctx.globalAlpha = 0.6; IU.txt(ctx, 'En construcción · versión ' + GAME_META.version, W - 10 * d, H - 7 * d, 8.5, { c: '#e9d6b8', al: 'right' }); ctx.globalAlpha = 1; }
+    else if (stage === 8) drawOpciones(ctx, L, st, W, H, d, m, u);
+    if (stage !== 4 && stage !== 8) { ctx.globalAlpha = 0.6; IU.txt(ctx, 'En construcción · versión ' + GAME_META.version, W - 10 * d, H - 7 * d, 8.5, { c: '#e9d6b8', al: 'right' }); ctx.globalAlpha = 1; }
   }
   function drawTitle(ctx, L, st, W, H, d, m, T, u) {
     const cx = (L[0].x + L[0].w / 2) * d, e = easeOut(st.t / 0.9), tam = Math.min(innerHeight * 0.235, innerWidth * 0.118);
@@ -99,7 +115,7 @@ const Menus = (() => {
     // un destello que cruza las letras cada tanto (solo sobre el metal)
     { const p = (T % 6) / 1.1; if (p < 1 && R.c) { const k = R.c, b = IU.get('brillo', () => Pix.canvas(4, 4)); if (b.width !== k.width || b.height !== k.height) { b.width = k.width; b.height = k.height; } const g = b.getContext('2d'); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, b.width, b.height); g.drawImage(k, 0, 0); g.globalCompositeOperation = 'source-in'; const x = -30 + p * (k.width + 60), gr = g.createLinearGradient(x - 16, 0, x + 16, 10); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, 'rgba(255,255,240,0.85)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, b.width, b.height); ctx.globalCompositeOperation = 'lighter'; IU.dib(ctx, b, R.x, R.y, u); ctx.globalCompositeOperation = 'source-over'; } }
     IU.regla(ctx, cx, H * 0.365, Math.min(W * 0.4, 300 * m * d)); IU.txt(ctx, 'Suban juntos la torre', cx, H * 0.425, 13.5 * m, { c: '#ffe9c4', al: 'center' });
-    for (const b of L) { if (b.id === 'hub' || b.id === 'album') { IU.boton(ctx, b.x * d, b.y * d, b.w * d, b.h * d, b.s, { tam: (b.id === 'hub' ? 12 : 13 * m) }); if (b.k != null && !Hud.touch && st.msel === b.k) IU.foco(ctx, b.x * d, b.y * d, b.w * d, b.h * d); continue; }
+    for (const b of L) { if (b.id === 'hub' || b.id === 'album' || b.id === 'opciones') { IU.boton(ctx, b.x * d, b.y * d, b.w * d, b.h * d, b.s, { tam: (b.id === 'hub' ? 12 : 13 * m) }); if (b.k != null && !Hud.touch && st.msel === b.k) IU.foco(ctx, b.x * d, b.y * d, b.w * d, b.h * d); continue; }
       const a = easeOut((st.t - 0.15 - b.k * 0.07) / 0.5), x = b.x * d - (1 - a) * 40 * d, on = !Hud.touch && st.msel === b.k; ctx.globalAlpha = a; IU.boton(ctx, x, b.y * d, b.w * d, b.h * d, '', { on: b.main });
       const two = b.sub && b.w > 150 * m, s1 = (b.main ? 16 : b.w < 150 * m ? 12 : 14) * m, y = (b.y + b.h / 2) * d; IU.txt(ctx, b.s, x + b.w * d / 2, y + (two ? -1 : 4.8) * m * d, s1, { c: b.main ? '#fff4d6' : '#f2dfb0', al: 'center', max: b.w * d - 24 * u }); if (two) IU.txt(ctx, b.sub, x + b.w * d / 2, y + 12.5 * m * d, 9.5 * m, { c: b.main ? '#ffd9a0' : '#b8a4c8', al: 'center', max: b.w * d - 34 * u }); ctx.globalAlpha = 1;
       if (on && a > 0.95) IU.foco(ctx, x, b.y * d, b.w * d, b.h * d); }
@@ -107,22 +123,48 @@ const Menus = (() => {
   }
   function drawOficio(ctx, L, st, W, H, d, m, T, u) {
     IU.telon(ctx, '#ff9a50', 0.56); const pc = Game.PCOL[st.picker], k = KINDS[st.sel], I = OF[k], e = easeOut(st.t / 0.4);
-    IU.titulo(ctx, st.two ? (st.picker ? 'J2 · Elige tu oficio' : 'J1 · Elige tu oficio') : 'Elige tu oficio', W / 2, H * 0.115, 25 * m, { rampa: st.picker ? 'celeste' : 'oro', sombra: true });
+    if (st.duelo) IU.txt(ctx, `La Arena · ${st.duelo.lugar} · al mejor de ${st.duelo.need * 2 - 1} · rondas de 60 segundos`, W / 2, H * 0.152, 10 * m, { c: '#e0c8a8', al: 'center', max: W * 0.8 });
+    IU.titulo(ctx, st.duelo ? st.duelo.names[st.picker] + ', elige tu oficio' : st.two ? (st.picker ? 'J2 · Elige tu oficio' : 'J1 · Elige tu oficio') : 'Elige tu oficio', W / 2, H * (st.duelo ? 0.105 : 0.115), (st.duelo ? 23 : 25) * m, { max: W * 0.9, rampa: st.picker ? 'celeste' : 'oro', sombra: true });
     for (const b of L) { const x = b.x * d, w = b.w * d, h = b.h * d, y = b.y * d + (1 - e) * 18 * d;
       if (b.id === 'of') { const on = b.i === st.sel, yy = y - (on ? 3 * d : 0), c = nicho(Math.max(40, Math.round(w / u)), Math.max(80, Math.round(h / u)), on, pc.hex); IU.dib(ctx, c, x, yy, u);
         const spr = Hero.get(b.k, st.picker, {}), pie = yy + h - 41 * u; let anim = 'idle', f = null; // el elegido muestra sus golpes
         if (on) { const seq = b.k === 'arch' ? [['idle', 0.9], ['shoot', 0.42], ['shoot', 0.42], ['rain', 0.6]] : [['idle', 0.9], ['a1', 0.3], ['a2', 0.32], ['a3', 0.5], ['idle', 0.5], [{ guard: 'block', alch: 'brew', dancer: 'whirl' }[b.k], 0.9]]; let tot = 0; for (const s of seq) tot += s[1]; let q = (T - (st.selT || 0)) % tot; for (const [n, s] of seq) { if (q < s) { if (spr[n]) { anim = n; f = n === 'idle' ? (T * 6) % spr.idle.length : q / s * spr[n].length; } break; } q -= s; } }
         ctx.save(); ctx.beginPath(); ctx.rect(x + 3 * u, yy, w - 6 * u, h - 34 * u); ctx.clip(); const alto = Math.max(72 * u, Math.min(h * 0.6, 72 * u * 2)); IU.heroe(ctx, spr, x + w / 2, pie, alto, { anim, f, luz: on ? pc.hex : '#8a7ac0' }); ctx.restore(); if (!on) { ctx.fillStyle = 'rgba(8,4,18,0.2)'; ctx.fillRect(x + u, yy + u, w - 2 * u, h - 2 * u); }
         IU.titulo(ctx, Game.NAMES[b.k], x + w / 2, yy + h - 12.5 * u, Math.min(14.5 * m, b.w * 0.135), { max: w - 10 * u, rampa: on ? 'oro' : 'plata' });
-        if (st.two && st.picker && st.picks[0] === b.k) { IU.placa(ctx, x + w / 2 - 34 * d * m, yy + 8 * u, 68 * d * m, 20 * d * m, { c: Game.PCOL[0].hex, tono: 'oro' }); IU.txt(ctx, 'Es J1', x + w / 2, yy + 8 * u + 14 * d * m, 10.5 * m, { c: '#ffe9a8', al: 'center' }); }
+        if (st.two && st.picker && st.picks[0] === b.k) { IU.placa(ctx, x + w / 2 - 34 * d * m, yy + 8 * u, 68 * d * m, 20 * d * m, { c: Game.PCOL[0].hex, tono: 'oro' }); IU.txt(ctx, st.duelo ? String(st.duelo.names[0]).slice(0, 9) : 'Es J1', x + w / 2, yy + 8 * u + 14 * d * m, 10.5 * m, { c: '#ffe9a8', al: 'center' }); }
         if (on) IU.foco(ctx, x, yy, w, h, pc.hex); }
       else if (b.id === 'hoja') { IU.marco(ctx, x, y, w, h, { c: pc.hex }); const p = 17 * u, X = x + p, MW = w - p * 2; let yy = y + p + 15 * m * d; const R = typeof Oficios !== 'undefined' && Oficios.rec ? Oficios.rec(k) : { xp: 0 }, lv = typeof Oficios !== 'undefined' && Oficios.levelOf ? Oficios.levelOf(R.xp).lvl : 1;
         IU.titulo(ctx, Game.NAMES[k], X, yy, 18 * m, { al: 'left', rampa: st.picker ? 'celeste' : 'oro', max: MW * 0.7 }); IU.txt(ctx, 'Nivel ' + lv, x + w - p, yy, 11 * m, { c: '#ffe9a8', al: 'right' }); yy += 15 * m * d; yy += IU.parrafo(ctx, I.r, X, yy + 2 * m * d, 11 * m, MW, { c: '#cdbfe0' }) + 7 * m * d;
         const bh = 6 * u, lw = 62 * m * d, row = Math.min(20 * m * d, (h * 0.34) / 4); Q.forEach(([ic, n, col], i) => { const by = yy + i * row; IU.ico(ctx, ic, X + 6.5 * u, by + bh / 2, 1); IU.txt(ctx, n, X + 16 * u, by + bh / 2 + 3.6 * m * d, 9.5 * m, { c: '#e6d8bc' }); IU.barra(ctx, X + lw + 14 * u, by, MW - lw - 15 * u, bh, I.q[i] / 5, col, { partes: 5 }); }); yy += row * 4 + 4 * m * d; IU.regla(ctx, x + w / 2, yy, MW * 0.8); yy += 18 * m * d;
-        const F = [['Ataque', I.a, '#ffb48a'], ['Especial', I.e, '#8fd8ff'], ['Pareja', I.p, '#ffe08a']]; for (const [t, s, c] of F) { if (yy > y + h - p) break; IU.txt(ctx, t, X, yy, 10.5 * m, { c }); const ww = 55 * m * d, used = IU.parrafo(ctx, s, X + ww, yy, 10.5 * m, MW - ww, { c: '#efe4c8', maxL: 2, lh: 1.15 }); yy += used + 7 * m * d; } }
+        const F = [['Ataque', I.a, '#ffb48a'], ['Especial', I.e, '#8fd8ff'], st.duelo ? ['Furia', FURIA[k], '#ffb060'] : ['Pareja', I.p, '#ffe08a']]; for (const [t, s, c] of F) { if (yy > y + h - p) break; IU.txt(ctx, t, X, yy, 10.5 * m, { c }); const ww = 55 * m * d, used = IU.parrafo(ctx, s, X + ww, yy, 10.5 * m, MW - ww, { c: '#efe4c8', maxL: 2, lh: 1.15 }); yy += used + 7 * m * d; } }
       else if (b.id === 'socio') { IU.boton(ctx, x, b.y * d, w, h, ''); const sk = st.socio || Game.PARTNER[k], p = Hud.portraitOf({ kind: sk, id: 1, spr: Hero.get(sk, 1, {}) }), ps = Math.max(1, Math.floor((h - 8 * u) / 34)); ctx.drawImage(p, Math.round(x + 14 * u), Math.round(b.y * d + h / 2 - 17 * ps), 34 * ps, 34 * ps); const tx = x + 14 * u + 34 * ps + 7 * u; IU.txt(ctx, 'Te acompaña: ' + Game.NAMES[sk], tx, b.y * d + h / 2 - 1 * m * d, 11.5 * m, { c: '#cfe9ff', max: x + w - tx - 12 * u }); IU.txt(ctx, Hud.touch ? 'Toca para cambiar' : 'K: cambiar', tx, b.y * d + h / 2 + 11.5 * m * d, 9 * m, { c: '#a08ab8', max: x + w - tx - 12 * u }); }
       else IU.boton(ctx, x, b.y * d, w, h, b.s, { on: b.main, tam: 14 * m }); }
     if (!Hud.touch) IU.txt(ctx, 'A / D: mover · J o Enter: elegir · Esc: volver', W / 2, H - 5 * d, 9, { c: '#cdb9d8', al: 'center' });
+  }
+  /* ---------- otros modos: el ascenso corto y la torre de la semana ---------- */
+  function drawModos(ctx, L, st, W, H, d, m, T, u) {
+    IU.telon(ctx, '#ffa050', 0.58); const e = easeOut(st.t / 0.4), A = L.find(b => b.id === 'tabla1'), B = L.find(b => b.id === 'tabla2'), S = Modos.semana(), P = st.modoPiso || 1, dy = (1 - e) * 20 * d; ctx.globalAlpha = e; IU.titulo(ctx, 'Otras subidas', W / 2, H * 0.115, 25 * m, { sombra: true });
+    const marco = (b, c, on) => { IU.marco(ctx, b.x * d, b.y * d + dy, b.w * d, b.h * d, { c }); if (on && !Hud.touch) IU.foco(ctx, b.x * d, b.y * d + dy, b.w * d, b.h * d, c); };
+    // ascenso corto: tres puertas de mundo en escalera
+    { const x = A.x * d, y = A.y * d + dy, w = A.w * d, h = A.h * d, cx = x + w / 2; marco(A, '#ffb860', st.modoSel === 0); IU.titulo(ctx, 'Ascenso corto', cx, y + 30 * m * d, 19 * m); IU.txt(ctx, 'Tres pisos seguidos, para un rato', cx, y + 45 * m * d, 10.5 * m, { c: '#cdbfe0', al: 'center', max: w * 0.86 });
+      const vw = Math.min((w - 130 * m * d) / 3, h * 0.36 * 226 / 112), vh = vw * 112 / 226, g = 6 * m * d, x0 = cx - (vw * 3 + g * 2) / 2, y0 = y + h * 0.36 + 22 * m * d - vh / 2; for (let k = 0; k < 3; k++) { const n = P + k, wd = WK[n - 1], v = vineta(wd), X = x0 + k * (vw + g), Y = y0 + (1 - k) * 9 * m * d; IU.placa(ctx, X - 3 * u, Y - 3 * u, vw + 6 * u, vh + 6 * u, { c: IU.MUNDO[wd], on: k === 0 }); if (v) { ctx.imageSmoothingEnabled = false; ctx.drawImage(v, X, Y, vw, vh); } IU.txt(ctx, n + ' · ' + WN[wd], X + vw / 2, Y + vh + 15 * m * d, 9.5 * m, { c: '#f2dfb0', al: 'center', max: vw + g }); }
+      const al = Modos.alcance(), yy = y + h - 82 * m * d; IU.txt(ctx, P === 1 ? 'Empiezan en el piso 1, sin nada' : `Empiezan en el piso ${P} con piezas, dones y oro de esa altura`, cx, yy, 10.5 * m, { c: '#f2dfb0', al: 'center', max: w * 0.9 }); IU.txt(ctx, al < 5 ? `Han llegado al piso ${al}: lleguen más alto y podrán empezar más arriba` : 'Pueden empezar en cualquier piso hasta el 5', cx, yy + 14 * m * d, 9.5 * m, { c: '#a892bc', al: 'center', max: w * 0.9 }); }
+    // la torre de la semana: la maldición y la tabla
+    { const x = B.x * d, y = B.y * d + dy, w = B.w * d, h = B.h * d, cx = x + w / 2, c = S.curse.col, M = Modos.marcas(S.id); marco(B, c, st.modoSel === 1); IU.titulo(ctx, 'La torre de la semana', cx, y + 30 * m * d, 19 * m, { max: w * 0.9 }); IU.txt(ctx, `La misma torre para todos · desde el ${S.desde} · ${S.queda}`, cx, y + 45 * m * d, 10.5 * m, { c: '#cdbfe0', al: 'center', max: w * 0.9 });
+      const px = x + 18 * u, pw = w - 36 * u, py = y + 56 * m * d, ph = 30 * m * d; IU.hueco(ctx, px, py, pw, ph, { c }); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.5 + 0.15 * Math.sin(T * 3); ctx.drawImage(FX.glow(c), px - 4 * u, py - ph * 0.5, ph * 2, ph * 2); ctx.restore(); ctx.globalAlpha = e; IU.ico(ctx, 'maldicion', px + ph * 0.6, py + ph / 2, 1); IU.txt(ctx, S.curse.n + ': ' + S.curse.d.charAt(0).toLowerCase() + S.curse.d.slice(1), px + ph * 1.15, py + ph / 2 + 4 * m * d, 11 * m, { c: '#f4e4ff', max: pw - ph * 1.4 });
+      const ty = py + ph + 17 * m * d, fh = Math.min(17.5 * m * d, (y + h - 60 * m * d - ty) / 5); IU.txt(ctx, 'Las mejores marcas', px, ty, 10 * m, { c: '#ffe9a8' }); IU.txt(ctx, 'pisos · tiempo', px + pw, ty, 9 * m, { c: '#a892bc', al: 'right' });
+      if (!M.length) { IU.parrafo(ctx, 'Todavía nadie sube esta semana. Las marcas de sus amigos llegan solas cuando juegan en línea con ellos.', cx, ty + 24 * m * d, 10.5 * m, pw * 0.9, { c: '#b8a4c8', al: 'center' }); }
+      M.slice(0, Math.max(2, Math.min(5, Math.floor((y + h - 56 * m * d - ty) / fh)))).forEach((r, i) => { const Y = ty + (i + 1) * fh, nm = r.n && r.n.some(Boolean) ? r.n.filter(Boolean).join(' y ') : r.m === 'solo' ? 'Con la máquina' : 'Los dos', col = r.de ? '#9fd8ff' : '#f2dfb0'; IU.titulo(ctx, (i + 1) + '', px + 6 * u, Y, 11 * m, { rampa: i ? 'plata' : 'oro' }); IU.txt(ctx, nm + ' · ' + r.k.map(k => Game.NAMES[k]).join(' y '), px + 16 * u, Y, 10 * m, { c: col, max: pw * 0.66 }); IU.txt(ctx, (r.p >= 7 ? '¡Cima!' : r.p + (r.p === 1 ? ' piso' : ' pisos')) + ' · ' + Modos.reloj(r.t), px + pw, Y, 10.5 * m, { c: '#ffe9a8', al: 'right' }); }); }
+    for (const b of L) if (!b.quieto) IU.boton(ctx, b.x * d, b.y * d + (b.id === 'volver' || b.id === 'quien' ? 0 : dy), b.w * d, b.h * d, b.s, { on: b.main, off: b.off, tam: (b.s.length < 2 ? 21 : 13) * m }); ctx.globalAlpha = 1;
+    if (!Hud.touch) IU.txt(ctx, 'A / D: cuál · W / S: piso · K: con quién · J o Enter: elegir oficio · Esc: volver', W / 2, H - 5 * d, 9, { c: '#cdb9d8', al: 'center' });
+  }
+  /* ---------- opciones: sonido, calidad y pantalla ---------- */
+  function drawOpciones(ctx, L, st, W, H, d, m, u) {
+    IU.telon(ctx, '#ffb060', 0.6); const b0 = L[0], x = b0.x * d, y = b0.y * d, w = b0.w * d; IU.marco(ctx, x, y, w, b0.h * d, {}); IU.cresta(ctx, W / 2, y + 3 * u); IU.titulo(ctx, 'Opciones', W / 2, y + 40 * m * d, 23 * m); IU.regla(ctx, W / 2, y + 50 * m * d, w * 0.6);
+    for (const b of L) { if (b.id === 'fila') { const f = b.f, on = !Hud.touch && (st.opSel || 0) === b.i, yy = (b.y + b.h / 2) * d; IU.txt(ctx, f.n, b.x * d, yy + (f.sub ? -1 : 4.5) * m * d, 13 * m, { c: on ? '#fff2c8' : '#f2dfb0' }); if (f.sub) IU.txt(ctx, f.sub, b.x * d, yy + 11 * m * d, 9 * m, { c: '#a892bc', max: b.w * d - 214 * m * d }); if (on) IU.foco(ctx, b.x * d - 6 * u, b.y * d, b.w * d + 12 * u, b.h * d); }
+      else if (b.id === 'op' && b.barra) { const v = Opciones.valor(b.k), bx = b.x * d + 16 * m * d, bw = b.w * d - 62 * m * d, by = (b.y + b.h / 2) * d - 5 * u; IU.barra(ctx, bx, by, bw, 10 * u, v, b.k === 'musica' ? '#e8b54d' : '#5ac0e0', { partes: 10 }); const px = bx + bw * v; ctx.fillStyle = Col.str(IU.NEG); ctx.fillRect(Math.round(px - 4 * u), Math.round(by - 3 * u), 8 * u, 16 * u); ctx.fillStyle = '#ffe9a8'; ctx.fillRect(Math.round(px - 3 * u), Math.round(by - 2 * u), 6 * u, 14 * u); ctx.fillStyle = '#b8802a'; ctx.fillRect(Math.round(px - 3 * u), Math.round(by + 10 * u), 6 * u, 2 * u); IU.txt(ctx, v > 0 ? Math.round(v * 100) + ' %' : 'No', bx + bw + 40 * m * d, by + 9 * u, 11 * m, { c: '#f2dfb0', al: 'right' }); }
+      else if (b.id === 'op' || b.id === 'volver') IU.boton(ctx, b.x * d, b.y * d, b.w * d, b.h * d, b.s, { on: b.main, tam: 12.5 * m }); }
+    if (!Hud.touch) IU.txt(ctx, 'W / S: cuál · A / D: cambiar · Esc: volver', W / 2, (b0.y + b0.h) * d + 15 * m * d, 10 * m, { c: '#cdb9d8', al: 'center' });
   }
   function torreMini(ctx, x, y, h, piso, u) { // los siete pisos: encendidos los ya subidos
     const n = 7, bh = Math.floor(h / n / u) * u; for (let i = 0; i < n; i++) { const w = (17 - i * 2) * u, yy = y + h - (i + 1) * bh, on = i < piso, now = i === piso - 1; ctx.fillStyle = Col.str(IU.NEG); ctx.fillRect(Math.round(x - w / 2) - u, Math.round(yy) - u, w + 2 * u, bh + u); ctx.fillStyle = on ? IU.MUNDO[WK[i]] : '#352a48'; ctx.fillRect(Math.round(x - w / 2), Math.round(yy), w, bh - u); if (on) { ctx.fillStyle = 'rgba(255,255,255,0.4)'; ctx.fillRect(Math.round(x - w / 2), Math.round(yy), w, u); }
@@ -139,7 +181,7 @@ const Menus = (() => {
           else { ctx.fillStyle = '#140c20'; ctx.fillRect(vx, vy, vw, vh); }
           ctx.fillStyle = Col.str(IU.NEG); ctx.fillRect(vx, vy + vh, vw, u); ctx.fillStyle = acc; ctx.fillRect(vx, vy + vh + u, vw, u);
           const p = 11 * u, X = x + p; let yy = vy + vh + 19 * m * d; const lug = Partidas.lugar(it).split(' · '); IU.titulo(ctx, lug[0] + ' · ' + WN[wd], X, yy, 15 * m, { al: 'left', max: w - p * 2 - 26 * u }); yy += 14.5 * m * d; IU.txt(ctx, lug[1] || '', X, yy, 11 * m, { c: '#efe4c8', max: w - p * 2 - 26 * u });
-          const md = MODO[it.mode] || MODO.solo, nm = it.mode === 'linea' && it.nombres ? it.nombres.join(' y ') : md[1]; yy += 15.5 * m * d; IU.ico(ctx, md[0], X + 6 * u, yy - 3.6 * m * d, 1); IU.txt(ctx, nm, X + 15 * u, yy, 10 * m, { c: '#bfe0ff', max: w - p * 2 - 40 * u });
+          const md = MODO[it.mode] || MODO.solo, nm = (it.modo ? (it.modo.k === 'semana' ? 'Semana · ' : `Corto ${it.modo.desde}–${it.modo.hasta} · `) : '') + (it.mode === 'linea' && it.nombres ? it.nombres.join(' y ') : md[1]); yy += 15.5 * m * d; IU.ico(ctx, md[0], X + 6 * u, yy - 3.6 * m * d, 1); IU.txt(ctx, nm, X + 15 * u, yy, 10 * m, { c: '#bfe0ff', max: w - p * 2 - 40 * u });
           yy += 15 * m * d; IU.txt(ctx, Game.NAMES[it.kinds[0]] + ' y ' + Game.NAMES[it.kinds[1]], X, yy, 10 * m, { c: '#cdbfe0', max: w - p * 2 - 26 * u }); const mn = Math.floor((it.tiempo || 0) / 60); if (mn > 0 && yy + 30 * m * d < y + h - 12 * m * d) { yy += 15 * m * d; IU.ico(ctx, 'reloj', X + 6 * u, yy - 3.6 * m * d, 1); IU.txt(ctx, mn < 60 ? mn + ' min jugados' : Math.floor(mn / 60) + ' h ' + (mn % 60) + ' min jugados', X + 15 * u, yy, 9.5 * m, { c: '#a08ab8', max: w - p * 2 - 40 * u }); }
           yy = y + h - 12 * m * d; let xx = X; for (const [ic, n2] of [['oro', it.oro || 0], ['parte', it.partes || 0]]) { IU.ico(ctx, ic, xx + 6 * u, yy - 3.6 * m * d, 1); xx += 14 * u; ctx.font = `800 ${10.5 * m * d}px Nunito, sans-serif`; IU.txt(ctx, n2, xx, yy, 10.5 * m, { c: '#f2dfb0' }); xx += ctx.measureText(String(n2)).width + 8 * u; }
           IU.txt(ctx, Partidas.hace(it.t), x + w - p - 24 * u, yy, 9.5 * m, { c: '#a08ab8', al: 'right' }); torreMini(ctx, x + w - p - 8 * u, vy + vh + 12 * u, h - (vy + vh - y) - 26 * u, it.piso || 1, u); }
@@ -150,8 +192,9 @@ const Menus = (() => {
     if (!Hud.touch) IU.txt(ctx, stage === 5 ? 'A / D: elegir · Enter: seguir · Esc: volver a la sala' : 'A / D: elegir · Enter: seguir · Supr dos veces: borrar · Esc: volver', W / 2, H - 4 * d, 9, { c: '#cdb9d8', al: 'center' });
   }
   function drawPausa(ctx, L, st, W, H, d, m) {
-    IU.telon(ctx, '#ffb060', 0.55); const G = Game.G, b0 = L[0], x = b0.x * d, y = b0.y * d, w = b0.w * d, u = IU.U(), e = easeOut(st.t / 0.25); ctx.save(); ctx.translate(0, (1 - e) * 14 * d); ctx.globalAlpha = e;
+    IU.telon(ctx, '#ffb060', 0.55); const G = Game.G, b0 = L.find(b => b.id === 'ventana'), x = b0.x * d, y = b0.y * d, w = b0.w * d, u = IU.U(), e = easeOut(st.t / 0.25); ctx.save(); ctx.translate(0, (1 - e) * 14 * d); ctx.globalAlpha = e;
     IU.marco(ctx, x, y, w, b0.h * d, {}); IU.cresta(ctx, W / 2, y + 3 * u); IU.titulo(ctx, 'Pausa', W / 2, y + 42 * m * d, 25 * m); IU.regla(ctx, W / 2, y + 52 * m * d, w * 0.6);
+    if (G.duel) { IU.txt(ctx, `${G.room.name} · ronda ${G.duel.round} · ${G.duel.wins.join(' – ')}`, W / 2, y + 72 * m * d, 11 * m, { c: '#f2dfb0', al: 'center' }); for (const b of L) if (!b.quieto) IU.boton(ctx, b.x * d, b.y * d, b.w * d, b.h * d, b.s, { on: b.main, tam: (b.main ? 14.5 : 12.5) * m }); ctx.restore(); ctx.globalAlpha = 1; return; }
     const F = G.floor, mins = Math.floor((G.playT || 0) / 60); if (F) IU.txt(ctx, `Piso ${F.n} · ${WN[F.world]} · ${mins < 1 ? 'recién empiezan' : mins + ' min jugados'}`, W / 2, y + 69 * m * d, 11 * m, { c: '#f2dfb0', al: 'center' });
     IU.txt(ctx, st.online ? 'En línea el juego sigue: tu compañero no se detiene' : 'La partida se guarda sola en cada sala', W / 2, y + 83 * m * d, 9.5 * m, { c: '#a08ab8', al: 'center', max: w - 40 * u });
     for (const b of L) if (!b.quieto) IU.boton(ctx, b.x * d, b.y * d, b.w * d, b.h * d, b.s, { on: b.main, tam: (b.main ? 14.5 : 12.5) * m });

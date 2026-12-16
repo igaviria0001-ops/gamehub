@@ -19,7 +19,7 @@ const Render = (() => {
     // ánfora que vuela (la Alquimista con ánforas) y el chakram que gira (4 cuadros)
     spr.amph = Pix.bake(11, 14, g => { g.fillStyle = Pal.c('clay', 3); g.beginPath(); g.moveTo(4, 1); g.lineTo(7, 1); g.lineTo(7, 3); g.lineTo(10, 6); g.lineTo(9, 10); g.lineTo(6, 13); g.lineTo(5, 13); g.lineTo(2, 10); g.lineTo(1, 6); g.lineTo(4, 3); g.closePath(); g.fill();
       g.fillStyle = Pal.c('clay', 4); g.fillRect(3, 5, 2, 4); g.fillStyle = Pal.c('clay', 1); g.fillRect(7, 6, 2, 4); g.fillStyle = Pal.c('hair', 1); g.fillRect(1, 8, 9, 1); g.fillStyle = '#8fffb0'; g.fillRect(4, 0, 3, 1); }, { pal: Pal.set('clay', 'hair').concat([[143, 255, 176]]), dither: 0, outline: true });
-    spr.ring = [0, 1, 2, 3].map(f => Pix.bake(15, 15, g => { g.translate(7.5, 7.5); g.rotate(f * PI / 8);
+    spr.chak = [0, 1, 2, 3].map(f => Pix.bake(15, 15, g => { g.translate(7.5, 7.5); g.rotate(f * PI / 8);
       g.fillStyle = Pal.c('steel', 2); g.beginPath(); g.arc(0, 0, 6.4, 0, TAU); g.arc(0, 0, 3.6, 0, TAU, true); g.fill();
       g.fillStyle = Pal.c('steel', 5); for (let k = 0; k < 8; k++) { g.save(); g.rotate(k * PI / 4); g.fillRect(4.6, -0.5, 2.6, 1); g.restore(); }
       g.fillStyle = Pal.c('gold', 4); g.fillRect(-1, -6, 2, 2); }, { pal: Pal.set('steel', 'gold'), dither: 0, outline: true, rim: 0.4 }));
@@ -39,12 +39,14 @@ const Render = (() => {
     return (spr.shadow[rx] = Pix.bake(rx * 2 + 2, ry * 2 + 2, g => { g.fillStyle = '#000'; g.beginPath(); g.ellipse(rx + 1, ry + 1, rx, ry, 0, 0, TAU); g.fill(); }, { dither: 0, outline: false })); }
 
   // si el aparato no da (el presupuesto de efectos tocó fondo), la pantalla baja de 3x a 2x una vez: el pixel art casi no cambia
-  let dprCap = 3;
+  // calidad: 'alta' (todos los pixeles), 'media' (3 por pixel de arte), 'baja' (2 por pixel de arte) o 'auto' (empieza alta y baja por pasos)
+  let modoQ = 'auto', nivel = 0, malT = 0;
   function resize(w, h) {
-    V.W = w; V.H = h; V.dpr = Math.min(window.devicePixelRatio || 1, dprCap);
+    const d0 = window.devicePixelRatio || 1, chico = modoQ === 'baja' || (modoQ === 'auto' && nivel >= 2), medio = modoQ === 'media' || (modoQ === 'auto' && nivel === 1);
+    V.W = w; V.H = h; V.dpr = chico ? Math.min(d0, 680 / h) : medio ? Math.min(d0, 1020 / h) : Math.min(d0, 3);
     V.Wd = Math.round(w * V.dpr); V.Hd = Math.round(h * V.dpr);
     cv.width = V.Wd; cv.height = V.Hd;
-    const ideal = V.Hd / 340; V.s = V.dpr >= 2 ? Math.max(1, ideal) : Math.max(1, Math.round(ideal)); V.LW = V.Wd / V.s; V.LH = V.Hd / V.s;
+    const ideal = V.Hd / 340; V.s = V.dpr >= 2 || chico || medio ? Math.max(1, ideal) : Math.max(1, Math.round(ideal)); V.LW = V.Wd / V.s; V.LH = V.Hd / V.s;
     fxc.width = gc.width = pc.width = Math.ceil(V.LW) + 2; fxc.height = gc.height = pc.height = Math.ceil(V.LH) + 2;
     lc.width = Math.ceil(V.LW / 2) + 2; lc.height = Math.ceil(V.LH / 2) + 2;
   }
@@ -57,6 +59,7 @@ const Render = (() => {
     camX += (tx - camX) * Math.min(1, real * 4); camY += (ty - camY) * Math.min(1, real * 4);
     let cx = V.LW >= R.RW ? (R.RW - V.LW) / 2 : clamp(camX, 0, R.RW - V.LW);
     let cy = V.LH >= R.RH ? (R.RH - V.LH) / 2 : clamp(camY, -8, R.RH - V.LH);
+    if (G.duel && typeof Hud !== 'undefined' && Hud.touch && Hud.split) cy = R.RH - V.LH + 40; // (dos en un celular: la arena sube para que los botones no la tapen)
     const sh = G.shake; if (sh > 0) { cx += (Math.random() - 0.5) * sh * 0.6; cy += (Math.random() - 0.5) * sh * 0.6; }
     V.cx = cx; V.cy = cy;
   }
@@ -80,7 +83,7 @@ const Render = (() => {
   function frameOf(set, anim, at, loop) { const fr = set[anim] || set.idle, n = fr.length, k = Math.floor((at || 0) * n); return fr[loop ? ((k % n) + n) % n : clamp(k, 0, n - 1)]; }
 
   function draw(real) {
-    if (FX.budget <= 0.45 && dprCap > 2 && (window.devicePixelRatio || 1) > 2) { dprCap = 2; resize(V.W, V.H); if (typeof Hud !== 'undefined') Hud.relayout(); }
+    if (modoQ === 'auto' && nivel < 2 && FX.budget <= 0.45) { malT += real; if (malT > 1.5) { const d1 = V.dpr; malT = 0; nivel++; resize(V.W, V.H); if (V.dpr > d1 * 0.9 && nivel < 2) { nivel = 2; resize(V.W, V.H); } FX.budget = 0.7; if (typeof Hud !== 'undefined') Hud.relayout(); } } else malT = 0;
     const G = Game.G, R = G.room, T = G.time;
     camera(real);
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; ctx.globalCompositeOperation = 'source-over';
@@ -120,13 +123,13 @@ const Render = (() => {
     for (const p of R.props) if (p.shadow !== 0) img(shadowSpr(p.shadow || 12), p.x, p.y, p.shadow || 12, 4, 0.3);
     const ha = h => (typeof Torre !== 'undefined' ? Torre.heroAlpha(h) : 1) * (h.fall > 0 ? Math.max(0, 1 - h.fall) : 1);
     for (const h of G.heroes) { img(shadowSpr(11 - h.z * 0.08), h.x, h.y, 11, 4, 0.42 * ha(h)); }
-    for (const e of G.foes) if (!e.boss && (e.state !== 'enter' || e.alpha > 0.3)) img(shadowSpr((Game.FOE[e.kind] || Game.FOE.golem).shadow), e.x, e.y, (Game.FOE[e.kind] || Game.FOE.golem).shadow, 6, 0.3 * (e.alpha == null ? 1 : e.alpha));
+    for (const e of G.foes) if (!e.boss && !e.duel && (e.state !== 'enter' || e.alpha > 0.3)) img(shadowSpr((Game.FOE[e.kind] || Game.FOE.golem).shadow), e.x, e.y, (Game.FOE[e.kind] || Game.FOE.golem).shadow, 6, 0.3 * (e.alpha == null ? 1 : e.alpha));
     ctx.globalCompositeOperation = 'lighter'; for (const h of G.heroes) img(spr.ring[h.id], h.x, h.y + 1, 20, 8, 0.85 * ha(h)); ctx.globalCompositeOperation = 'source-over';
     // todo lo que tiene altura, ordenado por profundidad
     const list = [];
     for (const p of R.props) list.push({ y: p.y, k: 'prop', o: p });
     for (const h of G.heroes) list.push({ y: h.y, k: 'hero', o: h });
-    for (const e of G.foes) list.push({ y: e.y, k: 'foe', o: e });
+    for (const e of G.foes) if (!e.duel) list.push({ y: e.y, k: 'foe', o: e });
     for (const l of G.loot) list.push({ y: l.y, k: 'loot', o: l });
     for (const c of G.cauldrons) list.push({ y: c.y, k: 'cauldron', o: c });
     if (typeof Reglas !== 'undefined') for (const o of Reglas.depthItems()) list.push({ y: o.y, k: 'prop', o });
@@ -138,6 +141,7 @@ const Render = (() => {
     if (typeof ArqJefe !== 'undefined') for (const o of ArqJefe.depthItems()) list.push({ y: o.y, k: 'prop', o });
     if (G.sub) for (const o of Subida.depthItems()) list.push({ y: o.y, k: 'prop', o });
     if (typeof Mascotas !== 'undefined') for (const o of Mascotas.depthItems()) list.push({ y: o.y, k: 'prop', o });
+    if (typeof Arena !== 'undefined' && G.duel) for (const o of Arena.depthItems()) list.push({ y: o.y, k: 'prop', o });
     list.sort((a, b) => a.y - b.y);
     for (const it of list) {
       const o = it.o;
@@ -162,7 +166,7 @@ const Render = (() => {
       else if (r.k === 'rain') { ctx.fillStyle = '#e8e0cc'; for (let i = 0; i < 7; i++) ctx.fillRect(Math.round(r.x), Math.round(r.y - r.z - i), 1, 1); ctx.fillStyle = '#ffffff'; ctx.fillRect(Math.round(r.x), Math.round(r.y - r.z), 1, 1); }
     }
     ctx.restore();
-    for (const r of G.shots) if (r.k === 'ring') { img(shadowSpr(6), r.x, r.y + 24, 6, 3, 0.3); img(spr.ring[Math.floor((r.rot || 0) * 1.3) % 4], r.x, r.y, 7.5, 7.5); }
+    for (const r of G.shots) if (r.k === 'ring') { img(shadowSpr(6), r.x, r.y + 24, 6, 3, 0.3); img(spr.chak[Math.floor((r.rot || 0) * 1.3) % 4], r.x, r.y, 7.5, 7.5); }
     for (const r of G.shots) if (r.k === 'flask' || r.k === 'crystal') { img(shadowSpr(r.amph ? 6 : 3), r.x, r.y, r.amph ? 6 : 3, 2, 0.3); const f = r.amph ? spr.amph : spr.flask[r.k === 'crystal' ? 2 : 0];
       ctx.save(); ctx.translate(sx(r.x), sy(r.y - r.z)); ctx.rotate(Math.round((r.rot || 0) / (PI / 2)) * PI / 2); ctx.drawImage(f, -f.width / 2 * V.s, -f.height / 2 * V.s, f.width * V.s, f.height * V.s); ctx.restore(); }
     // encima (lienzo chico, mezcla normal): humo, vapor, esquirlas, pedazos, gotas
@@ -180,7 +184,7 @@ const Render = (() => {
     if (typeof Poderes !== 'undefined') Poderes.glow(glowAt, api);
     if (G.sub) Subida.glow(glowAt);
     for (const p of R.props) if (p.fire) { const f = 0.85 + 0.15 * Math.sin(T * 13 + p.x), camp = p.fire === 'camp'; glowAt(p.star ? '#8fa8ff' : '#ff9a40', p.x, p.y - (camp ? 14 : (p.fireY || 22) + 8), (camp ? 60 : 34) * f, 0.9); glowAt(p.star ? '#e0e8ff' : '#ffd080', p.x, p.y - (camp ? 16 : (p.fireY || 22) + 10), camp ? 20 : 12, 0.8); }
-    for (const e of G.foes) { if (e.state === 'die' || e.boss) continue; const fr = frameOf(Beast.sets[e.kind], 'idle', 0, true); const eyes = fr.eyes || [];
+    for (const e of G.foes) { if (e.state === 'die' || e.boss || e.duel) continue; const fr = frameOf(Beast.sets[e.kind], 'idle', 0, true); const eyes = fr.eyes || [];
       for (const [ex, ey] of eyes) glowAt((Game.FOE[e.kind] || Game.FOE.golem).eye, e.x + (e.face > 0 ? ex + 1 : -ex - 1), e.y + ey, 7, 0.8 * (e.alpha == null ? 1 : e.alpha)); }
     for (const l of G.loot) glowAt(l.kind === 'part' ? '#a070ff' : '#ffc850', l.x, l.y - l.z - 6, 10, 0.7);
     if (typeof Torre !== 'undefined') Torre.glow(glowAt);
@@ -212,7 +216,7 @@ const Render = (() => {
     const G = Game.G, set = h.spr;
     if (h.down) {
       const fr = set.hurt[1]; ctx.save(); ctx.translate(sx(h.x), sy(h.y - 3)); ctx.rotate(h.face > 0 ? -PI / 2 : PI / 2); const c = h.face > 0 ? fr.r : fr.l;
-      ctx.drawImage(c, (h.face > 0 ? -Hero.OX + 4 : -(Hero.FW - Hero.OX) - 4) * V.s, (-Hero.OY + 30) * V.s, c.width * V.s, c.height * V.s); ctx.restore();
+      ctx.drawImage(c, (h.face > 0 ? -Hero.OX + 4 : -(Hero.FW - Hero.OX) - 4) * V.s, (-Hero.OY + 30) * V.s, c.width * V.s, c.height * V.s); ctx.restore(); if (G.duel) return;
       const o = G.heroes[1 - h.id], col = Col.str(o.P.ring);
       ctx.lineWidth = Math.max(2, V.s); ctx.strokeStyle = 'rgba(20,12,20,0.7)'; ctx.beginPath(); ctx.arc(sx(h.x), sy(h.y - 24), 9 * V.s, 0, TAU); ctx.stroke();
       ctx.strokeStyle = col; ctx.beginPath(); ctx.arc(sx(h.x), sy(h.y - 24), 9 * V.s, -PI / 2, -PI / 2 + TAU * h.revive); ctx.stroke();
@@ -228,6 +232,7 @@ const Render = (() => {
     if (h.block > 0) { ctx.globalCompositeOperation = 'lighter'; glowAt('#ffd070', h.x + h.face * 12, h.y - 30, 26, 0.35 + 0.15 * Math.sin(G.time * 20)); ctx.globalCompositeOperation = 'source-over'; }
     if (h.crystal > 0) { ctx.globalCompositeOperation = 'lighter'; drawFlip(fr.w, h.x, h.y - rise, h.face, 0.18 + 0.1 * Math.sin(G.time * 8)); glowAt('#9fe8ff', h.x, h.y - 28 - rise, 30, 0.35); ctx.globalCompositeOperation = 'source-over'; }
     if (h.anim === 'charge') { ctx.globalCompositeOperation = 'lighter'; glowAt('#cfeeff', h.x + h.face * 22, h.y - 34, 10 + 4 * Math.sin(G.time * 30), 0.9); ctx.globalCompositeOperation = 'source-over'; }
+    if (G.duel) { const e = Arena.sombraDe(h.id); if (e && !h.down && typeof Poderes !== 'undefined') Poderes.foeOver(e, h.face > 0 ? fr.r : fr.l, h.face > 0 ? Hero.OX : Hero.FW - Hero.OX, Hero.OY + rise, api); }
     if (typeof Poderes !== 'undefined') Poderes.heroOver(h, fr, rise, api);
   }
   function drawFlip(c, x, y, face, a) { ctx.save(); ctx.globalAlpha = a * amul; ctx.translate(sx(x), sy(y)); ctx.scale(face, 1); ctx.drawImage(c, -Hero.OX * V.s, -Hero.OY * V.s, c.width * V.s, c.height * V.s); ctx.restore(); }
@@ -311,5 +316,6 @@ const Render = (() => {
     IU.titulo(ctx, b.s, W / 2 + (b.t < 0.16 ? (1 - a) * 24 * V.dpr : 0), y, tam, { max: W * 0.92 }); ctx.restore(); void u;
   }
 
-  return { init, resize, draw, V, rewIcon: r => spr.rew[r], get ctx() { return ctx; } };
+  function calidad(q) { modoQ = q; nivel = 0; malT = 0; FX.limites(q === 'alta' ? 1 : 0.45, q === 'baja' ? 0.45 : q === 'media' ? 0.8 : 1); if (V.W) resize(V.W, V.H); }
+  return { init, resize, calidad, get nivel() { return nivel; }, draw, V, rewIcon: r => spr.rew[r], get ctx() { return ctx; } };
 })();

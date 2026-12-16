@@ -19,10 +19,11 @@ const ok = (c, m) => { if (!c) { console.log('FALLA: ' + m); process.exitCode = 
     const F = (setup || [[40, 0]]).map(([dx, dy]) => dummy(dx, dy)); const hp0 = F.map(e => e.hp), x0 = F.map(e => e.x);
     if (big) { h.combo = 2; h.comboT = G.time; } Game.attack(h);
     const out = { shots: [], pools: 0, smoke: 0, maxRing: 0, reload: 0 };
-    for (let i = 0; i < 60; i++) { await new Promise(r => setTimeout(r, 20)); for (const s of G.shots) { if (!out.shots.includes(s.k + (s.amph ? '+amph' : '') + (s.bolt ? '+bolt' : ''))) out.shots.push(s.k + (s.amph ? '+amph' : '') + (s.bolt ? '+bolt' : '')); if (s.k === 'ring') out.maxRing = Math.max(out.maxRing, Math.abs(s.x - h.x)); }
+    const t0 = G.time, mx = F.map(() => 0); for (let i = 0; i < 600 && G.time - t0 < 1.25; i++) { await new Promise(r => setTimeout(r, 20)); F.forEach((e, k) => { mx[k] = Math.max(mx[k], e.slow || 0); }); // (1,25 s de juego, tarde lo que tarde la máquina)
+      for (const s of G.shots) { if (!out.shots.includes(s.k + (s.amph ? '+amph' : '') + (s.bolt ? '+bolt' : ''))) out.shots.push(s.k + (s.amph ? '+amph' : '') + (s.bolt ? '+bolt' : '')); if (s.k === 'ring') out.maxRing = Math.max(out.maxRing, Math.abs(s.x - h.x)); }
       out.arrows = Math.max(out.arrows || 0, G.shots.filter(s => s.k === 'arrow').length); out.pools = Math.max(out.pools, G.pools.length); out.smoke = Math.max(out.smoke, G.pools.filter(q => q.k === 'smoke').length); out.reload = Math.max(out.reload, h.reloadT || 0);
       if (G.shots.some(s => s.k === 'arrow' && s.pierceN > 0)) out.pierceN = 1; out.vx = F.map((e, k) => Math.max((out.vx || [])[k] || 0, Math.round(e.vx))); }
-    out.dmg = F.map((e, k) => Math.round(hp0[k] - e.hp)); out.dx = F.map((e, k) => Math.round(e.x - x0[k])); out.slow = F.map(e => +(e.slow || 0).toFixed(2)); out.ven = F.map(e => !!(e.st && e.st.envenenado > 0)); out.blind = F.map(e => !!(e.st && e.st.cegado > 0));
+    out.dmg = F.map((e, k) => Math.round(hp0[k] - e.hp)); out.dx = F.map((e, k) => Math.round(e.x - x0[k])); out.slow = mx.map(v => +v.toFixed(2)); out.ven = F.map(e => !!(e.st && e.st.envenenado > 0)); out.blind = F.map(e => !!(e.st && e.st.cegado > 0));
     out.ringBack = !G.shots.some(s => s.k === 'ring'); out.anim = h.anim; out.wpn = Game.wpn(h); G.foes = []; G.shots = []; G.pools = []; return out; }, [kind, wt, big, setup]);
   // GUARDIÁN
   let r = await run('guard', 0, false); ok(r.wpn === 'lanza' && r.dmg[0] > 0, 'lanza: pega (' + r.dmg + ')');

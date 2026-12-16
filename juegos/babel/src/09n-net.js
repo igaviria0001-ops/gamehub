@@ -91,7 +91,7 @@ const NetGame = (() => {
       p: G.pools.map(x => [r1(x.x), r1(x.y), r1(x.r), r2(x.t), r2(x.life), x.k === 'smoke' ? 1 : 0]),
       c: G.cauldrons.map(x => [r1(x.x), r1(x.y), r2(x.t), r2(x.life)]),
       z: (G.hazards || []).map(x => [idOf(x), x.k, r1(x.x), r1(x.y), r1(x.r || 0), r1(x.max || 0), Math.round(x.vx || 0), Math.round(x.vy || 0), r2(x.t || 0), r2(x.T || 0), x.boom === true ? 1 : x.boom || 0]),
-      g: [r1(G.lazo), G.gold, G.parts, G.cleared ? 1 : 0, r2(G.shake), r2(Math.max(0, G.flash)), r2(Math.max(0, G.hurtFlash[0])), r2(Math.max(0, G.hurtFlash[1])), r2(Math.max(0, G.slow)), r2(G.wipe || 0), r2(G.rt || 0), G.keys || 0],
+      g: [r1(G.lazo), G.gold, G.parts, G.cleared ? 1 : 0, r2(G.shake), r2(Math.max(0, G.flash)), r2(Math.max(0, G.hurtFlash[0])), r2(Math.max(0, G.hurtFlash[1])), r2(Math.max(0, G.slow)), r2(G.wipe || 0), r2(G.rt || 0), G.keys || 0, Math.round(G.playT || 0), G.caidas || 0],
       a: G.asc ? [r2(G.asc.t), G.asc.hit ? 1 : 0] : 0,
       wd: G.wind ? [G.wind.dir, r2(G.wind.t), G.wind.warn, G.wind.T] : 0,
       q: G.ascReq ? [G.ascReq.by, r2(G.ascReq.t)] : 0,
@@ -100,8 +100,9 @@ const NetGame = (() => {
       pf: G.poolFlash ? [R.pools.indexOf(G.poolFlash.p), r2(G.poolFlash.t)] : 0,
       tc: G.torch ? [G.torch.by, r1(G.torch.x), r1(G.torch.y), r1(G.torch.t)] : 0,
       u: G.sub ? [r1(G.sub.y), r1(G.sub.chain), r2(G.sub.prog), G.sub.jam == null ? -1 : G.sub.jam, G.sub.fixed, G.sub.done ? 1 : 0, r2(G.sub.t), Subida.KINDS.indexOf(G.sub.kind), r2(G.sub.a || 0), r2(G.sub.b || 0), r2(G.sub.after || 0)] : 0,
+      du: typeof Arena !== 'undefined' && G.duel ? Arena.net() : 0,
       sl: NetPlay.slow('sl', { gear: G.gear, dones: G.dones, doors: (R.doors || []).map(d => [d.open ? 1 : 0, d.reward || '', d.to == null ? -1 : d.to, d.kind || '']), kinds: G.kinds, ctrl: G.ctrl,
-        xr: G.xpRun || [0, 0], tal: G.tal, lv: Oficios.lvls(), hab: G.hab || {}, tej: G.tej || [{}, {}], pet: G.pet || [null, null], cu: G.curse || null, po: G.pocion || [null, null], aw: typeof Viva !== 'undefined' ? Viva.netAwards() : null, ev: typeof Viva !== 'undefined' ? Viva.netEv() : null, hb: G.herrero || (G.rescued || []).some(x => x.herrero) ? 1 : 0,
+        mo: G.modo || null, ci: G.cierre ? Object.assign({}, G.cierre, { t: 0 }) : null, xr: G.xpRun || [0, 0], tal: G.tal, lv: Oficios.lvls(), hab: G.hab || {}, tej: G.tej || [{}, {}], pet: G.pet || [null, null], cu: G.curse || null, po: G.pocion || [null, null], aw: typeof Viva !== 'undefined' ? Viva.netAwards() : null, ev: typeof Viva !== 'undefined' ? Viva.netEv() : null, hb: G.herrero || (G.rescued || []).some(x => x.herrero) ? 1 : 0,
         ro: Torre.state(), path: G.floor.path, res: G.rescued || [], eq: G.eq, bag: G.bag, ic: G.itemCard ? { it: G.itemCard.it, who: G.itemCard.who, put: G.itemCard.put, kind: G.itemCard.kind } : null,
         bo: G.boonOffer ? { cards: G.boonOffer.cards, order: G.boonOffer.order, step: G.boonOffer.step } : null }),
     };
@@ -116,6 +117,7 @@ const NetGame = (() => {
     if (Array.isArray(sl.kinds) && sl.kinds.length === 2) G.kinds = sl.kinds;
     if (Array.isArray(sl.gear)) { G.gear = sl.gear; G.heroes.forEach((h, i) => { const k = JSON.stringify(G.gear[i] || {}); if (k !== gearKey[i]) { gearKey[i] = k; h.spr = Hero.get(h.kind, i, G.gear[i] || {}); } }); }
     if (Array.isArray(sl.dones)) G.dones = sl.dones;
+    if ('mo' in sl) G.modo = sl.mo || null; if ('ci' in sl) G.cierre = sl.ci ? G.cierre || Object.assign({}, sl.ci) : null;
     if (sl.xr) Oficios.fromHost(sl.xr, sl.lv); if (Array.isArray(sl.tal)) G.tal = sl.tal;
     if (typeof Habitantes !== 'undefined') Habitantes.fromHost(sl.hab, sl.tej); if (typeof Mascotas !== 'undefined') Mascotas.fromHost(sl.pet); if (typeof Viva !== 'undefined') { Viva.fromHost(sl.cu, sl.po, sl.aw); if (sl.ev) Viva.fromEv(sl.ev.ev, sl.ev.rt); } if ('hb' in sl) G.herrero = !!sl.hb; // (la tejedora, la maestra y el herrero: también en el campamento de este aparato)
     if (Array.isArray(sl.eq)) G.eq = sl.eq; if (Array.isArray(sl.bag)) G.bag = sl.bag;
@@ -134,7 +136,7 @@ const NetGame = (() => {
       roomN = rn; const seed = B.rm[3] || 0; if (!G.floor || G.floor.n !== fn || (seed && G.floor.seed !== seed)) G.floor = Game.floorPlan(fn, seed);
       Game.enterRoom(idx, null, false, true); fmap.clear(); smap.clear(); lmap.clear(); zmap.clear(); pred = null;
     }
-    const same = A && A.rm && A.rm[2] === rn; if (!same) A = B;
+    const same = A && A.rm && A.rm[2] === rn; if (!same) A = B; if (typeof Arena !== 'undefined') Arena.fromNet(B.du);
     if (B.sl) applySlow(B.sl);
     // héroes
     G.heroes.forEach((h, i) => { const a = A.h[i], b = B.h[i]; if (!b) return;
@@ -145,7 +147,7 @@ const NetGame = (() => {
     // criaturas y jefe
     const fa = byId(A.f), seen = new Set(), list = [];
     for (const b of B.f) { const id = b[0]; seen.add(id); let e = fmap.get(id);
-      if (!e) { e = { nid: id, kind: b[1], boss: !!b[2], title: Game.BOSS_TITLE[b[1]], r: b[2] ? 30 : (Game.FOE[b[1]] || { r: 12 }).r, st: {}, last: [-9, -9], tele: null }; fmap.set(id, e); }
+      if (!e) { e = { nid: id, kind: b[1], boss: !!b[2], duel: /^rival[01]$/.test(b[1]) ? G.heroes[+b[1][5]] : undefined, title: Game.BOSS_TITLE[b[1]], r: b[2] ? 30 : (Game.FOE[b[1]] || { r: 12 }).r, st: {}, last: [-9, -9], tele: null }; fmap.set(id, e); }
       const a = fa.get(id) || b, near = Math.abs(a[3] - b[3]) < 140 && Math.abs(a[4] - b[4]) < 140;
       e.x = near ? lerp(a[3], b[3], k) : b[3]; e.y = near ? lerp(a[4], b[4], k) : b[4]; e.face = b[5]; e.anim = b[6];
       e.at = a[6] === b[6] && b[7] >= a[7] ? lerp(a[7], b[7], k) : b[7]; e.t = a[11] === b[11] && b[8] >= a[8] ? lerp(a[8], b[8], k) : b[8];
@@ -170,7 +172,7 @@ const NetGame = (() => {
     G.banner = B.b ? { s: B.b[0], t: B.b[1], life: B.b[2] } : null;
     if (Array.isArray(B.tr)) { const tr = B.tr; G.trans = { ph: Torre.PH[tr[0]] || 'in', t: tr[1], di: tr[2], door: tr[2] >= 0 && G.room.doors ? G.room.doors[tr[2]] : null, card: tr.length > 3 ? { k: tr[3], title: tr[4], sub: tr[5] } : null, largo: tr.length > 3 && tr[3] === 'camp' && /^PISO \d/.test(String(tr[4])) }; } else G.trans = null;
     G.torch = B.tc ? { by: B.tc[0], x: B.tc[1], y: B.tc[2], t: B.tc[3] } : null;
-    G.rt = A.g[10] != null && g[10] >= A.g[10] ? lerp(A.g[10], g[10], k) : g[10] || 0; G.keys = g[11] || 0;
+    G.rt = A.g[10] != null && g[10] >= A.g[10] ? lerp(A.g[10], g[10], k) : g[10] || 0; G.keys = g[11] || 0; if (g[12] != null) { G.playT = g[12]; G.caidas = g[13] || 0; }
     G.poolFlash = B.pf && G.room.pools[B.pf[0]] ? { p: G.room.pools[B.pf[0]], t: B.pf[1] } : null;
     if (B.u && G.sub) { const u = B.u, S = G.sub; S.y = lerp(A.u ? A.u[0] : u[0], u[0], k); S.chain = lerp(A.u ? A.u[1] : u[1], u[1], k); S.prog = u[2]; S.jam = u[3] < 0 ? null : u[3]; S.fixed = u[4]; S.done = !!u[5]; S.t = u[6]; if (u[7] >= 0) S.kind = Subida.KINDS[u[7]]; S.a = u[8] || 0; S.b = u[9] || 0; S.after = u[10] || 0; }
   }
@@ -255,18 +257,23 @@ const NetGame = (() => {
       art(cv, id, li) { const g = cv.getContext('2d'), fr = Hero.get(id, li, {}).idle[0].r, sc = cv.height / 76; g.imageSmoothingEnabled = false; g.drawImage(fr, Math.round(cv.width / 2 - Hero.OX * sc), Math.round(cv.height * 0.95 - Hero.OY * sc), fr.width * sc, fr.height * sc); } },
     make(want, ev) {
       const S = NetPlay.seats, k0 = okKind((want[0] || {}).k) || 'guard', k1 = okKind((want[1] || {}).k) || Game.PARTNER[k0];
+      if (ev && ev.mode === 'arena') return { mode: 'arena', kinds: [k0, okKind((want[1] || {}).k) || 'dancer'], names: S.slice(0, 2).map(s => String((s && s.name) || '').slice(0, 20)), need: clamp((ev.rounds | 0) || 2, 1, 5), map: typeof ev.map === 'string' ? ev.map : 'zurkhaneh', go: true };
+      const otro = ev && ev.mode === 'semana' ? Modos.arma({ k: 'semana' }, [k0, k1]) : ev && ev.mode === 'corto' ? Modos.arma({ k: 'corto', desde: Math.min(parseInt(ev.map, 10) || 1, Math.max(1, Math.min(5, Modos.alcance()))) }, [k0, k1]) : null; // (la torre de la semana y el ascenso corto: la partida ya viene armada)
+      if (otro) return { mode: ev.mode, kinds: [k0, k1], names: S.slice(0, 2).map(s => String((s && s.name) || '').slice(0, 20)), pid: 'p' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36), arranca: otro, save: null, go: true };
       return { mode: ev && ev.mode === 'seguir' ? 'seguir' : 'nueva', kinds: [k0, k1], names: S.slice(0, 2).map(s => String((s && s.name) || '').slice(0, 20)), pid: 'p' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36), save: null, go: !(ev && ev.mode === 'seguir') };
     },
     apply(c) { reset(); start(c); },
   });
   function reset() { roomN = -1; gearKey = ['', '']; fmap.clear(); smap.clear(); lmap.clear(); zmap.clear(); pred = null; evQ = []; for (const k in lastC) delete lastC[k]; stale[0] = stale[1] = 0; G.net = false; }
   function start(c) {
+    if (c.mode === 'arena') { // el duelo: sin equipo ni talentos; el anfitrión lleva el marcador
+      Main.netBegin(c); Arena.torneo({ kinds: c.kinds, names: c.names, need: c.need, map: c.map, ctrl: ['human', 'human'], sale: () => Hub.exit() }, NetPlay.isClient); G.net = true; G.ctrl = ['human', 'human']; G.demo = false; if (NetPlay.isClient) { roomN = -1; G.foes = []; G.shots = []; } return; }
     if (!c.go) { Main.netBegin(c, { wait: true }); return; } // «Seguir una partida»: el anfitrión elige cuál
-    const save = c.save && Array.isArray(c.save.kinds) ? c.save : null, kinds = save ? save.kinds : c.kinds;
+    const save = c.save && Array.isArray(c.save.kinds) ? c.save : null, ar = !save && c.arranca && Array.isArray(c.arranca.kinds) ? c.arranca : null, kinds = save ? save.kinds : c.kinds;
     Main.netBegin(c);
-    if (NetPlay.isHost) { if (save) Partidas.abrir(save, { mode: 'linea', nombres: c.names }); else Partidas.nueva(kinds, 'linea', c.pid, { nombres: c.names }); }
-    Game.startRun(kinds, save, NetPlay.isClient);
-    G.net = true; G.ctrl = ['human', 'human']; G.demo = false;
+    if (NetPlay.isHost) { if (save) Partidas.abrir(save, { mode: 'linea', nombres: c.names }); else Partidas.nueva(kinds, 'linea', c.pid, Object.assign({ nombres: c.names }, ar ? { modo: ar.modo } : {})); }
+    Game.startRun(kinds, save || ar, NetPlay.isClient);
+    G.net = true; setTimeout(() => Modos.cuenta(), 1500); G.ctrl = ['human', 'human']; G.demo = false;
     if (NetPlay.isClient) { roomN = -1; G.foes = []; G.shots = []; G.loot = []; G.boss = null; G.boonOffer = null;
       for (const st of NetPlay.mine) { Oficios.tell(st); if (typeof Habitantes !== 'undefined') Habitantes.tell(st); if (typeof Mascotas !== 'undefined') Mascotas.tell(st); } } // mis talentos, mi nivel, mi tinte y mis habitantes al anfitrión
   }

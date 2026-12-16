@@ -271,20 +271,24 @@ const Habitantes = (() => {
     const L = Taller.base(0.34), { m, B } = L, p = 17 * m, iw = B.w - 2 * p, x0 = B.x + p, g = 7 * m, cw = (iw - 3 * g) / 4, ty = B.y + 15 * m, cy = ty + 38 * m, ch = Math.min(140 * m, B.h * 0.46);
     const tabs = ['armas', 'talentos'].map((id, k) => ({ id, x: x0 + k * 140 * m, y: ty, w: 134 * m, h: 29 * m })), cards = [0, 1, 2, 3].map(k => ({ wt: k, x: x0 + k * (cw + g), y: cy, w: cw, h: ch }));
     const rows = [0, 1].map(b => ({ x: x0, y: cy + b * (ch / 2 + 1 * m), w: iw, h: ch / 2 - 4 * m, plus: { x: x0 + iw - 50 * m, y: cy + b * (ch / 2 + 1 * m) + ch / 4 - 20 * m, w: 38 * m, h: 36 * m } })), iy = cy + ch + 14 * m;
-    const info = { x: x0, y: iy, w: iw, h: B.y + B.h - iy - 13 * m }, btn = { x: x0 + iw - 150 * m, y: B.y + B.h - 53 * m, w: 150 * m, h: 37 * m };
-    return Object.assign(L, { x0, tabs, cards, rows, info, btn });
+    const info = { x: x0, y: iy, w: iw, h: B.y + B.h - iy - 13 * m }, btn = { x: x0 + iw - 150 * m, y: B.y + B.h - 53 * m, w: 150 * m, h: 37 * m }, prac = { x: x0 + iw - Math.min(150 * m, iw - 284 * m), y: ty, w: Math.min(150 * m, iw - 284 * m), h: 29 * m };
+    return Object.assign(L, { x0, tabs, cards, rows, info, btn, prac });
   }
   function temper() { const i = UI.who, cur = G.eq && G.eq[i] && G.eq[i].weapon, c = temperCost(cur); if ((cur && (cur.wt | 0) === UI.sel) || G.parts < c.p || G.gold < c.o) return;
     if (online() && NetPlay.isClient) NetPlay.send({ t: 'equip', who: i, op: 'templar', k: UI.sel, idx: 0 }, true, 'host'); else Equipo.act(i, 'templar', UI.sel); }
   function forget() { if (typeof Oficios === 'undefined') return; const OI = Oficios.info(UI.who); if (!(OI.tal[0] + OI.tal[1])) return;
     if (!UI.conf || G.time - UI.conf > 3) { UI.conf = G.time; return; } UI.conf = 0; Oficios.forget(UI.who); }
   function armasTap(x, y) {
-    const L = alay(); if (inR(x, y, L.done)) { close(); return; }
+    const L = alay(); if (inR(x, y, L.done)) { close(); return; } if (inR(x, y, L.prac)) { practicar(); return; }
     for (const t of L.tabs) if (inR(x, y, t)) { UI.tab = t.id; UI.conf = 0; return; }
     if (UI.tab === 'armas') { for (const c of L.cards) if (inR(x, y, c)) UI.sel = c.wt; if (inR(x, y, L.btn)) temper(); }
     else { L.rows.forEach((r, b) => { if (inR(x, y, r) && typeof Oficios !== 'undefined') Oficios.spend(UI.who, b); }); if (inR(x, y, L.btn)) forget(); }
   }
+  // practicar en la Arena: los dos héroes se van un rato a la Zurkhaneh (en línea lo arma el anfitrión)
+  function practicar() { close(); if (online() && NetPlay.isClient) NetPlay.send({ t: 'duelo' }, true, 'host'); else if (typeof Arena !== 'undefined') Arena.practica(); }
+  if (typeof NetPlay !== 'undefined') NetPlay.onMsg(d => { if (d && d.t === 'duelo' && NetPlay.isHost && G.net && typeof Arena !== 'undefined') { const sp = G.floor && G.floor.seq && G.floor.seq[G.floor.idx]; if (sp && sp.kind === 'camp' && G.hab && G.hab.maestra) Arena.practica(); } });
   function armasKey(k, c) {
+    if (k === 'i' || c === 'Numpad0' || c === 'KeyM') { practicar(); return; }
     if (k === 'k' || c === 'Numpad2' || c === 'Period' || c === 'Digit2') { UI.tab = UI.tab === 'armas' ? 'talentos' : 'armas'; UI.conf = 0; return; }
     if (UI.tab === 'armas') { if (k === 'a' || c === 'ArrowLeft') UI.sel = (UI.sel + 3) % 4; else if (k === 'd' || c === 'ArrowRight') UI.sel = (UI.sel + 1) % 4; else if (k === 'j' || k === ' ' || k === 'enter' || c === 'Numpad1' || c === 'Comma' || c === 'Digit1') temper(); return; }
     if ((k === 'q' || c === 'Numpad4' || c === 'Digit4') && typeof Oficios !== 'undefined') Oficios.spend(UI.who, 0); else if ((k === 'e' || c === 'Numpad5' || c === 'Digit5') && typeof Oficios !== 'undefined') Oficios.spend(UI.who, 1);
@@ -292,10 +296,11 @@ const Habitantes = (() => {
   }
   function armasDraw(ctx) {
     const L = alay(), d = Render.V.dpr, u = IU.U(), { m, A, B } = L, i = UI.who, h = G.heroes[i], AC = '#2fc0b0';
-    Taller.cabeza(ctx, L, { titulo: 'El patio de Gordafarid', rampa: 'agua', c: AC, recursos: 1, sub: `${Game.PCOL[i].name} · ${h.name}`, teclas: UI.tab === 'armas' ? (i ? 'Flechas: elegir · 1: templar · 2: talentos · 3: cerrar' : 'A y D: elegir · J: templar · K: talentos · L o Esc: cerrar') : (i ? '4 y 5: un punto en cada rama · 1: olvidar · 2: armas · 3: cerrar' : 'Q y E: un punto en cada rama · J: olvidar · K: armas · L o Esc: cerrar') });
+    Taller.cabeza(ctx, L, { titulo: 'El patio de Gordafarid', rampa: 'agua', c: AC, recursos: 1, sub: `${Game.PCOL[i].name} · ${h.name}`, teclas: UI.tab === 'armas' ? (i ? 'Flechas: elegir · 1: templar · 2: talentos · 0: practicar · 3: cerrar' : 'A y D: elegir · J: templar · K: talentos · I: practicar · L o Esc: cerrar') : (i ? '4 y 5: un punto en cada rama · 1: olvidar · 2: armas · 3: cerrar' : 'Q y E: un punto en cada rama · J: olvidar · K: armas · L o Esc: cerrar') });
     const cur = G.eq && G.eq[i] && G.eq[i].weapon, curWt = cur ? cur.wt | 0 : 0, gear = Object.assign({}, G.gear[i]); if (UI.tab === 'armas') gear.wt = UI.sel; if (!gear.wt) delete gear.wt;
     Taller.cuadro(ctx, A, i, gear, { pie: 0.8, alto: 0.7, c: AC }); IU.marco(ctx, B.x * d, B.y * d, B.w * d, B.h * d, { tono: 'agua', c: AC });
     for (const t of L.tabs) IU.boton(ctx, t.x * d, t.y * d, t.w * d, t.h * d, t.id === 'armas' ? 'Templar el arma' : 'Talentos', { on: UI.tab === t.id, c: AC, tam: 12 * m });
+    IU.boton(ctx, L.prac.x * d, L.prac.y * d, L.prac.w * d, L.prac.h * d, 'Practicar un duelo', { c: '#e8b54d', tam: 12 * m });
     const I = L.info, l = []; let title = '', cost = null, can = false, label = '';
     if (UI.tab === 'armas') {
       const W2 = Equipo.WNAME[h.kind] || [], how = k => (Equipo.WHOW && (Equipo.WHOW[h.kind] || [])[k]) || '';

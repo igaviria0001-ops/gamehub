@@ -40,7 +40,7 @@ const Album = (() => {
   function pide(k, dly, focus, sub, tit, imp) { if (G.demo || !G.floor) return; const I = imp || KINDS[k][0]; if (due && due.imp > I) return; due = { k, t: dly, focus, sub, tit: tit || KINDS[k][1], imp: I, n: G.floor.n, w: G.floor.world }; }
   const medio = () => { const hs = G.heroes.filter(h => !h.down); const L = hs.length ? hs : G.heroes; return { x: L.reduce((a, h) => a + h.x, 0) / L.length, y: L.reduce((a, h) => a + h.y, 0) / L.length }; };
   function mira(real) { // en cada cuadro de juego, en los dos aparatos: mira lo que cambió
-    if (!G.floor || G.demo || !G.heroes || G.heroes.length < 2) { was = null; due = null; return; }
+    if (!G.floor || G.floor.arena || G.demo || !G.heroes || G.heroes.length < 2) { was = null; due = null; return; }
     const B = G.banner ? G.banner.s : '', boss = G.foes.find(e => e.boss && e.state === 'die' && BN[e.kind]), now = { room: G.roomN, asc: G.asc ? G.asc.t : 0, boss: boss ? boss.kind : null, res: (G.rescued || []).length, hab: Object.values(G.hab || {}).filter(v => v === 2).length, ban: B, down: G.heroes.map(h => !!h.down), clear: !!G.cleared, fin: G.fin ? G.fin.t : 0, pieza: G.itemCard && G.itemCard.it ? G.itemCard.it.id : null };
     const W = was; was = now; if (W && W.room === now.room) {
       if (now.asc > Ascension.HIT + 0.1 && W.asc <= Ascension.HIT + 0.1) pide('ascension', 0.05, medio, 'El Lazo lleno y los dos a la vez');

@@ -37,11 +37,11 @@ const Viva = (() => {
   const isLocal = i => !online() || NetPlay.local(i) >= 0;
   const floorN = () => (G.floor ? G.floor.n : 0);
   /* ---------- maldiciones ---------- */
-  const on = id => !!(G.curse && G.curse.n === floorN() && G.curse.on && G.curse.on[id]);
+  const on = id => (typeof Modos !== 'undefined' && Modos.maldicion(id) && floorN() < 90) || !!(G.curse && G.curse.n === floorN() && G.curse.on && G.curse.on[id]);
   const nCurses = () => CURSES.filter(c => on(c.id)).length;
   function cur() { if (!G.curse || G.curse.n !== floorN()) G.curse = { n: floorN(), on: {}, ask: null }; return G.curse; }
   function touch(id, h) { // tocar una piedra: proponer, confirmar o quitar
-    const C = cur(), c = CURSES.find(x => x.id === id); if (!c || !h) return;
+    const C = cur(), c = CURSES.find(x => x.id === id); if (!c || !h) return; if (typeof Modos !== 'undefined' && Modos.maldicion(id)) { FX.text(h.x, h.y - 84, 'ES LA MALDICIÓN DE LA SEMANA', c.col, true); return; }
     if (C.on[id]) { delete C.on[id]; C.ask = null; G.banner = { s: 'SE LEVANTA LA MALDICIÓN · ' + c.n.toUpperCase(), t: 0, life: 2 }; FX.burst(h.x, h.y - 30, 14, 14, ['#ffffff', c.col], 60, { add: true, g: -20 }); return; }
     if (C.ask && C.ask.id === id && C.ask.by !== h.id && G.time - C.ask.t < 9) { C.on[id] = 1; C.ask = null; accepted(c); return; }
     C.ask = { id, by: h.id, t: G.time }; const o = G.heroes[1 - h.id];

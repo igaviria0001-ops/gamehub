@@ -13,7 +13,7 @@
 const FX = (() => {
   let parts = [], fx = [], texts = [], lights = [];
   const glowCache = {}, recipes = {};
-  let budget = 1, slowT = 0, fastT = 0;
+  let budget = 1, slowT = 0, fastT = 0, tope = 1, piso = 0.45; // (tope y piso: lo que deja la opción Calidad)
   function glow(col) { // degradado radial listo para copiar (brillos aditivos)
     if (glowCache[col]) return glowCache[col];
     const c = Pix.canvas(64, 64), g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
@@ -53,8 +53,8 @@ const FX = (() => {
   }
   /* presupuesto: si los cuadros tardan, menos partículas (vuelve solo cuando el aparato da) */
   function frameTime(real) {
-    if (real > 1 / 40) { slowT += real; fastT = 0; if (slowT > 1.2 && budget > 0.45) { budget = Math.max(0.45, budget - 0.15); slowT = 0; } }
-    else { fastT += real; slowT = Math.max(0, slowT - real * 0.5); if (fastT > 4 && budget < 1) { budget = Math.min(1, budget + 0.15); fastT = 0; } }
+    if (real > 1 / 40) { slowT += real; fastT = 0; if (slowT > 1.2 && budget > piso) { budget = Math.max(piso, budget - 0.15); slowT = 0; } }
+    else { fastT += real; slowT = Math.max(0, slowT - real * 0.5); if (fastT > 4 && budget < tope) { budget = Math.min(tope, budget + 0.15); fastT = 0; } }
   }
 
   /* ---------- capa de efectos en pixel art (aditiva) ---------- */
@@ -148,5 +148,6 @@ const FX = (() => {
   function clear() { parts = []; fx = []; texts = []; lights = []; }
   // cpart/cadd/cburst/ctext/clight: lo mismo, pero «solo se ve aquí» (en línea no se reenvía: cada aparato lo hace por su cuenta)
   return { part, burst, text, add, light, play, recipe, update, frameTime, drawLow, drawShapes, drawParts, drawTexts, drawLights, glow, clear, crescent, disc, bolt, jag,
+    limites(a, b) { piso = a; tope = b; budget = clamp(budget, piso, tope); if (a === b) budget = a; },
     cpart: part, cadd: add, cburst: burst, ctext: text, clight: light, get fx() { return fx; }, get parts() { return parts; }, get budget() { return budget; }, set budget(v) { budget = v; } };
 })();

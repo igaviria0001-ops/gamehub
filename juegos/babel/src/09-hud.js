@@ -103,6 +103,7 @@ const Hud = (() => {
     const P = (x, y, c) => ctx.drawImage(c, Math.round(x), Math.round(y));
     // a cada lado, su héroe: retrato con marco, nombre, vida, la carga del especial y las gemas de sus dones
     const top = 6, side = 8 + safeL * k, NG = '#140c14', gold = i => Pal.c('gold', i);
+    if (G.duel) Arena.hud(ctx, { hw, hh, u, safeL: safeL * k, safeR: safeR * k }); else {
     for (const i of [0, 1]) {
       const h = G.heroes[i], right = i === 1, px = right ? hw - 8 - safeR * k - 34 : side;
       if (h.down) ctx.globalAlpha = 0.45; P(px, top, portraitOf(h)); ctx.globalAlpha = 1;
@@ -137,14 +138,16 @@ const Hud = (() => {
       ctx.fillStyle = NG; ctx.fillRect(bx - 4, by - 4, bw + 8, 14); ctx.fillStyle = gold(5); ctx.fillRect(bx - 3, by - 3, bw + 6, 1); ctx.fillStyle = gold(3); ctx.fillRect(bx - 3, by - 2, 1, 10); ctx.fillRect(bx + bw + 2, by - 2, 1, 10); ctx.fillStyle = gold(1); ctx.fillRect(bx - 3, by + 8, bw + 6, 1);
       ctx.fillStyle = '#2a1420'; ctx.fillRect(bx, by, bw, 6); ctx.fillStyle = '#fff0c8'; ctx.fillRect(bx, by, Math.round(bw * blag.v), 6); ctx.fillStyle = br ? '#f0702a' : '#e0a83c'; ctx.fillRect(bx, by, Math.round(bw * f), 6); ctx.fillStyle = br ? '#ffc080' : '#fff2c0'; ctx.fillRect(bx, by, Math.round(bw * f), 1); ctx.fillStyle = br ? '#9a3018' : '#96621c'; ctx.fillRect(bx, by + 4, Math.round(bw * f), 2);
       ctx.fillStyle = NG; for (const q of [0.25, 0.5, 0.75]) ctx.fillRect(Math.round(bx + bw * q), by, 1, 6); for (const x of [bx - 8, bx + bw + 8]) P(x - 7, by - 4, Util.sign('boss'));
-      Pix.text(ctx, e.title || Game.BOSS_TITLE[e.kind] || 'EL LAMASSU · GUARDIÁN DE LA PUERTA', hw / 2, by - 13, { col: '#ffe2a0', outline: NG, align: 'center' }); } else blag.e = null;
+      Pix.text(ctx, e.title || Game.BOSS_TITLE[e.kind] || 'EL LAMASSU · GUARDIÁN DE LA PUERTA', hw / 2, by - 13, { col: '#ffe2a0', outline: NG, align: 'center' }); } else blag.e = null; }
+    if (G.duel && (G.duel.ph === 'fin' || G.duel.ph === 'don')) return;
     if (!touchUI) {
-      if (G.boonOffer) return;
+      if (G.boonOffer) return; if (G.duel && (G.duel.round > 1 || (G.duel.ph === 'pelea' && G.duel.t > 8))) return;
       if (API.net) { // en línea: solo los de este aparato, bajo su lado de la pantalla
         const KT = ['WASD · J K L I · B MOCHILA', 'FLECHAS · 1 2 3 0 · N MOCHILA'];
         for (const li of [0, 1]) { const s = API.seatOf(li); if (s < 0) continue; Pix.text(ctx, (li ? 'TÚ (J2 DEL TECLADO): ' : 'TÚ: ') + KT[li], s ? hw * 0.75 : hw * 0.25, hh - 12, { col: s ? 'rgba(160,214,255,0.8)' : 'rgba(255,214,140,0.8)', outline: '#140c14', align: 'center' }); }
         return; }
       if (G.floor && !G.demo && G.playT > 120 && !(G.cleared && G.floor.seq[G.floor.idx].kind === 'camp')) return; // (las teclas se recuerdan al empezar y en los campamentos; después no estorban)
+      if (G.duel) { Pix.text(ctx, 'J1: WASD · J K L · I FURIA', hw * 0.25, hh - 12, { col: 'rgba(255,214,140,0.85)', outline: '#140c14', align: 'center' }); Pix.text(ctx, 'J2: FLECHAS · 1 2 3 · 0 FURIA', hw * 0.75, hh - 12, { col: 'rgba(160,214,255,0.85)', outline: '#140c14', align: 'center' }); return; }
       Pix.text(ctx, 'J1: WASD · J K L I · B MOCHILA · TAB MAPA', hw * 0.25, hh - 12, { col: 'rgba(255,214,140,0.8)', outline: '#140c14', align: 'center' });
       Pix.text(ctx, G.ctrl[1] === 'human' ? 'J2: FLECHAS · 1 2 3 0 · N MOCHILA' : 'J2: TOCA LAS FLECHAS PARA ENTRAR', hw * 0.75, hh - 12, { col: 'rgba(160,214,255,0.8)', outline: '#140c14', align: 'center' }); return; }
     if (split) { ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(Math.round(hw / 2), Math.round(hh * 0.55), 1, Math.round(hh * 0.4)); }
@@ -156,7 +159,7 @@ const Hud = (() => {
       P((sp.x + st.mx * S.Rs * 0.55) * k - Kn.width / 2, (sp.y + st.my * S.Rs * 0.55) * k - Kn.height / 2, Kn); ctx.globalAlpha = 1;
       if (split) Pix.text(ctx, S.who ? 'J2' : 'J1', sp.x * k, sp.y * k - S.Rs * k - 9, { col: Col.str(me.P.ring), outline: '#140c14', align: 'center' });
       for (const b of S.btn) {
-        const hot = b.id === 'pareja' && (near || G.lazo >= 100), pr = (pressedT[S.who + b.id] || 0) > T || (b.id === 'ataque' && G.hold[S.who]);
+        const hot = b.id === 'pareja' && (G.duel ? G.duel.furia[S.who] >= 100 : near || G.lazo >= 100), pr = (pressedT[S.who + b.id] || 0) > T || (b.id === 'ataque' && G.hold[S.who]);
         const use = b.id === 'ataque' && typeof Torre !== 'undefined' && Torre.nearInter(me);
         const wt = (G.gear && G.gear[S.who] && G.gear[S.who].wt) | 0, wIc = b.id === 'ataque' && !use && wt ? weaponIcon(me.kind, wt, Math.round(b.r * k)) : null; // (otro tipo de arma: su dibujo en el botón)
         const c = B[b.disc], ic = wIc || getIcon(use ? 'usar' : b.id === 'ataque' ? IC[0] : b.id === 'especial' ? IC[1] : b.id, Math.round(b.r * k));
@@ -165,7 +168,7 @@ const Hud = (() => {
         ctx.globalAlpha = pr ? 0.8 : 0.92; P(x - c.width / 2, y - c.height / 2, c); P(x - ic.width / 2, y - ic.height / 2, ic); ctx.globalAlpha = 1;
         if (b.id === 'especial' && me.sp > 0) { const f = clamp(me.sp / Game.SPCD[me.kind], 0, 1); ctx.fillStyle = 'rgba(8,6,14,0.62)'; ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, b.r * k - 1, -PI / 2, -PI / 2 + TAU * f); ctx.closePath(); ctx.fill(); }
         if (use) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'lighter'; const r = b.r * dpr * 1.7; ctx.globalAlpha = 0.45 + 0.25 * Math.sin(T * 6); ctx.drawImage(FX.glow('#ffe0a0'), b.x * dpr - r, b.y * dpr - r, r * 2, r * 2); ctx.restore(); }
-        if (!split || b.big) { const lab = use ? 'USAR' : b.id === 'ataque' ? (wt && typeof Equipo !== 'undefined' ? Equipo.WNAME[me.kind][wt].toUpperCase() : IC[2]) : b.id === 'especial' ? IC[3] : b.id.toUpperCase();
+        if (!split || b.big) { const lab = use ? 'USAR' : b.id === 'ataque' ? (wt && typeof Equipo !== 'undefined' ? Equipo.WNAME[me.kind][wt].toUpperCase() : IC[2]) : b.id === 'especial' ? IC[3] : b.id === 'pareja' && G.duel ? 'FURIA' : b.id.toUpperCase();
           Pix.text(ctx, lab, x, y + b.r * k + 3, { col: hot ? '#cdeeff' : '#e9dcc0', outline: '#140c14', align: 'center' }); }
       }
     }
@@ -223,7 +226,7 @@ const Hud = (() => {
     if (s1 >= 0) add(s1, (k.ArrowRight ? 1 : 0) - (k.ArrowLeft ? 1 : 0), (k.ArrowDown ? 1 : 0) - (k.ArrowUp ? 1 : 0));
     for (const p of P) { const l = Math.hypot(p.mx, p.my); if (l > 1) { p.mx /= l; p.my /= l; } }
   }
-  const API = { draw, layout, bind, update, portraitOf, setTouch(v) { touchUI = v; L = null; }, relayout() { L = null; },
+  const API = { draw, layout, bind, update, portraitOf, gema, setTouch(v) { touchUI = v; L = null; }, relayout() { L = null; },
     // en línea: qué puesto juega cada jugador de este aparato (−1 = nadie) y si es partida en línea
     seatOf: i => i, net: false, names: null,
     get touch() { return touchUI; }, get local() { return local; }, set local(v) { if (local !== v) { local = v; sticks[1 - v].id = null; } L = null; },
