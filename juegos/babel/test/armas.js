@@ -56,6 +56,7 @@ const ok = (c, m) => { if (!c) { console.log('FALLA: ' + m); process.exitCode = 
     ['guard', 'arch', 'alch', 'dancer'].forEach((k, r) => { for (let w = 0; w < 4; w++) { const set = H.get(k, 0, { weapon: 1, wt: w }); [['idle', 0], [k === 'arch' ? 'shoot' : 'a2', 2]].forEach(([a, f], j) => g.drawImage(set[a][Math.min(f, set[a].length - 1)].r, (w * 2 + j) * 128 * S, r * 104 * S, 128 * S, 104 * S)); } });
     return c.toDataURL(); });
   require('fs').writeFileSync(OUT + 'armas-hoja.png', Buffer.from(url2.split(',')[1], 'base64'));
+  { const fr = await p.evaluate(() => { const { Game, Modos, Main } = __babel, G = Game.G, h0 = window.__babel.hold; window.__babel.hold = true; Main.stage = 0; const s = Modos.corta(['dancer', 'alch'], 3); s.modo = null; Game.startRun(s.kinds, s); G.demo = false; Game.setControl('ai', 'ai'); G.demo = false; G.trans = null; Game.enterRoom(G.floor.seq.find(x => x.kind === 'boss').id); G.trans = null; let mal = 0, fr = 0; for (let i = 0; i < 1500; i++) { Game.update(1 / 60); for (const q of G.shots.concat(G.pools)) { if (q.k === 'flask') fr++; if (!Number.isFinite(q.x + q.y)) mal++; } } window.__babel.hold = h0; return [mal, fr]; }); ok(fr[0] === 0 && fr[1] > 0, 'la Alquimista le atina a la Naga: ningún frasco sale sin rumbo (' + fr.join(' de ') + ')'); }
   ok(!errs.length, errs.length ? 'errores: ' + errs.slice(0, 3).join(' | ') : 'sin errores');
   await b.close();
 })();

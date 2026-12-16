@@ -282,7 +282,7 @@ const Render = (() => {
     const dim = G.asc ? Math.min(1, G.asc.t / 0.35) * (G.asc.t > 2.3 ? Math.max(0, (2.7 - G.asc.t) / 0.4) : 1) * 0.55 : 0; // la Ascensión oscurece la sala
     lg.globalCompositeOperation = 'source-over'; lg.fillStyle = Col.str((G.sub ? R.ambient.map(v => Math.round(v * Subida.amb())) : R.ambient).map(v => v * (1 - dim))); lg.fillRect(0, 0, w, h);
     lg.globalCompositeOperation = 'lighter';
-    const L = (x, y, r, c, a) => { const X = (x - ox) / 2, Y = (y - oy) / 2, rr2 = r / 2; if (X < -rr2 || Y < -rr2 || X > w + rr2 || Y > h + rr2) return;
+    const L = (x, y, r, c, a) => { const X = (x - ox) / 2, Y = (y - oy) / 2, rr2 = r / 2; if (!(X >= -rr2 && Y >= -rr2 && X <= w + rr2 && Y <= h + rr2)) return; /* (también descarta una luz sin lugar) */
       const gr = lg.createRadialGradient(X, Y, 0, X, Y, rr2); gr.addColorStop(0, Col.str(c, a)); gr.addColorStop(1, Col.str(c, 0)); lg.fillStyle = gr; lg.fillRect(X - rr2, Y - rr2, rr2 * 2, rr2 * 2); };
     for (const l of R.lights) L(l.x, l.y, l.r * (l.flick ? 0.92 + 0.08 * Math.sin(T * 12 + l.x) : 1), l.c, l.a);
     for (const hh of G.heroes) L(hh.x, hh.y - 24, 70, hh.P.ring, 0.22);

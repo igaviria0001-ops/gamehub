@@ -212,15 +212,16 @@ const Game = (() => {
   function throwFlask(h, big) {
     const w = wpn(h); if (w === 'incensario') return resolveMelee(h);
     if (w === 'cerbatana') { const t = nearestFoe(h, 240, true) || nearestFoe(h, 180); if (t) h.face = Math.sign(t.x - h.x) || h.face;
-      const sx = h.x + h.face * 16, sy = h.y - 30, tx = t ? t.x + t.vx * 0.1 : h.x + h.face * 200, ty = t ? t.y - 22 : sy, ang = Math.atan2(ty - sy, tx - sx);
+      const sx = h.x + h.face * 16, sy = h.y - 30, tx = t ? t.x + (t.vx || 0) * 0.1 : h.x + h.face * 200, ty = t ? t.y - 22 : sy, ang = Math.atan2(ty - sy, tx - sx);
       for (let i = 0; i < (big ? 3 : 1); i++) later(i * 0.08, () => G.shots.push({ k: 'dart', x: sx, y: sy, vx: Math.cos(ang + (i - 1) * 0.06 * (big ? 1 : 0)) * 560, vy: Math.sin(ang + (i - 1) * 0.06 * (big ? 1 : 0)) * 560, life: 0.7, power: 4, from: h, px: sx, py: sy, hitSet: new Set(), slot: 'ataque' }));
       return; }
-    const amph = w === 'anforas', t = nearestFoe(h, amph ? 190 : 170), tx = t ? t.x + t.vx * 0.3 : h.x + h.face * (amph ? 110 : 90), ty = t ? t.y + t.vy * 0.3 : h.y;
+    const amph = w === 'anforas', t = nearestFoe(h, amph ? 190 : 170), tx = t ? t.x + (t.vx || 0) * 0.3 : h.x + h.face * (amph ? 110 : 90), ty = t ? t.y + (t.vy || 0) * 0.3 : h.y;
     const n = big ? 2 : 1;
     for (let i = 0; i < n; i++) { const ox = i ? rr(-18, 18) : 0, oy = i ? rr(-10, 10) : 0;
       G.shots.push({ k: 'flask', amph, x: h.x + h.face * 8, y: h.y, z: 34, x0: h.x + h.face * 8, y0: h.y, tx: tx + ox, ty: ty + oy, t: 0, T: (amph ? 0.6 : 0.42) + i * 0.08, from: h, big, liq: h.spr === Hero.get('alch', h.id, {}) ? 'jade' : 'jade' }); }
   }
   function splash(s) {
+    if (!Number.isFinite(s.tx + s.ty)) return; // (nunca dejar un charco sin lugar: apagaba la luz de toda la sala)
     const h = s.from, r = (s.big ? 30 : 24) * (s.amph ? 1.45 : 1);
     for (const e of crowd(s.tx, s.ty, r + 6)) damage(e, (s.big ? 16 : 11) * (s.amph ? 1.6 : 1), h, s.amph ? 120 : 50, { col: '#b8ffcf', slot: s.slot || 'ataque', big: s.big || s.amph });
     G.pools.push({ x: s.tx, y: s.ty, r, t: 0, life: s.amph ? 4.2 : 3.2, by: h }); if (s.amph) { G.shake = Math.max(G.shake, 4); FX.burst(s.tx, s.ty, 4, 14, ['#c06a3c', '#e8a070', '#7a3a1c'], 110, { g: 320 }); }
@@ -239,7 +240,7 @@ const Game = (() => {
   function releaseArrow(a) {
     const w = wpn(a), tgt = a.tgt && a.tgt.state !== 'die' ? a.tgt : null;
     const sx = a.x + a.face * 14, sy = a.y - 34;
-    const tx = tgt ? tgt.x + tgt.vx * 0.12 : a.x + a.face * 200, ty = tgt ? tgt.y - 22 : sy;
+    const tx = tgt ? tgt.x + (tgt.vx || 0) * 0.12 : a.x + a.face * 200, ty = tgt ? tgt.y - 22 : sy;
     const ang = Math.atan2(ty - sy, tx - sx), sp = (a.pierce ? 560 : 430) * (w === 'largo' ? 1.25 : w === 'ballesta' ? 1.45 : 1);
     const shot = (an, power, extra) => G.shots.push(Object.assign({ k: 'arrow', x: sx, y: sy, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp, life: w === 'largo' ? 1.1 : 0.9, power, from: a, px: sx, py: sy, crit: a.crit, pierce: a.pierce, hitSet: new Set(), slot: a.vault ? 'pareja' : 'ataque' }, extra || {}));
     if (w === 'escita') { const n = a.pierce ? 5 : 3; for (let i = 0; i < n; i++) shot(ang + (i - (n - 1) / 2) * (a.pierce ? 0.09 : 0.12), a.power * (a.pierce ? 0.45 : 0.55)); }
