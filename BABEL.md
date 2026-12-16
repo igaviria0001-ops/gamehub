@@ -45,7 +45,7 @@ Quinto juego de GameHub. RPG de acción **cooperativo** para dos: suben juntos l
 | 14 | Modos y GameHub | ✔ (la Arena, ascenso corto, torre de la semana, practicar con la maestra, torneo) |
 | 15 | Sonido y música | ✔ (todo fabricado con código; falta que Ignacio lo oiga y diga qué le cambia) |
 | 16 | **Gráficos VII** · pulido final | ✔ (formas propias de las piezas por mundo, calidad, fluidez medida; se afina con lo que diga Ignacio) |
-| 17 | Pruebas y lanzamiento | en la rama ya es el quinto juego (`GAMES`), versión 1.0, con todas las pruebas; **falta el sí de Ignacio para publicarlo en `main`** |
+| 17 | Pruebas y lanzamiento | ✔ **publicado en GameHub** el 16 dic (15 dic en Colombia) con el sí de Ignacio: quinto juego (`GAMES`), versión 1.0 |
 
 ## Cómo retomar
 
@@ -192,7 +192,8 @@ Quinto juego de GameHub. RPG de acción **cooperativo** para dos: suben juntos l
 
   - Fluidez medida con el procesador 4 veces más lento: la lógica 0,5 ms por cuadro, el dibujo de 7 a 18 ms, armar una sala ~130 ms (queda debajo de la cortina negra).
   - En la portada (rama): BABEL pasó de `LAB` a `GAMES`, cinco tajadas, textos de «cinco juegos», foto de la Arena. Pruebas nuevas: `juegos/babel/test/arena.js`, `modos.js`, `sonido.js`, `balance.js` y `test/babelhub.js`; `test/netbabel.js` también prueba el duelo y la semana en línea.
-- **Siguiente:** 1) **preguntarle a Ignacio si se publica** (`main`): contarle primero, y con su sí, `git checkout main && git pull --ff-only && git merge --ff-only juego-babel && git -c push.negotiate=true push`, y republicar el artefacto de GameHub. 2) Con lo que diga al oírlo y jugarlo (volumen, instrumentos, dificultad), ajustar. 3) Prueba real con dos celulares.
+- **✔ PUBLICADO (16 dic, con el sí de Ignacio).** `main` = `juego-babel` en `44d2b02` (unión directa; en `docs/` de los otros cuatro juegos no cambió nada). Antes de publicar: `test/babelhub.js` y `test/netbabel.js` (normal y `MOB=1`, 37 de 37) sin fallas.
+- **Siguiente:** 1) lo que diga Ignacio al oírlo y jugarlo (música y volumen, dificultad del primer y del último jefe). 2) Prueba real con dos celulares. 3) Si algo nuevo se arregla, va primero a esta rama; **cada publicación nueva en `main` se le cuenta antes a Ignacio**. El artefacto de GameHub en claude.ai no se republicó (gasta mucho uso): hacerlo solo si lo pide.
 
 ## Bitácora
 
@@ -233,3 +234,4 @@ Quinto juego de GameHub. RPG de acción **cooperativo** para dos: suben juntos l
 | 16 dic 2026 | **Fase 14 terminada: la Arena, el ascenso corto y la torre de la semana (versión 0.27).** El duelo uno contra uno en la Zurkhaneh de Persia (y en seis lugares más de la torre): rondas de 60 s, furia, esquives, la reliquia de la campana y un don para el que pierde; para el torneo de GameHub, en línea y para practicar con Gordafarid. Ascenso corto de tres pisos desde uno ya alcanzado. Torre de la semana con la misma semilla y maldición para todos y marcas que se comparten solas al jugar en línea. De paso se corrigió el aro de color bajo los héroes, que se dibujaba con el chakram. |
 | 16 dic 2026 | **Fase 15 terminada: sonido y música (versión 0.27).** Un tema que cada mundo toca con sus instrumentos, en calma, pelea y jefe; más de cien sonidos fabricados con código; ambiente de cada lugar; pantalla de Opciones con volumen, calidad y pantalla completa. |
 | 16 dic 2026 | **Fases 16 y 17 en la rama (versión 1.0).** Tocados y hombreras con la forma de cada mundo, calidad automática, curva de dificultad medida con la máquina y BABEL como quinto juego de GameHub, con torneo. **Sin publicar:** espera el sí de Ignacio. |
+| 16 dic 2026 | **BABEL publicado en GameHub (versión 1.0), con el sí de Ignacio.** Es el quinto juego de la portada, con torneo (la Arena), en línea y campaña completa. |
