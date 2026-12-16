@@ -103,7 +103,7 @@ const Game = (() => {
   }
   // la escalera (pedido 12), medida con subidas enteras de tres manos distintas (test/subidas.js): cuánto pegan y cuánto aguantan en cada piso.
   // Los pisos 1 y 2 enseñan, el 3 es el primer muro y el 7 una hazaña. Ningún golpe quita más del 45 % (hurtHero); el resto, en 07zc-bravas.
-  const DANO = [0.52, 0.95, 1.5, 2.1, 2.65, 3.2, 3.9], VIDA = [1, 1.35, 1.85, 2.6, 3.4, 4.9, 6.8];
+  const DANO = [0.5, 0.88, 1.34, 1.88, 2.45, 3.1, 3.9], VIDA = [1, 1.35, 1.85, 2.6, 3.4, 4.1, 6.6];
   const hpMul = () => VIDA[clamp(G.floor ? G.floor.n : 1, 1, 7) - 1];
   const live = () => G.foes.filter(e => e.state !== 'die' && e.state !== 'enter' && !e.inert);
 
@@ -112,6 +112,7 @@ const Game = (() => {
     if (e.state === 'die' || e.state === 'enter' || e.inert) return;
     if (e.duel) { if (typeof Arena !== 'undefined') Arena.golpe(e, amt, from, kb, opts); return; }
     if (Game.dmgMod && (from.id === 0 || from.id === 1)) amt = Game.dmgMod(e, from, amt, opts);
+    if (G.ctrl[from.id] === 'ai' && G.ctrl[1 - from.id] === 'human' && G.floor && !G.duel) amt *= 0.7; // (la máquina se alinea perfecto y nunca descansa: se le baja la mano para que acompañe al jugador, no para que gane por él)
     let crit = false;
     if ((from.id === 0 || from.id === 1) && !opts.noCrit && (e.state === 'wind' || e.state === 'stun' || (!e.boss && Math.sign(from.x - e.x) === -e.face) || opts.crit)) { crit = true; amt *= 1.5; }
     if (e.mark > 0 && (from.id === 0 || from.id === 1) && from.id !== e.markBy) amt *= 1.5;
@@ -138,11 +139,11 @@ const Game = (() => {
     const chico = amt < 0.08; if (G.floor && !G.duel) amt = Math.min(0.45, amt * DANO[clamp(G.floor.n, 1, 7) - 1] * (G.sub ? 0.65 : 1)); /* (la Subida es el respiro) */ // (cada piso pega más, pero siempre justo: ningún golpe quita más de casi media vida, y el equipo lo baja)
     if (Game.hurtMod) amt = Game.hurtMod(h, amt); // el pecho y los juegos protegen
     if (!G.duel) {
-      const o = G.heroes[1 - h.id], levanta = h.rope || (o && o.down && dist(o, h) < 40); if (levanta && G.ctrl[h.id] === 'ai') amt *= 0.6; // (levantando al otro, o sosteniendo la soga del puente, aguanta firme: no la suelta)
-      else if (G.ctrl[h.id] === 'ai' && !G.demo && !chico && h.dashCd <= 0 && !h.fly && !h.vault && !(h.frozen > 0) && rnd() < (Game.aiMaña == null ? 0.5 : Game.aiMaña)) { const a = Math.atan2(h.y - (from.y || h.y), h.x - (from.x || h.x)); dodge(h, Math.cos(a) || h.face, Math.sin(a)); return true; } } // (el compañero de la máquina lee la mitad de los golpes y los rueda: ni estorba ni es invencible)
+      const o = G.heroes[1 - h.id], levanta = h.rope || (o && o.down && dist(o, h) < 40); if (levanta && G.ctrl[h.id] === 'ai') amt *= 0.75; // (levantando al otro, o sosteniendo la soga del puente, aguanta firme: no la suelta)
+      else if (G.ctrl[h.id] === 'ai' && !G.demo && !chico && h.dashCd <= 0 && !h.fly && !h.vault && !(h.frozen > 0) && rnd() < (Game.aiMaña == null ? 0.34 : Game.aiMaña)) { const a = Math.atan2(h.y - (from.y || h.y), h.x - (from.x || h.x)); dodge(h, Math.cos(a) || h.face, Math.sin(a)); return true; } } // (el compañero de la máquina lee uno de cada tres golpes y los rueda: ni estorba ni es invencible)
     if (Game.preHurt && Game.preHurt(h, amt, from)) return true; // (el pavo real de cristal para un golpe)
     if (h.crystal > 0) { h.crystal = 0; h.inv = 0.4; FX.burst(h.x, h.y, 30, 14, ['#bfefff', '#ffffff', '#9fd8ff'], 90, { add: true, g: 60 }); FX.text(h.x, h.y - 70, '¡CRISTAL!', '#bfefff'); return true; }
-    const lost = Math.min(amt, h.hp); h.hp = Math.max(0, h.hp - amt); h.hurt = 0.35; h.inv = 0.45; G.shake = Math.max(G.shake, 4); G.hurtFlash[h.id] = 0.35;
+    const lost = Math.min(amt, h.hp); h.hp = Math.max(0, h.hp - amt); h.hurt = 0.35; h.inv = G.duel ? 0.45 : 0.55; /* (un golpe no encadena otro) */ G.shake = Math.max(G.shake, 4); G.hurtFlash[h.id] = 0.35;
     h.vx += Math.sign(h.x - from.x || 1) * 120; FX.text(h.x, h.y - 66, '-' + Math.round(lost * 100), '#ff8a7a');
     if (h.hp <= 0) { h.down = true; h.revive = 0; G.caidas = (G.caidas || 0) + 1; h.caeSala = (h.caeSala || 0) + 1; if (typeof Llamas !== 'undefined') Llamas.culpa(h, from); if (G.boss) G.bossFall = true; h.anim = 'hurt'; h.at = 1; FX.text(h.x, h.y - 76, '¡CAÍDO!', '#ff9a8a', true); FX.burst(h.x, h.y, 10, 12, ['#e8d8b0', '#c8a878'], 60, { g: 200 }); }
     else if (!busy(h) || ['shoot', 'charge', 'rain', 'brew', 'mark'].includes(h.anim)) play(h, 'hurt');
@@ -537,16 +538,16 @@ const Game = (() => {
       // se pone al lado del héroe, a su misma altura (así el golpe sí llega): cada uno se queda del lado por donde viene
       const side = Math.sign(e.x - tgt.x) || -e.face, adx = Math.abs(tgt.x - e.x), ady = Math.abs(tgt.y - e.y), ready = adx <= F.reach && adx > 8 && ady < (brute(e) ? 11 : 15);
       if (!ready) { const kx = tgt.x + side * F.reach * 0.72 - e.x, ky = tgt.y - e.y, l = Math.hypot(kx, ky) || 1; if (l > 2) { e.x += kx / l * spd * sim; e.y += ky / l * spd * 0.85 * sim; } e.anim = 'walk'; }
-      else { e.anim = 'idle'; if (e.t > Bravas.pausa(F) && !e.noAtk) { e.state = 'wind'; e.t = 0; e.at = 0; e.face = Math.sign(tgt.x - e.x) || e.face;
+      else { e.anim = 'idle'; if (e.t > Bravas.pausa(F) && !e.noAtk && Bravas.turno()) { e.state = 'wind'; e.t = 0; e.at = 0; e.face = Math.sign(tgt.x - e.x) || e.face;
         e.tele = { k: 'tele', x: () => e.x + e.face * (brute(e) ? 20 : e.kind === 'scarab' ? 22 : 28), y: () => e.y, r: brute(e) ? 18 : e.kind === 'scarab' ? 16 : 22, life: 9 }; } } }
-    else if (e.state === 'wind') { e.anim = 'wind'; if (e.noAtk) { e.state = 'rec'; e.t = 0; removeTele(e); } if (!brute(e)) e.y += clamp(tgt.y - e.y, -36 * sim, 36 * sim); if (e.t > (e.seg ? Math.max(0.26, F.wind * 0.6) : Bravas.aviso(F))) { e.state = 'atk'; e.t = 0; e.at = 0; removeTele(e); if (!brute(e)) { e.vx = e.face * (e.kind === 'scarab' ? 260 : 230); e.vy = (tgt.y - e.y) * 1.2; } } }
+    else if (e.state === 'wind') { e.anim = 'wind'; if (e.noAtk) { e.state = 'rec'; e.t = 0; removeTele(e); } if (!brute(e)) e.y += clamp(tgt.y - e.y, -36 * sim, 36 * sim); if (e.t > (e.seg ? Bravas.otra(F) : Bravas.aviso(F))) { e.state = 'atk'; e.t = 0; e.at = 0; removeTele(e); if (!brute(e)) { e.vx = e.face * (e.kind === 'scarab' ? 260 : 230); e.vy = (tgt.y - e.y) * 1.2; } } }
     else if (e.state === 'atk') { e.anim = 'atk';
       const hx = e.x + e.face * (brute(e) ? 20 : 22), hy = e.y;
       if (!e.struck && e.t > (brute(e) ? 0.1 : 0.02)) { for (const h of G.heroes) {
           if (Math.hypot(h.x - hx, (h.y - hy) * 1.6) < (brute(e) ? 22 : e.kind === 'scarab' ? 15 : 18)) {
             const wall = G.heroes.find(q => q.kind === 'guard' && q.block > 0 && !q.down && Math.sign(e.x - q.x) === q.face && (q === h || Math.abs(h.y - q.y) < 22 && (h.x - q.x) * q.face < 0 && Math.abs(h.x - q.x) < 50));
             if (wall && !h.down) { e.struck = true; FX.play('blockhit', { x: wall.x + wall.face * 16, y: wall.y, f: wall.face }); FX.text(wall.x, wall.y - 70, '¡BLOQUEO!', '#ffe39a'); e.vx = -e.face * 160; e.state = 'rec'; e.t = -0.4; G.hitStop = 0.06; addLazo(5); break; }
-            else if (hurtHero(h, F.dmg, e)) e.struck = true; } }
+            else if (hurtHero(h, Bravas.fuerza(F), e)) e.struck = true; } }
         if (!e.struck && Game.foeStrike && Game.foeStrike(e, hx, hy, brute(e) ? 22 : e.kind === 'scarab' ? 15 : 18)) e.struck = true;
         if (brute(e) && !e.dust) { e.dust = true; G.shake = Math.max(G.shake, 3); FX.burst(hx, hy, 0, 10, ['#e8d8b0', '#c8a878'], 50, { g: 200 }); FX.add({ k: 'ring', x: hx, y: hy, r0: 3, r1: 22, w: 2, col: 'rgba(255,230,180,A)', life: 0.25 }); } }
       if (e.t > F.atk) { e.state = 'rec'; e.t = 0; e.struck = false; e.dust = false;

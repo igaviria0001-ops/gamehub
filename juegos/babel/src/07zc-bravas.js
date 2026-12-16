@@ -9,7 +9,7 @@
    · avisos un poco más cortos y menos pausas a medida que suben (nunca menos
      de 0,3 s: todo se puede ver y esquivar);
    · jefes que aprietan el ritmo arriba y cuando están heridos.
-   · Siempre justo: ningún golpe quita más del 45 % de la vida (07-game).
+   · Siempre justo: ningún golpe quita más del 45 % de la vida (07-game), y todo aviso dura lo que una persona necesita para reaccionar (MINIMO).
    En línea: el rasgo viaja en la criatura (NetGame) y el estallido en G.hazards.
    ========================================================================= */
 const Bravas = (() => {
@@ -28,11 +28,16 @@ const Bravas = (() => {
   // la primera vez que sale algo nuevo en este aparato, se explica (bab_vistas)
   function primera(k) { const V = Object.assign({}, Store.get('vistas', {})); if (V[k]) return false; V[k] = 1; Store.set('vistas', V); return true; }
   /* ---------- el ritmo ---------- */
-  const AVISO = [1, 1, 0.97, 0.92, 0.88, 0.84, 0.8, 0.78], PAUSA = [1, 1, 0.92, 0.75, 0.58, 0.45, 0.32, 0.22];
-  const aviso = F => Math.max(Math.min(F.wind, 0.3), F.wind * AVISO[piso()]), pausa = F => (F.wait || 0.6) * PAUSA[piso()];
-  const RITMO = [1, 1, 1.04, 1.07, 1.18, 1.26, 1.4, 1.55], JUNTAS = [6, 6, 6, 7, 8, 8, 9, 9], juntas = () => JUNTAS[piso()], repone = () => 0.6 * PAUSA[piso()];
+// (medido con una persona simulada, no con la máquina: test/persona.js. Reaccionar a un aviso toma entre 0,35 y 0,5 s: ningún aviso baja de MINIMO)
+  const AVISO = [1, 1.1, 1.05, 1, 0.95, 0.9, 0.86, 0.82], MINIMO = [0.3, 0.5, 0.48, 0.46, 0.44, 0.42, 0.4, 0.38], PAUSA = [1, 1, 0.94, 0.78, 0.62, 0.5, 0.38, 0.25];
+  const aviso = F => Math.max(G.floor && !G.demo ? MINIMO[piso()] : Math.min(F.wind, 0.3), F.wind * AVISO[piso()]), pausa = F => (F.wait || 0.6) * PAUSA[piso()], otra = F => Math.max(0.36, aviso(F) * 0.75);
+  // se turnan: nunca más de TURNOS criaturas pegando a la vez (a una persona le llegan los golpes que no alcanza a mirar); y las ligeras pican, no parten: su daño sube menos que el de las pesadas
+  const TURNOS = [9, 2, 3, 3, 4, 4, 5, 6], LIGERA = [1, 1, 1, 0.95, 0.9, 0.88, 0.93, 0.97];
+  const turno = () => { let n = 0; for (const q of G.foes) if (!q.boss && (q.state === 'wind' || q.state === 'atk')) n++; return !G.floor || G.demo || n < TURNOS[piso()]; };
+  const fuerza = F => F.dmg * (F.type === 'brute' || !G.floor ? 1 : LIGERA[piso()]);
+  const RITMO = [1, 1, 1.03, 1.06, 1.15, 1.24, 1.38, 1.55], JUNTAS = [6, 6, 6, 7, 8, 8, 9, 9], juntas = () => JUNTAS[piso()], repone = () => 0.6 * PAUSA[piso()];
   // (los jefes: más vida y más ritmo arriba; la vida se ajusta una vez, al aparecer)
-  const JEFE = [1, 1, 1.15, 1.12, 1.3, 1.2, 1.2, 1.45], crece = e => { if (e.esc || !G.floor || G.demo || e.inert || !(e.max > 1)) return; e.esc = 1; const k = e.kind === 'qpil' ? 1 : JEFE[piso()]; e.hp = Math.round(e.hp * k); e.max = Math.round(e.max * k); };
+  const JEFE = [1, 1, 1.15, 1.12, 1.3, 1.22, 1.42, 1.74], crece = e => { if (e.esc || !G.floor || G.demo || e.inert || !(e.max > 1)) return; e.esc = 1; const k = e.kind === 'qpil' ? 1 : JEFE[piso()]; e.hp = Math.round(e.hp * k); e.max = Math.round(e.max * k); };
   const ritmo = e => (crece(e), e.state === 'die' || e.state === 'enter' || !G.floor || G.demo ? 1 : RITMO[piso()] * (piso() > 1 && e.max && e.hp < e.max * 0.35 ? 1.08 : 1));
   /* ---------- los rasgos en la pelea ---------- */
   const cerca = (a, b) => Math.hypot(a.x - b.x, (a.y - b.y) * 1.3) < 135;
@@ -50,7 +55,7 @@ const Bravas = (() => {
   const prevStep = Game.roomStep; Game.roomStep = (sim, real) => { if (prevStep) prevStep(sim, real); update(sim); };
   /* ---------- dibujo: el aro en el suelo, los hilos de la guía, el aviso del estallido (lienzo chico) ---------- */
   // dónde va a caer el golpe de una criatura que está por pegar (sale de su estado: en línea, cada aparato lo ve sin mandar nada)
-  function golpe(e) { if (e.state !== 'wind' || e.boss || e.duel || e.noAtk) return null; const F = Game.FOE[e.kind]; if (!F) return null; const b = F.type === 'brute', s = e.kind === 'scarab'; return { x: e.x + e.face * (b ? 20 : s ? 22 : 28), y: e.y, r: b ? 18 : s ? 16 : 22, p: clamp(e.t / Math.max(0.2, aviso(F)), 0, 1) }; }
+  function golpe(e) { if (e.state !== 'wind' || e.boss || e.duel || e.noAtk) return null; const F = Game.FOE[e.kind]; if (!F) return null; const b = F.type === 'brute', s = e.kind === 'scarab'; return { x: e.x + e.face * (b ? 20 : s ? 22 : 28), y: e.y, r: b ? 18 : s ? 16 : 22, p: clamp(e.t / Math.max(0.2, e.seg ? otra(F) : aviso(F)), 0, 1) }; }
   const num = v => (typeof v === 'function' ? v() : v);
   // en el suelo (antes de la luz): los avisos de los golpes rellenos, para que se vean igual en la nieve que en lo oscuro; el aro de cada brava y el estallido
   function suelo(g) {
@@ -88,5 +93,5 @@ const Bravas = (() => {
   FX.recipe('coraza', o => { chispas(o.x, o.y, 26, 7, ['#fff2c0', '#ffc850', '#ffffff'], 110, { add: true, g: 160 }); FX.clight(o.x, o.y - 26, 60, [255, 210, 120], 0.7, 0.12); });
   FX.recipe('estalla', o => { chispas(o.x, o.y, 8, 40, ['#ffe080', '#ff8a2a', '#ff5a1a', '#a03a18'], 190, { add: true, g: 90 }); chispas(o.x, o.y, 4, 14, ['#3a2018', '#5a3424'], 90, { sh: 'puff', r: 2, r1: 7, g: -20, life: 0.8 }); FX.cadd({ k: 'ring', x: o.x, y: o.y, r0: 8, r1: o.r + 6, w: 4, col: 'rgba(255,180,90,A)', life: 0.35 }); FX.clight(o.x, o.y - 16, 220, [255, 170, 80], 1, 0.35); });
   const cod = e => (e.br ? KEYS.indexOf(e.br) + 1 : 0), deCod = n => KEYS[(n | 0) - 1] || null;
-  return { RASGO, KEYS, reparte, nace, aviso, pausa, ritmo, repite, muere, primera, update, golpe, suelo, senales, drawLow, over, cosmetic, lights, cod, deCod, guiaDe, chispas, CUANTAS, CUALES, AVISO, PAUSA, RITMO, JUNTAS, JEFE, juntas, repone };
+  return { RASGO, KEYS, reparte, nace, aviso, pausa, ritmo, repite, muere, primera, update, golpe, suelo, senales, drawLow, over, cosmetic, lights, cod, deCod, guiaDe, chispas, CUANTAS, CUALES, AVISO, MINIMO, PAUSA, RITMO, JUNTAS, TURNOS, LIGERA, JEFE, otra, turno, fuerza, juntas, repone };
 })();

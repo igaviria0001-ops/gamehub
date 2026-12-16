@@ -19,6 +19,8 @@ Este archivo es para Claude (y para quien trabaje en este repositorio). Se lee a
 - El dueño es **Ignacio** (GitHub `igaviria0001-ops`). Habla en español; explicarle todo sencillo y sin jerga. Él no corre comandos: si algo le toca a él (en GitHub, en el celular), darle pasos cortos y exactos.
 - Si hay una duda que cambia el resultado, preguntarle. Si no, decidir lo más razonable y decirle qué se decidió.
 - Los juegos son para jugar **con unos pocos amigos**, no para el público en general.
+- **Publicar es automático en todos los juegos**: cuando un cambio queda terminado y probado, va a `main` sin pedirle permiso cada vez; después se le cuenta en pocas frases qué cambió. Solo se le pregunta antes si algo no se puede deshacer o puede dañar lo que los jugadores tienen guardado.
+- **La dificultad se mide con nivel humano, no con el de la máquina.** La máquina reacciona al instante y casi no falla: lo que a ella le cuesta, a una persona le es muchísimo más duro. Usar (o copiar) la persona simulada de `juegos/babel/test/persona.js`: ve los avisos tarde (0,35–0,55 s), se distrae, falla y aprieta los botones de verdad. Primero examinar, después nivelar. Regla práctica: ningún aviso de golpe dura menos de ~0,4 s.
 
 ### Lo que Ignacio quiere en sus juegos (prioridad de arriba a abajo)
 
@@ -42,7 +44,7 @@ servidor/       el servidor de las salas (Cloudflare Worker + Durable Object, pl
 ONLINE.md       diseño y bitácora del modo en línea · RED-CLOUDFLARE.md: plan y bitácora del servidor propio · README.md: cómo funciona todo · GUIA-GITHUB.md: guía vieja de la primera subida
 ```
 
-Juegos actuales: `tira-y-afloja` (prefijo `tya_`), `ventolera` (`vto_`), `sortilegio` (`srt_`), `vertigo` (`vtg_`). La portada guarda con `gamehub_`. Quinto juego: `babel` (`bab_`), publicado con torneo; se trabaja en la rama `juego-babel` y lo nuevo pasa a `main` solo con el sí de Ignacio (plan y bitácora en `BABEL.md`).
+Juegos actuales: `tira-y-afloja` (prefijo `tya_`), `ventolera` (`vto_`), `sortilegio` (`srt_`), `vertigo` (`vtg_`). La portada guarda con `gamehub_`. Quinto juego: `babel` (`bab_`), publicado con torneo. **Se publica solo, como los demás** (pedido de Ignacio, 16 dic 2026: no preguntarle cada vez): se trabaja en la rama `juego-babel` y, cuando un cambio queda terminado y probado, se une a `main` y se sube sin esperar su sí (plan y bitácora en `BABEL.md`).
 
 ## Compilar y probar
 

@@ -49,8 +49,8 @@ const Boss = (() => {
         if (hitWall) { set(e, 'stun'); G.shake = 12; G.hitStop = 0.1; FX.burst(e.x + e.face * 30, e.y, 30, 24, ['#e8dcc0', '#cdb68a', '#a08060'], 150, { g: 260 }); FX.text(e.x, e.y - 120, '¡ATURDIDO!', '#ffe9a8', true); }
         else set(e, 'idle'); } }
     else if (e.state === 'stun') { e.anim = 'stun'; if (Math.random() < 0.2) FX.add({ k: 'spark', x: e.x + rr(-20, 30), y: e.y - rr(90, 120), life: 0.25, rot: rnd() }); if (e.t > (e.stunT || 1.5)) { e.stunT = 0; set(e, 'idle'); } }
-    else if (e.state === 'rear') { e.anim = 'rear'; if (e.t > 0.75) { set(e, 'slam'); G.shake = 10; G.hazards.push({ k: 'ring', x: e.x + e.face * 26, y: e.y, r: 10, sp: 170, max: 150, hit: new Set() });
-        if (e.phase === 2) Game.later(0.35, () => G.hazards.push({ k: 'ring', x: e.x + e.face * 26, y: e.y, r: 10, sp: 200, max: 170, hit: new Set() }));
+    else if (e.state === 'rear') { e.anim = 'rear'; if (e.t > 0.75) { set(e, 'slam'); G.shake = 10; G.hazards.push({ k: 'ring', x: e.x + e.face * 26, y: e.y, r: 10, sp: 145, max: 150, hit: new Set() });
+        if (e.phase === 2) Game.later(0.35, () => G.hazards.push({ k: 'ring', x: e.x + e.face * 26, y: e.y, r: 10, sp: 170, max: 170, hit: new Set() }));
         FX.burst(e.x + e.face * 26, e.y, 0, 26, ['#e8dcc0', '#cdb68a'], 140, { g: 260 }); } }
     else if (e.state === 'slam') { e.anim = 'slam'; if (e.t > 0.6) set(e, 'idle'); }
     else if (e.state === 'wings') { e.anim = 'wings';

@@ -83,7 +83,7 @@ const EsfingeJefe = (() => {
     else if (e.state === 'leap') { e.anim = 'leap'; const p = Math.min(1, e.t / 0.55); e.x = lerp(e.from.x, e.to.x, p); e.y = lerp(e.from.y, e.to.y, p); e.face = Math.sign(e.to.x - e.from.x) || e.face;
       if (p >= 1) { set(e, 'land'); G.shake = 12; G.hitStop = 0.06; G.hazards = G.hazards.filter(z => z.k !== 'aim');
         for (const h of G.heroes) if (!h.down && Math.hypot(h.x - e.x, (h.y - e.y) * 1.6) < 48 && h.z < 6 && Game.hurtHero(h, 0.28, e)) { const a = Math.atan2(h.y - e.y, h.x - e.x); h.vx += Math.cos(a) * 260; h.vy += Math.sin(a) * 180; }
-        G.hazards.push({ k: 'ring', x: e.x, y: e.y, r: 12, sp: 190, max: e.phase === 2 ? 150 : 110, hit: new Set() });
+        G.hazards.push({ k: 'ring', x: e.x, y: e.y, r: 12, sp: 155, max: e.phase === 2 ? 150 : 110, hit: new Set() });
         FX.burst(e.x, e.y, 0, 30, ['#e8c890', '#d4a46a', '#fff0c0'], 160, { g: 260 }); } }
     else if (e.state === 'land') { e.anim = 'land'; if (e.t > 0.45) set(e, 'idle'); }
     else if (e.state === 'bwind') { e.anim = 'breath'; e.at = 0; if (!e.hitDone) { e.hitDone = true; G.hazards.push({ k: 'cone', x: e.x + e.face * 70, y: e.y, vx: e.face, vy: 0, r: 190, max: 0.42, t: 0, T: 0.7 }); } if (e.t > 0.7) set(e, 'breath'); }
