@@ -194,3 +194,24 @@ Metas de dificultad (jugador normal + compañero, 10 intentos): c19–c20 ganar 
     personas que ven avisos): Kitsune 100 % / 1,3, Cóndor 81 % / 4,1, Buziraco 81 % / 4,0, Orochi 50 % / 4,3. Queda
     entre la Kitsune y Orochi, en la meta del plan para c23–c25 (ganar 8–9 de 10, ~3 vidas).
   - Pruebas: films, bossgal3, err, chaos (78 partidas), `LVS=23 test/netw3-srt.js` (en línea igual en los dos aparatos).
+- **16 dic 2026** — **Tatacoa y la máquina Maestro.** Versión 3.5. Pedido de Ignacio: Tatacoa «está demasiado roto» (daño +
+  protección + cura), bajarlo un poquito sin que deje de ser el mejor ni dañarlo en la campaña; y el Maestro «es muy malo»,
+  peor que el Difícil.
+  - **Cómo se midió** (nuevo): `juegos/sortilegio/test/persona.js` (personas simuladas «nuevo», «normal», «habil», «pro»: ven
+    tarde, fallan, aprietan los mismos botones) y `test/duelo.js` (`A=habil B=4 R=4 node test/duelo.js`; también máquina
+    contra máquina y `MODE=tejo|hunt|altar|sumo`). `balance.js` no veía el problema: la máquina no usa la tormenta como una
+    persona (tormenta apenas se pueda + impulso para caerle encima al otro).
+  - **Tatacoa**: entre personas parejas ganaba 83–88 % (y 98 % a la máquina Difícil); se curaba ~57 de vida por ronda.
+    Ahora, contra otros magos, la tormenta cura 2 por s (antes 3) y un golpe le corta la cura 1,7 s (`sandHealPvp`,
+    `sandCut`); y aunque no se le puede fijar, el tiro de las personas sale hacia la tormenta (`stormFoe` en `04-mage.js`).
+    Queda en 66–75 % entre gente normal y ~50–54 % entre hábiles. Daño, piedras, duración y espera: iguales. **En la
+    campaña no cambia nada** (comprobado idéntico).
+  - **Máquina Normal y Difícil**: contra la tormenta ya no se quedan quietas: huyen y le tiran. En lo demás, idénticas.
+  - **Maestro** (`06b-maestro.js`, cerebro aparte): el viejo empataba con el Difícil (53–47) porque solo esquivaba lo que le
+    tiraban desde cerca (mientras más «rápido» el nivel, más corta la ventana), temblaba en el mismo sitio, fundía de más
+    (las dos manos ocupadas 4–5 s) y se iba a beber fuentes. El nuevo calcula por dónde pasa cada disparo, devuelve algunos
+    con Contraconjuro, entra y sale según quién tenga las manos listas, huye de la tormenta, juega bien el Tejo y la
+    Cacería, y tiene su gusto de hechizos por mago (`MAESTRO_DE`). Con reacción (0,33 s) y fallas para que se le pueda
+    ganar. Una persona hábil le gana 1 de cada 4 rondas (antes 1 de 2); al Difícil, 1 de 2. Con los 15 magos: 62–88 %.
+    Contra el Difícil: Tejo 92 %, Altar 89 %, Cacería 71 %, Sumo 90 %.
+  - El compañero de la campaña sigue siendo el `Bot(4)` de siempre (los jefes están nivelados con él).

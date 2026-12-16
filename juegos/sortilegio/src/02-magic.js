@@ -104,7 +104,7 @@ const CHARS = {
   catatumbo: { name: 'Catatumbo', title: 'relámpago errante', hands: ['wind', 'bolt'], hp: 144, speed: 1.15, sig: 'wind+bolt', trait: 'Sus rayos pegan 35 % más; esquiva más seguido y al esquivar a través del rival lo electrocuta.', look: 'catatumbo' },
   // 2.0 — más magos de los seis elementos de siempre
   cocuy:     { name: 'Cocuy', title: 'ermitaño del nevado', hands: ['water', 'wind'], hp: 148, speed: 1.0, sig: 'water+wind', trait: 'Congela 40 % más tiempo, no resbala en el hielo y el frío no lo frena.', look: 'cocuy' },
-  tatacoa:   { name: 'Tatacoa', title: 'caminante del desierto', hands: ['wind', 'earth'], hp: 144, speed: 0.98, sig: 'wind+earth', trait: 'Dentro de su tormenta de arena se cura, pero un golpe de otro mago le corta la cura un momento; sus muros aguantan más.', look: 'tatacoa' },
+  tatacoa:   { name: 'Tatacoa', title: 'caminante del desierto', hands: ['wind', 'earth'], hp: 144, speed: 0.98, sig: 'wind+earth', trait: 'Su tormenta lo cura (si otro mago le pega, se corta un momento); sus muros aguantan más.', look: 'tatacoa' },
   galeras:   { name: 'Galeras', title: 'forjador de tormentas', hands: ['fire', 'bolt'], hp: 146, speed: 1.06, sig: 'fire+bolt', trait: 'Carga los hechizos 30 % más rápido y camina mientras prepara el Plasma.', look: 'galeras' },
   // 2.0 — magos de Luz y Sombra
   zuhe:      { name: 'Zuhé', title: 'hijo del sol', hands: ['light', 'fire'], hp: 106, speed: 1.02, sig: 'fire+light', trait: 'Encandila 40 % más tiempo y cada golpe de luz lo cura; lo rodea un halo de sol.', look: 'zuhe' },
@@ -125,7 +125,7 @@ const TRAITS = {
   iguaque: { healMul: 1.5, lowRegen: 1.2 },
   catatumbo: { dashCd: 0.65, dashZap: 9, boltMul: 1.35 },
   cocuy: { iceWalk: 1, freezeMul: 1.4 },
-  tatacoa: { sandHeal: 3, sandHealPvp: 2, sandCut: 1.5, wallMul: 1.7, knockMul: 0.75 },
+  tatacoa: { sandHeal: 3, sandHealPvp: 2, sandCut: 1.7, wallMul: 1.7, knockMul: 0.75 },
   galeras: { chargeMul: 0.7, beamNoRoot: 1 },
   zuhe: { dazzleMul: 1.4, lightHeal: 1.4 },
   chia: { hexMul: 1.4, hexDmg: 1.55, hideRegen: 2 },

@@ -4,7 +4,8 @@
    peligroso, busca su distancia, elige hechizo según la situación (rival
    mojado → rayo, enredado → golpe grande...), carga, funde y a veces va a
    beber de una fuente. Cinco niveles para ir subiendo poco a poco:
-   0 aprendiz, 1 fácil, 2 normal, 3 difícil, 4 maestro (el difícil de antes).
+   0 aprendiz, 1 fácil, 2 normal, 3 difícil, 4 maestro (en la campaña, el compañero; en los demás
+   modos el Maestro es otro cerebro: 06b-maestro.js).
    react/think = qué tan rápido reacciona y decide · dodge = qué tanto esquiva · jit = cuánto
    falla la puntería · gap = pausa extra entre hechizos · lead = cuánto apunta adelante del rival ·
    dash = usa el impulso para esquivar · charge/fuse = qué tanto carga y funde · gran = usa el
