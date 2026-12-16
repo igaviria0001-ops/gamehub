@@ -42,10 +42,10 @@ Quinto juego de GameHub. RPG de acción **cooperativo** para dos: suben juntos l
 | 11 | Pisos 4 a 6 y la Cima | ✔ (reglas, los cuatro jefes, sótanos, el final, la tejedora y la maestra de armas) |
 | 12 | BABEL viva | ✔ (habitantes, mascotas, maldiciones, eventos al azar y premios graciosos) |
 | 13 | **Gráficos VI** · interfaz y menús | ✔ (portada, oficio, partidas, pausa, barra de arriba, mapa, dones, puestos del campamento, transiciones y el álbum de fotos) |
-| 14 | Modos y GameHub | — |
-| 15 | Sonido y música | — |
-| 16 | **Gráficos VII** · pulido final | — |
-| 17 | Pruebas y lanzamiento | — |
+| 14 | Modos y GameHub | ✔ (la Arena, ascenso corto, torre de la semana, practicar con la maestra, torneo) |
+| 15 | Sonido y música | ✔ (todo fabricado con código; falta que Ignacio lo oiga y diga qué le cambia) |
+| 16 | **Gráficos VII** · pulido final | ✔ (formas propias de las piezas por mundo, calidad, fluidez medida; se afina con lo que diga Ignacio) |
+| 17 | Pruebas y lanzamiento | en la rama ya es el quinto juego (`GAMES`), versión 1.0, con todas las pruebas; **falta el sí de Ignacio para publicarlo en `main`** |
 
 ## Cómo retomar
 
@@ -170,7 +170,29 @@ Quinto juego de GameHub. RPG de acción **cooperativo** para dos: suben juntos l
   - **C. Balance con dinámica de RPG** (fase 14 para los modos y, sobre todo, fase 17): curva de vida y daño de criaturas y jefes por piso, para uno, dos y con la máquina; economía de oro (lo que se gana contra precios de mercader, forja, templar, ambulante); rarezas del botín y lo que suben las maldiciones; nivel y talentos del oficio; que cada piso cueste un poco más y que mejorar el equipo se sienta. Medirlo con partidas automáticas (la máquina jugando los dos héroes, muchas semillas): tiempo por piso, caídas, oro, nivel; ajustar con números y dejar la tabla en este archivo.
   - **D. Para quien no le corra fluido** (fase 16, sin descuidarlo antes): medir con el procesador frenado (Playwright/CDP `Emulation.setCPUThrottlingRate` 4× y 6×, y la red de datos móviles en línea) en salas pesadas (jefes, tormenta, festival, rastro de dones, Ascensión); opción **Calidad** en Opciones (automática / alta / media / baja: resolución, partículas, luz, sombras, rayos de sol) además del ajuste automático que ya existe (`FX.budget`, `dprCap`); cero trabas al cambiar de sala (hornear antes, no en el momento); que nada pare el dibujo (ya: `10-main`). Lo del jefe que se trababa fue en el celular de un amigo.
   - **E. Que todo se vea lo mejor posible**: en cada fase de gráficos (13 y 16) revisar captura por captura habitantes, eventos, campamento, menús y efectos en los dos tamaños, y corregir lo que no esté a la altura del resto.
-- **Siguiente (en este orden): la fase 14, Modos y GameHub** (ver el doc, sección «Modos»: Ascenso corto, Torre de la semana, la Arena chica para el torneo, el enlace con GameHub y «practicar en la Arena» de la maestra de armas). Después las fases 15 a 17 en orden, con B, C, D y E del pedido 10 en las fases que dice.
+- **PEDIDO DE IGNACIO (16 dic): equilibrio.** Que quede bien, pero sin demoras innecesarias: juntar partes en la misma tanda, una ronda de pruebas por parte grande y pulir lo que de verdad se nota al jugar.
+- **Fases 14 a 17 — hechas en la rama el 16 dic (versión 1.0).** Cómo está hecho:
+  - `05ga-zurkhaneh.js`: la sala de la Arena (foso de ocho lados `oct`, público que salta con `R.vitor`, morshed, campana `R.campana`).
+  - `07y-arena.js` (`Arena`): el duelo. Cada héroe lleva una «sombra» en `G.foes` (`e.duel`) que es el blanco del otro; el núcleo (`07-game`) se salta la propia. `G.duel` = fase, reloj, rondas, furia, reliquia. El piso del duelo es inventado (90 + lugar, `Arena.plan`): por eso en línea no hubo que mandar nada nuevo para armar la sala; el marcador va en `du`. `Arena.torneo(…)` (Hub y en línea) y `Arena.practica()` (desde el patio de Gordafarid; guarda y devuelve el campamento tal cual). Balance de oficios en `K` (medido con la máquina: 46 a 58 %).
+  - `07z-modos.js` (`Modos`): ascenso corto (`Modos.corta(kinds, piso)` arma la partida con el equipo típico de esa altura) y torre de la semana (semilla y maldición salen del número de la semana; cambia el lunes a medianoche en Colombia). Llaves nuevas: `bab_alcance`, `bab_semana`. Las marcas de los amigos llegan por la red al jugar en línea. Menú: pantalla 7 («La torre de la semana y más»).
+  - `06d-sonido.js` (`Son`): instrumentos, efectos, música y ambiente fabricados; se hornean de a poquito (nunca en un cuadro cargado). Un tema de ocho compases (`TEMA`) que cada mundo toca con su escala y sus instrumentos (`MUNDO`), en calma, pelea y jefe. Los efectos salen de `FX.play` y de mirar lo que cambia (`Son.mira`), así que en línea cada aparato hace los suyos. Llave `bab_sonido`.
+  - `09pa-opciones.js` (`Opciones`, pantalla 8): música, efectos, calidad y pantalla completa. Llave `bab_calidad`. `Render.calidad`: alta, media (3 px por pixel de arte), baja (2) y automática (baja por pasos sola).
+  - `03-rig.js`: `tocado` y `hombros`: la forma propia de las piezas de cada mundo (nemes, corona de Angkor, plumas, piel y alas, yelmo en punta, aro de estrellas).
+  - Balance (pedido 10-C): `DANO` por piso en `07-game` y más criaturas desde el piso 4. Medido con `test/balance.js` (la máquina esquivando poco y el equipo típico de cada piso):
+
+    | Piso | Combate | Vida que les queda | Jefe |
+    |---|---|---|---|
+    | 1 | 26 s | 82 % | 43 s |
+    | 2 | 33 s | 85 % | 41 s |
+    | 3 | 35 s | 82 % | 52 s |
+    | 4 | 30 s | 85 % | 61 s |
+    | 5 | 37 s | 82 % | 57 s |
+    | 6 | 40 s | 78 % | 81 s |
+    | 7 | 41 s | 79 % | 139 s |
+
+  - Fluidez medida con el procesador 4 veces más lento: la lógica 0,5 ms por cuadro, el dibujo de 7 a 18 ms, armar una sala ~130 ms (queda debajo de la cortina negra).
+  - En la portada (rama): BABEL pasó de `LAB` a `GAMES`, cinco tajadas, textos de «cinco juegos», foto de la Arena. Pruebas nuevas: `juegos/babel/test/arena.js`, `modos.js`, `sonido.js`, `balance.js` y `test/babelhub.js`; `test/netbabel.js` también prueba el duelo y la semana en línea.
+- **Siguiente:** 1) **preguntarle a Ignacio si se publica** (`main`): contarle primero, y con su sí, `git checkout main && git pull --ff-only && git merge --ff-only juego-babel && git -c push.negotiate=true push`, y republicar el artefacto de GameHub. 2) Con lo que diga al oírlo y jugarlo (volumen, instrumentos, dificultad), ajustar. 3) Prueba real con dos celulares.
 
 ## Bitácora
 
@@ -208,3 +230,6 @@ Quinto juego de GameHub. RPG de acción **cooperativo** para dos: suben juntos l
 | 10 dic 2026 | **Pedido 10 de Ignacio anotado** (al cerrar la tanda): calma y perfección; no volver a publicar en GameHub hasta terminar; que lo importante siempre toque en una partida (inventario, garantías por camino, eventos sin repetir, «mala suerte acumulada»); revisar lo hecho con prisa; balance de RPG; soluciones para quien no le corra fluido. Ver «PEDIDO 10» en «Estado actual». Siguiente: 10-A y luego la fase 13. |
 | 16 dic 2026 | **Pedido 10-A: lo importante siempre toca (versión 0.26).** El destino de cada partida se reparte con la semilla (eventos sin repetir, la Viajera, sótanos, santuarios, encuentros) y lo importante tiene puerta desde cualquier camino; la grieta, en toda su fila. Mala suerte acumulada en `bab_suerte`: lo raro nunca falta más de dos partidas seguidas. Señales nuevas en puertas y mapa. Las partidas viejas conservan su mapa. Prueba nueva `garantias.js`. |
 | 16 dic 2026 | **Fase 13 terminada: interfaz y menús en pixel art (versión 0.26).** Piezas comunes (`05i-iu.js`), la portada con la torre al amanecer, elegir oficio en nichos con cualidades y compañero a elección, partidas como tarjetas ilustradas, pausa, barra de arriba nueva, mapa del piso, dones, mochila, forja (también con el baúl), telar, patio de armas, corral, pociones, letreros, globos, transición de piso con la viñeta del mundo nuevo, y el álbum de fotos automáticas (`09r-album.js`). Pruebas nuevas `menus.js` y `album.js`; todas las pruebas esperan tiempo de juego (`test/util.js`), así no fallan en máquinas lentas. |
+| 16 dic 2026 | **Fase 14 terminada: la Arena, el ascenso corto y la torre de la semana (versión 0.27).** El duelo uno contra uno en la Zurkhaneh de Persia (y en seis lugares más de la torre): rondas de 60 s, furia, esquives, la reliquia de la campana y un don para el que pierde; para el torneo de GameHub, en línea y para practicar con Gordafarid. Ascenso corto de tres pisos desde uno ya alcanzado. Torre de la semana con la misma semilla y maldición para todos y marcas que se comparten solas al jugar en línea. De paso se corrigió el aro de color bajo los héroes, que se dibujaba con el chakram. |
+| 16 dic 2026 | **Fase 15 terminada: sonido y música (versión 0.27).** Un tema que cada mundo toca con sus instrumentos, en calma, pelea y jefe; más de cien sonidos fabricados con código; ambiente de cada lugar; pantalla de Opciones con volumen, calidad y pantalla completa. |
+| 16 dic 2026 | **Fases 16 y 17 en la rama (versión 1.0).** Tocados y hombreras con la forma de cada mundo, calidad automática, curva de dificultad medida con la máquina y BABEL como quinto juego de GameHub, con torneo. **Sin publicar:** espera el sí de Ignacio. |
