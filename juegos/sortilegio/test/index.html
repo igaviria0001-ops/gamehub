@@ -380,7 +380,7 @@ function noise2(x, y) {
 function fbm2(x, y, oct = 4) { let v = 0, a = 0.5, n = 0; for (let k = 0; k < oct; k++) { v += a * noise2(x, y); n += a; x = x * 2.03 + 17.1; y = y * 2.03 + 9.7; a *= 0.5; } return v / n; }
 
 /* ---------- guardado (prefijo propio: no choca con los otros juegos) ---------- */
-const GAME_META = { id: 'sortilegio', name: 'Sortilegio', version: '3.4', storagePrefix: 'srt_', players: 2 };
+const GAME_META = { id: 'sortilegio', name: 'Sortilegio', version: '3.5', storagePrefix: 'srt_', players: 2 };
 const Store = {
   get(k, def) { try { const v = localStorage.getItem(GAME_META.storagePrefix + k); return v == null ? def : JSON.parse(v); } catch (e) { return def; } },
   set(k, v) { try { localStorage.setItem(GAME_META.storagePrefix + k, JSON.stringify(v)); } catch (e) { /* sin guardado */ } },
@@ -1786,7 +1786,7 @@ const FUSIONS = {
   'water+earth': { name: 'Alud de lodo', kind: 'mudslide', cd: 4.0, speed: 440, range: 340, half: 0.55, dmg: 15, stun: 0.3, knock: 420, wet: 2.5, slow: 0.55, life: 6, tip: 'Una avalancha de barro avanza y arrastra: tumba, empuja, moja, deshace proyectiles y deja lodo que frena y no deja esquivar.' },
   'water+plant': { name: 'Flor de vida', kind: 'bloom', cd: 5.0, r: 104, life: 5, hps: 6.5, pollen: 2.5, pulse: 1.5, pulseDmg: 4, end: 7, endRoot: 0.8, endHeal: 6, tip: 'Un loto gigante: cura a los tuyos y les quita quemaduras, maleficios y enredos; al rival lo frena y lo quema con polen, cada latido lo empuja afuera y al cerrarse lo enreda.' },
   'water+bolt':  { name: 'Tormenta', kind: 'storm', cd: 4.5, range: 300, r: 122, life: 4.5, every: 0.5, sr: 48, dmg: 6.5, tip: 'Nube que moja y suelta rayos.' },
-  'wind+earth':  { name: 'Tormenta de arena', kind: 'sandstorm', cd: 5.0, r: 160, life: 3.8, dps: 2, rocks: 4, rockDmg: 5, burst: 320, burstDmg: 4, tip: 'Un torbellino de arena y piedras te envuelve: las piedras golpean, las balas se deshacen y adentro nadie te puede apuntar.' },
+  'wind+earth':  { name: 'Tormenta de arena', kind: 'sandstorm', cd: 5.0, r: 160, life: 3.8, dps: 2, rocks: 4, rockDmg: 5, burst: 320, burstDmg: 4, tip: 'Un torbellino de arena y piedras te envuelve: las piedras golpean, las balas se deshacen y adentro nadie te puede fijar (pero el tiro sí sale hacia la tormenta).' },
   'wind+plant':  { name: 'Pétalos', kind: 'petals', cd: 4.0, n: 8, speed: 390, turn: 4.2, dmg: 3.2, life: 2.6, r: 8, tip: 'Enjambre que busca al rival.' },
   'wind+bolt':   { name: 'Bola de rayo', kind: 'proj', cd: 4.0, speed: 720, r: 18, life: 2.4, dmg: 15, stun: 0.35, bounce: 3, chain: 150, arc: 150, arcDmg: 3, arcEvery: 0.45, tip: 'Una bola de relámpago que rebota hasta tres veces y suelta rayos a quien pase cerca.' },
   'earth+plant': { name: 'Raíces', kind: 'roots', cd: 4.0, speed: 640, range: 430, r: 20, dmg: 15, root: 1.7, fan: 0.2, tip: 'Tres raíces corren por el suelo y revientan hacia arriba: la que toque primero, inmoviliza.' },
@@ -1820,7 +1820,7 @@ const CHARS = {
   catatumbo: { name: 'Catatumbo', title: 'relámpago errante', hands: ['wind', 'bolt'], hp: 144, speed: 1.15, sig: 'wind+bolt', trait: 'Sus rayos pegan 35 % más; esquiva más seguido y al esquivar a través del rival lo electrocuta.', look: 'catatumbo' },
   // 2.0 — más magos de los seis elementos de siempre
   cocuy:     { name: 'Cocuy', title: 'ermitaño del nevado', hands: ['water', 'wind'], hp: 148, speed: 1.0, sig: 'water+wind', trait: 'Congela 40 % más tiempo, no resbala en el hielo y el frío no lo frena.', look: 'cocuy' },
-  tatacoa:   { name: 'Tatacoa', title: 'caminante del desierto', hands: ['wind', 'earth'], hp: 144, speed: 0.98, sig: 'wind+earth', trait: 'Dentro de su tormenta de arena se cura; sus muros aguantan más.', look: 'tatacoa' },
+  tatacoa:   { name: 'Tatacoa', title: 'caminante del desierto', hands: ['wind', 'earth'], hp: 144, speed: 0.98, sig: 'wind+earth', trait: 'Dentro de su tormenta de arena se cura, pero un golpe de otro mago le corta la cura un momento; sus muros aguantan más.', look: 'tatacoa' },
   galeras:   { name: 'Galeras', title: 'forjador de tormentas', hands: ['fire', 'bolt'], hp: 146, speed: 1.06, sig: 'fire+bolt', trait: 'Carga los hechizos 30 % más rápido y camina mientras prepara el Plasma.', look: 'galeras' },
   // 2.0 — magos de Luz y Sombra
   zuhe:      { name: 'Zuhé', title: 'hijo del sol', hands: ['light', 'fire'], hp: 106, speed: 1.02, sig: 'fire+light', trait: 'Encandila 40 % más tiempo y cada golpe de luz lo cura; lo rodea un halo de sol.', look: 'zuhe' },
@@ -1841,7 +1841,7 @@ const TRAITS = {
   iguaque: { healMul: 1.5, lowRegen: 1.2 },
   catatumbo: { dashCd: 0.65, dashZap: 9, boltMul: 1.35 },
   cocuy: { iceWalk: 1, freezeMul: 1.4 },
-  tatacoa: { sandHeal: 3, wallMul: 1.7, knockMul: 0.75 },
+  tatacoa: { sandHeal: 3, sandHealPvp: 2, sandCut: 1.5, wallMul: 1.7, knockMul: 0.75 },
   galeras: { chargeMul: 0.7, beamNoRoot: 1 },
   zuhe: { dazzleMul: 1.4, lightHeal: 1.4 },
   chia: { hexMul: 1.4, hexDmg: 1.55, hideRegen: 2 },
@@ -2570,8 +2570,13 @@ class Mage extends Unit {
       ang = Math.atan2(ty - this.y, tx - this.x);
       return { ang, target, dist: hypot(target.x - this.x, target.y - this.y), tx, ty };
     }
+    // escondido en su tormenta de arena: no se le puede fijar, pero la tormenta sí se ve: el tiro va hacia ella (más o menos)
+    const s = this.stormFoe(G, range * 1.2 + 120);
+    if (s) { const dx = s.x - this.x, dy = s.y - this.y, d = hypot(dx, dy), a0 = Math.atan2(dy, dx); if (d > 1 && Math.abs(angDiff(this.face, a0)) < 0.85) { ang = a0 + Math.sin(G.time * 5.3 + s.id) * Math.min(0.3, 60 / d); return { ang, target: null, dist: d, storm: s, tx: this.x + Math.cos(ang) * d, ty: this.y + Math.sin(ang) * d }; } }
     return { ang, target: null, dist: range };
   }
+  // la tormenta de arena de un mago rival más cercana (en la campaña no hay)
+  stormFoe(G, maxD = 700) { if (G.mode === 'camp') return null; let b = null, bd = maxD; for (const s of G.spells) { if (s.t !== 'sandstorm' || s.dead || s.team === this.team) continue; const d = hypot(s.x - this.x, s.y - this.y); if (d < bd) { bd = d; b = s; } } return b; }
   sourceHere(G) {
     for (const s of G.sources) if (s.cd <= 0 && dist2(s.x, s.y, this.x, this.y) < 44 * 44) return s;
     return null;
@@ -2629,7 +2634,7 @@ class Mage extends Unit {
       if (inp.aim != null) want = inp.aim;
       else if (charging && this.lockOn && this.lockOn.alive && this.lockOn.st.hidden <= 0) want = Math.atan2(this.lockOn.y - this.y, this.lockOn.x - this.x);
       else if (ml > 0.2) want = Math.atan2(my, mx);
-      else if (this.stillT > 0.08 && !charging) { const f = this.ctrl ? this.nearestFoe(G, 900) : this.autoFace(G); if (f) want = Math.atan2(f.y - this.y, f.x - this.x); }
+      else if (this.stillT > 0.08 && !charging) { const f = this.ctrl ? this.nearestFoe(G, 900) : this.autoFace(G) || this.stormFoe(G); if (f) want = Math.atan2(f.y - this.y, f.x - this.x); }
       if (want != null) { if (inp.aim != null || this.ctrl) this.face = want; else this.face += clamp(angDiff(this.face, want), -26 * dt, 26 * dt); }
       if (!this.ctrl && !charging) { const a = this.aim(G, 700); this.pickU = a.target && !a.target.spot ? a.target : null; }
     }
@@ -2824,6 +2829,7 @@ const Spells = (() => {
   function aimPoint(G, m, range, lead = 0) {
     const a = m.aim(G, range, 0); let tx, ty;
     if (a.target && a.dist <= range * 1.15) { tx = a.target.x + a.target.vx * lead; ty = a.target.y + a.target.vy * lead; }
+    else if (a.storm && a.dist <= range * 1.15) { tx = a.tx; ty = a.ty; }
     else { tx = m.x + Math.cos(a.ang) * range * 0.85; ty = m.y + Math.sin(a.ang) * range * 0.85; }
     const d = hypot(tx - m.x, ty - m.y); if (d > range) { tx = m.x + (tx - m.x) / d * range; ty = m.y + (ty - m.y) / d * range; }
     return { tx: clamp(tx, 30, G.T.W - 30), ty: clamp(ty, 30, G.T.H - 30), ang: a.ang };
@@ -3520,7 +3526,7 @@ const Earth = (() => {
   const dashing = u => u.isMage && ((u.dash && u.dash.t > 0) || u.iframes > 0.05);
   // a quién va dirigido: el rival marcado o en la mira (no las «metas» de la campaña), o un punto al frente
   function pickTarget(G, m, range) {
-    const a = m.aim(G, range, 0), tg = a.target && !a.target.spot && a.dist <= range * 1.15 ? a.target : null, d = Math.min(range, 260);
+    const a = m.aim(G, range, 0), tg = a.target && !a.target.spot && a.dist <= range * 1.15 ? a.target : null, d = Math.min(range, a.storm ? a.dist : 260);
     return { tg, ang: a.ang, x: tg ? tg.x : clamp(m.x + Math.cos(a.ang) * d, 30, G.T.W - 30), y: tg ? tg.y : clamp(m.y + Math.sin(a.ang) * d, 30, G.T.H - 30) };
   }
 
@@ -3574,13 +3580,20 @@ const Earth = (() => {
     }
   }
 
+  // Tatacoa se cura dentro de su tormenta. En la campaña, como siempre; contra otros magos, menos, y un golpe (no el daño
+  // continuo) le corta la cura un momento: así se le gana sin quitarle lo suyo
+  function sandHeal(G, m, dt) {
+    if (G.mode !== 'camp') { if (m.hitT >= 0.39) m._sandCut = G.time + m.tr.sandCut; if (G.time < (m._sandCut || 0)) return; }
+    m.heal(G, (G.mode === 'camp' ? m.tr.sandHeal : m.tr.sandHealPvp) * dt); m._healT = 0.3;
+  }
+
   /* ---------- paso de tiempo ---------- */
   function step(G, s, dt) {
     const T = G.T;
     switch (s.t) {
       case 'sandstorm': {
         const m = G.mages[s.by];
-        if (m && m.alive) { s.x = m.x; s.y = m.y; m.st.hidden = Math.max(m.st.hidden, 0.2); if (m.tr.sandHeal) { m.heal(G, m.tr.sandHeal * dt); m._healT = 0.3; } }
+        if (m && m.alive) { s.x = m.x; s.y = m.y; m.st.hidden = Math.max(m.st.hidden, 0.2); if (m.tr.sandHeal) sandHeal(G, m, dt); }
         s.grow = Math.min(1, s.grow + dt * 3.2); s.rot += dt * (2.5 + (1 - s.grow) * 3);
         const R0 = s.r * 0.6 * (0.4 + 0.6 * s.grow);
         // piedras que giran: golpean a los rivales y deshacen sus proyectiles
@@ -3758,6 +3771,8 @@ const BOT_LV = [
 ];
 const BOT_MAX = BOT_LV.length - 1;
 const DIRS16 = Array.from({ length: 16 }, (_, k) => [Math.cos(k / 16 * TAU), Math.sin(k / 16 * TAU)]);
+// hechizos que sirven aunque no se pueda fijar al rival (van hacia la tormenta o salen alrededor de uno)
+const A_CIEGAS = new Set(['proj', 'lob', 'wave', 'strike', 'mudslide', 'storm', 'cloud', 'meteor', 'bog', 'nova', 'firenado', 'vortex', 'sandstorm', 'bloom', 'wisps', 'mines', 'frost', 'thorns']);
 class Bot {
   constructor(level = 2) { this.lv = clamp(level | 0, 0, BOT_MAX); this.P = BOT_LV[this.lv]; this.inp = { mx: 0, my: 0, h: [false, false], dash: false, aim: null }; this.plan = null; this.thinkT = 0; this.castT = 0.8; this.dir = [0, 0]; this.dodged = new Set(); this.goal = null; this.absorbT = 2; this.strafe = 1; this.strafeT = 0; }
   // rival más útil: el mago (o criatura) más cercano
@@ -3766,6 +3781,8 @@ class Bot {
     for (const u of G.units) { if (!u.alive || u.team === m.team) continue; const dec = u.obj === 'decoy' && u.foolK < this.P.fool; if (u.obj && !dec) continue; if (u.isMage && u.st.hidden > 0 && G.mode !== 'camp') continue; if (u.st.sunk > 0) continue; const d = hypot(u.x - m.x, u.y - m.y) - (u.isMage || dec ? 120 : 0); if (d < bd) { bd = d; best = u; } }
     return best;
   }
+  // un rival escondido, como bulto: dónde se ve la tormenta (o dónde se le vio por última vez)
+  sombra(x, y, st) { return { x, y, vx: 0, vy: 0, r: 20, st: { hidden: 1, wet: 0, root: 0, stun: 0, frozen: 0 }, oculto: st || 1, isMage: false, hands: null }; }
   danger(G, x, y, m) {
     const T = G.T, i = Terrain.idx(T, x, y); if (i < 0) return 50;
     let d = 0; const b = T.base[i];
@@ -3818,6 +3835,15 @@ class Bot {
     let f = this.target(G, m), modeGoal = null;
     if (G.mode !== 'duel' && G.mode !== 'free') ({ f, modeGoal } = this.modeTarget(G, m, f));
     if (!modeGoal && G.runes && G.runes.length) { const r = G.runes[0], d = hypot(r.x - m.x, r.y - m.y), df = f ? hypot(r.x - f.x, r.y - f.y) : 999; if (d < 520 && (d < df + 80 || P.runes)) modeGoal = [r.x, r.y]; }
+    // la tormenta de arena del otro: no hay a quién fijar, pero la tormenta se ve → alejarse (con impulso si ya está adentro) y tirarle
+    let st = null, salir = null;
+    if (!f && !modeGoal && this.lv >= 2 && (st = m.stormFoe(G, 520))) {
+      const dx = m.x - st.x, dy = m.y - st.y, l = hypot(dx, dy) || 1, W = G.T.W, H = G.T.H; let ux = dx / l, uy = dy / l;
+      if (m.x + ux * 170 < 60 || m.y + uy * 170 < 60 || m.x + ux * 170 > W - 60 || m.y + uy * 170 > H - 60) { const k = -uy * (W / 2 - m.x) + ux * (H / 2 - m.y) >= 0 ? 1 : -1; [ux, uy] = [-uy * k, ux * k]; }
+      if (l < 330) modeGoal = [clamp(m.x + ux * 170, 50, W - 50), clamp(m.y + uy * 170, 50, H - 50)];
+      if (l < st.r + 20 && m.dash.charges > 0 && !this.dodged.has('t' + st.id + m.dash.charges)) { this.dodged.add('t' + st.id + m.dash.charges); if (G.rng() < P.dodge * P.dash) salir = [ux, uy]; }
+      f = this.sombra(st.x, st.y, st);
+    }
     this.thinkT -= dt; this.castT -= dt; this.absorbT -= dt; this.strafeT -= dt;
     if (this.strafeT <= 0) { this.strafeT = 1 + G.rng() * 2; this.strafe = G.rng() < 0.5 ? -1 : 1; }
     // ---- seguir un plan de lanzamiento ----
@@ -3840,6 +3866,7 @@ class Bot {
         else if (!drop(40) && !drop(80)) { this.dir = [sx, sy]; this.thinkT = 0.3; }
       }
     }
+    if (salir && !I.dash && this.danger(G, m.x + salir[0] * 150, m.y + salir[1] * 150, m) < 50) { I.mx = salir[0]; I.my = salir[1]; I.dash = true; this.dir = salir; this.thinkT = 0.25; }
     // ---- soltarse: la sombra de la Fosa o el anillo de la jaula encima → esquivar hacia afuera ----
     if (!I.dash && m.dash.charges > 0) for (const s of G.spells) {
       if (s.team === m.team || s.dead || !((s.t === 'maw' && s.phase === 0) || (s.t === 'crystal' && s.phase === 0)) || this.dodged.has(s.id)) continue;
@@ -4054,14 +4081,16 @@ class Bot {
     for (let k = 0; k < 2; k++) {
       if (!ready(k) || this.fuseOnly) continue; const el = H[k].el;
       const S0 = SPELLS[el][0], S1 = SPELLS[el][1];
-      const q = val(S0, el, 1, false); opts.push({ keys: [k], hold: 0.06, v: q.v - S0.cd * 1.2, lead: q.lead, still: q.still });
-      if (G.rng() < P.charge) { const c = val(S1, el, 2, false); opts.push({ keys: [k], hold: HOLD_FULL + 0.06, v: c.v * 0.85 - S1.cd * 1.2 - (d < 160 ? 4 : 0), lead: c.lead, still: c.still }); }
+      const q = val(S0, el, 1, false); opts.push({ keys: [k], hold: 0.06, v: q.v - S0.cd * 1.2, lead: q.lead, still: q.still, q: q.v, S: S0, tipo: 0 });
+      if (G.rng() < P.charge) { const c = val(S1, el, 2, false); opts.push({ keys: [k], hold: HOLD_FULL + 0.06, v: c.v * 0.85 - S1.cd * 1.2 - (d < 160 ? 4 : 0), lead: c.lead, still: c.still, q: c.v, S: S1, tipo: 1 }); }
     }
     if (ready(0) && ready(1)) {
       let S, fus = true; if (H[0].el === H[1].el) S = SPELLS[H[0].el][1]; else S = FUSIONS[fuseKey(H[0].el, H[1].el)];
-      const q = val(S, null, 2, fus); opts.push({ keys: [0, 1], hold: 0.12, v: (q.v * (m.emb >= 100 ? 1.6 * P.gran : 1) - S.cd * 0.8) * (m.emb >= 100 && !P.gran ? 0 : P.fuse), lead: q.lead, still: q.still });
+      const q = val(S, null, 2, fus); opts.push({ keys: [0, 1], hold: 0.12, v: (q.v * (m.emb >= 100 ? 1.6 * P.gran : 1) - S.cd * 0.8) * (m.emb >= 100 && !P.gran ? 0 : P.fuse), lead: q.lead, still: q.still, q: q.v, S, tipo: 2 });
     }
     if (!opts.length) return;
+    if (f.oculto) for (const o of opts) if (!A_CIEGAS.has(o.S.kind)) o.v *= 0.1; // (a una tormenta solo se le tira lo que no necesita fijar a nadie)
+    if (this.pesa) this.pesa(opts, G, m, f, d, vis); // (el Maestro pesa las opciones a su manera)
     if (this.prefer && opts.some(o => o.keys.some(k => H[k].el === this.prefer))) for (const o of opts) { const els = o.keys.map(k => H[k].el); if (els.includes(this.prefer)) o.v = o.v * 2.2 + 8; else o.v *= 0.5; }
     if (this.fuseOnly) for (const o of opts) o.v = d < this.fuseR + 30 ? Math.max(o.v, 14) : 0;
     opts.forEach(o => (o.v += G.rng() * P.noise));
@@ -4070,6 +4099,169 @@ class Bot {
     this.plan = { keys: o.keys, hold: o.hold, t: 0, lead: o.lead * P.lead, jit: (G.rng() - 0.5) * 2 * P.jit, still: o.still };
   }
   lineClear(G, m, f) { let ok = true; Terrain.forLine(G.T, m.x, m.y, f.x, f.y, i => { if (Terrain.solid(G.T, i)) { ok = false; return false; } }); return ok; }
+}
+
+/* ===== 06b-maestro.js ===== */
+/* =========================================================================
+   EL MAESTRO — el nivel más alto de la máquina (duelo y demás modos; en la
+   campaña la pareja sigue siendo el Bot de siempre). Usa las mismas teclas y
+   las mismas reglas que una persona, con tiempo de reacción y con fallas:
+   · Mira cada disparo, calcula por dónde va a pasar y escoge el paso que de
+     verdad lo saca (antes solo esquivaba lo que le tiraban desde cerca).
+   · A veces devuelve el disparo con un Contraconjuro.
+   · Se mueve decidido (no tiembla en el mismo sitio), no se deja arrinconar y
+     entra o sale según quién tenga las manos listas.
+   · Escoge el hechizo por lo que rinde con ese mago, no siempre la fusión.
+   · Sabe qué hacer contra quien se esconde (tormenta de arena, vapor).
+   ========================================================================= */
+const MAESTRO = {
+  rt: 0.33, rtSd: 0.07, falla: 0.5,       // tarda esto en ver un disparo; tantas veces lo ve tarde
+  contra: 0.3,                            // qué tanto intenta el Contraconjuro
+  piensa: 0.09, firme: 7,                 // cada cuánto decide el paso y qué tanto sostiene la dirección
+  gap: 0.33, gapR: 0.3,                  // respiro entre hechizos
+  lead: 0.7,                              // cuánto se adelanta al rival que corre
+  lam: 4,                                 // lo que cuesta ocupar una mano un segundo
+  dist: 1, noise: 1.5, bebe: 0.1,
+  w: [1, 0.6, 2.4],                        // gusto por rápido, cargado y fusión
+};
+// lo de cada mago (medido con test/duelo.js)
+const MAESTRO_DE = {
+  candela: { w: [1, 0.8, 2.4] }, cocuy: { w: [1, 0.6, 3] }, galeras: { w: [1, 0.7, 3.3], dist: 1.1 }, zuhe: { w: [1, 0.6, 2.8], dist: 1.2 },
+  chia: { w: [1.3, 1, 3], dist: 1.2 }, tota: { w: [1.2, 1.1, 2.4], dist: 1.25 }, fuji: { w: [1.2, 1.2, 2], dist: 1.2 }, yoshino: { w: [1.2, 0.5, 2.4], dist: 1.1 },
+  tatacoa: { w: [1, 0.5, 3.2] },
+};
+class Maestro extends Bot {
+  constructor(cid) {
+    super(BOT_MAX); this.Q = Object.assign({}, MAESTRO, MAESTRO_DE[cid] || {}); this.P = Object.assign({}, BOT_LV[BOT_MAX], { noise: 0, lead: 0, jit: 0, charge: 1, fuse: 1, gran: 1 });
+    this.vio = new Map(); this.ult = null; this.ccT = 0;
+  }
+  // cuándo ve cada hechizo del rival
+  ve(G, s) {
+    let k = this.vio.get(s.id); if (!k) { const Q = this.Q; k = { t: G.time + Math.max(0.08, Q.rt + (G.rng() - 0.5) * 2 * Q.rtSd) + (G.rng() < Q.falla ? 0.3 : 0), cc: G.rng() < Q.contra }; if (this.vio.size > 120) this.vio.clear(); this.vio.set(s.id, k); }
+    return G.time >= k.t ? k : null;
+  }
+  // el rival, aunque esté escondido: en su tormenta se ve la tormenta; en el vapor, donde se le vio
+  target(G, m) {
+    const f = super.target(G, m); if (f) { if (f.isMage) this.ult = { x: f.x, y: f.y, u: f }; return f; }
+    const st = m.stormFoe(G, 900); if (st) return this.sombra(st.x, st.y, st);
+    const u = this.ult && this.ult.u; if (u && u.alive && u.st.hidden > 0 && !(u.st.sunk > 0)) return this.sombra(this.ult.x, this.ult.y, null);
+    return null;
+  }
+  // peligro que deja un paso: (dx,dy) dirección, v velocidad, con o sin impulso
+  riesgo(G, m, dx, dy, v, dash, L) {
+    let c = 0; const D = 156, x1 = m.x + dx * D, y1 = m.y + dy * D, v0 = dash ? v * 0.6 : v;
+    for (const p of L) {
+      const t0 = dash ? 0.17 : 0, px = p.x + p.vx * t0, py = p.y + p.vy * t0, x0 = dash ? x1 : m.x, y0 = dash ? y1 : m.y, rx = px - x0, ry = py - y0, wx = p.vx - dx * v0, wy = p.vy - dy * v0, w2 = wx * wx + wy * wy || 1;
+      const t = clamp(-(rx * wx + ry * wy) / w2, 0, 0.75), e = hypot(rx + wx * t, ry + wy * t) - m.r - p.r; if (e > 26) continue;
+      c += p.d * (e < 2 ? 1 : 1 - (e - 2) / 24) * (p.h ? 0.7 : 1);
+    }
+    return c;
+  }
+  read(G, m, dt) {
+    const I = this.inp, Q = this.Q; I.dash = false;
+    let f = this.target(G, m), modeGoal = null; const duelo = G.mode === 'duel' || G.mode === 'free';
+    if (!duelo) ({ f, modeGoal } = this.modeTarget(G, m, f));
+    this.thinkT -= dt; this.castT -= dt; this.absorbT -= dt; this.strafeT -= dt; this.ccT -= dt;
+    if (this.strafeT <= 0) { this.strafeT = 0.7 + G.rng() * 1.6; this.strafe = G.rng() < 0.5 ? -1 : 1; }
+    const d = f ? hypot(f.x - m.x, f.y - m.y) : 999, foe = f && f.isMage ? f : null;
+    // ---- el hechizo que está lanzando ----
+    if (this.plan) {
+      const p = this.plan; p.t += dt;
+      if (f) { const lead = f.oculto ? 0 : p.lead || 0; I.aim = Math.atan2(f.y + f.vy * lead - m.y, f.x + f.vx * lead - m.x); }
+      I.h = [p.keys.includes(0) && p.t < p.hold, p.keys.includes(1) && p.t < p.hold];
+      if (p.t >= p.hold + 0.05) { this.plan = null; I.h = [false, false]; this.castT = Q.gap + G.rng() * Q.gapR; }
+    } else I.aim = null;
+    // ---- disparos que ya vio y que le pueden dar ----
+    const L = []; let pronto = 9, cc = null;
+    for (const s of G.spells) {
+      if (s.t !== 'proj' || s.team === m.team || s.dead) continue;
+      const rx = m.x - s.x, ry = m.y - s.y, l = hypot(rx, ry), sp = hypot(s.vx, s.vy) || 1; if (l > sp * 0.85 + 60) continue;
+      const k = this.ve(G, s); if (!k) continue;
+      const tc = (rx * s.vx + ry * s.vy) / (sp * sp); if (tc < -0.05) continue;
+      const lat = Math.abs(rx * s.vy - ry * s.vx) / sp, casi = lat < m.r + s.r + 20 || s.turn;
+      L.push({ x: s.x, y: s.y, vx: s.vx, vy: s.vy, r: s.r, h: !!s.turn, d: s.dmg + (s.S && s.S.boom ? s.S.boom.dmg : 0) + (s.S && (s.S.stun || s.root) ? 6 : 0) + (s.el === 'fire' ? 4 : 0) });
+      if (casi && tc < pronto) pronto = tc;
+      // Contraconjuro: impulso contra el disparo en el último instante
+      if (k.cc && !s.gust && !s.ground && m.dash.charges > 0 && this.ccT <= 0 && l < m.r + s.r + sp * 0.05 && lat < m.r + s.r - 2 && tc > 0) cc = { s, k };
+    }
+    const spd = 230 * m.C.speed * (m.holding ? 0.72 : 1) * (m.st.slow > 0 ? m.st.slowF : 1) * (m.st.chill > 0 && !m.tr.iceWalk ? 0.6 : 1), puede = m.dash.charges > 0 && m.dash.gap <= 0 && m.st.root <= 0 && m.dash.t <= 0 && !m.busy;
+    if (cc && puede) { const dx = cc.s.x - m.x, dy = cc.s.y - m.y, l = hypot(dx, dy) || 1; if (this.danger(G, m.x + dx / l * 150, m.y + dy / l * 150, m) < 40) { cc.k.cc = false; this.ccT = 0.5; I.mx = dx / l; I.my = dy / l; I.dash = true; this.dir = [dx / l, dy / l]; this.thinkT = 0.12; return I; } }
+    // ---- el paso ----
+    if (pronto < 0.5 && this.thinkT > 0.035) this.thinkT = 0.035;
+    if (this.thinkT <= 0) {
+      this.thinkT = Q.piensa * (0.8 + G.rng() * 0.5); const A = G.spells; G.spells = A.filter(s => s.team === m.team || s.t === 'proj' || this.ve(G, s)); // solo lo que ya vio
+      const T = G.T, mine = A.find(s => s.t === 'sandstorm' && !s.dead && s.by === m.idx);
+      let gx = null, gy = null, gw = 0; if (this.goal && this.goal.s.cd > 0) this.goal = null;
+      if (this.goal) { gx = this.goal.s.x; gy = this.goal.s.y; gw = 0.6; } else if (modeGoal) { [gx, gy] = modeGoal; gw = 0.7; }
+      else { const r = G.runes && G.runes[0]; if (r) { const dr = hypot(r.x - m.x, r.y - m.y), df = f ? hypot(r.x - f.x, r.y - f.y) : 999; if (dr < 560 && dr < df + 60 && !mine) { gx = r.x; gy = r.y; gw = 0.55; } } }
+      if (!this.goal && this.absorbT <= 0) { this.absorbT = 3 + G.rng() * 3; if (G.rng() < Q.bebe && d > 300 && m.hp > m.maxHp * 0.4) this.pickSource(G, m, foe); }
+      // distancia: la suya; más cerca si el rival quedó sin manos o no se puede mover; más lejos si es uno el que está esperando
+      let want = this.bestRange(m) * Q.dist; const stF = m.stormFoe(G, 900);
+      if (mine) want = 40; else if (stF) want = 330;
+      else if (foe) { const mi = Math.min(m.hands[0].cd, m.hands[1].cd), su = Math.min(foe.hands[0].cd, foe.hands[1].cd), fijo = foe.st.root > 0 || foe.st.stun > 0 || foe.st.frozen > 0; if (fijo || (su > 0.9 && mi < 0.5)) want *= 0.75; else if (mi > 0.9 && su < 0.5) want = Math.max(want * 1.2, 280); if (m.emb >= 100 && mi < 0.3) want *= 0.85; }
+      const pos = (dx, dy, dist) => {
+        const x = m.x + dx * dist, y = m.y + dy * dist; let s = 0;
+        if (gx != null) s -= hypot(x - gx, y - gy) * gw;
+        if (f) { const q = hypot(x - f.x, y - f.y); s -= Math.abs(q - want) * (gx != null ? 0.08 : mine ? 0.8 : 0.22); if (gx == null && !mine) s += (dx * -(f.y - m.y) + dy * (f.x - m.x)) / (d || 1) * 7 * this.strafe; }
+        // ni contra el borde ni en los rincones
+        const bx = Math.min(x, T.W - x), by = Math.min(y, T.H - y); if (bx < 130) s -= (130 - bx) * 0.09; if (by < 130) s -= (130 - by) * 0.09; s -= hypot(x - T.W / 2, y - T.H / 2) * 0.012;
+        if (G.ring) { const q = hypot(x - G.ring.x, y - G.ring.y) - (G.ring.r - 70); if (q > 0) s -= q * 0.4; }
+        return s; };
+      const suelo = (dx, dy, v) => this.danger(G, m.x + dx * v * 0.13, m.y + dy * v * 0.13, m) * 1.6 + this.danger(G, m.x + dx * v * 0.32, m.y + dy * v * 0.32, m) * 1.5 + this.danger(G, m.x + dx * v * 0.55, m.y + dy * v * 0.55, m) * 0.8;
+      let best = [0, 0], bs = -1e9;
+      const quieto = m.st.root > 0; for (let k = -1; k < (quieto ? 0 : 16); k++) {
+        const dx = k < 0 ? 0 : DIRS16[k][0], dy = k < 0 ? 0 : DIRS16[k][1];
+        let s = pos(dx, dy, 70) - suelo(dx, dy, spd) - this.riesgo(G, m, dx, dy, k < 0 ? 0 : spd, false, L) * 9 + (dx * this.dir[0] + dy * this.dir[1]) * Q.firme + G.rng() * 2; if (k < 0) s -= 6;
+        if (s > bs) { bs = s; best = [dx, dy]; }
+      }
+      // impulso: si caminando no se salva, si está metido en algo feo, o para caerle encima con su tormenta
+      let dash = null; if (puede && !m.holding) { const cara = (m.dash.charges > 1 ? 24 : 40) * (gx != null && pronto > 0.5 ? 1.7 : 1); for (let k = 0; k < 16; k++) { const [dx, dy] = DIRS16[k], x = m.x + dx * 156, y = m.y + dy * 156; if (x < 24 || y < 24 || x > T.W - 24 || y > T.H - 24) continue; const g0 = this.danger(G, x, y, m); if (g0 >= 50 || this.danger(G, m.x + dx * 190, m.y + dy * 190, m) >= 50 || !this.clearWalk(G, m, m.x, m.y, x, y, i => Terrain.solid(T, i) || T.base[i] === TT.CHASM)) continue;
+        const s = pos(dx, dy, 156) - g0 * 2.2 - this.riesgo(G, m, dx, dy, spd, true, L) * 9 - (mine && d > 110 && d < 330 ? 6 : cara); if (s > bs) { bs = s; dash = [dx, dy]; } } }
+      G.spells = A; if (dash) { this.dir = dash; I.mx = dash[0]; I.my = dash[1]; I.dash = true; this.thinkT = 0.17; } else this.dir = best;
+    }
+    if (!I.dash) { I.mx = this.dir[0]; I.my = this.dir[1]; }
+    if (this.plan && this.plan.still) { I.mx *= 0.3; I.my *= 0.3; }
+    // ---- beber de la fuente ----
+    if (this.goal && !this.plan) { const s = this.goal.s; if (hypot(s.x - m.x, s.y - m.y) < 30) { I.mx = I.my = 0; this.plan = { keys: [this.goal.k], hold: ABSORB_T + 0.08, t: 0, jit: 0, still: true }; this.goal = null; } }
+    // ---- lanzar ----
+    if (!this.plan && this.castT <= 0 && f && G.state === 'play') this.chooseCast(G, m, f);
+    return I;
+  }
+  // los modos en los que jugar bien no es pegarle al otro: el Tejo (empujar desde atrás, sacarlo de la propia puerta) y la
+  // Cacería (ir por el espanto que más rinde con lo que se tiene en las manos); lo demás, como siempre
+  modeTarget(G, m, foe) {
+    if (G.mode === 'tejo' && G.tejo && G.goals) {
+      const t = G.tejo, eg = G.goals[1 - m.idx], og = G.goals[m.idx], dm = hypot(t.x - m.x, t.y - m.y), tv = Math.min(0.45, dm / 620), tx = t.x + t.vx * tv, ty = t.y + t.vy * tv;
+      const gx = eg.x - tx, gy = eg.y - ty, gl = hypot(gx, gy) || 1, ox = tx - og.x, oy = ty - og.y, ol = hypot(ox, oy) || 1, ax = tx - m.x, ay = ty - m.y, al = hypot(ax, ay) || 1;
+      const apuro = ol < 420 || (ol < 640 && (t.vx * ox + t.vy * oy) / ol < -120), meto = (ax * gx + ay * gy) / al / gl, saco = (ax * ox + ay * oy) / al / ol;
+      // dónde pararse: detrás del tejo mirando a la puerta del otro; en apuros, entre el tejo y la propia
+      const q = apuro ? Math.min(130, ol * 0.45) : 125, goal = apuro ? [tx - ox / ol * q, ty - oy / ol * q] : [tx - gx / gl * q, ty - gy / gl * q];
+      const tiro = meto > (dm < 200 ? 0.86 : 0.93) || (apuro && saco > 0.55); if (tiro) this.empuja = G.time;
+      return { f: tiro ? t : foe && hypot(foe.x - m.x, foe.y - m.y) < 330 ? foe : null, modeGoal: goal };
+    }
+    if (G.mode === 'hunt') {
+      const els = m.hands.map(h => h.el); let best = null, bv = 0;
+      for (const u of G.units) { if (!(u instanceof Creature) || !u.alive) continue; const d = hypot(u.x - m.x, u.y - m.y), k = els.indexOf(u.D.weak), puede = !u.D.weak || k >= 0, espera = k >= 0 ? m.hands[k].cd : 0; const v = (u.D.pts || 1) * (puede ? 1 : 0.02) / (0.6 + Math.max(0, d - 220) / 230 + espera * 0.6 + (u.D.weak ? 0 : 2)) * (u === this.presa ? 1.25 : 1); if (v > bv) { bv = v; best = u; } }
+      this.presa = best; if (best && bv < 0.42 && !this.goal) { // nada de lo que hay cae con estas manos: beber lo que más falta hace
+        const n = {}; for (const u of G.units) if (u instanceof Creature && u.alive && u.D.weak && !els.includes(u.D.weak)) n[u.D.weak] = (n[u.D.weak] || 0) + 1; let sb = null, sv = 0; for (const s of G.sources) { if (s.cd > 0 || !n[s.el]) continue; const v = n[s.el] / (1.4 + hypot(s.x - m.x, s.y - m.y) / 230); if (v > sv) { sv = v; sb = s; } } if (sb && sv > bv * 0.8) this.goal = { s: sb, k: m.hands[0].uses > m.hands[1].uses ? 1 : 0 }; }
+      if (best) { const d = hypot(best.x - m.x, best.y - m.y) || 1, q = Math.min(d, 150); return { f: best, modeGoal: [best.x + (m.x - best.x) / d * q, best.y + (m.y - best.y) / d * q] }; }
+      return { f: foe, modeGoal: null };
+    }
+    return super.modeTarget(G, m, foe);
+  }
+  // lo que rinde cada opción: daño esperado por su gusto, menos lo que cuesta ocupar la mano ese rato
+  pesa(opts, G, m, f, d) {
+    const Q = this.Q, gran = m.emb >= 100, oc = !!f.oculto;
+    for (const o of opts) {
+      const S = o.S, n = o.keys.length, rato = S.cd + (o.tipo === 1 ? 0.6 : 0.16); let v = o.q * Q.w[o.tipo];
+      if (f.obj === 'tejo') { // lo que cuenta es el empujón
+        const alcanza = d < (S.range || S.reach || S.len || (S.speed || 0) * (S.life || 0) || 260) * 0.9, e = S.kind === 'proj' || S.kind === 'petals' || S.kind === 'crows' || S.kind === 'roots' ? (210 + (S.dmg || 0) * 32 + (S.knock || 0) * 0.6) * (S.kind === 'petals' ? 4 : S.kind === 'crows' ? 3 : 1) : S.boom || S.kind === 'meteor' ? 260 : S.knock || 0; o.v = alcanza ? e / 30 - rato * n * 2 + G.rng() * 2 : 0; if (S.kind === 'wall') o.v = 0; o.lead = S.speed ? d / S.speed * 0.6 : 0; continue; }
+      if (f.D && G.mode === 'hunt') { const w = f.D.weak, els = o.keys.map(k => m.hands[k].el); if (w && !els.includes(w)) { o.v = 0; continue; } const p = o.q / Math.max(1, S.dmg || 14); o.v = Math.min((S.dmg || 14) * (w ? 1.6 : 1), f.hp + 3) * Math.min(1, p) - rato * n * 2.2 + (d < 260 ? 8 : 4) + G.rng() * 1.5; o.lead = o.lead * 1.3; continue; }
+      if (oc) v *= A_CIEGAS.has(S.kind) ? 0.75 : 0.1;
+      if (o.tipo === 2 && gran) v *= 1.9; if (o.tipo === 1 && d < 150) v *= 0.7;
+      o.v = v - Q.lam * rato * n * 0.5 + 6 + G.rng() * Q.noise; o.lead = o.lead * Q.lead / 0.6;
+    }
+  }
 }
 
 /* ===== 07-modes.js ===== */
@@ -5959,7 +6151,7 @@ const Game = (() => {
     G.mages = G.chars.map((cid, i) => {
       const [x, y] = spawnOf(i), m = new Mage(G, i, cid, x, y, i); m.skin = G.state === 'attract' ? (Math.random() < 0.4 ? 'u.' + ArtMage.OUTFIT_ORDER[(Math.random() * ArtMage.OUTFIT_ORDER.length) | 0] : (Math.random() * 3) | 0) : (G.skins || [])[i] || 0;
       if (!first && prev[i]) { m.emb = prev[i].emb * 0.5; m.stats = prev[i].stats; }
-      const bot = G.state === 'attract' || (!G.net && i >= G.players); if (bot) { const lv = G.state === 'attract' ? 3 : G.mode === 'camp' ? 4 : G.level; m.ctrl = new Bot(lv); if (G.mode !== 'camp') m.dmgOut = BOT_LV[m.ctrl.lv].dmg; }
+      const bot = G.state === 'attract' || (!G.net && i >= G.players); if (bot) { const lv = G.state === 'attract' ? 3 : G.mode === 'camp' ? 4 : G.level; m.ctrl = lv >= BOT_MAX && G.mode !== 'camp' ? new Maestro(m.cid) : new Bot(lv); if (G.mode !== 'camp') m.dmgOut = BOT_LV[m.ctrl.lv].dmg; }
       // ventaja (Opciones): el jugador recibe menos daño y sus manos recargan más rápido (no en la Escuela ni en la campaña)
       else if (G.mode !== 'school' && G.mode !== 'camp' && !G.net) { const a = advOf(i); if (a) { m.dmgMul = ADV_DMG[a]; m.cdK = ADV_CD[a]; } }
       return m;

@@ -143,8 +143,13 @@ class Mage extends Unit {
       ang = Math.atan2(ty - this.y, tx - this.x);
       return { ang, target, dist: hypot(target.x - this.x, target.y - this.y), tx, ty };
     }
+    // escondido en su tormenta de arena: no se le puede fijar, pero la tormenta sí se ve: el tiro va hacia ella (más o menos)
+    const s = this.stormFoe(G, range * 1.2 + 120);
+    if (s) { const dx = s.x - this.x, dy = s.y - this.y, d = hypot(dx, dy), a0 = Math.atan2(dy, dx); if (d > 1 && Math.abs(angDiff(this.face, a0)) < 0.85) { ang = a0 + Math.sin(G.time * 5.3 + s.id) * Math.min(0.3, 60 / d); return { ang, target: null, dist: d, storm: s, tx: this.x + Math.cos(ang) * d, ty: this.y + Math.sin(ang) * d }; } }
     return { ang, target: null, dist: range };
   }
+  // la tormenta de arena de un mago rival más cercana (en la campaña no hay)
+  stormFoe(G, maxD = 700) { if (G.mode === 'camp') return null; let b = null, bd = maxD; for (const s of G.spells) { if (s.t !== 'sandstorm' || s.dead || s.team === this.team) continue; const d = hypot(s.x - this.x, s.y - this.y); if (d < bd) { bd = d; b = s; } } return b; }
   sourceHere(G) {
     for (const s of G.sources) if (s.cd <= 0 && dist2(s.x, s.y, this.x, this.y) < 44 * 44) return s;
     return null;
@@ -202,7 +207,7 @@ class Mage extends Unit {
       if (inp.aim != null) want = inp.aim;
       else if (charging && this.lockOn && this.lockOn.alive && this.lockOn.st.hidden <= 0) want = Math.atan2(this.lockOn.y - this.y, this.lockOn.x - this.x);
       else if (ml > 0.2) want = Math.atan2(my, mx);
-      else if (this.stillT > 0.08 && !charging) { const f = this.ctrl ? this.nearestFoe(G, 900) : this.autoFace(G); if (f) want = Math.atan2(f.y - this.y, f.x - this.x); }
+      else if (this.stillT > 0.08 && !charging) { const f = this.ctrl ? this.nearestFoe(G, 900) : this.autoFace(G) || this.stormFoe(G); if (f) want = Math.atan2(f.y - this.y, f.x - this.x); }
       if (want != null) { if (inp.aim != null || this.ctrl) this.face = want; else this.face += clamp(angDiff(this.face, want), -26 * dt, 26 * dt); }
       if (!this.ctrl && !charging) { const a = this.aim(G, 700); this.pickU = a.target && !a.target.spot ? a.target : null; }
     }

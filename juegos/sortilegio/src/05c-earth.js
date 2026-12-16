@@ -24,7 +24,7 @@ const Earth = (() => {
   const dashing = u => u.isMage && ((u.dash && u.dash.t > 0) || u.iframes > 0.05);
   // a quién va dirigido: el rival marcado o en la mira (no las «metas» de la campaña), o un punto al frente
   function pickTarget(G, m, range) {
-    const a = m.aim(G, range, 0), tg = a.target && !a.target.spot && a.dist <= range * 1.15 ? a.target : null, d = Math.min(range, 260);
+    const a = m.aim(G, range, 0), tg = a.target && !a.target.spot && a.dist <= range * 1.15 ? a.target : null, d = Math.min(range, a.storm ? a.dist : 260);
     return { tg, ang: a.ang, x: tg ? tg.x : clamp(m.x + Math.cos(a.ang) * d, 30, G.T.W - 30), y: tg ? tg.y : clamp(m.y + Math.sin(a.ang) * d, 30, G.T.H - 30) };
   }
 
@@ -78,13 +78,20 @@ const Earth = (() => {
     }
   }
 
+  // Tatacoa se cura dentro de su tormenta. En la campaña, como siempre; contra otros magos, menos, y un golpe (no el daño
+  // continuo) le corta la cura un momento: así se le gana sin quitarle lo suyo
+  function sandHeal(G, m, dt) {
+    if (G.mode !== 'camp') { if (m.hitT >= 0.39) m._sandCut = G.time + m.tr.sandCut; if (G.time < (m._sandCut || 0)) return; }
+    m.heal(G, (G.mode === 'camp' ? m.tr.sandHeal : m.tr.sandHealPvp) * dt); m._healT = 0.3;
+  }
+
   /* ---------- paso de tiempo ---------- */
   function step(G, s, dt) {
     const T = G.T;
     switch (s.t) {
       case 'sandstorm': {
         const m = G.mages[s.by];
-        if (m && m.alive) { s.x = m.x; s.y = m.y; m.st.hidden = Math.max(m.st.hidden, 0.2); if (m.tr.sandHeal) { m.heal(G, m.tr.sandHeal * dt); m._healT = 0.3; } }
+        if (m && m.alive) { s.x = m.x; s.y = m.y; m.st.hidden = Math.max(m.st.hidden, 0.2); if (m.tr.sandHeal) sandHeal(G, m, dt); }
         s.grow = Math.min(1, s.grow + dt * 3.2); s.rot += dt * (2.5 + (1 - s.grow) * 3);
         const R0 = s.r * 0.6 * (0.4 + 0.6 * s.grow);
         // piedras que giran: golpean a los rivales y deshacen sus proyectiles

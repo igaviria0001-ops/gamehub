@@ -63,6 +63,7 @@ const Spells = (() => {
   function aimPoint(G, m, range, lead = 0) {
     const a = m.aim(G, range, 0); let tx, ty;
     if (a.target && a.dist <= range * 1.15) { tx = a.target.x + a.target.vx * lead; ty = a.target.y + a.target.vy * lead; }
+    else if (a.storm && a.dist <= range * 1.15) { tx = a.tx; ty = a.ty; }
     else { tx = m.x + Math.cos(a.ang) * range * 0.85; ty = m.y + Math.sin(a.ang) * range * 0.85; }
     const d = hypot(tx - m.x, ty - m.y); if (d > range) { tx = m.x + (tx - m.x) / d * range; ty = m.y + (ty - m.y) / d * range; }
     return { tx: clamp(tx, 30, G.T.W - 30), ty: clamp(ty, 30, G.T.H - 30), ang: a.ang };
