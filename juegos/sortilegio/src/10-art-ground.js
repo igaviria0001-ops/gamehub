@@ -78,13 +78,16 @@ const ArtGround = (() => {
   // manchas suaves (degradado redondo) para charcos, hielo, barro, ceniza, lava...
   const blobs = {};
   function blob(rgb, core = 0.85) { const k = rgb + core; if (blobs[k]) return blobs[k]; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, `rgba(${rgb},${core})`); g.addColorStop(0.55, `rgba(${rgb},${core * 0.75})`); g.addColorStop(1, `rgba(${rgb},0)`); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return (blobs[k] = c); }
-  function prerender(G) {
-    const key = G.arena; if (cache[key]) return cache[key];
+  // El suelo se pinta con un generador: se puede hacer por pedacitos (Warm, 10n-warm.js) o de una sola vez si hace falta ya.
+  function prerender(G) { const key = G.arena; return cache[key] || (cache[key] = Warm.sync(G, 'g|' + key, () => paint(G, G.T.base))); }
+  // lo que de verdad se pinta en una celda (el puente y los arbustos van aparte, encima)
+  const typeOf = (th, b) => b === TT.BUSH ? (th.tree === 'dead' ? TT.DIRT : TT.GRASS) : b === TT.BRIDGE ? (th.sky ? TT.CHASM : TT.DEEP) : b;
+  function* paint(G, B) {
     const T = G.T, th = THEMES[G.A.theme] || THEMES.paramo, S = 1.25;
     const c = document.createElement('canvas'); c.width = Math.ceil(T.W * S); c.height = Math.ceil(T.H * S);
     const x = c.getContext('2d'); x.scale(S, S);
     if (!noiseTile) noiseTile = makeNoise();
-    const type = i => { const b = T.base[i]; return b === TT.BUSH ? (th.tree === 'dead' ? TT.DIRT : TT.GRASS) : b === TT.BRIDGE ? (th.sky ? TT.CHASM : TT.DEEP) : b; };
+    const type = i => { const b = B[i]; return b === TT.BUSH ? (th.tree === 'dead' ? TT.DIRT : TT.GRASS) : b === TT.BRIDGE ? (th.sky ? TT.CHASM : TT.DEEP) : b; };
     // 1. campo de color a baja resolución (bordes orgánicos y suaves al agrandarlo)
     const R = 6, lw = Math.ceil(T.W / R), lh = Math.ceil(T.H / R), lc = document.createElement('canvas'); lc.width = lw; lc.height = lh;
     const lx = lc.getContext('2d'), id = lx.createImageData(lw, lh), D = id.data;
@@ -93,7 +96,7 @@ const ArtGround = (() => {
     PAL[TT.DEEP] = th.deep.map(hex); PAL[TT.SHALLOW] = th.shallow.map(hex); PAL[TT.LAVA] = th.lava.map(hex); PAL[TT.CHASM] = [hex(th.chasm)]; PAL[TT.ROCK] = [hex(th.rock.face)];
     const shore = hex(th.shore), KIND = new Uint8Array(lw * lh); let EDGE = false;
     const LIQ = t => t === TT.LAVA ? 3 : t === TT.SHALLOW || t === TT.DEEP ? 1 : 0, RING = [[16, 0], [-16, 0], [0, 16], [0, -16], [11, 11], [-11, 11], [11, -11], [-11, -11], [8, 0], [-8, 0], [0, 8], [0, -8]];
-    for (let j = 0; j < lh; j++) for (let i = 0; i < lw; i++) {
+    for (let j = 0; j < lh; j++, j % 3 || (yield)) for (let i = 0; i < lw; i++) {
       const wx = i * R + R / 2, wy = j * R + R / 2;
       const ox = (fbm2(wx / 80, wy / 80, 3) - 0.5) * 46 + (noise2(wx / 26 + 5.3, wy / 26) - 0.5) * 12, oy = (fbm2(wx / 80 + 31, wy / 80 + 17, 3) - 0.5) * 46 + (noise2(wx / 26, wy / 26 + 9.1) - 0.5) * 12;
       const ci = Terrain.idx(T, clamp(wx + ox, 0, T.W - 1), clamp(wy + oy, 0, T.H - 1)); let ty = ci < 0 ? TT.ROCK : type(ci);
@@ -110,17 +113,17 @@ const ArtGround = (() => {
     // cielo/abismo (Mundo 2): el vacío queda transparente para ver las nubes o la lava del fondo
     if (th.sky) for (let q = 0; q < lw * lh; q++) if (KIND[q] === 2) D[q * 4 + 3] = 0;
     // dos pasadas de desenfoque para que los bordes queden orgánicos
-    for (let pass = 0; pass < 2; pass++) { const src = new Uint8ClampedArray(D); for (let j = 1; j < lh - 1; j++) for (let i = 1; i < lw - 1; i++) for (let ch = 0; ch < 3; ch++) { let sum = 0; for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) sum += src[((j + dj) * lw + i + di) * 4 + ch]; D[(j * lw + i) * 4 + ch] = sum / 9; } }
+    for (let pass = 0; pass < 2; pass++) { const src = new Uint8ClampedArray(D); for (let j = 1; j < lh - 1; j++, j % 3 || (yield)) for (let i = 1; i < lw - 1; i++) for (let ch = 0; ch < 3; ch++) { let sum = 0; for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) sum += src[((j + dj) * lw + i + di) * 4 + ch]; D[(j * lw + i) * 4 + ch] = sum / 9; } }
     lx.putImageData(id, 0, 0);
     // máscara del agua (para las cáusticas vivas) con la misma orilla orgánica
     for (const [kd, key] of [[1, 'waterMask'], [3, 'lavaMask']]) { const mc = document.createElement('canvas'); mc.width = lw; mc.height = lh; const mx = mc.getContext('2d'), md = mx.createImageData(lw, lh); let any = false; for (let q = 0; q < lw * lh; q++) if (KIND[q] === kd) { md.data[q * 4] = md.data[q * 4 + 1] = md.data[q * 4 + 2] = 255; md.data[q * 4 + 3] = 255; any = true; }
       // la orilla de la máscara, suave (sin escaloncitos al agrandarla)
-      for (let pass = 0; pass < 2; pass++) { const src = new Uint8ClampedArray(md.data); for (let j = 1; j < lh - 1; j++) for (let i = 1; i < lw - 1; i++) { let sum = 0; for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) sum += src[((j + dj) * lw + i + di) * 4 + 3]; const o = (j * lw + i) * 4; md.data[o + 3] = sum / 9; md.data[o] = md.data[o + 1] = md.data[o + 2] = 255; } }
+      for (let pass = 0; pass < 2; pass++) { const src = new Uint8ClampedArray(md.data); for (let j = 1; j < lh - 1; j++, j % 3 || (yield)) for (let i = 1; i < lw - 1; i++) { let sum = 0; for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) sum += src[((j + dj) * lw + i + di) * 4 + 3]; const o = (j * lw + i) * 4; md.data[o + 3] = sum / 9; md.data[o] = md.data[o + 1] = md.data[o + 2] = 255; } }
       mx.putImageData(md, 0, 0); if (any) c[key] = mc; }
     // islas flotantes / borde del abismo (Mundo 2): pared de roca que cuelga bajo cada orilla, con estratos y puntas
     if (th.sky) {
       const cf = hx3(th.cliff[0]), cd = hx3(th.cliff[1]);
-      for (let j = 0; j < lh - 1; j++) for (let i = 0; i < lw; i++) {
+      for (let j = 0; j < lh - 1; j++, j % 3 || (yield)) for (let i = 0; i < lw; i++) {
         const q = j * lw + i; if (KIND[q] === 2 || KIND[q + lw] !== 2) continue;
         const wx = i * R, wy = j * R + R * 0.2, hgt = 44 + fbm2(wx / 60, 3.3, 2) * 46 + (hash2(i, 7) < 0.18 ? 16 : 0);
         const g = x.createLinearGradient(0, wy - 2, 0, wy + hgt); g.addColorStop(0, `rgb(${cf.join(',')})`); g.addColorStop(0.55, `rgb(${cf.map((v, k) => Math.round((v + cd[k]) / 2)).join(',')})`); g.addColorStop(1, `rgba(${cd.join(',')},0.0)`);
@@ -132,17 +135,17 @@ const ArtGround = (() => {
     }
     x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(lc, 0, 0, lw * R, lh * R);
     // filo del abismo: luz en el borde de arriba, sombra en el de abajo (manchas suaves, sin escalones)
-    if (EDGE) for (let j = 1; j < lh - 1; j++) for (let i = 1; i < lw - 1; i++) { const q = j * lw + i; if (KIND[q] === 2) continue; const dn = KIND[q + lw] === 2, up = KIND[q - lw] === 2 || KIND[q - 1] === 2 || KIND[q + 1] === 2; if (!dn && !up) continue; x.globalAlpha = dn ? 0.4 : 0.55; x.drawImage(blob(dn ? '0,0,14' : th.edgeRgb || '255,255,255', 0.6), i * R - R * 0.6, j * R - R * 0.4 + (dn ? R * 0.5 : 0), R * 2.2, R * 1.6); }
+    if (EDGE) for (let j = 1; j < lh - 1; j++, j % 3 || (yield)) for (let i = 1; i < lw - 1; i++) { const q = j * lw + i; if (KIND[q] === 2) continue; const dn = KIND[q + lw] === 2, up = KIND[q - lw] === 2 || KIND[q - 1] === 2 || KIND[q + 1] === 2; if (!dn && !up) continue; x.globalAlpha = dn ? 0.4 : 0.55; x.drawImage(blob(dn ? '0,0,14' : th.edgeRgb || '255,255,255', 0.6), i * R - R * 0.6, j * R - R * 0.4 + (dn ? R * 0.5 : 0), R * 2.2, R * 1.6); }
     x.globalAlpha = 1;
     // 1b. luz de luna moteada a gran escala (rompe lo plano) y sombra suave hacia abajo a la derecha
     // (en el Mundo 2 se guarda la silueta del suelo: las manchas no deben caer sobre el vacío, que deja ver el fondo)
     let keep = null; if (th.sky) { keep = document.createElement('canvas'); keep.width = x.canvas.width; keep.height = x.canvas.height; keep.getContext('2d').drawImage(x.canvas, 0, 0); }
     x.save(); x.globalCompositeOperation = 'soft-light';
-    for (let k = 0; k < Math.round(T.W * T.H / 52000); k++) { const bx = rnd(k, 301) * T.W, by = rnd(k, 302) * T.H, br = 90 + rnd(k, 303) * 170, lit = rnd(k, 304) < 0.55; x.globalAlpha = 0.28 + rnd(k, 305) * 0.22; x.drawImage(blob(lit ? '255,244,214' : '6,14,50', 0.9), bx - br, by - br * 0.7, br * 2, br * 1.4); }
+    for (let k = 0; k < Math.round(T.W * T.H / 52000); k++, k % 10 || (yield)) { const bx = rnd(k, 301) * T.W, by = rnd(k, 302) * T.H, br = 90 + rnd(k, 303) * 170, lit = rnd(k, 304) < 0.55; x.globalAlpha = 0.28 + rnd(k, 305) * 0.22; x.drawImage(blob(lit ? '255,244,214' : '6,14,50', 0.9), bx - br, by - br * 0.7, br * 2, br * 1.4); }
     x.restore();
     if (keep) { x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'destination-in'; x.drawImage(keep, 0, 0); x.restore(); keep = null; }
     // 1c. orillas: arena mojada oscura del lado de tierra y cordón de espuma del lado del agua
-    if (!th.sky || true) for (let j = 1; j < lh - 1; j++) for (let i = 1; i < lw - 1; i++) {
+    if (!th.sky || true) for (let j = 1; j < lh - 1; j++, j % 3 || (yield)) for (let i = 1; i < lw - 1; i++) {
       const q = j * lw + i, kd = KIND[q]; if (kd !== 1 && kd !== 3) continue;
       const edge = KIND[q - 1] !== kd || KIND[q + 1] !== kd || KIND[q - lw] !== kd || KIND[q + lw] !== kd; if (!edge) continue;
       const wx = i * R + R / 2, wy = j * R + R / 2, h1 = rnd(q, 311), h2 = rnd(q, 312);
@@ -154,7 +157,7 @@ const ArtGround = (() => {
     x.save(); x.globalAlpha = 0.18; x.globalCompositeOperation = 'soft-light'; x.fillStyle = x.createPattern(noiseTile, 'repeat'); x.fillRect(0, 0, T.W, T.H);
     x.globalAlpha = 0.1; x.globalCompositeOperation = 'multiply'; x.save(); x.scale(4, 4); x.fillRect(0, 0, T.W / 4, T.H / 4); x.restore(); x.restore();
     // 3. detalles por celda
-    for (let i = 0; i < T.n; i++) {
+    for (let i = 0; i < T.n; i++, i % 30 || (yield)) {
       const b = type(i), px = Terrain.cx(T, i), py = Terrain.cy(T, i);
       if (b === TT.GRASS) {
         // matas en tres capas: sombra de la base, hojas oscuras y puntas claras
@@ -181,7 +184,7 @@ const ArtGround = (() => {
         const r0 = Math.floor(i / T.cols), c0 = i % T.cols;
         for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
           const cc = c0 + dc, rr = r0 + dr; if (cc < 0 || rr < 0 || cc >= T.cols || rr >= T.rows) continue; const j = rr * T.cols + cc, tj = type(j);
-          if (tj === TT.DEEP || tj === TT.SHALLOW || tj === TT.ROCK || T.base[j] === TT.BRIDGE || T.base[i] === TT.BRIDGE) continue;
+          if (tj === TT.DEEP || tj === TT.SHALLOW || tj === TT.ROCK || B[j] === TT.BRIDGE || B[i] === TT.BRIDGE) continue;
           const lp = (PAL[tj] || PAL[TT.GRASS])[0], ex = px + dc * CELL * 0.5, ey = py + dr * CELL * 0.5;
           for (let k = 0; k < 3; k++) {
             const al = (k - 1) * 13 + (rnd(i, 200 + k + dc * 3 + dr * 7) - 0.5) * 8, rad = 7 + rnd(i, 210 + k + dc + dr * 5) * 7, inw = rnd(i, 220 + k + dc * 2 + dr) * 7;
@@ -193,7 +196,7 @@ const ArtGround = (() => {
           }
         }
         // hondura: más oscuro hacia el centro del agua profunda
-        if (b === TT.DEEP) { let deepN = 0; for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const cc = c0 + dc, rr = r0 + dr; if (cc >= 0 && rr >= 0 && cc < T.cols && rr < T.rows && T.base[rr * T.cols + cc] === TT.DEEP) deepN++; } if (deepN === 4) { x.globalAlpha = 0.25; x.drawImage(blob('4,10,30', 0.9), px - CELL, py - CELL, CELL * 2, CELL * 2); x.globalAlpha = 1; } }
+        if (b === TT.DEEP) { let deepN = 0; for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const cc = c0 + dc, rr = r0 + dr; if (cc >= 0 && rr >= 0 && cc < T.cols && rr < T.rows && B[rr * T.cols + cc] === TT.DEEP) deepN++; } if (deepN === 4) { x.globalAlpha = 0.25; x.drawImage(blob('4,10,30', 0.9), px - CELL, py - CELL, CELL * 2, CELL * 2); x.globalAlpha = 1; } }
       } else if (b === TT.STONE) {
         // losas: dos o tres por celda, cada una con su tono, bisel de luz arriba-izquierda y junta oscura
         const split = rnd(i, 160) < 0.5, cut = 0.38 + rnd(i, 161) * 0.24, x0 = px - CELL / 2, y0 = py - CELL / 2;
@@ -210,23 +213,23 @@ const ArtGround = (() => {
     // 3a. Mundo 2: el suelo del infierno con grietas que brillan, huesos y obsidiana; el del cielo con tréboles de luz
     if (th.sky === 'infierno') {
       const isG = (px, py) => { const i = Terrain.idx(T, px, py); return i >= 0 && (type(i) === TT.DIRT || type(i) === TT.STONE || type(i) === TT.GRASS); };
-      for (let k = 0; k < Math.round(T.W * T.H / 26000); k++) {
+      for (let k = 0; k < Math.round(T.W * T.H / 26000); k++, k % 10 || (yield)) {
         let px = rnd(k, 401) * T.W, py = rnd(k, 402) * T.H; if (!isG(px, py)) continue; let a = rnd(k, 403) * TAU; const pts = [[px, py]];
         for (let st = 0; st < 7 + rnd(k, 404) * 8; st++) { a += (rnd(k * 31 + st, 405) - 0.5) * 1.3; px += Math.cos(a) * 14; py += Math.sin(a) * 14; if (!isG(px, py)) break; pts.push([px, py]); if (rnd(k * 7 + st, 406) < 0.18) { const b = a + (rnd(st, k) < 0.5 ? 1 : -1) * 0.9; pts.push([px + Math.cos(b) * 16, py + Math.sin(b) * 16], [px, py]); } }
         if (pts.length < 3) continue; const path = () => { x.beginPath(); pts.forEach((p, n) => n ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); };
         x.lineCap = 'round'; x.lineJoin = 'round'; path(); x.strokeStyle = 'rgba(8,2,4,0.85)'; x.lineWidth = 4; x.stroke();
         x.save(); x.globalCompositeOperation = 'lighter'; path(); x.strokeStyle = 'rgba(255,80,20,0.35)'; x.lineWidth = 7; x.stroke(); path(); x.strokeStyle = 'rgba(255,170,60,0.9)'; x.lineWidth = 1.6; x.stroke(); x.restore();
       }
-      for (let i = 0; i < T.n; i++) { const b = type(i); if (b !== TT.DIRT && b !== TT.STONE) continue; const px = Terrain.cx(T, i), py = Terrain.cy(T, i);
+      for (let i = 0; i < T.n; i++, i % 30 || (yield)) { const b = type(i); if (b !== TT.DIRT && b !== TT.STONE) continue; const px = Terrain.cx(T, i), py = Terrain.cy(T, i);
         if (rnd(i, 410) < 0.07) { const bx = px + (rnd(i, 411) - 0.5) * 24, by = py + (rnd(i, 412) - 0.5) * 24, a = rnd(i, 413) * 3; x.save(); x.translate(bx, by); x.rotate(a); x.fillStyle = 'rgba(0,0,0,0.35)'; x.fillRect(-7, 1.5, 15, 3); x.fillStyle = '#d8ccb4'; x.fillRect(-7, -1, 14, 2.4); for (const s2 of [-1, 1]) { x.beginPath(); x.arc(s2 * 7, -1.4, 2, 0, TAU); x.arc(s2 * 7, 1.4, 2, 0, TAU); x.fill(); } x.restore(); }
         else if (rnd(i, 414) < 0.035) { const bx = px + (rnd(i, 415) - 0.5) * 20, by = py + (rnd(i, 416) - 0.5) * 20; x.fillStyle = 'rgba(0,0,0,0.4)'; x.beginPath(); x.ellipse(bx + 1, by + 4, 8, 3, 0, 0, TAU); x.fill(); x.fillStyle = '#e2d8c2'; x.beginPath(); x.arc(bx, by - 1, 6, Math.PI, 0); x.lineTo(bx + 4.5, by + 3); x.lineTo(bx - 4.5, by + 3); x.closePath(); x.fill(); x.fillStyle = '#1a0a0c'; x.beginPath(); x.arc(bx - 2.2, by - 0.5, 1.5, 0, TAU); x.arc(bx + 2.2, by - 0.5, 1.5, 0, TAU); x.fill(); }
         else if (rnd(i, 417) < 0.06) { const bx = px + (rnd(i, 418) - 0.5) * 26, by = py + (rnd(i, 419) - 0.5) * 26, h = 6 + rnd(i, 420) * 9; x.fillStyle = 'rgba(0,0,0,0.4)'; x.beginPath(); x.ellipse(bx + 3, by + 1, 6, 2.4, 0, 0, TAU); x.fill(); x.fillStyle = '#1c1022'; x.beginPath(); x.moveTo(bx - 4, by); x.lineTo(bx - 1, by - h); x.lineTo(bx + 4, by); x.closePath(); x.fill(); x.fillStyle = 'rgba(200,120,255,0.55)'; x.beginPath(); x.moveTo(bx - 1, by - h); x.lineTo(bx - 2.6, by - 1); x.lineTo(bx - 1.2, by - 1); x.closePath(); x.fill(); } }
     } else if (th.sky === 'cielo') {
-      for (let i = 0; i < T.n; i++) { if (type(i) !== TT.GRASS || rnd(i, 430) > 0.06) continue; const px = Terrain.cx(T, i) + (rnd(i, 431) - 0.5) * 24, py = Terrain.cy(T, i) + (rnd(i, 432) - 0.5) * 24;
+      for (let i = 0; i < T.n; i++, i % 30 || (yield)) { if (type(i) !== TT.GRASS || rnd(i, 430) > 0.06) continue; const px = Terrain.cx(T, i) + (rnd(i, 431) - 0.5) * 24, py = Terrain.cy(T, i) + (rnd(i, 432) - 0.5) * 24;
         x.save(); x.globalCompositeOperation = 'lighter'; x.globalAlpha = 0.5; x.drawImage(blob('255,236,170', 0.6), px - 10, py - 7, 20, 14); x.restore(); x.fillStyle = '#fff6d0'; for (let q = 0; q < 5; q++) { x.beginPath(); x.arc(px + Math.cos(q * 1.257) * 2.2, py + Math.sin(q * 1.257) * 2.2, 1.5, 0, TAU); x.fill(); } x.fillStyle = '#ffd25a'; x.beginPath(); x.arc(px, py, 1, 0, TAU); x.fill(); }
     }
     // 3b. bordes entre pasto y camino/piedra: el pasto se monta sobre el borde con una sombrita
-    for (let i = 0; i < T.n; i++) {
+    for (let i = 0; i < T.n; i++, i % 30 || (yield)) {
       if (type(i) !== TT.GRASS) continue; const r0 = Math.floor(i / T.cols), c0 = i % T.cols, px = Terrain.cx(T, i), py = Terrain.cy(T, i);
       for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const cc = c0 + dc, rr = r0 + dr; if (cc < 0 || rr < 0 || cc >= T.cols || rr >= T.rows) continue; const tj = type(rr * T.cols + cc); if (tj !== TT.DIRT && tj !== TT.STONE) continue;
@@ -248,9 +251,9 @@ const ArtGround = (() => {
     }
     // 5. rocas: peñascos facetados con cara de frente, luz de arriba a la izquierda, grietas y musgo
     const mixC = (a, b, f) => { const A = hex(a), B = hex(b); return `rgb(${A.map((v, k) => Math.round(v + (B[k] - v) * f)).join(',')})`; };
-    for (let i = 0; i < T.n; i++) {
-      if (T.base[i] !== TT.ROCK) continue;
-      const px0 = Terrain.cx(T, i), py0 = Terrain.cy(T, i), up = Math.floor(i / T.cols) > 0 && T.base[i - T.cols] === TT.ROCK;
+    for (let i = 0; i < T.n; i++, i % 30 || (yield)) {
+      if (B[i] !== TT.ROCK) continue;
+      const px0 = Terrain.cx(T, i), py0 = Terrain.cy(T, i), up = Math.floor(i / T.cols) > 0 && B[i - T.cols] === TT.ROCK;
       const px = px0 + (rnd(i, 30) - 0.5) * 8, py = py0 + (rnd(i, 31) - 0.5) * 6 + (up ? 4 : 0), R = 21 + rnd(i, 32) * 7, h = 13 + rnd(i, 33) * 10 + (up ? 6 : 0), n = 8;
       const sg = x.createRadialGradient(px + 4, py + 12, 4, px + 4, py + 12, R * 1.5); sg.addColorStop(0, 'rgba(6,4,14,0.55)'); sg.addColorStop(1, 'rgba(6,4,14,0)'); x.fillStyle = sg; x.beginPath(); x.ellipse(px + 4, py + 12, R * 1.5, R * 0.75, 0, 0, TAU); x.fill(); x.save(); x.translate(px + R * 0.7, py + 10 + h * 0.25); x.rotate(0.45); x.globalAlpha = 0.5; x.drawImage(blob('6,4,16', 0.8), -R * 0.6, -R * 0.55, R * 2.4 + h, R * 1.1); x.restore();
       const V = []; for (let k = 0; k < n; k++) { const a = k / n * TAU + rnd(i, 40 + k) * 0.5, rr = R * (0.78 + rnd(i, 50 + k) * 0.32); V.push([px + Math.cos(a) * rr, py - h + Math.sin(a) * rr * 0.62, a]); }
@@ -266,7 +269,7 @@ const ArtGround = (() => {
       if (rnd(i, 35) < 0.6) { x.strokeStyle = 'rgba(10,8,18,0.5)'; x.lineWidth = 1; x.beginPath(); x.moveTo(C[0] + 2, C[1] + 2); x.lineTo(C[0] + 7 + rnd(i, 36) * 6, C[1] + 6); x.lineTo(C[0] + 10, C[1] + 12 + rnd(i, 37) * 4); x.stroke(); }
       if (rnd(i, 5) < 0.65) { x.globalAlpha = 0.85; x.drawImage(blob(hex(th.rock.moss).join(','), 0.8), C[0] - 14 + rnd(i, 6) * 10, C[1] - 6, 22 + rnd(i, 7) * 10, 12); for (let k = 0; k < 6; k++) { x.fillStyle = k % 2 ? th.rock.moss : mixC(th.rock.moss, '#ffffff', 0.25); x.beginPath(); x.arc(C[0] - 8 + rnd(i, 70 + k) * 18, C[1] - 2 + rnd(i, 80 + k) * 7, 1.5 + rnd(i, 90 + k) * 1.5, 0, TAU); x.fill(); } x.globalAlpha = 1; }
     }
-    cache[key] = c; c.S = S; return c;
+    c.S = S; return c;
   }
   /* ---------- lo que cambia en el suelo (cada cuadro) ---------- */
   function overlays(x, G, view, time) {
@@ -454,5 +457,5 @@ const ArtGround = (() => {
     if (Math.random() < 0.05 * big) FX.P({ x: px + (Math.random() - 0.5) * 20, y: py - 2, z: 14, vx: (Math.random() - 0.5) * 30, vy: 0, vz: 50 + Math.random() * 60, g: -20, life: 0.6 + Math.random() * 0.6, size: 1.5 + Math.random() * 1.5, color: '#ffb050', kind: 'ember' });
     if (Math.random() < 0.025 * big) FX.P({ x: px, y: py - 4, z: 26 * big, vx: (Math.random() - 0.5) * 16, vy: 0, vz: 30, g: -10, drag: 1, life: 1 + Math.random() * 0.6, size: 9 + Math.random() * 6, color: 'rgba(40,32,36,0.45)', kind: 'smoke', add: false });
   }
-  return { prerender, overlays, tallItems, cache, statue, blob };
+  return { prerender, paint, typeOf, overlays, tallItems, cache, statue, blob };
 })();

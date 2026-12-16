@@ -380,7 +380,7 @@ function noise2(x, y) {
 function fbm2(x, y, oct = 4) { let v = 0, a = 0.5, n = 0; for (let k = 0; k < oct; k++) { v += a * noise2(x, y); n += a; x = x * 2.03 + 17.1; y = y * 2.03 + 9.7; a *= 0.5; } return v / n; }
 
 /* ---------- guardado (prefijo propio: no choca con los otros juegos) ---------- */
-const GAME_META = { id: 'sortilegio', name: 'Sortilegio', version: '3.6', storagePrefix: 'srt_', players: 2 };
+const GAME_META = { id: 'sortilegio', name: 'Sortilegio', version: '3.7', storagePrefix: 'srt_', players: 2 };
 const Store = {
   get(k, def) { try { const v = localStorage.getItem(GAME_META.storagePrefix + k); return v == null ? def : JSON.parse(v); } catch (e) { return def; } },
   set(k, v) { try { localStorage.setItem(GAME_META.storagePrefix + k, JSON.stringify(v)); } catch (e) { /* sin guardado */ } },
@@ -4929,7 +4929,7 @@ const Camp = (() => {
   /* ---------- arranque de un nivel ---------- */
   function build(G, L) {
     G.A = { id: L.id, name: L.name, sub: L.place, W: L.W, H: L.H, spawns: L.spawns, sources: L.sources, theme: L.theme, event: null, statues: L.statues, current: L.current };
-    G.arena = 'camp-' + L.id; ArtGround.cache[G.arena] = null; G.T = Terrain.make(L.W, L.H); G.T.bridgeUnder = L.theme === 'cielo' || L.theme === 'infierno' ? TT.CHASM : TT.DEEP; G.T.noBurnBridge = L.theme === 'cielo'; L.paint(G.T);
+    G.arena = 'camp-' + L.id; Warm.forget(G.arena); G.T = Terrain.make(L.W, L.H); G.T.bridgeUnder = L.theme === 'cielo' || L.theme === 'infierno' ? TT.CHASM : TT.DEEP; G.T.noBurnBridge = L.theme === 'cielo'; L.paint(G.T);
     G.sources = L.sources.map(s => Object.assign({ cd: 0, glow: 0 }, s));
     for (const s of G.sources) Terrain.forCircle(G.T, s.x, s.y, 34, i => { if (G.T.base[i] !== TT.DEEP) G.T.base[i] = TT.STONE; });
     G.T.base0 = G.T.base.slice();
@@ -5149,7 +5149,7 @@ const Camp = (() => {
     if (o.t === 'obelisk' && o.u.alive) { o.sp -= dt; if (o.sp <= 0) { o.sp = 12; if (G.units.filter(u => u instanceof Creature && u.alive).length < 4) wave(G, ['diablillo'], [[o.x + 60, o.y + 30]]); } }
     if ((o.t === 'door' || o.t === 'bridge') && !o.open && o.cond(G)) {
       o.open = true; for (const i of o.cells) { T.base[i] = o.t === 'door' ? TT.STONE : TT.BRIDGE; G.fx.push({ type: o.t === 'door' ? 'rubble' : 'rise', x: Terrain.cx(T, i), y: Terrain.cy(T, i), soft: 1, el: o.under ? 'light' : undefined }); }
-      T.ver++; ArtGround.cache[G.arena] = null; if (ArtInk.on(G)) { T.base0 = T.base.slice(); ArtInk.invalidate(G); } G.events.push({ type: 'doorOpen', x: Terrain.cx(T, o.cells[0]), y: Terrain.cy(T, o.cells[0]) }); G.pops.push({ x: Terrain.cx(T, o.cells[0]), y: Terrain.cy(T, o.cells[0]) - 50, text: o.t === 'door' ? '¡Se abrió!' : o.under ? '¡Puente de luz!' : '¡Bajó el puente!', t: 0, color: '#9fe07a', big: true });
+      T.ver++; Warm.open(G, o); G.events.push({ type: 'doorOpen', x: Terrain.cx(T, o.cells[0]), y: Terrain.cy(T, o.cells[0]) }); G.pops.push({ x: Terrain.cx(T, o.cells[0]), y: Terrain.cy(T, o.cells[0]) - 50, text: o.t === 'door' ? '¡Se abrió!' : o.under ? '¡Puente de luz!' : '¡Bajó el puente!', t: 0, color: '#9fe07a', big: true });
     }
     if (o.t === 'sprout' && !o.grown) {
       if (o.wetT > 0) o.wetT -= dt; for (const s of G.spells) if (!s.dead && (s.el === 'water' || s.t === 'wave' || s.t === 'storm') && hypot(s.x + (s.t === 'wave' ? Math.cos(s.ang) * s.d : 0) - o.x, s.y + (s.t === 'wave' ? Math.sin(s.ang) * s.d : 0) - o.y) < 60) o.wetT = 9;
@@ -6354,6 +6354,10 @@ const Game = (() => {
     }
     Cine.step(Math.min(0.05, dt));
     // golpe de cámara de los momentos grandes (Cine): un pelito de acercamiento que se suelta solo
+    // lo que falta por pintar, por pedacitos: con más tiempo en la entrada, el conteo y los menús; en plena pelea, apenas un poquito
+    const film = typeof Film !== 'undefined' && Film.on; // la cinemática tapa todo: el tiempo del dibujo se usa para pintar el nivel
+    if (G.T) Warm.step(G, film ? 9 : G.paused || UI.current != null ? 8 : G.state !== 'play' || G.introT > 0 ? 7 : 2.5);
+    if (film) return;
     if (G.T) { const z0 = cam.z; cam.z = z0 * (1 + Cine.punch); try { Art.render(G, ctx, cam, sw, sh, dpr); } finally { cam.z = z0; } }
   }
   requestAnimationFrame(frame);
@@ -6557,13 +6561,16 @@ const ArtGround = (() => {
   // manchas suaves (degradado redondo) para charcos, hielo, barro, ceniza, lava...
   const blobs = {};
   function blob(rgb, core = 0.85) { const k = rgb + core; if (blobs[k]) return blobs[k]; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, `rgba(${rgb},${core})`); g.addColorStop(0.55, `rgba(${rgb},${core * 0.75})`); g.addColorStop(1, `rgba(${rgb},0)`); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return (blobs[k] = c); }
-  function prerender(G) {
-    const key = G.arena; if (cache[key]) return cache[key];
+  // El suelo se pinta con un generador: se puede hacer por pedacitos (Warm, 10n-warm.js) o de una sola vez si hace falta ya.
+  function prerender(G) { const key = G.arena; return cache[key] || (cache[key] = Warm.sync(G, 'g|' + key, () => paint(G, G.T.base))); }
+  // lo que de verdad se pinta en una celda (el puente y los arbustos van aparte, encima)
+  const typeOf = (th, b) => b === TT.BUSH ? (th.tree === 'dead' ? TT.DIRT : TT.GRASS) : b === TT.BRIDGE ? (th.sky ? TT.CHASM : TT.DEEP) : b;
+  function* paint(G, B) {
     const T = G.T, th = THEMES[G.A.theme] || THEMES.paramo, S = 1.25;
     const c = document.createElement('canvas'); c.width = Math.ceil(T.W * S); c.height = Math.ceil(T.H * S);
     const x = c.getContext('2d'); x.scale(S, S);
     if (!noiseTile) noiseTile = makeNoise();
-    const type = i => { const b = T.base[i]; return b === TT.BUSH ? (th.tree === 'dead' ? TT.DIRT : TT.GRASS) : b === TT.BRIDGE ? (th.sky ? TT.CHASM : TT.DEEP) : b; };
+    const type = i => { const b = B[i]; return b === TT.BUSH ? (th.tree === 'dead' ? TT.DIRT : TT.GRASS) : b === TT.BRIDGE ? (th.sky ? TT.CHASM : TT.DEEP) : b; };
     // 1. campo de color a baja resolución (bordes orgánicos y suaves al agrandarlo)
     const R = 6, lw = Math.ceil(T.W / R), lh = Math.ceil(T.H / R), lc = document.createElement('canvas'); lc.width = lw; lc.height = lh;
     const lx = lc.getContext('2d'), id = lx.createImageData(lw, lh), D = id.data;
@@ -6572,7 +6579,7 @@ const ArtGround = (() => {
     PAL[TT.DEEP] = th.deep.map(hex); PAL[TT.SHALLOW] = th.shallow.map(hex); PAL[TT.LAVA] = th.lava.map(hex); PAL[TT.CHASM] = [hex(th.chasm)]; PAL[TT.ROCK] = [hex(th.rock.face)];
     const shore = hex(th.shore), KIND = new Uint8Array(lw * lh); let EDGE = false;
     const LIQ = t => t === TT.LAVA ? 3 : t === TT.SHALLOW || t === TT.DEEP ? 1 : 0, RING = [[16, 0], [-16, 0], [0, 16], [0, -16], [11, 11], [-11, 11], [11, -11], [-11, -11], [8, 0], [-8, 0], [0, 8], [0, -8]];
-    for (let j = 0; j < lh; j++) for (let i = 0; i < lw; i++) {
+    for (let j = 0; j < lh; j++, j % 3 || (yield)) for (let i = 0; i < lw; i++) {
       const wx = i * R + R / 2, wy = j * R + R / 2;
       const ox = (fbm2(wx / 80, wy / 80, 3) - 0.5) * 46 + (noise2(wx / 26 + 5.3, wy / 26) - 0.5) * 12, oy = (fbm2(wx / 80 + 31, wy / 80 + 17, 3) - 0.5) * 46 + (noise2(wx / 26, wy / 26 + 9.1) - 0.5) * 12;
       const ci = Terrain.idx(T, clamp(wx + ox, 0, T.W - 1), clamp(wy + oy, 0, T.H - 1)); let ty = ci < 0 ? TT.ROCK : type(ci);
@@ -6589,17 +6596,17 @@ const ArtGround = (() => {
     // cielo/abismo (Mundo 2): el vacío queda transparente para ver las nubes o la lava del fondo
     if (th.sky) for (let q = 0; q < lw * lh; q++) if (KIND[q] === 2) D[q * 4 + 3] = 0;
     // dos pasadas de desenfoque para que los bordes queden orgánicos
-    for (let pass = 0; pass < 2; pass++) { const src = new Uint8ClampedArray(D); for (let j = 1; j < lh - 1; j++) for (let i = 1; i < lw - 1; i++) for (let ch = 0; ch < 3; ch++) { let sum = 0; for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) sum += src[((j + dj) * lw + i + di) * 4 + ch]; D[(j * lw + i) * 4 + ch] = sum / 9; } }
+    for (let pass = 0; pass < 2; pass++) { const src = new Uint8ClampedArray(D); for (let j = 1; j < lh - 1; j++, j % 3 || (yield)) for (let i = 1; i < lw - 1; i++) for (let ch = 0; ch < 3; ch++) { let sum = 0; for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) sum += src[((j + dj) * lw + i + di) * 4 + ch]; D[(j * lw + i) * 4 + ch] = sum / 9; } }
     lx.putImageData(id, 0, 0);
     // máscara del agua (para las cáusticas vivas) con la misma orilla orgánica
     for (const [kd, key] of [[1, 'waterMask'], [3, 'lavaMask']]) { const mc = document.createElement('canvas'); mc.width = lw; mc.height = lh; const mx = mc.getContext('2d'), md = mx.createImageData(lw, lh); let any = false; for (let q = 0; q < lw * lh; q++) if (KIND[q] === kd) { md.data[q * 4] = md.data[q * 4 + 1] = md.data[q * 4 + 2] = 255; md.data[q * 4 + 3] = 255; any = true; }
       // la orilla de la máscara, suave (sin escaloncitos al agrandarla)
-      for (let pass = 0; pass < 2; pass++) { const src = new Uint8ClampedArray(md.data); for (let j = 1; j < lh - 1; j++) for (let i = 1; i < lw - 1; i++) { let sum = 0; for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) sum += src[((j + dj) * lw + i + di) * 4 + 3]; const o = (j * lw + i) * 4; md.data[o + 3] = sum / 9; md.data[o] = md.data[o + 1] = md.data[o + 2] = 255; } }
+      for (let pass = 0; pass < 2; pass++) { const src = new Uint8ClampedArray(md.data); for (let j = 1; j < lh - 1; j++, j % 3 || (yield)) for (let i = 1; i < lw - 1; i++) { let sum = 0; for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) sum += src[((j + dj) * lw + i + di) * 4 + 3]; const o = (j * lw + i) * 4; md.data[o + 3] = sum / 9; md.data[o] = md.data[o + 1] = md.data[o + 2] = 255; } }
       mx.putImageData(md, 0, 0); if (any) c[key] = mc; }
     // islas flotantes / borde del abismo (Mundo 2): pared de roca que cuelga bajo cada orilla, con estratos y puntas
     if (th.sky) {
       const cf = hx3(th.cliff[0]), cd = hx3(th.cliff[1]);
-      for (let j = 0; j < lh - 1; j++) for (let i = 0; i < lw; i++) {
+      for (let j = 0; j < lh - 1; j++, j % 3 || (yield)) for (let i = 0; i < lw; i++) {
         const q = j * lw + i; if (KIND[q] === 2 || KIND[q + lw] !== 2) continue;
         const wx = i * R, wy = j * R + R * 0.2, hgt = 44 + fbm2(wx / 60, 3.3, 2) * 46 + (hash2(i, 7) < 0.18 ? 16 : 0);
         const g = x.createLinearGradient(0, wy - 2, 0, wy + hgt); g.addColorStop(0, `rgb(${cf.join(',')})`); g.addColorStop(0.55, `rgb(${cf.map((v, k) => Math.round((v + cd[k]) / 2)).join(',')})`); g.addColorStop(1, `rgba(${cd.join(',')},0.0)`);
@@ -6611,17 +6618,17 @@ const ArtGround = (() => {
     }
     x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(lc, 0, 0, lw * R, lh * R);
     // filo del abismo: luz en el borde de arriba, sombra en el de abajo (manchas suaves, sin escalones)
-    if (EDGE) for (let j = 1; j < lh - 1; j++) for (let i = 1; i < lw - 1; i++) { const q = j * lw + i; if (KIND[q] === 2) continue; const dn = KIND[q + lw] === 2, up = KIND[q - lw] === 2 || KIND[q - 1] === 2 || KIND[q + 1] === 2; if (!dn && !up) continue; x.globalAlpha = dn ? 0.4 : 0.55; x.drawImage(blob(dn ? '0,0,14' : th.edgeRgb || '255,255,255', 0.6), i * R - R * 0.6, j * R - R * 0.4 + (dn ? R * 0.5 : 0), R * 2.2, R * 1.6); }
+    if (EDGE) for (let j = 1; j < lh - 1; j++, j % 3 || (yield)) for (let i = 1; i < lw - 1; i++) { const q = j * lw + i; if (KIND[q] === 2) continue; const dn = KIND[q + lw] === 2, up = KIND[q - lw] === 2 || KIND[q - 1] === 2 || KIND[q + 1] === 2; if (!dn && !up) continue; x.globalAlpha = dn ? 0.4 : 0.55; x.drawImage(blob(dn ? '0,0,14' : th.edgeRgb || '255,255,255', 0.6), i * R - R * 0.6, j * R - R * 0.4 + (dn ? R * 0.5 : 0), R * 2.2, R * 1.6); }
     x.globalAlpha = 1;
     // 1b. luz de luna moteada a gran escala (rompe lo plano) y sombra suave hacia abajo a la derecha
     // (en el Mundo 2 se guarda la silueta del suelo: las manchas no deben caer sobre el vacío, que deja ver el fondo)
     let keep = null; if (th.sky) { keep = document.createElement('canvas'); keep.width = x.canvas.width; keep.height = x.canvas.height; keep.getContext('2d').drawImage(x.canvas, 0, 0); }
     x.save(); x.globalCompositeOperation = 'soft-light';
-    for (let k = 0; k < Math.round(T.W * T.H / 52000); k++) { const bx = rnd(k, 301) * T.W, by = rnd(k, 302) * T.H, br = 90 + rnd(k, 303) * 170, lit = rnd(k, 304) < 0.55; x.globalAlpha = 0.28 + rnd(k, 305) * 0.22; x.drawImage(blob(lit ? '255,244,214' : '6,14,50', 0.9), bx - br, by - br * 0.7, br * 2, br * 1.4); }
+    for (let k = 0; k < Math.round(T.W * T.H / 52000); k++, k % 10 || (yield)) { const bx = rnd(k, 301) * T.W, by = rnd(k, 302) * T.H, br = 90 + rnd(k, 303) * 170, lit = rnd(k, 304) < 0.55; x.globalAlpha = 0.28 + rnd(k, 305) * 0.22; x.drawImage(blob(lit ? '255,244,214' : '6,14,50', 0.9), bx - br, by - br * 0.7, br * 2, br * 1.4); }
     x.restore();
     if (keep) { x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'destination-in'; x.drawImage(keep, 0, 0); x.restore(); keep = null; }
     // 1c. orillas: arena mojada oscura del lado de tierra y cordón de espuma del lado del agua
-    if (!th.sky || true) for (let j = 1; j < lh - 1; j++) for (let i = 1; i < lw - 1; i++) {
+    if (!th.sky || true) for (let j = 1; j < lh - 1; j++, j % 3 || (yield)) for (let i = 1; i < lw - 1; i++) {
       const q = j * lw + i, kd = KIND[q]; if (kd !== 1 && kd !== 3) continue;
       const edge = KIND[q - 1] !== kd || KIND[q + 1] !== kd || KIND[q - lw] !== kd || KIND[q + lw] !== kd; if (!edge) continue;
       const wx = i * R + R / 2, wy = j * R + R / 2, h1 = rnd(q, 311), h2 = rnd(q, 312);
@@ -6633,7 +6640,7 @@ const ArtGround = (() => {
     x.save(); x.globalAlpha = 0.18; x.globalCompositeOperation = 'soft-light'; x.fillStyle = x.createPattern(noiseTile, 'repeat'); x.fillRect(0, 0, T.W, T.H);
     x.globalAlpha = 0.1; x.globalCompositeOperation = 'multiply'; x.save(); x.scale(4, 4); x.fillRect(0, 0, T.W / 4, T.H / 4); x.restore(); x.restore();
     // 3. detalles por celda
-    for (let i = 0; i < T.n; i++) {
+    for (let i = 0; i < T.n; i++, i % 30 || (yield)) {
       const b = type(i), px = Terrain.cx(T, i), py = Terrain.cy(T, i);
       if (b === TT.GRASS) {
         // matas en tres capas: sombra de la base, hojas oscuras y puntas claras
@@ -6660,7 +6667,7 @@ const ArtGround = (() => {
         const r0 = Math.floor(i / T.cols), c0 = i % T.cols;
         for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
           const cc = c0 + dc, rr = r0 + dr; if (cc < 0 || rr < 0 || cc >= T.cols || rr >= T.rows) continue; const j = rr * T.cols + cc, tj = type(j);
-          if (tj === TT.DEEP || tj === TT.SHALLOW || tj === TT.ROCK || T.base[j] === TT.BRIDGE || T.base[i] === TT.BRIDGE) continue;
+          if (tj === TT.DEEP || tj === TT.SHALLOW || tj === TT.ROCK || B[j] === TT.BRIDGE || B[i] === TT.BRIDGE) continue;
           const lp = (PAL[tj] || PAL[TT.GRASS])[0], ex = px + dc * CELL * 0.5, ey = py + dr * CELL * 0.5;
           for (let k = 0; k < 3; k++) {
             const al = (k - 1) * 13 + (rnd(i, 200 + k + dc * 3 + dr * 7) - 0.5) * 8, rad = 7 + rnd(i, 210 + k + dc + dr * 5) * 7, inw = rnd(i, 220 + k + dc * 2 + dr) * 7;
@@ -6672,7 +6679,7 @@ const ArtGround = (() => {
           }
         }
         // hondura: más oscuro hacia el centro del agua profunda
-        if (b === TT.DEEP) { let deepN = 0; for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const cc = c0 + dc, rr = r0 + dr; if (cc >= 0 && rr >= 0 && cc < T.cols && rr < T.rows && T.base[rr * T.cols + cc] === TT.DEEP) deepN++; } if (deepN === 4) { x.globalAlpha = 0.25; x.drawImage(blob('4,10,30', 0.9), px - CELL, py - CELL, CELL * 2, CELL * 2); x.globalAlpha = 1; } }
+        if (b === TT.DEEP) { let deepN = 0; for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const cc = c0 + dc, rr = r0 + dr; if (cc >= 0 && rr >= 0 && cc < T.cols && rr < T.rows && B[rr * T.cols + cc] === TT.DEEP) deepN++; } if (deepN === 4) { x.globalAlpha = 0.25; x.drawImage(blob('4,10,30', 0.9), px - CELL, py - CELL, CELL * 2, CELL * 2); x.globalAlpha = 1; } }
       } else if (b === TT.STONE) {
         // losas: dos o tres por celda, cada una con su tono, bisel de luz arriba-izquierda y junta oscura
         const split = rnd(i, 160) < 0.5, cut = 0.38 + rnd(i, 161) * 0.24, x0 = px - CELL / 2, y0 = py - CELL / 2;
@@ -6689,23 +6696,23 @@ const ArtGround = (() => {
     // 3a. Mundo 2: el suelo del infierno con grietas que brillan, huesos y obsidiana; el del cielo con tréboles de luz
     if (th.sky === 'infierno') {
       const isG = (px, py) => { const i = Terrain.idx(T, px, py); return i >= 0 && (type(i) === TT.DIRT || type(i) === TT.STONE || type(i) === TT.GRASS); };
-      for (let k = 0; k < Math.round(T.W * T.H / 26000); k++) {
+      for (let k = 0; k < Math.round(T.W * T.H / 26000); k++, k % 10 || (yield)) {
         let px = rnd(k, 401) * T.W, py = rnd(k, 402) * T.H; if (!isG(px, py)) continue; let a = rnd(k, 403) * TAU; const pts = [[px, py]];
         for (let st = 0; st < 7 + rnd(k, 404) * 8; st++) { a += (rnd(k * 31 + st, 405) - 0.5) * 1.3; px += Math.cos(a) * 14; py += Math.sin(a) * 14; if (!isG(px, py)) break; pts.push([px, py]); if (rnd(k * 7 + st, 406) < 0.18) { const b = a + (rnd(st, k) < 0.5 ? 1 : -1) * 0.9; pts.push([px + Math.cos(b) * 16, py + Math.sin(b) * 16], [px, py]); } }
         if (pts.length < 3) continue; const path = () => { x.beginPath(); pts.forEach((p, n) => n ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); };
         x.lineCap = 'round'; x.lineJoin = 'round'; path(); x.strokeStyle = 'rgba(8,2,4,0.85)'; x.lineWidth = 4; x.stroke();
         x.save(); x.globalCompositeOperation = 'lighter'; path(); x.strokeStyle = 'rgba(255,80,20,0.35)'; x.lineWidth = 7; x.stroke(); path(); x.strokeStyle = 'rgba(255,170,60,0.9)'; x.lineWidth = 1.6; x.stroke(); x.restore();
       }
-      for (let i = 0; i < T.n; i++) { const b = type(i); if (b !== TT.DIRT && b !== TT.STONE) continue; const px = Terrain.cx(T, i), py = Terrain.cy(T, i);
+      for (let i = 0; i < T.n; i++, i % 30 || (yield)) { const b = type(i); if (b !== TT.DIRT && b !== TT.STONE) continue; const px = Terrain.cx(T, i), py = Terrain.cy(T, i);
         if (rnd(i, 410) < 0.07) { const bx = px + (rnd(i, 411) - 0.5) * 24, by = py + (rnd(i, 412) - 0.5) * 24, a = rnd(i, 413) * 3; x.save(); x.translate(bx, by); x.rotate(a); x.fillStyle = 'rgba(0,0,0,0.35)'; x.fillRect(-7, 1.5, 15, 3); x.fillStyle = '#d8ccb4'; x.fillRect(-7, -1, 14, 2.4); for (const s2 of [-1, 1]) { x.beginPath(); x.arc(s2 * 7, -1.4, 2, 0, TAU); x.arc(s2 * 7, 1.4, 2, 0, TAU); x.fill(); } x.restore(); }
         else if (rnd(i, 414) < 0.035) { const bx = px + (rnd(i, 415) - 0.5) * 20, by = py + (rnd(i, 416) - 0.5) * 20; x.fillStyle = 'rgba(0,0,0,0.4)'; x.beginPath(); x.ellipse(bx + 1, by + 4, 8, 3, 0, 0, TAU); x.fill(); x.fillStyle = '#e2d8c2'; x.beginPath(); x.arc(bx, by - 1, 6, Math.PI, 0); x.lineTo(bx + 4.5, by + 3); x.lineTo(bx - 4.5, by + 3); x.closePath(); x.fill(); x.fillStyle = '#1a0a0c'; x.beginPath(); x.arc(bx - 2.2, by - 0.5, 1.5, 0, TAU); x.arc(bx + 2.2, by - 0.5, 1.5, 0, TAU); x.fill(); }
         else if (rnd(i, 417) < 0.06) { const bx = px + (rnd(i, 418) - 0.5) * 26, by = py + (rnd(i, 419) - 0.5) * 26, h = 6 + rnd(i, 420) * 9; x.fillStyle = 'rgba(0,0,0,0.4)'; x.beginPath(); x.ellipse(bx + 3, by + 1, 6, 2.4, 0, 0, TAU); x.fill(); x.fillStyle = '#1c1022'; x.beginPath(); x.moveTo(bx - 4, by); x.lineTo(bx - 1, by - h); x.lineTo(bx + 4, by); x.closePath(); x.fill(); x.fillStyle = 'rgba(200,120,255,0.55)'; x.beginPath(); x.moveTo(bx - 1, by - h); x.lineTo(bx - 2.6, by - 1); x.lineTo(bx - 1.2, by - 1); x.closePath(); x.fill(); } }
     } else if (th.sky === 'cielo') {
-      for (let i = 0; i < T.n; i++) { if (type(i) !== TT.GRASS || rnd(i, 430) > 0.06) continue; const px = Terrain.cx(T, i) + (rnd(i, 431) - 0.5) * 24, py = Terrain.cy(T, i) + (rnd(i, 432) - 0.5) * 24;
+      for (let i = 0; i < T.n; i++, i % 30 || (yield)) { if (type(i) !== TT.GRASS || rnd(i, 430) > 0.06) continue; const px = Terrain.cx(T, i) + (rnd(i, 431) - 0.5) * 24, py = Terrain.cy(T, i) + (rnd(i, 432) - 0.5) * 24;
         x.save(); x.globalCompositeOperation = 'lighter'; x.globalAlpha = 0.5; x.drawImage(blob('255,236,170', 0.6), px - 10, py - 7, 20, 14); x.restore(); x.fillStyle = '#fff6d0'; for (let q = 0; q < 5; q++) { x.beginPath(); x.arc(px + Math.cos(q * 1.257) * 2.2, py + Math.sin(q * 1.257) * 2.2, 1.5, 0, TAU); x.fill(); } x.fillStyle = '#ffd25a'; x.beginPath(); x.arc(px, py, 1, 0, TAU); x.fill(); }
     }
     // 3b. bordes entre pasto y camino/piedra: el pasto se monta sobre el borde con una sombrita
-    for (let i = 0; i < T.n; i++) {
+    for (let i = 0; i < T.n; i++, i % 30 || (yield)) {
       if (type(i) !== TT.GRASS) continue; const r0 = Math.floor(i / T.cols), c0 = i % T.cols, px = Terrain.cx(T, i), py = Terrain.cy(T, i);
       for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const cc = c0 + dc, rr = r0 + dr; if (cc < 0 || rr < 0 || cc >= T.cols || rr >= T.rows) continue; const tj = type(rr * T.cols + cc); if (tj !== TT.DIRT && tj !== TT.STONE) continue;
@@ -6727,9 +6734,9 @@ const ArtGround = (() => {
     }
     // 5. rocas: peñascos facetados con cara de frente, luz de arriba a la izquierda, grietas y musgo
     const mixC = (a, b, f) => { const A = hex(a), B = hex(b); return `rgb(${A.map((v, k) => Math.round(v + (B[k] - v) * f)).join(',')})`; };
-    for (let i = 0; i < T.n; i++) {
-      if (T.base[i] !== TT.ROCK) continue;
-      const px0 = Terrain.cx(T, i), py0 = Terrain.cy(T, i), up = Math.floor(i / T.cols) > 0 && T.base[i - T.cols] === TT.ROCK;
+    for (let i = 0; i < T.n; i++, i % 30 || (yield)) {
+      if (B[i] !== TT.ROCK) continue;
+      const px0 = Terrain.cx(T, i), py0 = Terrain.cy(T, i), up = Math.floor(i / T.cols) > 0 && B[i - T.cols] === TT.ROCK;
       const px = px0 + (rnd(i, 30) - 0.5) * 8, py = py0 + (rnd(i, 31) - 0.5) * 6 + (up ? 4 : 0), R = 21 + rnd(i, 32) * 7, h = 13 + rnd(i, 33) * 10 + (up ? 6 : 0), n = 8;
       const sg = x.createRadialGradient(px + 4, py + 12, 4, px + 4, py + 12, R * 1.5); sg.addColorStop(0, 'rgba(6,4,14,0.55)'); sg.addColorStop(1, 'rgba(6,4,14,0)'); x.fillStyle = sg; x.beginPath(); x.ellipse(px + 4, py + 12, R * 1.5, R * 0.75, 0, 0, TAU); x.fill(); x.save(); x.translate(px + R * 0.7, py + 10 + h * 0.25); x.rotate(0.45); x.globalAlpha = 0.5; x.drawImage(blob('6,4,16', 0.8), -R * 0.6, -R * 0.55, R * 2.4 + h, R * 1.1); x.restore();
       const V = []; for (let k = 0; k < n; k++) { const a = k / n * TAU + rnd(i, 40 + k) * 0.5, rr = R * (0.78 + rnd(i, 50 + k) * 0.32); V.push([px + Math.cos(a) * rr, py - h + Math.sin(a) * rr * 0.62, a]); }
@@ -6745,7 +6752,7 @@ const ArtGround = (() => {
       if (rnd(i, 35) < 0.6) { x.strokeStyle = 'rgba(10,8,18,0.5)'; x.lineWidth = 1; x.beginPath(); x.moveTo(C[0] + 2, C[1] + 2); x.lineTo(C[0] + 7 + rnd(i, 36) * 6, C[1] + 6); x.lineTo(C[0] + 10, C[1] + 12 + rnd(i, 37) * 4); x.stroke(); }
       if (rnd(i, 5) < 0.65) { x.globalAlpha = 0.85; x.drawImage(blob(hex(th.rock.moss).join(','), 0.8), C[0] - 14 + rnd(i, 6) * 10, C[1] - 6, 22 + rnd(i, 7) * 10, 12); for (let k = 0; k < 6; k++) { x.fillStyle = k % 2 ? th.rock.moss : mixC(th.rock.moss, '#ffffff', 0.25); x.beginPath(); x.arc(C[0] - 8 + rnd(i, 70 + k) * 18, C[1] - 2 + rnd(i, 80 + k) * 7, 1.5 + rnd(i, 90 + k) * 1.5, 0, TAU); x.fill(); } x.globalAlpha = 1; }
     }
-    cache[key] = c; c.S = S; return c;
+    c.S = S; return c;
   }
   /* ---------- lo que cambia en el suelo (cada cuadro) ---------- */
   function overlays(x, G, view, time) {
@@ -6933,7 +6940,7 @@ const ArtGround = (() => {
     if (Math.random() < 0.05 * big) FX.P({ x: px + (Math.random() - 0.5) * 20, y: py - 2, z: 14, vx: (Math.random() - 0.5) * 30, vy: 0, vz: 50 + Math.random() * 60, g: -20, life: 0.6 + Math.random() * 0.6, size: 1.5 + Math.random() * 1.5, color: '#ffb050', kind: 'ember' });
     if (Math.random() < 0.025 * big) FX.P({ x: px, y: py - 4, z: 26 * big, vx: (Math.random() - 0.5) * 16, vy: 0, vz: 30, g: -10, drag: 1, life: 1 + Math.random() * 0.6, size: 9 + Math.random() * 6, color: 'rgba(40,32,36,0.45)', kind: 'smoke', add: false });
   }
-  return { prerender, overlays, tallItems, cache, statue, blob };
+  return { prerender, paint, typeOf, overlays, tallItems, cache, statue, blob };
 })();
 
 /* ===== 10b-art-mage.js ===== */
@@ -9156,7 +9163,7 @@ const HUD = (() => {
     x.font = fontB(10 * u, 900); x.fillStyle = '#fff'; x.textAlign = right ? 'left' : 'right'; x.textBaseline = 'middle'; x.fillText(Math.ceil(m.hp), right ? bx + 6 * u : bx + bw - 6 * u, hpY + hpH / 2 + 0.5);
     // embrujo
     const eY = hpY + hpH + 5 * u, eH = 8 * u, ef = m.emb / 100, full = m.emb >= 100, now = performance.now() / 1000;
-    if (full) { x.save(); x.shadowColor = 'rgba(255,210,110,0.95)'; x.shadowBlur = (10 + 8 * Math.sin(now * 6)) * u; x.fillStyle = 'rgba(255,210,110,0.9)'; rr(x, bx - 1, eY - 1, bw + 2, eH + 2, eH / 2 + 1); x.fill(); x.restore(); }
+    if (full) { x.save(); const gw = (10 + 8 * Math.sin(now * 6)) * u * 0.62; x.fillStyle = 'rgba(255,210,110,0.15)'; for (let q = 4; q >= 1; q--) { const e = gw * q / 4; rr(x, bx - 1 - e, eY - 1 - e, bw + 2 + e * 2, eH + 2 + e * 2, eH / 2 + 1 + e); x.fill(); } x.fillStyle = 'rgba(255,210,110,0.9)'; rr(x, bx - 1, eY - 1, bw + 2, eH + 2, eH / 2 + 1); x.fill(); x.restore(); }
     x.fillStyle = 'rgba(10,6,24,0.75)'; rr(x, bx, eY, bw, eH, eH / 2); x.fill(); x.strokeStyle = 'rgba(232,196,110,0.55)'; x.lineWidth = 1; x.stroke();
     if (ef > 0) {
       const eg = x.createLinearGradient(right ? sx : sx, 0, right ? sx - bw : sx + bw, 0);
@@ -10164,18 +10171,18 @@ const ArtInk = (() => {
   // lo que no depende de la estación se calcula una sola vez por mapa: qué hay en cada punto (con orillas
   // orgánicas), la distancia a la orilla y el ruido del pigmento
   const kindOf = t => t === TT.DEEP || t === TT.SHALLOW ? 1 : t === TT.CHASM ? 2 : t === TT.DIRT ? 3 : t === TT.STONE ? 4 : t === TT.ROCK ? 5 : t === TT.FERTILE ? 6 : 0;
-  function field(G) {
-    const T = G.T, B = T.base0 || T.base, key = G.arena + ':' + T.W + 'x' + T.H + ':' + hashBase(B); if (fields[key]) return fields[key];
+  function* field(G, B) {
+    const T = G.T, key = G.arena + ':' + T.W + 'x' + T.H + ':' + hashBase(B); if (fields[key]) return fields[key];
     const type = i => { const b = B[i]; return b === TT.BUSH ? TT.GRASS : b === TT.BRIDGE ? TT.DEEP : b; };
     const R = 5, lw = Math.ceil(T.W / R), lh = Math.ceil(T.H / R), n = lw * lh, KIND = new Uint8Array(n), N1 = new Float32Array(n), N2 = new Float32Array(n);
-    for (let j = 0; j < lh; j++) for (let i = 0; i < lw; i++) {
+    for (let j = 0; j < lh; j++, j % 3 || (yield)) for (let i = 0; i < lw; i++) {
       const wx = i * R + R / 2, wy = j * R + R / 2, p = j * lw + i;
       const ox = (fbm2(wx / 110, wy / 110, 3) - 0.5) * 64 + (noise2(wx / 26 + 5.3, wy / 26) - 0.5) * 14, oy = (fbm2(wx / 110 + 31, wy / 110 + 17, 3) - 0.5) * 64 + (noise2(wx / 26, wy / 26 + 9.1) - 0.5) * 14;
       const ci = Terrain.idx(T, clamp(wx + ox, 0, T.W - 1), clamp(wy + oy, 0, T.H - 1)); KIND[p] = ci < 0 ? 5 : kindOf(type(ci));
       N1[p] = fbm2(wx / 160, wy / 160, 3); N2[p] = noise2(wx / 40, wy / 40);
     }
     // dos pasadas de «mayoría» entre agua y tierra: orillas redondeadas, sin escalones de las celdas
-    for (let pass = 0; pass < 2; pass++) { const src = KIND.slice(); for (let j = 1; j < lh - 1; j++) for (let i = 1; i < lw - 1; i++) { const p = j * lw + i, k = src[p]; if (k !== 0 && k !== 1 && k !== 3) continue; let w = 0, l = 0; for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const q = src[p + dj * lw + di]; if (q === 1) w++; else if (q === 0 || q === 3) l++; } if (k === 1 && l >= 6) KIND[p] = src[p + 1] === 3 || src[p - 1] === 3 ? 3 : 0; else if (k !== 1 && w >= 6) KIND[p] = 1; } }
+    for (let pass = 0; pass < 2; pass++) { const src = KIND.slice(); for (let j = 1; j < lh - 1; j++, j % 3 || (yield)) for (let i = 1; i < lw - 1; i++) { const p = j * lw + i, k = src[p]; if (k !== 0 && k !== 1 && k !== 3) continue; let w = 0, l = 0; for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const q = src[p + dj * lw + di]; if (q === 1) w++; else if (q === 0 || q === 3) l++; } if (k === 1 && l >= 6) KIND[p] = src[p + 1] === 3 || src[p - 1] === 3 ? 3 : 0; else if (k !== 1 && w >= 6) KIND[p] = 1; } }
     // la orilla: máscara del agua desenfocada y cortada a la mitad (las esquinas de las celdas se vuelven curvas)
     { const M = new Float32Array(n), tmp = new Float32Array(n), rad = 4; for (let p = 0; p < n; p++) M[p] = KIND[p] === 1 ? 1 : 0;
       for (let pass = 0; pass < 2; pass++) {
@@ -10189,9 +10196,9 @@ const ArtInk = (() => {
   }
   function hashBase(B) { let h = 0; for (let i = 0; i < B.length; i += 3) h = (h * 31 + B[i]) | 0; return h; }
   // contornos de pincel: tramos cortos entre puntos vecinos del borde, en tres grosores (un solo trazo por grosor)
-  function contour(x, F, test, wfn, col, alpha, gapK) {
+  function* contour(x, F, test, wfn, col, alpha, gapK) {
     const { R, lw, lh } = F, paths = [new Path2D(), new Path2D(), new Path2D()];
-    for (let j = 1; j < lh - 1; j++) for (let i = 1; i < lw - 1; i++) {
+    for (let j = 1; j < lh - 1; j++, j % 3 || (yield)) for (let i = 1; i < lw - 1; i++) {
       const p = j * lw + i; if (!test(p)) continue; const wx = i * R + R / 2, wy = j * R + R / 2;
       if (noise2(wx / 22 + 7, wy / 22) < gapK) continue; // el pincel se seca
       const b = Math.min(2, Math.floor(wfn(wx, wy) * 3));
@@ -10201,9 +10208,11 @@ const ArtInk = (() => {
     for (let b = 0; b < 3; b++) { x.globalAlpha = alpha * (0.75 + b * 0.15); x.lineWidth = [1.1, 2, 3.2][b]; x.stroke(paths[b]); }
     x.globalAlpha = 1;
   }
-  function prerender(G, season) {
-    const key = G.arena + '|' + season + '|' + (LOWFX ? 1 : 0) + '|' + (G.cellLook ? G.cellLook.size : 0); if (cache[key]) return cache[key];
-    const T = G.T, th = THEMES[G.A.theme], P = Object.assign({}, PAL[season], (th.pal && th.pal[season]) || {}), S = scaleOf(T), F = field(G), { R, lw, lh, KIND, DIST, N1, N2, type } = F, B = T.base0 || T.base;
+  // (la calidad no va en la llave: si baja sola en plena partida, no hay que repintar el mapa)
+  const keyOf = (G, season) => G.arena + '|' + season + '|' + (G.cellLook ? G.cellLook.size : 0);
+  function prerender(G, season) { const key = keyOf(G, season); return cache[key] || (cache[key] = Warm.sync(G, 'i|' + key, () => paint(G, season, G.T.base0 || G.T.base))); }
+  function* paint(G, season, B) {
+    const T = G.T, th = THEMES[G.A.theme], P = Object.assign({}, PAL[season], (th.pal && th.pal[season]) || {}), S = scaleOf(T), F = yield* field(G, B), { R, lw, lh, KIND, DIST, N1, N2, type } = F;
     const c = mk(T.W * S, T.H * S), x = c.getContext('2d'); x.scale(S, S);
     // 0. papel
     x.fillStyle = x.createPattern(paper(), 'repeat'); x.fillRect(0, 0, T.W, T.H);
@@ -10216,29 +10225,29 @@ const ArtInk = (() => {
       if (k !== 2) col = lerp3(col, [244, 236, 220], 0.04 + 0.09 * (1 - n2));
       const o = p * 4; D[o] = col[0]; D[o + 1] = col[1]; D[o + 2] = col[2]; D[o + 3] = 255;
     }
-    for (let pass = 0; pass < 2; pass++) { const src = new Uint8ClampedArray(D); for (let j = 1; j < lh - 1; j++) for (let i = 1; i < lw - 1; i++) { const o = (j * lw + i) * 4; for (let ch = 0; ch < 3; ch++) D[o + ch] = (src[o + ch] * 4 + src[o + ch - 4] + src[o + ch + 4] + src[o + ch - lw * 4] + src[o + ch + lw * 4]) / 8; } }
+    for (let pass = 0; pass < 2; pass++) { const src = new Uint8ClampedArray(D); for (let j = 1; j < lh - 1; j++, j % 3 || (yield)) for (let i = 1; i < lw - 1; i++) { const o = (j * lw + i) * 4; for (let ch = 0; ch < 3; ch++) D[o + ch] = (src[o + ch] * 4 + src[o + ch - 4] + src[o + ch + 4] + src[o + ch - lw * 4] + src[o + ch + lw * 4]) / 8; } }
     lx.putImageData(id, 0, 0);
     x.save(); x.globalCompositeOperation = 'multiply'; x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(lc, 0, 0, lw * R, lh * R); x.restore();
     // 1b. moteado de acuarela: el pigmento no cae parejo
     x.save(); x.globalCompositeOperation = 'multiply';
-    for (let k = 0; k < Math.round(T.W * T.H / 7000); k++) { const bx = rnd(k, 501) * T.W, by = rnd(k, 502) * T.H, br = 16 + rnd(k, 503) * 56, p = Math.min(lw * lh - 1, ((by / R) | 0) * lw + ((bx / R) | 0)), tk = KIND[p]; if (tk === 2 || tk === 5) continue; const pal = tk === 1 ? P.water[1] : tk === 3 ? P.path[1] : tk === 4 ? P.stone[1] : P.grass[1]; x.globalAlpha = 0.12 + rnd(k, 504) * 0.16; x.drawImage(wash(pal.map(v => v | 0).join(','), 1), bx - br, by - br * 0.7, br * 2, br * 1.4); }
+    for (let k = 0; k < Math.round(T.W * T.H / 7000); k++, k % 10 || (yield)) { const bx = rnd(k, 501) * T.W, by = rnd(k, 502) * T.H, br = 16 + rnd(k, 503) * 56, p = Math.min(lw * lh - 1, ((by / R) | 0) * lw + ((bx / R) | 0)), tk = KIND[p]; if (tk === 2 || tk === 5) continue; const pal = tk === 1 ? P.water[1] : tk === 3 ? P.path[1] : tk === 4 ? P.stone[1] : P.grass[1]; x.globalAlpha = 0.12 + rnd(k, 504) * 0.16; x.drawImage(wash(pal.map(v => v | 0).join(','), 1), bx - br, by - br * 0.7, br * 2, br * 1.4); }
     x.restore();
     // 2. contornos: la orilla en tres líneas (la de tinta y dos de agua que se apagan), los caminos y el vacío de tinta
     const isK = (p, k) => p >= 0 && p < lw * lh && KIND[p] === k;
-    contour(x, F, p => KIND[p] === 1 && DIST[p] === 1, (wx, wy) => fbm2(wx / 60, wy / 60, 2), `rgb(${INKRGB})`, 0.72, 0.14);
-    contour(x, F, p => KIND[p] === 1 && DIST[p] === 3, (wx, wy) => fbm2(wx / 60 + 5, wy / 60, 2) * 0.7, `rgb(${P.wInk})`, 0.45, 0.32);
-    contour(x, F, p => KIND[p] === 1 && DIST[p] === 6, (wx, wy) => 0.1, `rgb(${P.wInk})`, 0.28, 0.52);
-    contour(x, F, p => KIND[p] === 3 && (KIND[p + 1] === 0 || KIND[p - 1] === 0 || KIND[p + lw] === 0 || KIND[p - lw] === 0), (wx, wy) => 0.2, 'rgb(112,84,52)', 0.32, 0.42);
-    contour(x, F, p => KIND[p] === 2 && (KIND[p + 1] !== 2 || KIND[p - 1] !== 2 || KIND[p + lw] !== 2 || KIND[p - lw] !== 2), (wx, wy) => 0.9, th.voidSky ? 'rgb(150,120,90)' : `rgb(${INKRGB})`, th.voidSky ? 0.55 : 0.95, 0);
+    yield* contour(x, F, p => KIND[p] === 1 && DIST[p] === 1, (wx, wy) => fbm2(wx / 60, wy / 60, 2), `rgb(${INKRGB})`, 0.72, 0.14);
+    yield* contour(x, F, p => KIND[p] === 1 && DIST[p] === 3, (wx, wy) => fbm2(wx / 60 + 5, wy / 60, 2) * 0.7, `rgb(${P.wInk})`, 0.45, 0.32);
+    yield* contour(x, F, p => KIND[p] === 1 && DIST[p] === 6, (wx, wy) => 0.1, `rgb(${P.wInk})`, 0.28, 0.52);
+    yield* contour(x, F, p => KIND[p] === 3 && (KIND[p + 1] === 0 || KIND[p - 1] === 0 || KIND[p + lw] === 0 || KIND[p - lw] === 0), (wx, wy) => 0.2, 'rgb(112,84,52)', 0.32, 0.42);
+    yield* contour(x, F, p => KIND[p] === 2 && (KIND[p + 1] !== 2 || KIND[p - 1] !== 2 || KIND[p + lw] !== 2 || KIND[p - lw] !== 2), (wx, wy) => 0.9, th.voidSky ? 'rgb(150,120,90)' : `rgb(${INKRGB})`, th.voidSky ? 0.55 : 0.95, 0);
     // 2b. el vacío de tinta (lo que borró el Borrón): brillo húmedo y salpicaduras alrededor
     // cielo bajo las nubes (sobre el Fuji): mar de nubes blancas y la silueta del monte a lo lejos
-    if (th.voidSky) { for (let k = 0; k < Math.round(T.W * T.H / 9000); k++) { const bx = rnd(k, 901) * T.W, by = rnd(k, 902) * T.H, p = Math.min(lw * lh - 1, ((by / R) | 0) * lw + ((bx / R) | 0)); if (KIND[p] !== 2) continue; const w = 60 + rnd(k, 903) * 140; x.globalAlpha = 0.55 + rnd(k, 904) * 0.35; x.drawImage(wash('255,252,246', 1), bx - w, by - w * 0.3, w * 2, w * 0.6); } x.globalAlpha = 1; }
-    for (let j = 1; j < lh - 1; j += 2) for (let i = 1; i < lw - 1; i += 2) { const p = j * lw + i; if (KIND[p] !== 2 || th.voidSky) continue; const wx = i * R, wy = j * R; if (rnd(p, 601) < 0.05) { x.globalAlpha = 0.18; x.drawImage(wash('120,120,150', 1), wx - 14, wy - 6, 28, 12); }
+    if (th.voidSky) { for (let k = 0; k < Math.round(T.W * T.H / 9000); k++, k % 10 || (yield)) { const bx = rnd(k, 901) * T.W, by = rnd(k, 902) * T.H, p = Math.min(lw * lh - 1, ((by / R) | 0) * lw + ((bx / R) | 0)); if (KIND[p] !== 2) continue; const w = 60 + rnd(k, 903) * 140; x.globalAlpha = 0.55 + rnd(k, 904) * 0.35; x.drawImage(wash('255,252,246', 1), bx - w, by - w * 0.3, w * 2, w * 0.6); } x.globalAlpha = 1; }
+    for (let j = 1; j < lh - 1; j += 2, j % 6 !== 1 || (yield)) for (let i = 1; i < lw - 1; i += 2) { const p = j * lw + i; if (KIND[p] !== 2 || th.voidSky) continue; const wx = i * R, wy = j * R; if (rnd(p, 601) < 0.05) { x.globalAlpha = 0.18; x.drawImage(wash('120,120,150', 1), wx - 14, wy - 6, 28, 12); }
       if ((KIND[p + 2] !== 2 || KIND[p - 2] !== 2) && rnd(p, 602) < 0.4) { const a = rnd(p, 603) * TAU, d = 6 + rnd(p, 604) * 16; x.globalAlpha = 0.85; x.fillStyle = INK; x.beginPath(); x.arc(wx + Math.cos(a) * d, wy + Math.sin(a) * d, 0.8 + rnd(p, 605) * 2.4, 0, TAU); x.fill(); } }
     x.globalAlpha = 1;
     // 3. detalles por celda
     const tufts = P.tuft, fl = P.flower;
-    for (let i = 0; i < T.n; i++) {
+    for (let i = 0; i < T.n; i++, i % 30 || (yield)) {
       const b = type(i), px = Terrain.cx(T, i), py = Terrain.cy(T, i);
       if (b === TT.GRASS) {
         if (season === 'winter') {
@@ -10304,10 +10313,10 @@ const ArtInk = (() => {
       x.restore();
     }
     // 5. rocas sumi-e (sprites por estación y variante)
-    for (let i = 0; i < T.n; i++) if (B[i] === TT.ROCK && !(G.cellLook && G.cellLook.get(i))) { const v = (rnd(i, 29) * 8) | 0, spr = rockSpr(season, v, P), up = Math.floor(i / T.cols) > 0 && B[i - T.cols] === TT.ROCK, px = Terrain.cx(T, i) + (rnd(i, 30) - 0.5) * 8, py = Terrain.cy(T, i) + (rnd(i, 31) - 0.5) * 6 + (up ? 4 : 0), sc = 0.9 + rnd(i, 32) * 0.3; x.save(); x.translate(px, py); if (rnd(i, 33) < 0.5) x.scale(-sc, sc); else x.scale(sc, sc); x.drawImage(spr, -40, -52, 80, 70); x.restore(); }
+    for (let i = 0; i < T.n; i++, i % 30 || (yield)) if (B[i] === TT.ROCK && !(G.cellLook && G.cellLook.get(i))) { const v = (rnd(i, 29) * 8) | 0, spr = rockSpr(season, v, P), up = Math.floor(i / T.cols) > 0 && B[i - T.cols] === TT.ROCK, px = Terrain.cx(T, i) + (rnd(i, 30) - 0.5) * 8, py = Terrain.cy(T, i) + (rnd(i, 31) - 0.5) * 6 + (up ? 4 : 0), sc = 0.9 + rnd(i, 32) * 0.3; x.save(); x.translate(px, py); if (rnd(i, 33) < 0.5) x.scale(-sc, sc); else x.scale(sc, sc); x.drawImage(spr, -40, -52, 80, 70); x.restore(); }
     // 6. el papel encima de todo (fibras que atraviesan la pintura)
     x.save(); x.globalCompositeOperation = 'multiply'; x.globalAlpha = 0.3; x.fillStyle = x.createPattern(paper(), 'repeat'); x.fillRect(0, 0, T.W, T.H); x.restore();
-    c.S = S; cache[key] = c; return c;
+    c.S = S; return c;
   }
   function leaves(x, i, px, py, cols, n) {
     for (let k = 0; k < n; k++) {
@@ -10420,6 +10429,8 @@ const ArtInk = (() => {
   /* ---------- árboles por estación (sprites guardados por tipo, estación y variante) ---------- */
   const trees = {};
   const TS = 1.5; // resolución de los sprites
+  // el mismo árbol, chamuscado (se oscurece una sola vez y se guarda con él)
+  function burnt(spr) { if (spr.burnt) return spr.burnt; const c = mk(spr.width, spr.height), x = c.getContext('2d'); x.drawImage(spr, 0, 0); x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(58,34,14,0.55)'; x.fillRect(0, 0, c.width, c.height); return (spr.burnt = c); }
   function treeSpr(kind, season, v) {
     const key = kind + season + v; if (trees[key]) return trees[key];
     const W = 150, H = 170, c = mk(W * TS, H * TS), x = c.getContext('2d'); x.scale(TS, TS); x.translate(W / 2, H - 14);
@@ -10511,8 +10522,8 @@ const ArtInk = (() => {
     // doblado por el viento (el bambú se acuesta y deja pasar): se anima hacia lo que dice la cuadrícula
     let bend = 0; if (T.bent) { const A = G._bendA && G._bendA.length === T.n ? G._bendA : (G._bendA = new Float32Array(T.n)); A[i] += ((T.bent[i] ? 1 : 0) - A[i]) * 0.14; bend = A[i]; }
     const sway = Math.sin(G.time * 0.9 + i * 0.7) * 0.012 + (G.wind ? G.wind.x * 0.02 : 0) + (bend > 0.01 ? Math.sin(G.time * 7 + i) * 0.04 * bend : 0);
-    x.save(); x.translate(px, py); x.transform(1, 0, sway + bend * 1.15, 1 - bend * 0.42, 0, 0); x.scale(sc, sc); if (burn) x.filter = 'brightness(0.55) sepia(0.6)'; if (bend > 0.5) x.globalAlpha = 1 - (bend - 0.5) * 0.5;
-    x.drawImage(spr, -75, -156, 150, 170); x.restore();
+    x.save(); x.translate(px, py); x.transform(1, 0, sway + bend * 1.15, 1 - bend * 0.42, 0, 0); x.scale(sc, sc); if (bend > 0.5) x.globalAlpha = 1 - (bend - 0.5) * 0.5;
+    x.drawImage(burn ? burnt(spr) : spr, -75, -156, 150, 170); x.restore();
   }
 
   /* ---------- torii ---------- */
@@ -10657,11 +10668,7 @@ const ArtInk = (() => {
     const base = THEMES[G.A.theme], s = (cam && Seasons.at(G, cam.x, cam.y)) || 'spring', k = G.A.theme + s; if (themes[k]) return themes[k];
     return (themes[k] = Object.assign({}, base, (base.sea && base.sea[s]) || {}));
   }
-  // al cambiar el terreno de base (puertas, puentes, celdas quemadas) se repinta el suelo
-  function invalidate(G) { for (const k in cache) if (k.startsWith(G.arena + '|')) delete cache[k]; }
-  // pinta por adelantado las estaciones que va a usar el mapa (sin trabar el primer cuadro)
-  function warm(G) { const P = panelsOf(G), list = new Set(P.map(p => seasonOfPanel(G, p))); for (const s of list) prerender(G, s); }
-  return { on, prerender, ground, items, tree, treeSpr, bridgeCell, seenAt, iceCell, particles, worldBurst, backdrop, grain, theme, invalidate, warm, emblem, paper, wash, brush, cache };
+  return { on, prerender, paint, keyOf, fields, panelsOf, seasonOfPanel, ground, items, tree, treeSpr, bridgeCell, seenAt, iceCell, particles, worldBurst, backdrop, grain, theme, emblem, paper, wash, brush, cache };
 })();
 
 /* ---------- temas del Mundo 3 (cada estación trae su luz y su color) ---------- */
@@ -10916,8 +10923,8 @@ const ArtW3 = (() => {
   cell.hedge = (x, G, i) => {
     const T = G.T, c = i % T.cols, r = (i / T.cols) | 0, px = c * CELL, py = r * CELL, s = seaOf(G, px + 20, py + 20), burn = T.fire[i] > 0, H = 30;
     const isH = (cc, rr) => { const j = rr * T.cols + cc; return cc >= 0 && rr >= 0 && cc < T.cols && rr < T.rows && T.base[j] === TT.BUSH && G.cellLook.get(j) === 'hedge'; };
-    const up = isH(c, r - 1), dn = isH(c, r + 1), col = s === 'autumn' ? ['#b8702e', '#8a4a20', '#6a3418'] : s === 'winter' ? ['#46684a', '#30503a', '#22382a'] : s === 'summer' ? ['#4a8e42', '#2e6a30', '#1e4a22'] : ['#68aa52', '#46883e', '#2e6630'];
-    x.save(); if (burn) x.filter = 'brightness(0.5) sepia(0.7)';
+    const up = isH(c, r - 1), dn = isH(c, r + 1), col = s === 'autumn' ? ['#b8702e', '#8a4a20', '#6a3418'] : s === 'winter' ? ['#46684a', '#30503a', '#22382a'] : s === 'summer' ? ['#4a8e42', '#2e6a30', '#1e4a22'] : ['#68aa52', '#46883e', '#2e6630']; if (burn) col.splice(0, 3, '#5c4a26', '#42341a', '#2c2210');
+    x.save();
     // frente (si abajo no sigue el seto)
     if (!dn) { x.fillStyle = lg(x, 0, py + CELL - H, 0, py + CELL, col[1], col[2]); x.beginPath(); x.moveTo(px, py + CELL - H); x.lineTo(px + CELL, py + CELL - H); x.lineTo(px + CELL, py + CELL - 4); x.quadraticCurveTo(px + CELL / 2, py + CELL + 3, px, py + CELL - 4); x.closePath(); x.fill(); x.strokeStyle = `rgba(${INKRGB},0.6)`; x.lineWidth = 1.2; x.stroke(); }
     // lomo (arriba): verde con bultos de hojas
@@ -10982,7 +10989,7 @@ const ArtW3 = (() => {
   // puesto de papel del festival (yatai): estructura de madera, cortina noren, faroles rojos
   function stall(x, G, o) {
     const t = G.time, [x0, y0, x1, y1] = o.rect, w = x1 - x0 + 20, X = (x0 + x1) / 2, top = y0 - 30, bot = y1 + 18, ig = o.igT > 0;
-    x.save(); if (ig) x.filter = 'brightness(1.2) sepia(0.5)';
+    x.save();
     x.globalAlpha = 0.4; x.drawImage(ArtInk.wash('30,26,30', 1), X - w, bot - 10, w * 2, 20); x.globalAlpha = 1;
     // paredes de papel (shōji) con su retícula
     x.beginPath(); x.rect(X - w / 2, top + 24, w, bot - top - 24); fi(x, lg(x, X - w / 2, 0, X + w / 2, 0, '#f6ecd4', '#e4d6b4'), 1.4);
@@ -10993,6 +11000,7 @@ const ArtW3 = (() => {
     x.fillStyle = '#f6ecd4'; for (let k = 0; k < 5; k++) { if (k % 2) continue; x.beginPath(); x.moveTo(X - w / 2 - 8 + (w + 16) * k / 5, top + 28); x.lineTo(X - w / 2 + 2 + (w - 4) * k / 5, top + 8); x.lineTo(X - w / 2 + 2 + (w - 4) * (k + 1) / 5, top + 8); x.lineTo(X - w / 2 - 8 + (w + 16) * (k + 1) / 5, top + 28); x.fill(); }
     // farolitos colgando a lo largo
     for (let yy = y0 + 20; yy < y1; yy += 70) { const sw = Math.sin(t * 2 + yy) * 3; glow(x, X + w / 2 + 10 + sw, yy, 34, 'rgba(255,140,70,0.6)'); x.beginPath(); x.ellipse(X + w / 2 + 10 + sw, yy, 7, 10, 0, 0, TAU); fi(x, rg(x, X + w / 2 + 8, yy - 3, 1, 10, '#fff0b0', '#ff7a3a', '#b82a1a'), 1, 0.8); }
+    if (ig) { x.fillStyle = 'rgba(255,170,70,0.28)'; x.fillRect(X - w / 2, top + 10, w, bot - top - 10); }
     if (ig) for (let k = 0; k < 6; k++) { const fx = X + (rnd(k, 1) - 0.5) * w, h = 16 + Math.sin(t * 13 + k) * 6; x.fillStyle = 'rgba(255,160,60,0.85)'; x.beginPath(); x.ellipse(fx, top + 20 + rnd(k, 2) * (bot - top - 30) - h * 0.4, 5, h, 0, 0, TAU); x.fill(); }
     x.restore();
   }
@@ -12230,7 +12238,7 @@ const ArtOutfits3 = (() => {
       if (!L) {
         x.globalCompositeOperation = 'lighter'; put(x, glow('255,240,210'), cx, cy, RR * 2.7, 0.22 * fade); x.globalCompositeOperation = 'source-over';
         const n = 40, pts = []; for (let i = 0; i <= n * drawn; i++) { const a = a0 + i / n * TAU * 0.9; pts.push([cx + Math.cos(a) * RR * (1 + Math.sin(i * 0.4) * 0.025), cy + Math.sin(a) * RR]); }
-        if (pts.length > 1) { x.globalAlpha = fade * 0.5; x.strokeStyle = 'rgba(255,246,228,1)'; x.lineCap = 'round'; x.lineJoin = 'round'; x.lineWidth = R * 0.5; x.filter = 'blur(' + Math.max(1, R * 0.12).toFixed(1) + 'px)'; x.beginPath(); pts.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.stroke(); x.filter = 'none';
+        if (pts.length > 1) { x.globalAlpha = fade * 0.5; x.strokeStyle = 'rgba(255,246,228,1)'; x.lineCap = 'round'; x.lineJoin = 'round'; x.beginPath(); pts.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); for (const [w, al] of [[0.74, 0.12], [0.6, 0.18], [0.44, 0.28]]) { x.lineWidth = R * w; x.globalAlpha = fade * al; x.stroke(); }
           x.globalAlpha = fade; brush(x, pts, R * 0.34, R * 0.16, '#1d1817', drawn >= 1 ? 0.32 : 0.05, 5); }
         if (drawn >= 1) { const a = a0 + TAU * 0.9, sx = cx + Math.cos(a) * RR + R * 0.25, sy = cy + Math.sin(a) * RR + R * 0.3, s = R * 0.34, k = Math.min(1, (u - 0.45) * 8);
           x.globalAlpha = fade; x.fillStyle = '#c8281e'; x.fillRect(sx - s / 2 * k, sy - s / 2 * k, s * k, s * k); x.strokeStyle = '#efe6d2'; x.lineWidth = Math.max(1, s * 0.1); x.strokeRect(sx - s * 0.32 * k, sy - s * 0.32 * k, s * 0.64 * k, s * 0.64 * k); }
@@ -12276,6 +12284,74 @@ const ArtOutfits3 = (() => {
   };
   Object.assign(Vest.MAT, MAT); Object.assign(Vest.AURA, AURA); Object.assign(Vest.TRAIL, TRAIL);
   return { MAT, AURA, TRAIL, season, tomoe };
+})();
+
+/* ===== 10n-warm.js ===== */
+/* =========================================================================
+   PINTAR ANTES, NO DURANTE — el suelo de un mapa tarda medio segundo en
+   pintarse en un celular. Si eso pasa en plena pelea, el juego se congela.
+   Aquí se pinta todo por pedacitos, antes de que haga falta:
+   · las estaciones que el mapa puede llegar a tener (Mundo 3) y sus árboles;
+   · cómo queda el suelo cuando se abre cada puerta o baja cada puente: se
+     guarda solo ese pedazo, y al abrirse se pega encima del suelo.
+   Mientras corre la entrada o el conteo se trabaja más por cuadro; en plena
+   partida, apenas un poquito. Si algo hace falta ya, se termina de una vez
+   (como antes). Al cambiar de mapa se suelta lo que ya no se usa.
+   Lo que pinta son generadores (ArtGround.paint, ArtInk.paint): cada `yield`
+   es un punto donde se puede parar y seguir en el próximo cuadro.
+   ========================================================================= */
+const Warm = (() => {
+  const MARGIN = 84; let jobs = [], lastT = null, recent = [];
+  const finish = g => { let r; do r = g.next(); while (!r.done); return r.value; };
+  const add = (T, key, gen, done) => jobs.push({ T, key, gen, done });
+  // lo que hace falta ya mismo: si iba por la mitad se termina; si no, se pinta de una vez
+  function sync(G, key, mk) {
+    watch(G); const k = jobs.findIndex(j => j.key === key); if (k < 0) return finish(mk());
+    const j = jobs.splice(k, 1)[0]; return finish(j.gen);
+  }
+  const doorsOf = G => (G.objs || []).filter(o => (o.t === 'door' || o.t === 'bridge') && o.cells && !o.open);
+  const openTo = o => (o.t === 'door' ? TT.STONE : TT.BRIDGE);
+  const boxOf = (T, cells) => { let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1; for (const i of cells) { const x = (i % T.cols) * CELL, y = ((i / T.cols) | 0) * CELL; x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + CELL); y1 = Math.max(y1, y + CELL); } x0 = Math.max(0, x0 - MARGIN); y0 = Math.max(0, y0 - MARGIN); return { x: x0, y: y0, w: Math.min(T.W, x1 + MARGIN) - x0, h: Math.min(T.H, y1 + MARGIN) - y0 }; };
+  const crop = (src, b, k) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(b.w * k)); c.height = Math.max(1, Math.ceil(b.h * k)); c.getContext('2d').drawImage(src, -Math.round(b.x * k), -Math.round(b.y * k)); return c; };
+  const paste = (dst, p, b, k) => { if (!dst || !p) return; const x = dst.getContext('2d'), X = Math.round(b.x * k), Y = Math.round(b.y * k); x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.clearRect(X, Y, p.width, p.height); x.drawImage(p, X, Y); x.restore(); };
+  // al llegar a un mapa nuevo: qué se va a necesitar
+  function watch(G) {
+    if (!G.T || G.T === lastT) return; lastT = G.T; jobs = []; const T = G.T;
+    recent = [G.arena, ...recent.filter(a => a !== G.arena)].slice(0, 2);
+    for (const k in ArtGround.cache) if (!recent.includes(k)) delete ArtGround.cache[k];
+    for (const set of [ArtInk.cache, ArtInk.fields]) for (const k in set) if (!recent.some(a => k.startsWith(a + '|') || k.startsWith(a + ':'))) delete set[k];
+    plan(G, T);
+  }
+  function plan(G, T) {
+    const ink = ArtInk.on(G), doors = doorsOf(G), base = ink ? T.base0 || T.base : T.base, th = THEMES[G.A.theme] || THEMES.paramo;
+    const same = (b, b2) => (ink ? (b === TT.BUSH ? TT.GRASS : b === TT.BRIDGE ? TT.DEEP : b) === (b2 === TT.BRIDGE ? TT.DEEP : b2) : ArtGround.typeOf(th, b) === ArtGround.typeOf(th, b2));
+    const need = doors.filter(o => { o.patch = null; return (o.repaint = o.cells.some(i => !same(base[i], openTo(o)))); });
+    let B2 = null; if (need.length) { B2 = base.slice(); for (const o of need) for (const i of o.cells) B2[i] = openTo(o); }
+    const cut = (c, name) => { for (const o of need) { const b = o.box || (o.box = boxOf(T, o.cells)), k = c.S, q = { img: crop(c, b, k), k }; for (const m of ['waterMask', 'lavaMask']) if (c[m]) q[m] = crop(c[m], b, c[m].width / T.W); (o.patch = o.patch || {})[name] = q; } };
+    if (!ink) { if (B2) add(T, 'open|' + G.arena, ArtGround.paint(G, B2), c => cut(c, 'g')); return; }
+    const now = new Set(ArtInk.panelsOf(G).map(p => ArtInk.seasonOfPanel(G, p))), can = G.sea && (G.sea.rot || G.sea.toriis.some(t => !t.solo)) ? SEASON_ORDER : [...now];
+    // en duelo la estación rota: primero la que sigue
+    const first = [...now][0], k0 = SEASON_ORDER.indexOf(first), list = can.slice().sort((a, b) => ((SEASON_ORDER.indexOf(a) - k0 + 4) % 4) - ((SEASON_ORDER.indexOf(b) - k0 + 4) % 4));
+    const kinds = (th.trees || ['pine']).filter((k, i, A) => A.indexOf(k) === i); if (G.cellLook && [...G.cellLook.values()].includes('bamboo') && !kinds.includes('bamboo')) kinds.push('bamboo');
+    const bushes = T.base.includes(TT.BUSH) || !!(T.base0 && T.base0.includes(TT.BUSH));
+    for (const s of list) { const key = ArtInk.keyOf(G, s); if (!ArtInk.cache[key]) add(T, 'i|' + key, ArtInk.paint(G, s, base), c => { ArtInk.cache[key] = c; });
+      if (bushes) add(T, 'trees|' + s, (function* () { for (const k of kinds) for (let v = 0; v < 3; v++) { ArtInk.treeSpr(k, s, v); yield; } })(), () => {}); }
+    if (B2) for (const s of list) add(T, 'open|' + s, ArtInk.paint(G, s, B2), c => cut(c, s));
+  }
+  // se abrió una puerta o bajó un puente: se pega su pedazo
+  function open(G, o) {
+    const T = G.T, ink = ArtInk.on(G); watch(G); if (ink) for (const i of o.cells) T.base0[i] = T.base[i];
+    if (!o.repaint) return;
+    const put = (c, name) => { const q = o.patch && o.patch[name]; if (!q) return false; paste(c, q.img, o.box, q.k); for (const m of ['waterMask', 'lavaMask']) if (c[m] && q[m]) paste(c[m], q[m], o.box, c[m].width / T.W); return true; };
+    if (!ink) { const c = ArtGround.cache[G.arena]; if (!c) return; if (!put(c, 'g')) { const k = jobs.findIndex(j => j.key === 'open|' + G.arena); if (k >= 0) { const j = jobs.splice(k, 1)[0]; j.done(finish(j.gen)); put(c, 'g'); } else { ArtGround.cache[G.arena] = null; } } return; }
+    // tinta: cada estación ya pintada recibe su pedazo; las que falten se pintan con el suelo nuevo
+    let missing = false; for (const s of SEASON_ORDER) { const key = ArtInk.keyOf(G, s), c = ArtInk.cache[key]; if (c) { if (!put(c, s)) { delete ArtInk.cache[key]; missing = true; } } else missing = true; }
+    if (missing) { jobs = []; plan(G, T); }
+  }
+  function step(G, ms) { watch(G); if (!jobs.length) return; const t0 = performance.now(); while (jobs.length && performance.now() - t0 < ms) { const j = jobs[0], r = j.gen.next(); if (r.done) { jobs.shift(); if (j.T === G.T) j.done(r.value); } } }
+  // olvidar lo pintado de un mapa (se vuelve a armar desde cero)
+  function forget(arena) { delete ArtGround.cache[arena]; for (const set of [ArtInk.cache, ArtInk.fields]) for (const k in set) if (k.startsWith(arena + '|') || k.startsWith(arena + ':')) delete set[k]; }
+  return { sync, step, open, forget, get left() { return jobs.length; } };
 })();
 
 /* ===== 11-sound.js ===== */
@@ -13774,7 +13850,7 @@ const Progress = (() => {
     const m = G.mages[0]; m.hands[0].el = m.hands[0].nat = 'water'; m.hands[1].el = m.hands[1].nat = 'fire';
     G.sources = [{ x: 380, y: 200, el: 'bolt', cd: 0, glow: 0 }, { x: 380, y: 680, el: 'water', cd: 0, glow: 0 }];
     for (const s of G.sources) Terrain.forCircle(G.T, s.x, s.y, 34, i => { G.T.base[i] = TT.STONE; });
-    G.T.ver++; ArtGround.cache[G.arena] = null;
+    G.T.ver++; Warm.forget(G.arena);
     G.units = G.units.filter(u => u.idx !== 1); G.mages[1].alive = false; G.mages[1].x = -999;
     const d = new Unit(900, 440, 22, 9); Object.assign(d, { obj: 'dummy', idx: -1, hp: 400, maxHp: 400, keep: true, knockMul: 0, untargetable: false });
     d.hurt = function (G, dmg, src = {}) { if (!src.dot) G.school.S.hits++; this.flash = 0.15; G.events.push({ type: 'hurt', x: this.x, y: this.y, dmg, el: src.el, dot: !!src.dot, who: -1, unit: this }); return dmg; };

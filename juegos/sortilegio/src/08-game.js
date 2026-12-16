@@ -244,6 +244,10 @@ const Game = (() => {
     }
     Cine.step(Math.min(0.05, dt));
     // golpe de cámara de los momentos grandes (Cine): un pelito de acercamiento que se suelta solo
+    // lo que falta por pintar, por pedacitos: con más tiempo en la entrada, el conteo y los menús; en plena pelea, apenas un poquito
+    const film = typeof Film !== 'undefined' && Film.on; // la cinemática tapa todo: el tiempo del dibujo se usa para pintar el nivel
+    if (G.T) Warm.step(G, film ? 9 : G.paused || UI.current != null ? 8 : G.state !== 'play' || G.introT > 0 ? 7 : 2.5);
+    if (film) return;
     if (G.T) { const z0 = cam.z; cam.z = z0 * (1 + Cine.punch); try { Art.render(G, ctx, cam, sw, sh, dpr); } finally { cam.z = z0; } }
   }
   requestAnimationFrame(frame);

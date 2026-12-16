@@ -205,7 +205,7 @@ const ArtOutfits3 = (() => {
       if (!L) {
         x.globalCompositeOperation = 'lighter'; put(x, glow('255,240,210'), cx, cy, RR * 2.7, 0.22 * fade); x.globalCompositeOperation = 'source-over';
         const n = 40, pts = []; for (let i = 0; i <= n * drawn; i++) { const a = a0 + i / n * TAU * 0.9; pts.push([cx + Math.cos(a) * RR * (1 + Math.sin(i * 0.4) * 0.025), cy + Math.sin(a) * RR]); }
-        if (pts.length > 1) { x.globalAlpha = fade * 0.5; x.strokeStyle = 'rgba(255,246,228,1)'; x.lineCap = 'round'; x.lineJoin = 'round'; x.lineWidth = R * 0.5; x.filter = 'blur(' + Math.max(1, R * 0.12).toFixed(1) + 'px)'; x.beginPath(); pts.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.stroke(); x.filter = 'none';
+        if (pts.length > 1) { x.globalAlpha = fade * 0.5; x.strokeStyle = 'rgba(255,246,228,1)'; x.lineCap = 'round'; x.lineJoin = 'round'; x.beginPath(); pts.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); for (const [w, al] of [[0.74, 0.12], [0.6, 0.18], [0.44, 0.28]]) { x.lineWidth = R * w; x.globalAlpha = fade * al; x.stroke(); }
           x.globalAlpha = fade; brush(x, pts, R * 0.34, R * 0.16, '#1d1817', drawn >= 1 ? 0.32 : 0.05, 5); }
         if (drawn >= 1) { const a = a0 + TAU * 0.9, sx = cx + Math.cos(a) * RR + R * 0.25, sy = cy + Math.sin(a) * RR + R * 0.3, s = R * 0.34, k = Math.min(1, (u - 0.45) * 8);
           x.globalAlpha = fade; x.fillStyle = '#c8281e'; x.fillRect(sx - s / 2 * k, sy - s / 2 * k, s * k, s * k); x.strokeStyle = '#efe6d2'; x.lineWidth = Math.max(1, s * 0.1); x.strokeRect(sx - s * 0.32 * k, sy - s * 0.32 * k, s * 0.64 * k, s * 0.64 * k); }

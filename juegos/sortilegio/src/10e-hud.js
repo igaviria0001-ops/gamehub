@@ -61,7 +61,7 @@ const HUD = (() => {
     x.font = fontB(10 * u, 900); x.fillStyle = '#fff'; x.textAlign = right ? 'left' : 'right'; x.textBaseline = 'middle'; x.fillText(Math.ceil(m.hp), right ? bx + 6 * u : bx + bw - 6 * u, hpY + hpH / 2 + 0.5);
     // embrujo
     const eY = hpY + hpH + 5 * u, eH = 8 * u, ef = m.emb / 100, full = m.emb >= 100, now = performance.now() / 1000;
-    if (full) { x.save(); x.shadowColor = 'rgba(255,210,110,0.95)'; x.shadowBlur = (10 + 8 * Math.sin(now * 6)) * u; x.fillStyle = 'rgba(255,210,110,0.9)'; rr(x, bx - 1, eY - 1, bw + 2, eH + 2, eH / 2 + 1); x.fill(); x.restore(); }
+    if (full) { x.save(); const gw = (10 + 8 * Math.sin(now * 6)) * u * 0.62; x.fillStyle = 'rgba(255,210,110,0.15)'; for (let q = 4; q >= 1; q--) { const e = gw * q / 4; rr(x, bx - 1 - e, eY - 1 - e, bw + 2 + e * 2, eH + 2 + e * 2, eH / 2 + 1 + e); x.fill(); } x.fillStyle = 'rgba(255,210,110,0.9)'; rr(x, bx - 1, eY - 1, bw + 2, eH + 2, eH / 2 + 1); x.fill(); x.restore(); }
     x.fillStyle = 'rgba(10,6,24,0.75)'; rr(x, bx, eY, bw, eH, eH / 2); x.fill(); x.strokeStyle = 'rgba(232,196,110,0.55)'; x.lineWidth = 1; x.stroke();
     if (ef > 0) {
       const eg = x.createLinearGradient(right ? sx : sx, 0, right ? sx - bw : sx + bw, 0);

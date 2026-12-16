@@ -74,7 +74,7 @@ const Progress = (() => {
     const m = G.mages[0]; m.hands[0].el = m.hands[0].nat = 'water'; m.hands[1].el = m.hands[1].nat = 'fire';
     G.sources = [{ x: 380, y: 200, el: 'bolt', cd: 0, glow: 0 }, { x: 380, y: 680, el: 'water', cd: 0, glow: 0 }];
     for (const s of G.sources) Terrain.forCircle(G.T, s.x, s.y, 34, i => { G.T.base[i] = TT.STONE; });
-    G.T.ver++; ArtGround.cache[G.arena] = null;
+    G.T.ver++; Warm.forget(G.arena);
     G.units = G.units.filter(u => u.idx !== 1); G.mages[1].alive = false; G.mages[1].x = -999;
     const d = new Unit(900, 440, 22, 9); Object.assign(d, { obj: 'dummy', idx: -1, hp: 400, maxHp: 400, keep: true, knockMul: 0, untargetable: false });
     d.hurt = function (G, dmg, src = {}) { if (!src.dot) G.school.S.hits++; this.flash = 0.15; G.events.push({ type: 'hurt', x: this.x, y: this.y, dmg, el: src.el, dot: !!src.dot, who: -1, unit: this }); return dmg; };

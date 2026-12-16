@@ -73,18 +73,18 @@ const ArtInk = (() => {
   // lo que no depende de la estación se calcula una sola vez por mapa: qué hay en cada punto (con orillas
   // orgánicas), la distancia a la orilla y el ruido del pigmento
   const kindOf = t => t === TT.DEEP || t === TT.SHALLOW ? 1 : t === TT.CHASM ? 2 : t === TT.DIRT ? 3 : t === TT.STONE ? 4 : t === TT.ROCK ? 5 : t === TT.FERTILE ? 6 : 0;
-  function field(G) {
-    const T = G.T, B = T.base0 || T.base, key = G.arena + ':' + T.W + 'x' + T.H + ':' + hashBase(B); if (fields[key]) return fields[key];
+  function* field(G, B) {
+    const T = G.T, key = G.arena + ':' + T.W + 'x' + T.H + ':' + hashBase(B); if (fields[key]) return fields[key];
     const type = i => { const b = B[i]; return b === TT.BUSH ? TT.GRASS : b === TT.BRIDGE ? TT.DEEP : b; };
     const R = 5, lw = Math.ceil(T.W / R), lh = Math.ceil(T.H / R), n = lw * lh, KIND = new Uint8Array(n), N1 = new Float32Array(n), N2 = new Float32Array(n);
-    for (let j = 0; j < lh; j++) for (let i = 0; i < lw; i++) {
+    for (let j = 0; j < lh; j++, j % 3 || (yield)) for (let i = 0; i < lw; i++) {
       const wx = i * R + R / 2, wy = j * R + R / 2, p = j * lw + i;
       const ox = (fbm2(wx / 110, wy / 110, 3) - 0.5) * 64 + (noise2(wx / 26 + 5.3, wy / 26) - 0.5) * 14, oy = (fbm2(wx / 110 + 31, wy / 110 + 17, 3) - 0.5) * 64 + (noise2(wx / 26, wy / 26 + 9.1) - 0.5) * 14;
       const ci = Terrain.idx(T, clamp(wx + ox, 0, T.W - 1), clamp(wy + oy, 0, T.H - 1)); KIND[p] = ci < 0 ? 5 : kindOf(type(ci));
       N1[p] = fbm2(wx / 160, wy / 160, 3); N2[p] = noise2(wx / 40, wy / 40);
     }
     // dos pasadas de «mayoría» entre agua y tierra: orillas redondeadas, sin escalones de las celdas
-    for (let pass = 0; pass < 2; pass++) { const src = KIND.slice(); for (let j = 1; j < lh - 1; j++) for (let i = 1; i < lw - 1; i++) { const p = j * lw + i, k = src[p]; if (k !== 0 && k !== 1 && k !== 3) continue; let w = 0, l = 0; for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const q = src[p + dj * lw + di]; if (q === 1) w++; else if (q === 0 || q === 3) l++; } if (k === 1 && l >= 6) KIND[p] = src[p + 1] === 3 || src[p - 1] === 3 ? 3 : 0; else if (k !== 1 && w >= 6) KIND[p] = 1; } }
+    for (let pass = 0; pass < 2; pass++) { const src = KIND.slice(); for (let j = 1; j < lh - 1; j++, j % 3 || (yield)) for (let i = 1; i < lw - 1; i++) { const p = j * lw + i, k = src[p]; if (k !== 0 && k !== 1 && k !== 3) continue; let w = 0, l = 0; for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const q = src[p + dj * lw + di]; if (q === 1) w++; else if (q === 0 || q === 3) l++; } if (k === 1 && l >= 6) KIND[p] = src[p + 1] === 3 || src[p - 1] === 3 ? 3 : 0; else if (k !== 1 && w >= 6) KIND[p] = 1; } }
     // la orilla: máscara del agua desenfocada y cortada a la mitad (las esquinas de las celdas se vuelven curvas)
     { const M = new Float32Array(n), tmp = new Float32Array(n), rad = 4; for (let p = 0; p < n; p++) M[p] = KIND[p] === 1 ? 1 : 0;
       for (let pass = 0; pass < 2; pass++) {
@@ -98,9 +98,9 @@ const ArtInk = (() => {
   }
   function hashBase(B) { let h = 0; for (let i = 0; i < B.length; i += 3) h = (h * 31 + B[i]) | 0; return h; }
   // contornos de pincel: tramos cortos entre puntos vecinos del borde, en tres grosores (un solo trazo por grosor)
-  function contour(x, F, test, wfn, col, alpha, gapK) {
+  function* contour(x, F, test, wfn, col, alpha, gapK) {
     const { R, lw, lh } = F, paths = [new Path2D(), new Path2D(), new Path2D()];
-    for (let j = 1; j < lh - 1; j++) for (let i = 1; i < lw - 1; i++) {
+    for (let j = 1; j < lh - 1; j++, j % 3 || (yield)) for (let i = 1; i < lw - 1; i++) {
       const p = j * lw + i; if (!test(p)) continue; const wx = i * R + R / 2, wy = j * R + R / 2;
       if (noise2(wx / 22 + 7, wy / 22) < gapK) continue; // el pincel se seca
       const b = Math.min(2, Math.floor(wfn(wx, wy) * 3));
@@ -110,9 +110,11 @@ const ArtInk = (() => {
     for (let b = 0; b < 3; b++) { x.globalAlpha = alpha * (0.75 + b * 0.15); x.lineWidth = [1.1, 2, 3.2][b]; x.stroke(paths[b]); }
     x.globalAlpha = 1;
   }
-  function prerender(G, season) {
-    const key = G.arena + '|' + season + '|' + (LOWFX ? 1 : 0) + '|' + (G.cellLook ? G.cellLook.size : 0); if (cache[key]) return cache[key];
-    const T = G.T, th = THEMES[G.A.theme], P = Object.assign({}, PAL[season], (th.pal && th.pal[season]) || {}), S = scaleOf(T), F = field(G), { R, lw, lh, KIND, DIST, N1, N2, type } = F, B = T.base0 || T.base;
+  // (la calidad no va en la llave: si baja sola en plena partida, no hay que repintar el mapa)
+  const keyOf = (G, season) => G.arena + '|' + season + '|' + (G.cellLook ? G.cellLook.size : 0);
+  function prerender(G, season) { const key = keyOf(G, season); return cache[key] || (cache[key] = Warm.sync(G, 'i|' + key, () => paint(G, season, G.T.base0 || G.T.base))); }
+  function* paint(G, season, B) {
+    const T = G.T, th = THEMES[G.A.theme], P = Object.assign({}, PAL[season], (th.pal && th.pal[season]) || {}), S = scaleOf(T), F = yield* field(G, B), { R, lw, lh, KIND, DIST, N1, N2, type } = F;
     const c = mk(T.W * S, T.H * S), x = c.getContext('2d'); x.scale(S, S);
     // 0. papel
     x.fillStyle = x.createPattern(paper(), 'repeat'); x.fillRect(0, 0, T.W, T.H);
@@ -125,29 +127,29 @@ const ArtInk = (() => {
       if (k !== 2) col = lerp3(col, [244, 236, 220], 0.04 + 0.09 * (1 - n2));
       const o = p * 4; D[o] = col[0]; D[o + 1] = col[1]; D[o + 2] = col[2]; D[o + 3] = 255;
     }
-    for (let pass = 0; pass < 2; pass++) { const src = new Uint8ClampedArray(D); for (let j = 1; j < lh - 1; j++) for (let i = 1; i < lw - 1; i++) { const o = (j * lw + i) * 4; for (let ch = 0; ch < 3; ch++) D[o + ch] = (src[o + ch] * 4 + src[o + ch - 4] + src[o + ch + 4] + src[o + ch - lw * 4] + src[o + ch + lw * 4]) / 8; } }
+    for (let pass = 0; pass < 2; pass++) { const src = new Uint8ClampedArray(D); for (let j = 1; j < lh - 1; j++, j % 3 || (yield)) for (let i = 1; i < lw - 1; i++) { const o = (j * lw + i) * 4; for (let ch = 0; ch < 3; ch++) D[o + ch] = (src[o + ch] * 4 + src[o + ch - 4] + src[o + ch + 4] + src[o + ch - lw * 4] + src[o + ch + lw * 4]) / 8; } }
     lx.putImageData(id, 0, 0);
     x.save(); x.globalCompositeOperation = 'multiply'; x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(lc, 0, 0, lw * R, lh * R); x.restore();
     // 1b. moteado de acuarela: el pigmento no cae parejo
     x.save(); x.globalCompositeOperation = 'multiply';
-    for (let k = 0; k < Math.round(T.W * T.H / 7000); k++) { const bx = rnd(k, 501) * T.W, by = rnd(k, 502) * T.H, br = 16 + rnd(k, 503) * 56, p = Math.min(lw * lh - 1, ((by / R) | 0) * lw + ((bx / R) | 0)), tk = KIND[p]; if (tk === 2 || tk === 5) continue; const pal = tk === 1 ? P.water[1] : tk === 3 ? P.path[1] : tk === 4 ? P.stone[1] : P.grass[1]; x.globalAlpha = 0.12 + rnd(k, 504) * 0.16; x.drawImage(wash(pal.map(v => v | 0).join(','), 1), bx - br, by - br * 0.7, br * 2, br * 1.4); }
+    for (let k = 0; k < Math.round(T.W * T.H / 7000); k++, k % 10 || (yield)) { const bx = rnd(k, 501) * T.W, by = rnd(k, 502) * T.H, br = 16 + rnd(k, 503) * 56, p = Math.min(lw * lh - 1, ((by / R) | 0) * lw + ((bx / R) | 0)), tk = KIND[p]; if (tk === 2 || tk === 5) continue; const pal = tk === 1 ? P.water[1] : tk === 3 ? P.path[1] : tk === 4 ? P.stone[1] : P.grass[1]; x.globalAlpha = 0.12 + rnd(k, 504) * 0.16; x.drawImage(wash(pal.map(v => v | 0).join(','), 1), bx - br, by - br * 0.7, br * 2, br * 1.4); }
     x.restore();
     // 2. contornos: la orilla en tres líneas (la de tinta y dos de agua que se apagan), los caminos y el vacío de tinta
     const isK = (p, k) => p >= 0 && p < lw * lh && KIND[p] === k;
-    contour(x, F, p => KIND[p] === 1 && DIST[p] === 1, (wx, wy) => fbm2(wx / 60, wy / 60, 2), `rgb(${INKRGB})`, 0.72, 0.14);
-    contour(x, F, p => KIND[p] === 1 && DIST[p] === 3, (wx, wy) => fbm2(wx / 60 + 5, wy / 60, 2) * 0.7, `rgb(${P.wInk})`, 0.45, 0.32);
-    contour(x, F, p => KIND[p] === 1 && DIST[p] === 6, (wx, wy) => 0.1, `rgb(${P.wInk})`, 0.28, 0.52);
-    contour(x, F, p => KIND[p] === 3 && (KIND[p + 1] === 0 || KIND[p - 1] === 0 || KIND[p + lw] === 0 || KIND[p - lw] === 0), (wx, wy) => 0.2, 'rgb(112,84,52)', 0.32, 0.42);
-    contour(x, F, p => KIND[p] === 2 && (KIND[p + 1] !== 2 || KIND[p - 1] !== 2 || KIND[p + lw] !== 2 || KIND[p - lw] !== 2), (wx, wy) => 0.9, th.voidSky ? 'rgb(150,120,90)' : `rgb(${INKRGB})`, th.voidSky ? 0.55 : 0.95, 0);
+    yield* contour(x, F, p => KIND[p] === 1 && DIST[p] === 1, (wx, wy) => fbm2(wx / 60, wy / 60, 2), `rgb(${INKRGB})`, 0.72, 0.14);
+    yield* contour(x, F, p => KIND[p] === 1 && DIST[p] === 3, (wx, wy) => fbm2(wx / 60 + 5, wy / 60, 2) * 0.7, `rgb(${P.wInk})`, 0.45, 0.32);
+    yield* contour(x, F, p => KIND[p] === 1 && DIST[p] === 6, (wx, wy) => 0.1, `rgb(${P.wInk})`, 0.28, 0.52);
+    yield* contour(x, F, p => KIND[p] === 3 && (KIND[p + 1] === 0 || KIND[p - 1] === 0 || KIND[p + lw] === 0 || KIND[p - lw] === 0), (wx, wy) => 0.2, 'rgb(112,84,52)', 0.32, 0.42);
+    yield* contour(x, F, p => KIND[p] === 2 && (KIND[p + 1] !== 2 || KIND[p - 1] !== 2 || KIND[p + lw] !== 2 || KIND[p - lw] !== 2), (wx, wy) => 0.9, th.voidSky ? 'rgb(150,120,90)' : `rgb(${INKRGB})`, th.voidSky ? 0.55 : 0.95, 0);
     // 2b. el vacío de tinta (lo que borró el Borrón): brillo húmedo y salpicaduras alrededor
     // cielo bajo las nubes (sobre el Fuji): mar de nubes blancas y la silueta del monte a lo lejos
-    if (th.voidSky) { for (let k = 0; k < Math.round(T.W * T.H / 9000); k++) { const bx = rnd(k, 901) * T.W, by = rnd(k, 902) * T.H, p = Math.min(lw * lh - 1, ((by / R) | 0) * lw + ((bx / R) | 0)); if (KIND[p] !== 2) continue; const w = 60 + rnd(k, 903) * 140; x.globalAlpha = 0.55 + rnd(k, 904) * 0.35; x.drawImage(wash('255,252,246', 1), bx - w, by - w * 0.3, w * 2, w * 0.6); } x.globalAlpha = 1; }
-    for (let j = 1; j < lh - 1; j += 2) for (let i = 1; i < lw - 1; i += 2) { const p = j * lw + i; if (KIND[p] !== 2 || th.voidSky) continue; const wx = i * R, wy = j * R; if (rnd(p, 601) < 0.05) { x.globalAlpha = 0.18; x.drawImage(wash('120,120,150', 1), wx - 14, wy - 6, 28, 12); }
+    if (th.voidSky) { for (let k = 0; k < Math.round(T.W * T.H / 9000); k++, k % 10 || (yield)) { const bx = rnd(k, 901) * T.W, by = rnd(k, 902) * T.H, p = Math.min(lw * lh - 1, ((by / R) | 0) * lw + ((bx / R) | 0)); if (KIND[p] !== 2) continue; const w = 60 + rnd(k, 903) * 140; x.globalAlpha = 0.55 + rnd(k, 904) * 0.35; x.drawImage(wash('255,252,246', 1), bx - w, by - w * 0.3, w * 2, w * 0.6); } x.globalAlpha = 1; }
+    for (let j = 1; j < lh - 1; j += 2, j % 6 !== 1 || (yield)) for (let i = 1; i < lw - 1; i += 2) { const p = j * lw + i; if (KIND[p] !== 2 || th.voidSky) continue; const wx = i * R, wy = j * R; if (rnd(p, 601) < 0.05) { x.globalAlpha = 0.18; x.drawImage(wash('120,120,150', 1), wx - 14, wy - 6, 28, 12); }
       if ((KIND[p + 2] !== 2 || KIND[p - 2] !== 2) && rnd(p, 602) < 0.4) { const a = rnd(p, 603) * TAU, d = 6 + rnd(p, 604) * 16; x.globalAlpha = 0.85; x.fillStyle = INK; x.beginPath(); x.arc(wx + Math.cos(a) * d, wy + Math.sin(a) * d, 0.8 + rnd(p, 605) * 2.4, 0, TAU); x.fill(); } }
     x.globalAlpha = 1;
     // 3. detalles por celda
     const tufts = P.tuft, fl = P.flower;
-    for (let i = 0; i < T.n; i++) {
+    for (let i = 0; i < T.n; i++, i % 30 || (yield)) {
       const b = type(i), px = Terrain.cx(T, i), py = Terrain.cy(T, i);
       if (b === TT.GRASS) {
         if (season === 'winter') {
@@ -213,10 +215,10 @@ const ArtInk = (() => {
       x.restore();
     }
     // 5. rocas sumi-e (sprites por estación y variante)
-    for (let i = 0; i < T.n; i++) if (B[i] === TT.ROCK && !(G.cellLook && G.cellLook.get(i))) { const v = (rnd(i, 29) * 8) | 0, spr = rockSpr(season, v, P), up = Math.floor(i / T.cols) > 0 && B[i - T.cols] === TT.ROCK, px = Terrain.cx(T, i) + (rnd(i, 30) - 0.5) * 8, py = Terrain.cy(T, i) + (rnd(i, 31) - 0.5) * 6 + (up ? 4 : 0), sc = 0.9 + rnd(i, 32) * 0.3; x.save(); x.translate(px, py); if (rnd(i, 33) < 0.5) x.scale(-sc, sc); else x.scale(sc, sc); x.drawImage(spr, -40, -52, 80, 70); x.restore(); }
+    for (let i = 0; i < T.n; i++, i % 30 || (yield)) if (B[i] === TT.ROCK && !(G.cellLook && G.cellLook.get(i))) { const v = (rnd(i, 29) * 8) | 0, spr = rockSpr(season, v, P), up = Math.floor(i / T.cols) > 0 && B[i - T.cols] === TT.ROCK, px = Terrain.cx(T, i) + (rnd(i, 30) - 0.5) * 8, py = Terrain.cy(T, i) + (rnd(i, 31) - 0.5) * 6 + (up ? 4 : 0), sc = 0.9 + rnd(i, 32) * 0.3; x.save(); x.translate(px, py); if (rnd(i, 33) < 0.5) x.scale(-sc, sc); else x.scale(sc, sc); x.drawImage(spr, -40, -52, 80, 70); x.restore(); }
     // 6. el papel encima de todo (fibras que atraviesan la pintura)
     x.save(); x.globalCompositeOperation = 'multiply'; x.globalAlpha = 0.3; x.fillStyle = x.createPattern(paper(), 'repeat'); x.fillRect(0, 0, T.W, T.H); x.restore();
-    c.S = S; cache[key] = c; return c;
+    c.S = S; return c;
   }
   function leaves(x, i, px, py, cols, n) {
     for (let k = 0; k < n; k++) {
@@ -329,6 +331,8 @@ const ArtInk = (() => {
   /* ---------- árboles por estación (sprites guardados por tipo, estación y variante) ---------- */
   const trees = {};
   const TS = 1.5; // resolución de los sprites
+  // el mismo árbol, chamuscado (se oscurece una sola vez y se guarda con él)
+  function burnt(spr) { if (spr.burnt) return spr.burnt; const c = mk(spr.width, spr.height), x = c.getContext('2d'); x.drawImage(spr, 0, 0); x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(58,34,14,0.55)'; x.fillRect(0, 0, c.width, c.height); return (spr.burnt = c); }
   function treeSpr(kind, season, v) {
     const key = kind + season + v; if (trees[key]) return trees[key];
     const W = 150, H = 170, c = mk(W * TS, H * TS), x = c.getContext('2d'); x.scale(TS, TS); x.translate(W / 2, H - 14);
@@ -420,8 +424,8 @@ const ArtInk = (() => {
     // doblado por el viento (el bambú se acuesta y deja pasar): se anima hacia lo que dice la cuadrícula
     let bend = 0; if (T.bent) { const A = G._bendA && G._bendA.length === T.n ? G._bendA : (G._bendA = new Float32Array(T.n)); A[i] += ((T.bent[i] ? 1 : 0) - A[i]) * 0.14; bend = A[i]; }
     const sway = Math.sin(G.time * 0.9 + i * 0.7) * 0.012 + (G.wind ? G.wind.x * 0.02 : 0) + (bend > 0.01 ? Math.sin(G.time * 7 + i) * 0.04 * bend : 0);
-    x.save(); x.translate(px, py); x.transform(1, 0, sway + bend * 1.15, 1 - bend * 0.42, 0, 0); x.scale(sc, sc); if (burn) x.filter = 'brightness(0.55) sepia(0.6)'; if (bend > 0.5) x.globalAlpha = 1 - (bend - 0.5) * 0.5;
-    x.drawImage(spr, -75, -156, 150, 170); x.restore();
+    x.save(); x.translate(px, py); x.transform(1, 0, sway + bend * 1.15, 1 - bend * 0.42, 0, 0); x.scale(sc, sc); if (bend > 0.5) x.globalAlpha = 1 - (bend - 0.5) * 0.5;
+    x.drawImage(burn ? burnt(spr) : spr, -75, -156, 150, 170); x.restore();
   }
 
   /* ---------- torii ---------- */
@@ -566,11 +570,7 @@ const ArtInk = (() => {
     const base = THEMES[G.A.theme], s = (cam && Seasons.at(G, cam.x, cam.y)) || 'spring', k = G.A.theme + s; if (themes[k]) return themes[k];
     return (themes[k] = Object.assign({}, base, (base.sea && base.sea[s]) || {}));
   }
-  // al cambiar el terreno de base (puertas, puentes, celdas quemadas) se repinta el suelo
-  function invalidate(G) { for (const k in cache) if (k.startsWith(G.arena + '|')) delete cache[k]; }
-  // pinta por adelantado las estaciones que va a usar el mapa (sin trabar el primer cuadro)
-  function warm(G) { const P = panelsOf(G), list = new Set(P.map(p => seasonOfPanel(G, p))); for (const s of list) prerender(G, s); }
-  return { on, prerender, ground, items, tree, treeSpr, bridgeCell, seenAt, iceCell, particles, worldBurst, backdrop, grain, theme, invalidate, warm, emblem, paper, wash, brush, cache };
+  return { on, prerender, paint, keyOf, fields, panelsOf, seasonOfPanel, ground, items, tree, treeSpr, bridgeCell, seenAt, iceCell, particles, worldBurst, backdrop, grain, theme, emblem, paper, wash, brush, cache };
 })();
 
 /* ---------- temas del Mundo 3 (cada estación trae su luz y su color) ---------- */

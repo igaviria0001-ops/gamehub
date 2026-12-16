@@ -231,8 +231,8 @@ const ArtW3 = (() => {
   cell.hedge = (x, G, i) => {
     const T = G.T, c = i % T.cols, r = (i / T.cols) | 0, px = c * CELL, py = r * CELL, s = seaOf(G, px + 20, py + 20), burn = T.fire[i] > 0, H = 30;
     const isH = (cc, rr) => { const j = rr * T.cols + cc; return cc >= 0 && rr >= 0 && cc < T.cols && rr < T.rows && T.base[j] === TT.BUSH && G.cellLook.get(j) === 'hedge'; };
-    const up = isH(c, r - 1), dn = isH(c, r + 1), col = s === 'autumn' ? ['#b8702e', '#8a4a20', '#6a3418'] : s === 'winter' ? ['#46684a', '#30503a', '#22382a'] : s === 'summer' ? ['#4a8e42', '#2e6a30', '#1e4a22'] : ['#68aa52', '#46883e', '#2e6630'];
-    x.save(); if (burn) x.filter = 'brightness(0.5) sepia(0.7)';
+    const up = isH(c, r - 1), dn = isH(c, r + 1), col = s === 'autumn' ? ['#b8702e', '#8a4a20', '#6a3418'] : s === 'winter' ? ['#46684a', '#30503a', '#22382a'] : s === 'summer' ? ['#4a8e42', '#2e6a30', '#1e4a22'] : ['#68aa52', '#46883e', '#2e6630']; if (burn) col.splice(0, 3, '#5c4a26', '#42341a', '#2c2210');
+    x.save();
     // frente (si abajo no sigue el seto)
     if (!dn) { x.fillStyle = lg(x, 0, py + CELL - H, 0, py + CELL, col[1], col[2]); x.beginPath(); x.moveTo(px, py + CELL - H); x.lineTo(px + CELL, py + CELL - H); x.lineTo(px + CELL, py + CELL - 4); x.quadraticCurveTo(px + CELL / 2, py + CELL + 3, px, py + CELL - 4); x.closePath(); x.fill(); x.strokeStyle = `rgba(${INKRGB},0.6)`; x.lineWidth = 1.2; x.stroke(); }
     // lomo (arriba): verde con bultos de hojas
@@ -297,7 +297,7 @@ const ArtW3 = (() => {
   // puesto de papel del festival (yatai): estructura de madera, cortina noren, faroles rojos
   function stall(x, G, o) {
     const t = G.time, [x0, y0, x1, y1] = o.rect, w = x1 - x0 + 20, X = (x0 + x1) / 2, top = y0 - 30, bot = y1 + 18, ig = o.igT > 0;
-    x.save(); if (ig) x.filter = 'brightness(1.2) sepia(0.5)';
+    x.save();
     x.globalAlpha = 0.4; x.drawImage(ArtInk.wash('30,26,30', 1), X - w, bot - 10, w * 2, 20); x.globalAlpha = 1;
     // paredes de papel (shōji) con su retícula
     x.beginPath(); x.rect(X - w / 2, top + 24, w, bot - top - 24); fi(x, lg(x, X - w / 2, 0, X + w / 2, 0, '#f6ecd4', '#e4d6b4'), 1.4);
@@ -308,6 +308,7 @@ const ArtW3 = (() => {
     x.fillStyle = '#f6ecd4'; for (let k = 0; k < 5; k++) { if (k % 2) continue; x.beginPath(); x.moveTo(X - w / 2 - 8 + (w + 16) * k / 5, top + 28); x.lineTo(X - w / 2 + 2 + (w - 4) * k / 5, top + 8); x.lineTo(X - w / 2 + 2 + (w - 4) * (k + 1) / 5, top + 8); x.lineTo(X - w / 2 - 8 + (w + 16) * (k + 1) / 5, top + 28); x.fill(); }
     // farolitos colgando a lo largo
     for (let yy = y0 + 20; yy < y1; yy += 70) { const sw = Math.sin(t * 2 + yy) * 3; glow(x, X + w / 2 + 10 + sw, yy, 34, 'rgba(255,140,70,0.6)'); x.beginPath(); x.ellipse(X + w / 2 + 10 + sw, yy, 7, 10, 0, 0, TAU); fi(x, rg(x, X + w / 2 + 8, yy - 3, 1, 10, '#fff0b0', '#ff7a3a', '#b82a1a'), 1, 0.8); }
+    if (ig) { x.fillStyle = 'rgba(255,170,70,0.28)'; x.fillRect(X - w / 2, top + 10, w, bot - top - 10); }
     if (ig) for (let k = 0; k < 6; k++) { const fx = X + (rnd(k, 1) - 0.5) * w, h = 16 + Math.sin(t * 13 + k) * 6; x.fillStyle = 'rgba(255,160,60,0.85)'; x.beginPath(); x.ellipse(fx, top + 20 + rnd(k, 2) * (bot - top - 30) - h * 0.4, 5, h, 0, 0, TAU); x.fill(); }
     x.restore();
   }

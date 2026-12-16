@@ -149,3 +149,14 @@ Para que Ignacio pruebe en su celular **con su progreso** sin que les salga a lo
 
 ## Bitácora (lo más nuevo abajo)
 - **16 dic 2026, 17:05** — Plan aprobado. Rama `mundo4` creada desde `main` (e3e4ec5).
+- **16 dic 2026, ~17:50** — **Fase 1 hecha y publicada (Sortilegio 3.7).** El suelo se pinta con generadores (`ArtGround.paint`,
+  `ArtInk.paint`, cada `yield` es un punto donde se puede parar) y `10n-warm.js` (`Warm`) los corre por pedacitos: 9 ms por cuadro
+  en la cinemática (que además ya no dibuja el juego por debajo), 7 en la entrada y el conteo, 2,5 en plena partida. Prepara las
+  estaciones que puede tener el mapa, sus árboles y **un parche por cada puerta o puente** (cómo queda el suelo abierto); al
+  abrirse, `Warm.open(G, o)` pega el parche. Se sueltan los mapas viejos (quedan los dos últimos). Sin `ctx.filter` en vivo (seto,
+  árboles, puesto, estela de tinta) ni sombra difuminada en la barra de Embrujo. Si la calidad baja sola, ya no se repinta el mapa.
+  Medido (`test/tirones.js`, celular simulado, antes → ahora, peor cuadro): puente de c11 4856 → 315 ms (normal 205), puerta de c2
+  3800 → 206, puente de c5 4454 → 371, cerca de c19 3055 → 219, puente de c22 5079 → 296, cambio de estación 706–771 → 298–411.
+  Mapas idénticos punto por punto a los de antes. `offline-eq` igual salvo el brillo del Embrujo. En línea OK.
+  **Para el Mundo 4**: todo mapa nuevo pasa por `Warm` y por `test/tirones.js` (`MAS=26,27…` suma niveles).
+  Para probar en línea aquí: `npm i wrangler` en una carpeta aparte y `wrangler dev --port 8799` desde `servidor/`.

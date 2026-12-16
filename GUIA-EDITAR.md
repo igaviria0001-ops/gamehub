@@ -270,13 +270,14 @@ Duelo de magos en 2D (canvas).
 | `08-game.js` | Partida |
 | `09-fx.js` | Efectos |
 | `10-art-ground.js` a `10g-art-beasts.js` | Arte: suelo, magos y atuendos, hechizos, luces, HUD, acabado y criaturas |
+| `10n-warm.js` | Pinta el suelo antes y por pedacitos (`Warm`): nada de pintar mapas en plena partida |
 | `11-sound.js` y `11b-music.js` | Sonido y música (por escenario) |
 | `12-ui.js` | Pantallas y `hubPlay` |
 | `12b-net.js` | Adaptador en línea |
 | `13-progress.js` | Logros y escuela |
 | `13b-vest.js` | Catálogo del vestidor |
 
-Pruebas principales: `boot.js`, `modes.js`, `chaos.js`, `screens.js`, `balance.js`, `spells.js`, `touch.js` y `camp.js`.
+Pruebas principales: `boot.js`, `modes.js`, `chaos.js`, `screens.js`, `balance.js`, `spells.js`, `touch.js`, `camp.js` y `tirones.js` (que nada se pinte de golpe en plena partida; correrla si se toca un mapa, una puerta o el suelo).
 
 ### VÉRTIGO (`vertigo`, `vtg_`, `window.__vtg`)
 Carreras en 3D (three.js r128, en `vendor/`).
