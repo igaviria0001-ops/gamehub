@@ -18,7 +18,7 @@
    como peligros; dir = [escudo, fase].
    ========================================================================= */
 const ArqJefe = (() => {
-  const G = Game.G, HP = 5200, PIL = [[150, 196], [522, 196], [150, 350], [522, 350]], VIOLET = '#b890ff';
+  const G = Game.G, HP = 4400, PIL = [[150, 196], [522, 196], [150, 350], [522, 350]], VIOLET = '#b890ff';
   Game.BOSS_TITLE.arq = 'EL ARQUITECTO DE BABEL';
   const boss = () => G.foes.find(e => e.kind === 'arq');
   const pils = () => G.foes.filter(e => e.kind === 'qpil');

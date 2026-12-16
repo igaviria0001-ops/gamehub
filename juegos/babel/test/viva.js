@@ -28,7 +28,7 @@ const ok = (c, m) => { if (!c) { console.log('FALLA: ' + m); process.exitCode = 
   // 4 · efectos: piel de papel (+25 % de daño recibido); +25 % de oro por maldición
   r = await p.evaluate(() => { const { Game, Viva } = __babel, G = Game.G; __babel.hold = true; Game.update(1 / 60); const h = G.heroes[0]; h.hp = 1; h.inv = 0; h.crystal = 0; h.pavo = 0; Game.hurtHero(h, 0.2, { x: h.x + 5, y: h.y }); const lost = 1 - h.hp;
     __babel.Equipo.tick(0.016); const g0 = G.gold; G.gold += 100; __babel.Equipo.tick(0.016); const g1 = G.gold; __babel.hold = false; return { lost: +lost.toFixed(3), oro: g1 - g0, n: Viva.nCurses() }; });
-  ok(Math.abs(r.lost - 0.25) < 0.01, 'piel de papel: un golpe de 20 quita 25 (' + r.lost + ')');
+  ok(Math.abs(r.lost - 0.25 * 0.68) < 0.01, 'piel de papel: 25 % más de daño (en el piso 1 un golpe de 20 pega 13,6 y con ella 17) (' + r.lost + ')');
   ok(r.oro === 125 && r.n === 1, 'con una maldición, +100 de oro dan 125 (' + JSON.stringify(r) + ')');
   // 5 · el botín: con maldiciones, más peso a lo raro y a lo mítico
   r = await p.evaluate(() => { const w = __babel.Game.lootBias([50, 40, 9, 1, 0]); return w; }); ok(r[4] > 0 && r[3] > 1, 'con maldiciones puede salir mítico (' + r.join(',') + ')');

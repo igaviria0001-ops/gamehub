@@ -100,7 +100,7 @@ const Game = (() => {
     FX.burst(x, y, 4, 10, ['#d8c49a', '#b89a6a'], 40, { g: 120 });
   }
   // la dificultad de cada piso, medida con la máquina jugando (test/balance.js): cuánto pegan y cuánto aguantan
-  const DANO = [0.78, 1, 1.1, 1.45, 1.7, 1.95, 1.95];
+  const DANO = [0.68, 1, 1.1, 1.4, 1.6, 1.75, 1.8];
   const hpMul = () => 1 + 0.35 * ((G.floor ? G.floor.n : 1) - 1);
   const live = () => G.foes.filter(e => e.state !== 'die' && e.state !== 'enter' && !e.inert);
 

@@ -58,8 +58,9 @@ const ok = (c, m) => { if (!c) { console.log('FALLA: ' + m); process.exitCode = 
   const help = await p.evaluate(async () => { const G = __babel.Game.G, [a, h] = G.heroes, z = AmaruJefe.dbg.brs()[1];
     __babel.Game.setControl('human', 'ai'); for (const q of [a, h]) { q.fall = 0; q.down = false; q.hp = 1; } a.x = z.x; a.y = G.room.gorge.y1 + 8; h.x = z.x + 90; h.y = G.room.gorge.y1 + 40;
     const K = __babel.Game.Input.keys; K.w = true; let held = 0;
-    for (let i = 0; i < 400 && !held; i++) { await new Promise(r => setTimeout(r, 16)); held = z.vy; }
-    for (let i = 0; i < 400 && a.y > G.room.gorge.y0 - 8; i++) { a.x = z.x; await new Promise(r => setTimeout(r, 16)); }
+    for (let i = 0; i < 400 && !held; i++) { a.inv = h.inv = 0.5; a.hp = h.hp = 1; a.down = h.down = false; await new Promise(r => setTimeout(r, 16)); held = z.vy; }
+    for (let i = 0; i < 400 && a.y > G.room.gorge.y0 - 8; i++) { a.x = z.x; a.inv = h.inv = 0.5; a.hp = h.hp = 1; a.down = h.down = false; // (aquí se mira la soga, no los golpes del jefe)
+      await new Promise(r => setTimeout(r, 16)); }
     K.w = false; let freed = false; for (let i = 0; i < 150 && !freed; i++) { await new Promise(r => setTimeout(r, 16)); freed = !z.vy; }
     return { held, crossed: a.y < G.room.gorge.y0, freed }; });
   ok(help.held === 12 && help.crossed && help.freed, 'la máquina sostiene la soga mientras el jugador cruza, y después la suelta (' + JSON.stringify(help) + ')');

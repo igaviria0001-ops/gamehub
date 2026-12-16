@@ -6998,7 +6998,7 @@ const Game = (() => {
     FX.burst(x, y, 4, 10, ['#d8c49a', '#b89a6a'], 40, { g: 120 });
   }
   // la dificultad de cada piso, medida con la máquina jugando (test/balance.js): cuánto pegan y cuánto aguantan
-  const DANO = [0.78, 1, 1.1, 1.45, 1.7, 1.95, 1.95];
+  const DANO = [0.68, 1, 1.1, 1.4, 1.6, 1.75, 1.8];
   const hpMul = () => 1 + 0.35 * ((G.floor ? G.floor.n : 1) - 1);
   const live = () => G.foes.filter(e => e.state !== 'die' && e.state !== 'enter' && !e.inert);
 
@@ -11951,7 +11951,7 @@ const SimurghJefe = (() => {
    como peligros; dir = [escudo, fase].
    ========================================================================= */
 const ArqJefe = (() => {
-  const G = Game.G, HP = 5200, PIL = [[150, 196], [522, 196], [150, 350], [522, 350]], VIOLET = '#b890ff';
+  const G = Game.G, HP = 4400, PIL = [[150, 196], [522, 196], [150, 350], [522, 350]], VIOLET = '#b890ff';
   Game.BOSS_TITLE.arq = 'EL ARQUITECTO DE BABEL';
   const boss = () => G.foes.find(e => e.kind === 'arq');
   const pils = () => G.foes.filter(e => e.kind === 'qpil');
@@ -14907,7 +14907,7 @@ const Menus = (() => {
       if (b.id === 'of') { const on = b.i === st.sel, yy = y - (on ? 3 * d : 0), c = nicho(Math.max(40, Math.round(w / u)), Math.max(80, Math.round(h / u)), on, pc.hex); IU.dib(ctx, c, x, yy, u);
         const spr = Hero.get(b.k, st.picker, {}), pie = yy + h - 41 * u; let anim = 'idle', f = null; // el elegido muestra sus golpes
         if (on) { const seq = b.k === 'arch' ? [['idle', 0.9], ['shoot', 0.42], ['shoot', 0.42], ['rain', 0.6]] : [['idle', 0.9], ['a1', 0.3], ['a2', 0.32], ['a3', 0.5], ['idle', 0.5], [{ guard: 'block', alch: 'brew', dancer: 'whirl' }[b.k], 0.9]]; let tot = 0; for (const s of seq) tot += s[1]; let q = (T - (st.selT || 0)) % tot; for (const [n, s] of seq) { if (q < s) { if (spr[n]) { anim = n; f = n === 'idle' ? (T * 6) % spr.idle.length : q / s * spr[n].length; } break; } q -= s; } }
-        ctx.save(); ctx.beginPath(); ctx.rect(x + 3 * u, yy, w - 6 * u, h - 34 * u); ctx.clip(); const alto = Math.max(72 * u, Math.min(h * 0.6, 72 * u * 2)); IU.heroe(ctx, spr, x + w / 2, pie, alto, { anim, f, luz: on ? pc.hex : '#8a7ac0' }); ctx.restore(); if (!on) { ctx.fillStyle = 'rgba(8,4,18,0.2)'; ctx.fillRect(x + u, yy + u, w - 2 * u, h - 2 * u); }
+        ctx.save(); ctx.beginPath(); ctx.rect(x + 3 * u, yy, w - 6 * u, h - 34 * u); ctx.clip(); const alto = Math.max(60 * u, Math.min(h * 0.6, 72 * u * 2, w * 1.3)); IU.heroe(ctx, spr, x + w / 2, pie, alto, { anim, f, luz: on ? pc.hex : '#8a7ac0' }); ctx.restore(); if (!on) { ctx.fillStyle = 'rgba(8,4,18,0.2)'; ctx.fillRect(x + u, yy + u, w - 2 * u, h - 2 * u); }
         IU.titulo(ctx, Game.NAMES[b.k], x + w / 2, yy + h - 12.5 * u, Math.min(14.5 * m, b.w * 0.135), { max: w - 10 * u, rampa: on ? 'oro' : 'plata' });
         if (st.two && st.picker && st.picks[0] === b.k) { IU.placa(ctx, x + w / 2 - 34 * d * m, yy + 8 * u, 68 * d * m, 20 * d * m, { c: Game.PCOL[0].hex, tono: 'oro' }); IU.txt(ctx, st.duelo ? String(st.duelo.names[0]).slice(0, 9) : 'Es J1', x + w / 2, yy + 8 * u + 14 * d * m, 10.5 * m, { c: '#ffe9a8', al: 'center' }); }
         if (on) IU.foco(ctx, x, yy, w, h, pc.hex); }
