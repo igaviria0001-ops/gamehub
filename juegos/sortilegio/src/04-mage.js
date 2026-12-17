@@ -245,7 +245,8 @@ class Mage extends Unit {
         if (z) { if (u.st.wet > 0) Combos.add(G, this.idx, 'electrocutado', u); G.fx.push({ type: 'zap', x0: this.x, y0: this.y - 20, x1: u.x, y1: u.y - 20, el: 'bolt' }); }
       }
       if (this.dash.t <= 0) { this.impulse = 0.55; this.dash.spd = 0; this.dash.comet = 0; }
-    } else {
+    } else if (G.L && G.L.carro && G.mode === 'camp') W4.carro(G, this, mx, my, ml, dt); // (c31: va en carro, con inercia)
+    else {
       const k = 1 - Math.exp(-(ml < 0.2 && acc > 10 ? 30 : acc) * dt), kk = this.kt > 0 ? k * 0.25 : k;
       this.vx += (mx * spd - this.vx) * kk; this.vy += (my * spd - this.vy) * kk;
     }

@@ -98,7 +98,7 @@ const ArtW4 = (() => {
   }
 
   /* ---------- criaturas ---------- */
-  const looks = { sombra: 1, hoplita: 1, arquero: 1, polemarca: 1, minotauro: 1, sirena: 1, anima: 1, centinela: 1, ciclope: 1, leon4: 1, gorgona: 1, estatua: 1, guardia: 1 };
+  const looks = { auriga: 1, sombra: 1, hoplita: 1, arquero: 1, polemarca: 1, minotauro: 1, sirena: 1, anima: 1, centinela: 1, ciclope: 1, leon4: 1, gorgona: 1, estatua: 1, guardia: 1 };
   function creature(x, G, c) {
     if (LOOK[c.D.look]) return LOOK[c.D.look](x, G, c); const L = c.D.look, dir = (c.faceA != null ? Math.cos(c.faceA) : c.vx) >= 0 ? 1 : -1, mv = hypot(c.vx || 0, c.vy || 0), big = L === 'polemarca' ? 1.62 : 1, a = c.spawnT > 0 ? 1 - c.spawnT / 0.6 : 1; c._w = (c._w || 0) + mv * 0.0017; const f = mv > 18 ? Math.floor((c._w * HF * 0.62) % HF) : 0, k = c._k == null ? (c._k = (Math.abs(Math.round(c.x * 7 + c.y * 3)) % 4)) : c._k;
     // avisos en el piso: la raya del lanzazo, la línea del arquero, el círculo del golpe de escudo
