@@ -136,7 +136,7 @@ Cómo se ve cada poder (misma fuerza, dibujo propio):
 
 ## Fases
 1. **Sin tirones** en los mundos 2 y 3 + prueba automática. Se publica sola.
-2. **Transición + bienvenida + c27 completo** (hilo, tres capas, estilo, música, entrada). **Parada: Ignacio lo prueba en su celular.**
+2. **Transición + bienvenida + c27 completo** (hilo, tres capas, estilo, música, entrada). *Hecha en la rama; ver bitácora.* **Parada: Ignacio lo prueba en su celular.** ← estamos aquí
 3. **Ténaro e Icaria + desbloqueos** (nivelados, atuendos, presentación). Se publican en duelo aunque el mundo no esté listo.
 4. c28, c30, c34, c35.
 5. Jefes c29, c32, c36.
@@ -160,3 +160,37 @@ Para que Ignacio pruebe en su celular **con su progreso** sin que les salga a lo
   Mapas idénticos punto por punto a los de antes. `offline-eq` igual salvo el brillo del Embrujo. En línea OK.
   **Para el Mundo 4**: todo mapa nuevo pasa por `Warm` y por `test/tirones.js` (`MAS=26,27…` suma niveles).
   Para probar en línea aquí: `npm i wrangler` en una carpeta aparte y `wrangler dev --port 8799` desde `servidor/`.
+- **16 dic 2026, noche** — **Fase 2 hecha en la rama `mundo4`** (transición, bienvenida, hilo y nivel 27). **Está en la parada**: falta
+  que Ignacio lo pruebe en su celular antes de seguir con la fase 3. No está en la app publicada (solo en la versión de prueba).
+  - **Archivos nuevos** (`juegos/sortilegio/src/`): `10o-anfora.js` (`Anfora`: piezas de cerámica, Cronos por partes, ánfora, gota,
+    `gold()` para el hilo), `10q-film-w4.js` (`FilmW4`, películas `gota` 46 s y `conexion` = 8,6 s del final del 3 + `gota`, la vista de
+    Delos `vista`, la escena viva `amanecer` y la bienvenida `welcome`), `07g-world4.js` (`W4`: reglas del hilo, criaturas, objetos,
+    compañero y `C27`), `10p-art-w4.js` (`ArtW4` + `THEMES.delos`: mar, piso, sprites, hilo, objetos, película `inc27`),
+    `11e-music-gr.js` (`MusicGr`: lira, aulós, tímpano, krótalos, coro; estilos `gota` y `delos`; efectos sueltos; voz de Ariadna).
+  - **Reglas del hilo en números**: entero hasta 560, se adelgaza hasta 700 y más lejos no existe. Toca a un enemigo: frena 0,45 s y corta
+    8 (13 si está teñido) cada 0,8 s, y rompe el escudo. Se tiñe 4 s con un hechizo **cargado** (`cast` nivel 2) o una fusión. Se engancha
+    a una columna cuando la toca por el medio; si los dos la pasan hacia `dx,dy`, se inclina (`tilt` 0→1) y cae. Los hechizos también la
+    inclinan (plan B). Va en `G.cs` (`hook`, `hEl`, `hT`), así viaja en línea solo. `W4.hilo(G)` da los puntos; `W4.distHilo` la distancia.
+  - **Objetos nuevos**: `columna` (`x,y,h,r,dx,dy,rect,peso,big,when`; `rect` son las celdas que quedan de puente: usar **dos filas**, o
+    sea `y` de 410 a 470 con la columna en 440, y dejar ~120 de piso entre la columna y el borde para poder jalar), `crumble` (una isla
+    entera que se parte: `time` segundos y se borra), puente `look: 'losas'`, salida `look: 'grieta'`. Las columnas y losas no repintan el suelo
+    (en temas con cielo, `BRIDGE` se pinta como vacío), por eso no congelan.
+  - **Nivel**: se arma con `paint`, `props` (adornos; `solid` = radio que no se atraviesa), `greca` y `mosaic` (mosaico del piso), `go` (a dónde
+    van dos compañeros solos) y `script` por etapas `G.cs.st`. Sombras largas y mosaico se pintan en `ArtW4.deco`, dentro del generador del suelo.
+  - **Criaturas**: hoplita (escudo: de frente solo entra el 22 %; lanzazo con aviso de 0,62 s), arquero (aviso 0,95 s), polemarca (escudo que
+    vuelve a los 8 s, embestida 0,75 s, golpe de escudo 0,8 s).
+  - **También cambió para todos los mundos**: el suelo del nivel se pinta por pedacitos **antes** de mostrarlo, con un aro dorado que se llena
+    (`Warm.need/wait`; antes la pantalla se quedaba quieta 2–3 s en un celular; en línea no se espera); lo que cubría el mapa entero se
+    pinta por franjas; el invitado en línea ahora sí ve abiertas las puertas (antes las seguía viendo cerradas); las estrellas de la pelea
+    final se guardan antes de la cinemática; con dos en un mismo celular los subtítulos van arriba (abajo los tapaban los botones); el
+    atuendo Prisma sigue pidiendo solo las estrellas de los tres primeros mundos. El compañero automático no se queda en la esquina de un puente.
+  - **Pruebas nuevas** (`juegos/sortilegio/test/`): `w4menu.js` (quién ve qué: 11 comprobaciones), `w4shot.js` (fotos del nivel), `filmshot.js` y
+    `filmperf.js` (cinemáticas: tira de cuadros y rendimiento), `c27.js` y `c27humano.js` (el nivel con compañeros y con una persona
+    simulada), `campdif.js` (dificultad de cualquier nivel), tres escenas más en `tirones.js`; y `test/netw4-srt.js` (en línea).
+  - **Medido** (celular simulado): c27 normal 249 ms, peor 292–364 (c11: 254); ningún lienzo grande en plena partida. La transición promedia
+    68–84 ms por cuadro (el final del Mundo 3: 100). Dos compañeros buenos lo pasan en 79 s con 182 de daño (c22: 99 s y 298); torpes, 95 s y 301.
+    Una persona simulada con el compañero gana 13 de 14 (la que falla es la máquina que se confunde, no el nivel).
+  - **Cómo retomar**: rama `mundo4`. Compilar la prueba: `node build.js` y `node tools/prueba.js` (copia `docs/games/sortilegio.html` a
+    `docs/prueba/sortilegio.html`); esa carpeta es lo único que se lleva a `main` mientras el mundo no esté listo. En `/prueba/` el Mundo 4
+    está abierto aunque no se haya vencido al Borrón, y la marca «ya la vio» es otra (`srt_w4prueba`), para no gastar la de verdad (`srt_w4visto`).
+  - **Falta de la fase 2**: lo que diga Ignacio. En la transición, Ténaro e Icaria saldrán de los pedazos cuando existan (fase 3).
