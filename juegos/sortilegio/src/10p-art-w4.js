@@ -10,7 +10,7 @@
 THEMES.delos = Object.assign({}, THEMES.cielo, {
   grass: ['#a3a55c', '#b2ae68', '#929852', '#beb676'], tuft: ['#d8cf8a', '#b8b868', '#e8dca0', '#8f9a50'], flower: ['#e2402e', '#ffffff', '#e2402e', '#ffe9a0', '#c9a6ff'], stone: ['#efe6d6', '#e6dccb', '#f7f0e4'], dirt: ['#dccaa8', '#d0bc96', '#e6d5b4'],
   rock: { top: '#f4ece0', face: '#b09a88', hi: '#ffffff', moss: '#a8a860' }, cliff: ['#dcc8b0', '#6f6a74'], chasm: '#2a9ab0', edgeRgb: '255,246,226', edgeHi: 'rgba(255,255,255,0.5)',
-  ambient: [70, 50, 90], ambientA: 0.1, lightK: 0.14, fog: [255, 226, 200], fogK: 0.14, grade: ['rgba(255,190,130,0.20)', 'rgba(60,130,190,0.14)'], rays: 1.1, rayRgb: [255, 226, 180], moteRgb: [255, 240, 205], bloom: 0.1, vig: '50,30,50', vigA: 0.34, sky: 'delos', bridge: 'propio', tree: 'olivo', music: 'delos', shadowK: 0.8, shadowAng: 0.42,
+  ambient: [70, 50, 90], ambientA: 0.1, lightK: 0.14, fog: [255, 226, 200], fogK: 0.14, grade: ['rgba(255,190,130,0.20)', 'rgba(60,130,190,0.14)'], rays: 1.1, rayRgb: [255, 226, 180], moteRgb: [255, 240, 205], bloom: 0.1, vig: '50,30,50', vigA: 0.34, sky: 'delos', w4: 1, bridge: 'propio', tree: 'olivo', music: 'delos', shadowK: 0.8, shadowAng: 0.42,
 });
 const ArtW4 = (() => {
   const A = Anfora, INK = A.INK, cache = {}, MAKE = {}, rngOf = A.rng, E = Film.lib.E, cl = Film.lib.cl, seg = Film.lib.seg;
@@ -60,11 +60,13 @@ const ArtW4 = (() => {
     for (const [hx, w] of [[33, 5], [20 - pull, 5]]) { x.strokeStyle = C; x.lineWidth = w + 2.4; x.beginPath(); x.moveTo(2, -58); x.lineTo(hx, -54); x.stroke(); x.strokeStyle = INK; x.lineWidth = w; x.stroke(); } }); return id; };
   MAKE.polEsc = () => mk(60, 70, 30, 35, x => { x.fillStyle = A.INC; x.beginPath(); x.ellipse(0, 0, 27, 32, 0, 0, TAU); x.fill(); x.fillStyle = '#1a110e'; x.beginPath(); x.ellipse(0, 0, 24.5, 29.5, 0, 0, TAU); x.fill(); x.fillStyle = '#8a2420'; x.beginPath(); x.ellipse(0, 0, 18, 22, 0, 0, TAU); x.fill(); x.strokeStyle = A.INC; x.lineWidth = 1.5; x.stroke(); x.strokeStyle = '#f3e6cd'; x.lineWidth = 3; x.lineCap = 'round'; x.beginPath(); x.moveTo(-10, 12); x.lineTo(0, -14); x.lineTo(10, 12); x.stroke(); }, 2);
   // todo lo que el nivel va a usar se dibuja por pedacitos con el suelo (Warm), no a la primera vez que sale
-  function* sprites(G) { for (const p of (G.L && G.L.props) || []) { spr(p.k === 'col' ? colKey(p.h, p.r, p.broken) : p.k); yield; } for (const o of G.objs || []) if (o.t === 'columna') { spr(colKey(o.h, o.r, 0)); yield; } else if (o.t === 'crumble') { lienzo(G, o); yield; } for (const k of ['olivo0', 'olivo1', 'olivo2', 'rama', 'nave', 'polEsc', 'mar']) { spr(k); yield; } for (let k = 0; k < 4; k++) for (const s of [1, 0]) { for (let f = 0; f < HF; f++) { spr(hopKey(f, 0, s, k)); if (f % 2) yield; } spr(hopKey(0, 1, s, k)); spr(hopKey(2, 2, s, k)); yield; } for (let f = 0; f < HF; f++) { spr(arcKey(f, 0)); if (f % 2) yield; } spr(arcKey(0, 1)); }
+  function* sprites(G) { const Pz = TEMA[G.A.theme]; for (const p of (G.L && G.L.props) || G.A.props || []) { if (p.k === 'col') spr(colKey(p.h, p.r, p.broken)); else if (MAKE[p.k]) spr(p.k); yield; } if (Pz && Pz.sprites) for (const k of Pz.sprites) { spr(k); yield; } if (Pz && Pz.warm) yield* Pz.warm(G); for (const o of G.objs || []) if (o.t === 'columna') { spr(colKey(o.h, o.r, 0)); yield; } else if (o.t === 'crumble') { lienzo(G, o); yield; } if (Pz && Pz.sinHoplitas) return; spr('polEsc'); for (let k = 0; k < 4; k++) for (const s of [1, 0]) { for (let f = 0; f < HF; f++) { spr(hopKey(f, 0, s, k)); if (f % 2) yield; } spr(hopKey(0, 1, s, k)); spr(hopKey(2, 2, s, k)); yield; } for (let f = 0; f < HF; f++) { spr(arcKey(f, 0)); if (f % 2) yield; } spr(arcKey(0, 1)); }
 
   /* ---------- piso: losas de mármol, greca, mosaico y sombras largas ya pintadas ---------- */
+  // cada lugar del Mundo 4 se registra aquí: { backdrop, deco, front, sprites, warm, under, objects, over, lights }
+  const TEMA = {}, PROP = {}, OBJ = {}, LOOK = {};
   function* deco(x, G, B) {
-    const T = G.T, L = G.L || {}, R = rngOf(5), st = i => i >= 0 && i < T.n && B[i] === TT.STONE; if (G.objs) yield* sprites(G);
+    const TM = TEMA[G.A.theme]; if (TM && TM.deco) { if (G.objs) yield* sprites(G); yield* TM.deco(x, G, B); return; } const T = G.T, L = G.L && G.L.props ? G.L : G.A || {}, R = rngOf(5), st = i => i >= 0 && i < T.n && B[i] === TT.STONE; if (G.objs) yield* sprites(G);
     x.save(); x.globalCompositeOperation = 'source-atop';
     for (let i = 0; i < T.n; i++, i % 40 || (yield)) { if (!st(i)) continue; const c = i % T.cols, r = (i / T.cols) | 0, X = c * CELL, Y = r * CELL, d = r % 2, w0 = (c + d) % 2; x.fillStyle = `rgba(${R() < 0.5 ? '255,252,244' : '224,204,196'},${0.12 + R() * 0.3})`; x.fillRect(X, Y, CELL, CELL); x.strokeStyle = 'rgba(128,96,96,.42)'; x.lineWidth = 1.4; x.beginPath(); x.moveTo(X, Y); x.lineTo(X + CELL, Y); if (!w0) { x.moveTo(X, Y); x.lineTo(X, Y + CELL); } x.stroke(); x.strokeStyle = 'rgba(255,255,255,.5)'; x.lineWidth = 1; x.beginPath(); x.moveTo(X, Y + 1.6); x.lineTo(X + CELL, Y + 1.6); x.stroke();
       if (R() < 0.4) { x.strokeStyle = 'rgba(140,120,146,.28)'; x.lineWidth = 0.9; x.beginPath(); let a = X + R() * CELL, b = Y; x.moveTo(a, b); for (let k = 0; k < 4; k++) { a += (R() - 0.5) * 24; b += 10; x.lineTo(a, b); } x.stroke(); } if (R() < 0.06) { x.strokeStyle = 'rgba(90,60,70,.5)'; x.lineWidth = 1.3; x.beginPath(); x.moveTo(X + 6, Y + 8); x.lineTo(X + 18, Y + 18); x.lineTo(X + 16, Y + 28); x.lineTo(X + 30, Y + 36); x.stroke(); } }
@@ -83,7 +85,8 @@ const ArtW4 = (() => {
   MAKE.mar = () => { const c = document.createElement('canvas'); c.width = c.height = 768; const x = c.getContext('2d'), R = rngOf(3); x.lineCap = 'round'; const w = (X, Y, L, col, lw) => { for (const ox of [-768, 0, 768]) for (const oy of [-768, 0, 768]) { if (X + ox > 820 || X + L + ox < -50 || Y + oy > 800 || Y + oy < -30) continue; x.strokeStyle = col; x.lineWidth = lw; x.beginPath(); x.moveTo(X + ox, Y + oy); x.quadraticCurveTo(X + ox + L / 2, Y + oy - 4 - lw * 2, X + ox + L, Y + oy); x.stroke(); } };
     for (let k = 0; k < 120; k++) w(R() * 768, R() * 768, 60 + R() * 120, `rgba(10,70,110,${0.05 + R() * 0.1})`, 5 + R() * 8); for (let k = 0; k < 420; k++) w(R() * 768, R() * 768, 12 + R() * 42, `rgba(${R() < 0.45 ? '255,234,204' : '196,250,250'},${0.1 + R() * 0.26})`, 0.9 + R() * 1.8); c.w = c.h = 768; return c; };
   let patM = null;
-  function backdrop(ctx, G, cam, sw, sh) {
+  function backdrop(ctx, G, cam, sw, sh, th) {
+    const TM = TEMA[G.A.theme]; if (TM && TM.backdrop) return TM.backdrop(ctx, G, cam, sw, sh, th);
     const z = cam.z, t = G.time, g = ctx.createLinearGradient(0, 0, sw, sh); g.addColorStop(0, '#f0bc9c'); g.addColorStop(0.14, '#9ad2d0'); g.addColorStop(0.46, '#34a8b8'); g.addColorStop(1, '#165c84'); ctx.fillStyle = g; ctx.fillRect(0, 0, sw, sh);
     if (!patM) patM = ctx.createPattern(spr('mar'), 'repeat'); const lay = (par, s, vx, vy, a, op) => { ctx.save(); ctx.globalAlpha = a; ctx.globalCompositeOperation = op; const k = z * s, X = -cam.x * z * par + t * vx, Y = -cam.y * z * par + t * vy; ctx.translate(X, Y); ctx.scale(k, k); ctx.fillStyle = patM; ctx.fillRect(-X / k, -Y / k, sw / k, sh / k); ctx.restore(); };
     lay(0.8, 1, 3, 1.4, 1, 'source-over'); lay(0.72, 1.7, -5, 2.4, 0.4 + 0.12 * Math.sin(t * 0.8), 'lighter');
@@ -95,9 +98,9 @@ const ArtW4 = (() => {
   }
 
   /* ---------- criaturas ---------- */
-  const looks = { hoplita: 1, arquero: 1, polemarca: 1 };
+  const looks = { hoplita: 1, arquero: 1, polemarca: 1, minotauro: 1, sirena: 1, anima: 1, centinela: 1, ciclope: 1, leon4: 1, gorgona: 1, estatua: 1, guardia: 1 };
   function creature(x, G, c) {
-    const L = c.D.look, dir = (c.faceA != null ? Math.cos(c.faceA) : c.vx) >= 0 ? 1 : -1, mv = hypot(c.vx || 0, c.vy || 0), big = L === 'polemarca' ? 1.62 : 1, a = c.spawnT > 0 ? 1 - c.spawnT / 0.6 : 1; c._w = (c._w || 0) + mv * 0.0017; const f = mv > 18 ? Math.floor((c._w * HF * 0.62) % HF) : 0, k = c._k == null ? (c._k = (Math.abs(Math.round(c.x * 7 + c.y * 3)) % 4)) : c._k;
+    if (LOOK[c.D.look]) return LOOK[c.D.look](x, G, c); const L = c.D.look, dir = (c.faceA != null ? Math.cos(c.faceA) : c.vx) >= 0 ? 1 : -1, mv = hypot(c.vx || 0, c.vy || 0), big = L === 'polemarca' ? 1.62 : 1, a = c.spawnT > 0 ? 1 - c.spawnT / 0.6 : 1; c._w = (c._w || 0) + mv * 0.0017; const f = mv > 18 ? Math.floor((c._w * HF * 0.62) % HF) : 0, k = c._k == null ? (c._k = (Math.abs(Math.round(c.x * 7 + c.y * 3)) % 4)) : c._k;
     // avisos en el piso: la raya del lanzazo, la línea del arquero, el círculo del golpe de escudo
     if (c.tele > 0) { const u = 1 - c.tele / (c.teleM || 0.6), R = L === 'arquero' ? 470 : L === 'polemarca' ? 330 : 150, w = L === 'arquero' ? 7 : L === 'polemarca' ? 26 : 17; x.save(); x.translate(c.x, c.y); x.rotate(c.ja || 0); const g = x.createLinearGradient(0, 0, R, 0); g.addColorStop(0, `rgba(200,40,26,${0.3 + u * 0.35})`); g.addColorStop(1, 'rgba(200,40,26,0)'); x.fillStyle = g; x.fillRect(0, -w, R, w * 2); x.fillStyle = `rgba(255,110,60,${0.5 + u * 0.4})`; x.fillRect(0, -w, R * u, 2); x.fillRect(0, w - 2, R * u, 2); x.restore(); }
     if (c.bash > 0) { const u = 1 - c.bash / (c.bashM || 0.8); x.save(); x.strokeStyle = 'rgba(200,40,26,.85)'; x.lineWidth = 3; x.beginPath(); x.ellipse(c.x, c.y, 118, 74, 0, 0, TAU); x.stroke(); x.fillStyle = `rgba(200,40,26,${0.14 + u * 0.22})`; x.beginPath(); x.ellipse(c.x, c.y, 118 * u, 74 * u, 0, 0, TAU); x.fill(); x.restore(); }
@@ -114,12 +117,12 @@ const ArtW4 = (() => {
 
   /* ---------- pedazos de cerámica que vuelan ---------- */
   let frags = []; const splash = [];
-  function frag(e) { for (let k = 0; k < e.n; k++) { const a = Math.random() * TAU, v = 60 + Math.random() * 190; frags.push({ x: e.x, y: e.y + 30, z: 22 + Math.random() * 46, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.55, vz: 80 + Math.random() * 190, s: 3 + Math.random() * 7, r: Math.random() * 6, w: (Math.random() - 0.5) * 18, c: e.r ? ['#8a2420', '#d9793a'][k % 2] : k % 3 ? '#d9793a' : INK, t: 0 }); } if (frags.length > 130) frags.splice(0, frags.length - 130); }
+  function frag(e) { for (let k = 0; k < e.n; k++) { const a = Math.random() * TAU, v = 60 + Math.random() * 190; frags.push({ x: e.x, y: e.y + 30, z: 22 + Math.random() * 46, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.55, vz: 80 + Math.random() * 190, s: 3 + Math.random() * 7, r: Math.random() * 6, w: (Math.random() - 0.5) * 18, c: e.r === 2 ? ['#7a5a4a', '#d8b888', '#8a2a20'][k % 3] : e.r === 3 ? ['#b02a20', '#e05038', '#d8b888'][k % 3] : e.r === 4 ? ['#c88a3a', '#6aa08a', '#e8b860'][k % 3] : e.r === 5 ? ['#f4ece0', '#cbbdb0'][k % 2] : e.r ? ['#8a2420', '#d9793a'][k % 2] : k % 3 ? '#d9793a' : INK, t: 0 }); } if (frags.length > 130) frags.splice(0, frags.length - 130); }
   function drawFrags(x, dt) { for (const f of frags) { f.t += dt; f.vz -= 620 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.z += f.vz * dt; if (f.z < 0) { f.z = 0; f.vz *= -0.32; f.vx *= 0.5; f.vy *= 0.5; f.w *= 0.4; } f.r += f.w * dt; x.save(); x.globalAlpha = Math.min(1, (1.9 - f.t) * 2); x.translate(f.x, f.y - f.z); x.rotate(f.r); x.fillStyle = f.c; x.beginPath(); x.moveTo(-f.s, -f.s * 0.5); x.lineTo(f.s * 0.8, -f.s); x.lineTo(f.s, f.s * 0.6); x.lineTo(-f.s * 0.4, f.s); x.fill(); x.restore(); } frags = frags.filter(f => f.t < 1.9); }
   function agua(X, Y, s = 1) { splash.push({ x: X, y: Y, s, t: 0 }); }
   function drawSplash(x, dt) { for (let k = splash.length - 1; k >= 0; k--) { const q = splash[k]; q.t += dt; const u = q.t / 0.9; if (u >= 1) { splash.splice(k, 1); continue; } x.save(); x.translate(q.x, q.y); x.scale(q.s, q.s); x.strokeStyle = `rgba(240,255,255,${0.9 * (1 - u)})`; x.lineWidth = 3; x.beginPath(); x.ellipse(0, 0, 14 + u * 46, 6 + u * 18, 0, 0, TAU); x.stroke(); x.fillStyle = `rgba(240,255,255,${0.9 * (1 - u)})`; for (let j = 0; j < 9; j++) { const a = -Math.PI * (0.15 + 0.7 * j / 8), v = 60 + (j * 37 % 5) * 14; x.beginPath(); x.arc(Math.cos(a) * v * u, Math.sin(a) * v * u * 1.5 + 120 * u * u, 4 * (1 - u) + 1, 0, TAU); x.fill(); } x.restore(); } }
   function onEvent(G, e) {
-    if (e.type === 'w4') MusicGr.sfx(e.k); else if (e.type === 'w4frag') frag(e); else if (e.type === 'w4splash') { agua(e.x, e.y, 1.2); MusicGr.sfx('splashW'); }
+    if (e.type === 'w4estrellas') return ArtW4.estrellas(e); if (e.type === 'w4') MusicGr.sfx(e.k); else if (e.type === 'w4frag') frag(e); else if (e.type === 'w4splash') { agua(e.x, e.y, 1.2); MusicGr.sfx('splashW'); }
     else if (e.type === 'w4slam') { Game.cam.shake = Math.max(Game.cam.shake, e.big ? 30 : 16); G.hitStop = Math.max(G.hitStop || 0, 0.07); Sound.play('boom'); for (let k = 0; k < (e.big ? 16 : 9); k++) FX.onEvent(G, { type: 'none' }), FX.P && FX.burst(e.x + (Math.random() - 0.5) * (e.big ? 480 : 240), e.y + (Math.random() - 0.5) * 50, 'earth', 5, 130, { kind: 'chunk', g: 700 }); for (let k = 0; k < (e.big ? 7 : 4); k++) agua(e.x + (Math.random() - 0.5) * (e.big ? 420 : 190), e.y + (k % 2 ? 62 : -46), 1.1); }
     else if (e.type === 'w4crumble') { Game.cam.shake = Math.max(Game.cam.shake, 24); Sound.play('boom'); for (let k = 0; k < 8; k++) agua(e.x + (Math.random() - 0.5) * 300, e.y + (Math.random() - 0.5) * 420, 1.6); }
   }
@@ -128,8 +131,10 @@ const ArtW4 = (() => {
   function objects(x, G, list) {
     const t = G.time, dt = Math.min(0.05, 1 / 60); drawUnder(x, G, t);
     const V = { x0: G._vx0 - 260, x1: G._vx1 + 260 };
-    for (const p of G.L.props || []) { if (p.x < V.x0 || p.x > V.x1) continue; if (p.k === 'col') { const k = colKey(p.h, p.r, p.broken); list.push({ y: p.y + 6, draw: x => put(x, k, p.x, p.y) }); } else list.push({ y: p.y + (p.k === 'templo' ? -4 : 6), draw: x => put(x, p.k, p.x, p.y, p.s || 1) }); }
-    for (const o of G.objs) {
+    const TM = TEMA[G.A.theme]; if (TM && TM.objects) TM.objects(x, G, list, t);
+    for (const p of (G.L && G.L.props) || G.A.props || []) { if (p.x < V.x0 || p.x > V.x1 || p.gone) continue; if (PROP[p.k]) { list.push({ y: p.y + (p.dy || 6), draw: x => PROP[p.k](x, p, G, t) }); continue; } if (p.k === 'col') { const k = colKey(p.h, p.r, p.broken); list.push({ y: p.y + 6, draw: x => put(x, k, p.x, p.y) }); } else list.push({ y: p.y + (p.k === 'templo' ? -4 : 6), draw: x => put(x, p.k, p.x, p.y, p.s || 1) }); }
+    for (const o of G.objs || []) {
+      if (OBJ[o.t]) { OBJ[o.t](x, G, o, t, list); continue; }
       if (o.t === 'columna') { const k = colKey(o.h, o.r, 0), F = W4.FALL(o); if (!o.down) { const u = Math.min(1, o.fall / F), th = o.fall > 0 ? 0.16 + (Math.PI / 2 - 0.16) * u * u * u : o.tilt * 0.16, hk = G.cs && G.cs.hook >= 0 && G.objs[G.cs.hook] === o, sg = o.dx >= 0 ? 1 : -1; if (o.fall > 0) { x.save(); x.globalAlpha = 0.12 + 0.3 * u; x.fillStyle = '#3a2450'; x.beginPath(); x.ellipse(o.x + o.dx * o.h * 0.5, o.y, o.h * 0.5, o.r * (0.6 + u * 0.7), 0, 0, TAU); x.fill(); x.restore(); } else sombra(x, o.x, o.y, Math.min(260, o.h), o.r, 0.46);
           list.push({ y: o.y + 8, draw: x => { x.save(); x.translate(o.x, o.y); if (o.pull > 0.05 && !(o.fall > 0)) x.translate(Math.sin(t * 42) * 1.4, 0); x.rotate(th * sg); x.scale(1 + u * 0.28, 1); put(x, k, 0, 0); x.restore();
             if (!(o.fall > 0) && (!o.when || o.when(G))) { // a dónde cae y cuánto falta
@@ -154,7 +159,8 @@ const ArtW4 = (() => {
   const caja = (G, o) => o._b || (o._b = (() => { const X = o.cells.map(i => Terrain.cx(G.T, i)), Y = o.cells.map(i => Terrain.cy(G.T, i)); return [Math.min(...X) - 26, Math.min(...Y) - 26, Math.max(...X) + 26, Math.max(...Y) + 70]; })());
   function lienzo(G, o) { const b = caja(G, o); o._img = document.createElement('canvas'); o._img.width = (b[2] - b[0]) * 1.25; o._img.height = (b[3] - b[1]) * 1.25; o._img.getContext('2d').fillRect(0, 0, 1, 1); o._img.getContext('2d').clearRect(0, 0, 1, 1); }
   function drawUnder(x, G, t) {
-    for (const o of G.objs) if (o.t === 'crumble') {
+    const TM = TEMA[G.A.theme]; if (TM && TM.under) TM.under(x, G, t);
+    for (const o of G.objs || []) if (o.t === 'crumble') {
       const b = caja(G, o);
       if (o.v > 0 && !o.gone) { if (!o._cap) { const g = ArtGround.cache[G.arena]; if (g) { const S = g.S; o._cap = 1; if (!o._img) lienzo(G, o); o._img.getContext('2d').drawImage(g, -b[0] * S, -b[1] * S); } }
         const u = cl(o.v / o.time), cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2 - 20; if (!o._cr) { const R = rngOf(77); o._cr = Array.from({ length: 15 }, (_, k) => { let a = cx + 60, c = cy, an = k / 15 * TAU; const p = [[a, c]]; const a0 = an; for (let j = 0; j < 22; j++) { an = a0 + (R() - 0.5) * 1.9; const d = 9 + R() * 22; a += Math.cos(an) * d; c += Math.sin(an) * d * 0.8; if (a < b[0] + 24 || a > b[2] - 24 || c < b[1] + 24 || c > b[3] - 80) break; p.push([a, c]); } return p; }); }
@@ -168,7 +174,7 @@ const ArtW4 = (() => {
   /* ---------- EL HILO: una cuerda de verdad (nudos que cuelgan y rebotan) ---------- */
   const N = 18; let rope = null, lastR = 0;
   function over(x, G) {
-    if (!W4.on(G)) { rope = null; return; } const now = performance.now() / 1000, dt = Math.min(0.034, now - lastR); lastR = now; drawFrags(x, dt || 1 / 60);
+    const now = performance.now() / 1000, dt = Math.min(0.034, now - lastR); lastR = now; { const TM = TEMA[G.A.theme]; if (TM && TM.over) TM.over(x, G, G.time, dt || 1 / 60); if (ArtW4.overAll) ArtW4.overAll(x, G); } if (!W4.on(G)) { rope = null; return; } drawFrags(x, dt || 1 / 60);
     const H = W4.hilo(G); if (!H) { rope = null; return; } const [a, b] = G.mages, d0 = b.x >= a.x ? 1 : -1, h = 40, P0 = [a.x + d0 * 13, a.y - h], P1 = [b.x - d0 * 13, b.y - h], c = H.hook, t = G.time;
     if (H.k <= 0.02) { rope = null; for (const [p, s] of [[P0, 1], [P1, -1]]) A.gold(x, q => { for (let i = 0; i <= 6; i++) q[i ? 'lineTo' : 'moveTo'](p[0] + s * d0 * i * 5 + Math.sin(t * 4 + i) * 2, p[1] + i * i * 1.1); }, 2.6, 0.5); return; }
     // puntos de descanso: recta (o por la columna) con un poquito de panza si están cerca
@@ -184,7 +190,7 @@ const ArtW4 = (() => {
   }
   // ramas de olivo cerca de la cámara: pasan rápido y se aclaran si tapan a alguien
   const RAMAS = [[-40, 900, 0, 1.1], [1180, 60, Math.PI * 0.94, 1], [1700, 930, 0.06, 1], [2470, 30, Math.PI * 1.02, 1.05], [2560, 940, -0.08, 1.1], [3240, 70, Math.PI * 0.95, 1.1]];
-  function front(ctx, G, cam, sw, sh) { if (!W4.on(G) || G.L.theme !== 'delos') return; const z = cam.z, small = Math.min(sw, sh) < 480; for (const [X, Y, r, s] of RAMAS) { const px = sw / 2 + (X - cam.x) * z * 1.3, py = sh / 2 + (Y - cam.y) * z * 1.3, q = s * z * (small ? 0.85 : 1.15), R = 430 * q; if (px < -R || px > sw + R || py < -R || py > sh + R) continue; let a = small ? 0.75 : 0.96; const dx = Math.cos(r - 0.45) * 190 * q, dy = Math.sin(r - 0.45) * 190 * q; for (const u of G.units) if (u.alive && (u.isMage || u.team === 9)) { const ux = sw / 2 + (u.x - cam.x) * z, uy = sh / 2 + (u.y - 30 - cam.y) * z; if (hypot(ux - px - dx, uy - py - dy) < 200 * q) a = Math.min(a, 0.22); } ctx.save(); ctx.translate(px, py); ctx.rotate(r + Math.sin(G.time * 0.9 + X) * 0.02); put(ctx, 'rama', 0, 0, q, a); ctx.restore(); } }
+  function front(ctx, G, cam, sw, sh) { const TM = TEMA[G.A && G.A.theme]; if (TM && TM.front) return TM.front(ctx, G, cam, sw, sh); if (!W4.on(G) || G.L.theme !== 'delos') return; const z = cam.z, small = Math.min(sw, sh) < 480; for (const [X, Y, r, s] of RAMAS) { const px = sw / 2 + (X - cam.x) * z * 1.3, py = sh / 2 + (Y - cam.y) * z * 1.3, q = s * z * (small ? 0.85 : 1.15), R = 430 * q; if (px < -R || px > sw + R || py < -R || py > sh + R) continue; let a = small ? 0.75 : 0.96; const dx = Math.cos(r - 0.45) * 190 * q, dy = Math.sin(r - 0.45) * 190 * q; for (const u of G.units) if (u.alive && (u.isMage || u.team === 9)) { const ux = sw / 2 + (u.x - cam.x) * z, uy = sh / 2 + (u.y - 30 - cam.y) * z; if (hypot(ux - px - dx, uy - py - dy) < 200 * q) a = Math.min(a, 0.22); } ctx.save(); ctx.translate(px, py); ctx.rotate(r + Math.sin(G.time * 0.9 + X) * 0.02); put(ctx, 'rama', 0, 0, q, a); ctx.restore(); } }
   const olivo = (x, G, i) => { const T = G.T, X = Terrain.cx(T, i), Y = Terrain.cy(T, i) + 12, sw = Math.sin(G.time * 1.1 + i) * 0.014; x.save(); x.translate(X, Y); x.rotate(sw); put(x, 'olivo' + (i % 3), 0, 0, 1.12); x.restore(); };
 
   /* ---------- entrada del nivel 27: caen del cielo y el mármol se arma bajo sus pies ---------- */
@@ -206,5 +212,8 @@ const ArtW4 = (() => {
       [[860, 474, 0], [930, 452, 2], [905, 500, 1]].forEach(([a, b, q], i) => { const u = E.out(cl((v - 4.9 - i * 0.25) / 0.9)); if (u <= 0) return; const [X, Y] = px(a + (1 - u) * 170, b); x.save(); x.translate(X, Y); x.scale(-z * 1.2, z * 1.2); put(x, hopKey(u < 1 ? Math.floor(t * 9) % HF : 0, 0, 1, q), 0, 0); x.restore(); });
       FilmW4.w4title(x, W, H, seg(v, 3, 3.9) * (1 - seg(v, 6.9, 7.5)), t, 'DELOS · AL AMANECER', 'El ánfora rota', 0.27, 0.5); FilmW4.fade(x, W, H, 1 - seg(v, 0, 0.35), '#ffffff'); FilmW4.fade(x, W, H, seg(t, 9.9, 10.5)); } };
   MAKE.nube4 = () => mk(260, 120, 130, 70, x => { const R = rngOf(9); for (let p = 0; p < 2; p++) for (let k = 0; k < 18; k++) { const X = (R() - 0.5) * 180, Y = (R() - 0.5) * 36 - Math.max(0, 40 - Math.abs(X)) * 0.5, r = 18 + R() * 20, g = x.createRadialGradient(X - 4, Y - 6 - p * 4, 2, X, Y, r); g.addColorStop(0, p ? 'rgba(255,255,255,.9)' : 'rgba(240,206,206,.8)'); g.addColorStop(1, 'rgba(255,240,230,0)'); x.fillStyle = g; x.beginPath(); x.arc(X, Y, r, 0, TAU); x.fill(); } }, 1.5);
-  return { looks, creature, objects, over, front, deco, backdrop, olivo, spr, onEvent };
+  TEMA.delos = { sprites: ['olivo0', 'olivo1', 'olivo2', 'rama', 'nave', 'mar'] };
+  // luces: antorchas, faroles y lo que brille de cada lugar
+  function lights(G, add) { const TM = TEMA[G.A && G.A.theme]; if (!TM) return; for (const p of (G.L && G.L.props) || G.A.props || []) if (p.luz && !p.gone) add(p.x, p.y - (p.lz || 40), p.luz, p.lc || [255, 170, 80], 0.95, 0.35); if (TM.lights) TM.lights(G, add); }
+  return { TEMA, PROP, OBJ, LOOK, MAKE, mk, lg, put, colKey, columna, sombra, frag, agua, lights, hopKey, arcKey, HF, looks, creature, objects, over, front, deco, backdrop, olivo, spr, onEvent };
 })();

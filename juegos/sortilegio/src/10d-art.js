@@ -32,7 +32,7 @@ const Art = (() => {
       }
     }
     for (const u of G.units) { if (u.obj === 'turret' && u.alive) add(u.x, u.y - 32, 100, [200, 170, 255], 0.8, 0.3); else if (u.obj === 'tejo') add(u.x, u.y, 120, [255, 210, 120], 0.8, 0.2); else if (u instanceof Creature && u.alive) add(u.x, u.y - 24, 90, ELEMENTS[u.D.el].light, 0.7, 0.3); }
-    ArtSpells2.lights(G, add); ArtEarth.lights(G, add); ArtEpic.lights(G, add); Cine.lights(G, add); if (typeof ArtW3 !== 'undefined') ArtW3.lights(G, add);
+    ArtSpells2.lights(G, add); ArtEarth.lights(G, add); ArtEpic.lights(G, add); Cine.lights(G, add); if (typeof ArtW3 !== 'undefined') ArtW3.lights(G, add); if (typeof ArtW4 !== 'undefined') ArtW4.lights(G, add);
     if (G.altar) add(G.altar.x, G.altar.y, G.altar.r * 1.6, [255, 220, 140], 0.75, 0.15);
     for (const r of G.runes || []) add(r.x, r.y - 30, 150, [255, 230, 180], 0.9, 0.2);
     if (G.dummy && G.mode === 'school') add(G.dummy.x, G.dummy.y - 30, 180, [255, 230, 180], 0.9, 0.1);

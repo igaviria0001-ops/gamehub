@@ -190,7 +190,7 @@ const Post = (() => {
     ctx.globalAlpha = 1;
   }
   function backdrop(ctx, G, cam, sw, sh, th) {
-    if (th.sky === 'delos') return ArtW4.backdrop(ctx, G, cam, sw, sh);
+    if (th.w4) return ArtW4.backdrop(ctx, G, cam, sw, sh, th);
     const t = G.time, z = cam.z, u = Math.max(0.6, Math.min(sw / 1280, sh / 720)) * (0.6 + 0.4 * z);
     if (th.sky === 'cielo') {
       const A = skyAssets();

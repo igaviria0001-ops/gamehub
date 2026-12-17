@@ -125,10 +125,10 @@ const ArtGround = (() => {
       const cf = hx3(th.cliff[0]), cd = hx3(th.cliff[1]), FOAM = [];
       for (let j = 0; j < lh - 1; j++, j % 3 || (yield)) for (let i = 0; i < lw; i++) {
         const q = j * lw + i; if (KIND[q] === 2 || KIND[q + lw] !== 2) continue;
-        if (th.sky === 'delos') { // acantilado de mármol: estratos, vetas y la espuma donde toca el mar
-          const X = i * R, Y = j * R + R * 0.2, h = 46 + fbm2(X / 70, 3.3, 2) * 34 + Math.sin(X / 23) * 4, g = x.createLinearGradient(0, Y - 2, 0, Y + h); g.addColorStop(0, '#f6e8d4'); g.addColorStop(0.16, '#dcc4ae'); g.addColorStop(0.62, '#a98c90'); g.addColorStop(1, '#5c6680'); x.fillStyle = g; x.fillRect(X - 1, Y - 3, R + 2, h + 3);
+        if (th.w4) { const AC = th.acant || ['#f6e8d4', '#dcc4ae', '#a98c90', '#5c6680']; // acantilado del Mundo 4: estratos, vetas y la espuma donde toca el mar
+          const X = i * R, Y = j * R + R * 0.2, h = 46 + fbm2(X / 70, 3.3, 2) * 34 + Math.sin(X / 23) * 4, g = x.createLinearGradient(0, Y - 2, 0, Y + h); g.addColorStop(0, AC[0]); g.addColorStop(0.16, AC[1]); g.addColorStop(0.62, AC[2]); g.addColorStop(1, AC[3]); x.fillStyle = g; x.fillRect(X - 1, Y - 3, R + 2, h + 3);
           const v = hash2(Math.floor(i / 3), 21); if (v < 0.4) { x.fillStyle = `rgba(70,46,70,${0.1 + v * 0.3})`; x.fillRect(X, Y, R * 0.6, h * (0.5 + v)); } for (const [q, a] of [[0.3, 0.2], [0.55, 0.16], [0.78, 0.2]]) { x.fillStyle = `rgba(80,52,72,${a})`; x.fillRect(X - 1, Y + h * q + fbm2(X / 40, q * 9, 2) * 10, R + 2, 2); }
-          FOAM.push([X + R / 2, Y + h]); continue;
+          if (!th.sinEspuma) FOAM.push([X + R / 2, Y + h]); continue;
         }
         const wx = i * R, wy = j * R + R * 0.2, hgt = 44 + fbm2(wx / 60, 3.3, 2) * 46 + (hash2(i, 7) < 0.18 ? 16 : 0);
         const g = x.createLinearGradient(0, wy - 2, 0, wy + hgt); g.addColorStop(0, `rgb(${cf.join(',')})`); g.addColorStop(0.55, `rgb(${cf.map((v, k) => Math.round((v + cd[k]) / 2)).join(',')})`); g.addColorStop(1, `rgba(${cd.join(',')},0.0)`);
@@ -152,7 +152,7 @@ const ArtGround = (() => {
     for (let k = 0; k < Math.round(T.W * T.H / 52000); k++, k % 10 || (yield)) { const bx = rnd(k, 301) * T.W, by = rnd(k, 302) * T.H, br = 90 + rnd(k, 303) * 170, lit = rnd(k, 304) < 0.55; x.globalAlpha = 0.28 + rnd(k, 305) * 0.22; x.drawImage(blob(lit ? '255,244,214' : '6,14,50', 0.9), bx - br, by - br * 0.7, br * 2, br * 1.4); }
     x.restore();
     const cut = function* () { for (const [y, h] of FR) { x.save(); x.beginPath(); x.rect(0, y, T.W, h); x.clip(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'destination-in'; x.drawImage(keep, 0, 0); x.restore(); yield; } };
-    if (keep) yield* cut(); if (th.sky !== 'delos') keep = null;
+    if (keep) yield* cut(); if (!th.w4) keep = null;
     // 1c. orillas: arena mojada oscura del lado de tierra y cordón de espuma del lado del agua
     if (!th.sky || true) for (let j = 1; j < lh - 1; j++, j % 3 || (yield)) for (let i = 1; i < lw - 1; i++) {
       const q = j * lw + i, kd = KIND[q]; if (kd !== 1 && kd !== 3) continue;
@@ -262,7 +262,7 @@ const ArtGround = (() => {
     // 5. rocas: peñascos facetados con cara de frente, luz de arriba a la izquierda, grietas y musgo
     const mixC = (a, b, f) => { const A = hex(a), B = hex(b); return `rgb(${A.map((v, k) => Math.round(v + (B[k] - v) * f)).join(',')})`; };
     for (let i = 0; i < T.n; i++, i % 30 || (yield)) {
-      if (B[i] !== TT.ROCK) continue;
+      if (B[i] !== TT.ROCK || th.muro) continue; // (th.muro: las paredes las pinta el Mundo 4)
       const px0 = Terrain.cx(T, i), py0 = Terrain.cy(T, i), up = Math.floor(i / T.cols) > 0 && B[i - T.cols] === TT.ROCK;
       const px = px0 + (rnd(i, 30) - 0.5) * 8, py = py0 + (rnd(i, 31) - 0.5) * 6 + (up ? 4 : 0), R = 21 + rnd(i, 32) * 7, h = 13 + rnd(i, 33) * 10 + (up ? 6 : 0), n = 8;
       const sg = x.createRadialGradient(px + 4, py + 12, 4, px + 4, py + 12, R * 1.5); sg.addColorStop(0, 'rgba(6,4,14,0.55)'); sg.addColorStop(1, 'rgba(6,4,14,0)'); x.fillStyle = sg; x.beginPath(); x.ellipse(px + 4, py + 12, R * 1.5, R * 0.75, 0, 0, TAU); x.fill(); x.save(); x.translate(px + R * 0.7, py + 10 + h * 0.25); x.rotate(0.45); x.globalAlpha = 0.5; x.drawImage(blob('6,4,16', 0.8), -R * 0.6, -R * 0.55, R * 2.4 + h, R * 1.1); x.restore();
@@ -279,7 +279,7 @@ const ArtGround = (() => {
       if (rnd(i, 35) < 0.6) { x.strokeStyle = 'rgba(10,8,18,0.5)'; x.lineWidth = 1; x.beginPath(); x.moveTo(C[0] + 2, C[1] + 2); x.lineTo(C[0] + 7 + rnd(i, 36) * 6, C[1] + 6); x.lineTo(C[0] + 10, C[1] + 12 + rnd(i, 37) * 4); x.stroke(); }
       if (rnd(i, 5) < 0.65) { x.globalAlpha = 0.85; x.drawImage(blob(hex(th.rock.moss).join(','), 0.8), C[0] - 14 + rnd(i, 6) * 10, C[1] - 6, 22 + rnd(i, 7) * 10, 12); for (let k = 0; k < 6; k++) { x.fillStyle = k % 2 ? th.rock.moss : mixC(th.rock.moss, '#ffffff', 0.25); x.beginPath(); x.arc(C[0] - 8 + rnd(i, 70 + k) * 18, C[1] - 2 + rnd(i, 80 + k) * 7, 1.5 + rnd(i, 90 + k) * 1.5, 0, TAU); x.fill(); } x.globalAlpha = 1; }
     }
-    if (th.sky === 'delos' && typeof ArtW4 !== 'undefined') yield* ArtW4.deco(x, G, B); // losas, mosaico y sombras del Mundo 4
+    if (th.w4 && typeof ArtW4 !== 'undefined') yield* ArtW4.deco(x, G, B); // losas, mosaico y sombras del Mundo 4
     c.S = S; return c;
   }
   /* ---------- lo que cambia en el suelo (cada cuadro) ---------- */
@@ -441,6 +441,7 @@ const ArtGround = (() => {
   function wall(x, G, i) {
     if (G.T.crys[i] === 2) return ArtEarth.pylon(x, G, i);
     if (G.T.crys[i]) return ArtSpells2.crystal(x, G, i);
+    if (G.cellLook && G.cellLook.get(i) === 'porton') return; // los portones los dibuja el Mundo 4
     if (ArtM4.wall(x, G, i)) return; // las lápidas de Ténaro
     const T = G.T, px = Terrain.cx(T, i), py = Terrain.cy(T, i), a = Math.min(1, T.wallT[i] / 0.4), hp = T.wall[i], h = 44 * Math.min(1, (6 - Math.max(0, T.wallT[i] - 0)) > 0 ? 1 : 1);
     x.save(); x.globalAlpha = a;
