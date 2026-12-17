@@ -136,7 +136,7 @@ const UI = (() => {
     sanos();
     fillCard(0); fillCard(1);
     // escenarios agrupados por mundo
-    $('#o-arena').innerHTML = [1, 2, 3, 4].map(w => { const L = ARENA_ORDER.filter(a => (ARENAS[a].world || 1) === w); return L.length ? `<span class="lbl" style="align-self:center;opacity:.75;padding:0 4px">${['', 'Mundo 1', 'Mundo 2', 'Mundo 3', 'Mundo 4'][w]}</span>` + L.map(a => `<button data-v="${a}">${ARENAS[a].name}</button>`).join('') : ''; }).join('') + (ARENA_ORDER.length > 1 ? '<button data-v="random">Al azar</button>' : '');
+    $('#o-arena').innerHTML = [1, 2, 3, 4].map(w => { const L = ARENA_ORDER.filter(a => (ARENAS[a].world || 1) === w); return L.length ? `<span class="arw"><span class="lbl" style="align-self:center;opacity:.75;padding:0 4px">${['', 'Mundo 1', 'Mundo 2', 'Mundo 3', 'Mundo 4'][w]}</span>` + L.map(a => `<button data-v="${a}">${ARENAS[a].name}</button>`).join('') + '</span>' : ''; }).join('') + (ARENA_ORDER.length > 1 ? '<span class="arw"><button data-v="random">🎲 Al azar</button></span>' : '');
     $('#o-mode').innerHTML = MODE_ORDER.map(k => `<button data-v="${k}">${MODES[k].name}</button>`).join('');
     const modeTxt = () => { $('#o-modeTxt').textContent = MODES[setup.mode].short; $('#o-winsw').hidden = setup.mode !== 'duel'; };
     seg('o-mode', setup.mode, v => { setup.mode = v; Game.cfg.mode = v; Store.set('cfg', Game.cfg); modeTxt(); }); modeTxt();

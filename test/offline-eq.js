@@ -2,10 +2,11 @@
 // Las dos se cargan con el MISMO azar (Math.random sembrado), el MISMO reloj (performance.now / Date.now / rAF /
 // setTimeout virtuales) y las MISMAS teclas a los mismos instantes; se juegan en paralelo y se compara el estado
 // completo del juego (posiciones, vida, puntos, todo) cada pocos segundos, y la imagen final píxel por píxel.
+// IGN='_cloth|\\.sinC' deja por fuera lo que se sabe que es distinto a propósito (adornos, campos nuevos)
 // node test/offline-eq.js [juego,...]   · env BASE=28e6638 · SOLO=nombre-de-escena · FAST=1 (menos segundos)
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path'), { execSync } = require('child_process');
-const ROOT = path.resolve(__dirname, '..'), BASE = process.env.BASE || '28e6638', FAST = !!process.env.FAST;
+const ROOT = path.resolve(__dirname, '..'), BASE = process.env.BASE || '28e6638', FAST = !!process.env.FAST, IGN = process.env.IGN ? new RegExp(process.env.IGN) : null;
 const TMP = fs.mkdtempSync('/tmp/offeq-');
 const GAMES = (process.argv[2] || 'tira-y-afloja,ventolera,sortilegio,vertigo').split(',');
 for (const g of GAMES) {
@@ -157,9 +158,9 @@ const sameImg = (a, b) => { if (a.equals(b)) return true; fs.writeFileSync(TMP +
           if (ha !== hb) {
             const F = `window.__flat(${D.root}, ${depth}, ${ign ? 'new RegExp(' + JSON.stringify(ign) + ')' : 'null'})`;
             const [fa, fb] = await ev(F); const d = ha.includes(' ') || hb.includes(' ') ? [`  pares: vieja ${ha} · nueva ${hb}`] : [];
-            for (const k of new Set([...Object.keys(fa), ...Object.keys(fb)])) { if (!(k in fa)) d.push(`  solo en la nueva: ${k} = ${JSON.stringify(fb[k])}`); else if (!(k in fb)) d.push(`  solo en la vieja: ${k} = ${JSON.stringify(fa[k])}`); else if (fa[k] !== fb[k]) d.push(`  ${k}: vieja ${JSON.stringify(fa[k])} · nueva ${JSON.stringify(fb[k])}`); }
+            for (const k of new Set([...Object.keys(fa), ...Object.keys(fb)])) { if (IGN && IGN.test(k)) continue; if (!(k in fa)) d.push(`  solo en la nueva: ${k} = ${JSON.stringify(fb[k])}`); else if (!(k in fb)) d.push(`  solo en la vieja: ${k} = ${JSON.stringify(fa[k])}`); else if (fa[k] !== fb[k]) d.push(`  ${k}: vieja ${JSON.stringify(fa[k])} · nueva ${JSON.stringify(fb[k])}`); }
             if (process.env.RLOG) { const [la, lb] = await ev('window.__rlog'); let k = 0; while (k < la.length && k < lb.length && la[k] === lb[k]) k++; d.unshift(`  azar: ${la.length} vs ${lb.length} llamadas; primera distinta #${k}:`, ...la.slice(Math.max(0, k - 3), k + 4).map(x => '    vieja ' + x), ...lb.slice(Math.max(0, k - 3), k + 4).map(x => '    nueva ' + x)); }
-            diff = { t: +t.toFixed(2), d };
+            if (d.length) diff = { t: +t.toFixed(2), d };
           }
         } else await ev(js);
       }

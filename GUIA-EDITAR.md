@@ -272,8 +272,15 @@ Duelo de magos en 2D (canvas).
 | `10-art-ground.js` a `10g-art-beasts.js` | Arte: suelo, magos y atuendos, hechizos, luces, HUD, acabado y criaturas |
 | `10n-warm.js` | Pinta el suelo antes y por pedacitos (`Warm`): nada de pintar mapas en plena partida |
 | `11-sound.js` y `11b-music.js` | Sonido y música (por escenario) |
-| `07g-world4.js` | Mundo 4: reglas del hilo de oro, figuras de ánfora, columnas, derrumbe, niveles c27… (plan y bitácora en `MUNDO4.md`) |
+| `07g-world4.js` | Mundo 4: reglas del hilo de oro, figuras de ánfora, columnas, derrumbe y nivel c27 (plan, bitácora y tabla nivel → archivo en `MUNDO4.md`) |
+| `07h-magos.js` | Qué magos están libres, azar y préstamo en línea (`CHAR_LOCK` en `02-magic.js` dice con qué jefe se gana cada uno) |
+| `07i…07q-w4-*.js` | Mundo 4, niveles c28–c36 (uno o dos por archivo): creta, mares (Argo), hades, olimpo, talos, medusa, cronos, hipodromo, troya. `L.bite` = cuánto duele ese nivel |
+| `07y-arenas-w4.js` · `10z4-art-arenas.js` | Los seis escenarios de duelo del Mundo 4: mapa y evento · dibujo |
+| `07z-w4-orden.js` | El orden de los niveles del Mundo 4 |
 | `10o-anfora.js` · `10p-art-w4.js` | Dibujo del Mundo 4: piezas de cerámica · mar, piso, hilo, criaturas y objetos |
+| `10r-art-magos4.js` · `10m2-art-outfits4.js` | Ténaro e Icaria · atuendos del Mundo 4 |
+| `10s…10z2-art-*.js` | Dibujo y cinemática de entrada de cada nivel c28–c36 |
+| `10z3-final-w4.js` | Final del Mundo 4 (`fin36`), el ánfora como mapa y las tarjetas de los niveles |
 | `10q-film-w4.js` | La transición del Mundo 3 al 4 (`gota`, `conexion`) y la bienvenida |
 | `11e-music-gr.js` | Música griega, efectos del Mundo 4 y la voz de Ariadna |
 | `12-ui.js` | Pantallas y `hubPlay` |
@@ -281,7 +288,8 @@ Duelo de magos en 2D (canvas).
 | `13-progress.js` | Logros y escuela |
 | `13b-vest.js` | Catálogo del vestidor |
 
-Pruebas principales: `boot.js`, `modes.js`, `chaos.js`, `screens.js`, `balance.js`, `spells.js`, `touch.js`, `camp.js` y `tirones.js` (que nada se pinte de golpe en plena partida; correrla si se toca un mapa, una puerta o el suelo).
+Pruebas principales: `boot.js`, `modes.js`, `chaos.js`, `screens.js`, `balance.js`, `spells.js`, `touch.js`, `camp.js` y `tirones.js` (que nada se pinte de golpe en plena partida; correrla si se toca un mapa, una puerta o el suelo; `MAS=27,30` suma niveles y `ARENAS=reloj` escenarios).
+Del Mundo 4: `w4lv.js` (fotos por escenas), `jefes4.js` (dificultad con personas simuladas), `c27.js` con `LV=` (dos compañeros pasan el nivel), `filmshot.js` (tira de cuadros de una cinemática), `arenas4.js` y `arenas4bot.js` (escenarios), `w4menu.js`, `w4mapa.js`, `desbloqueo.js`; en línea, `test/netw4-srt.js` y `test/netw4b-srt.js`.
 
 ### VÉRTIGO (`vertigo`, `vtg_`, `window.__vtg`)
 Carreras en 3D (three.js r128, en `vendor/`).

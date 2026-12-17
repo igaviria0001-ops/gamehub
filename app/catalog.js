@@ -57,7 +57,7 @@ const GAMES = [
     tag: 'Duelo de magos', kind: 'Hechizos y fusiones',
     desc: 'Magos con un elemento en cada mano: toca, carga o funde las dos para crear 28 hechizos. Reacciones con el terreno, combinaciones y el Gran Sortilegio.',
     c1: '#ffd36b', c2: '#9a5cff', c3: '#ff7a3d', ink: '#120a22', font: 'sorti',
-    shots: ['sorti-volcan', 'sorti-cano', 'sorti-ciudad', 'sorti-paramo'],
+    shots: ['sorti-volcan', 'sorti-medusa', 'sorti-cano', 'sorti-reloj', 'sorti-ciudad'],
     modes: [
       { id: 'duel', name: 'Duelo', desc: 'Tumba al otro mago: gana quien gane las rondas.', len: [2, 3, 4], lenTxt: n => `al mejor de ${n * 2 - 1} rondas`, mins: 3 },
       { id: 'tejo', name: 'Tejo encantado', desc: 'Mete el tejo en el bocín del otro a punta de hechizos.', mins: 3 },
@@ -70,7 +70,7 @@ const GAMES = [
     chars: true, charsName: 'magos',
     keys: [['J1', 'WASD moverse · F/C mano izq. · G/V mano der. · H/Espacio esquivar'], ['J2', 'Flechas moverse · K mano izq. · L mano der. · Ñ esquivar']],
     touch: 'En el celular: palanca, dos manos y el rombo de fusión en el medio.',
-    extras: ['Campaña en equipo de 26 niveles en 3 mundos (también en línea)', '15 magos con atuendos', 'Grimorio de 28 fusiones', 'Escuela de magia', 'Cinemáticas y voces'],
+    extras: ['Campaña en equipo de 36 niveles en 4 mundos (también en línea)', '17 magos con atuendos', 'Grimorio de 28 fusiones', 'Escuela de magia', 'Cinemáticas y voces'],
   },
   {
     id: 'vertigo', file: 'games/vertigo.html', name: 'VÉRTIGO', short: 'VÉRTIGO', num: '04', net: { pick: ['piloto', 'pilotos'], seats: 4, mode: 'quick', modes: ['quick', 'duel', 'elim', 'battle'],

@@ -1,5 +1,6 @@
 # Sortilegio · Mundo 4 — «El Hilo del Destino»
 
+> **Estado: terminado y publicado (Sortilegio 4.0).** Lo que sigue son ajustes con lo que Ignacio y sus amigos encuentren jugando.
 > Archivo de trabajo para retomar en cualquier momento y en cualquier chat. Rama **`mundo4`** de `igaviria0001-ops/gamehub`.
 > Plan con dibujos, aprobado por Ignacio el 16 dic 2026: https://claude.ai/artifact/5b5DSPczTyeTLvhcEjcfPX (Claude Docs).
 > Si este archivo y el documento se contradicen, manda lo que Ignacio haya dicho más tarde; anotarlo en los dos.
@@ -135,14 +136,14 @@ Cómo se ve cada poder (misma fuerza, dibujo propio):
 3D; actores de voz, griego real u orquesta grabada (todo es sonido generado); cero tirones en cualquier celular (sí: ninguno por repintar el mapa).
 
 ## Fases
-1. **Sin tirones** en los mundos 2 y 3 + prueba automática. Se publica sola.
-2. **Transición + bienvenida + c27 completo** (hilo, tres capas, estilo, música, entrada). *Hecha en la rama; ver bitácora.* **Parada: Ignacio lo prueba en su celular.** ← estamos aquí
-3. **Ténaro e Icaria + desbloqueos** (nivelados, atuendos, presentación). Se publican en duelo aunque el mundo no esté listo.
-4. c28, c30, c34, c35.
-5. Jefes c29, c32, c36.
-6. c31 y c33 (se decide si se quedan).
-7. Final abierto, ánfora como mapa, **4 a 6 mapas de duelo escogidos entre los mejores**, logros, en línea, atuendos difíciles: Bronce de Talos, Mirada de Medusa, Ánfora viva, Alas de Ícaro y el mítico Hilo del Destino.
-8. Revisión final (PC, celular, en línea, uno y dos jugadores) y publicar.
+1. **Sin tirones** en los mundos 2 y 3 + prueba automática. *Hecha (3.7).*
+2. **Transición + bienvenida + c27 completo** (hilo, tres capas, estilo, música, entrada). *Hecha.* Ignacio la probó: «te quedó hermoso, no bajes el nivel».
+3. **Ténaro e Icaria + desbloqueos** (nivelados, atuendos, presentación). *Hecha.*
+4. c28, c30, c34, c35. *Hecha.*
+5. Jefes c29, c32, c36. *Hecha.*
+6. c31 y c33. *Hecha: los dos se quedan.*
+7. Final abierto, ánfora como mapa, **4 a 6 mapas de duelo escogidos entre los mejores**, logros, en línea, atuendos difíciles: Bronce de Talos, Mirada de Medusa, Ánfora viva, Alas de Ícaro y el mítico Hilo del Destino. *Hecha: seis escenarios.*
+8. Revisión final (PC, celular, en línea, uno y dos jugadores) y publicar. *Hecha: Sortilegio 4.0.*
 
 ## Versión de prueba
 Para que Ignacio pruebe en su celular **con su progreso** sin que les salga a los demás: se compila a `docs/prueba/sortilegio.html` (mismo sitio que la app, así que lee lo guardado `srt_`), sin enlace desde la app. Dirección: https://igaviria0001-ops.github.io/gamehub/docs/prueba/sortilegio.html
@@ -203,3 +204,37 @@ Para que Ignacio pruebe en su celular **con su progreso** sin que les salga a lo
   le gana a la tormenta), Icaria 34–54/57. Ninguno de los 15 bajó.
   `07h-magos.js` (`Magos`): quién está libre, azar, préstamo en línea (opción «Prestar mis magos», prendida de fábrica; `shared/netplay.js` manda `extra()` a la sala y
   `lend()` la recibe). Presentación `FilmW4.nuevos([...])`. En la transición, Ténaro e Icaria salen de los pedazos. Pruebas: `test/desbloqueo.js`, `test/magos4.js`.
+- **16–17 dic 2026 — Fases 4, 5 y 6 hechas: los nueve niveles que faltaban.** Cada uno tiene su archivo de reglas (`07…`) y su archivo de dibujo y
+  cinemática (`10…`), y se registra solo en `W4.LV` / `ArtW4.TEMA`; `07z-w4-orden.js` los pone en orden (para quitar o mover uno, solo ahí).
+
+  | Nivel | Reglas | Dibujo, música y entrada | Lo que hay que saber |
+  | --- | --- | --- | --- |
+  | c27 Delos | `07g-world4.js` | `10p-art-w4.js` | el hilo, columnas que se enganchan y caen |
+  | c28 Laberinto | `07i-w4-creta.js` | `10s-art-creta.js` | el Minotauro solo se duele cuando choca y lo amarran (3 pasadas del hilo) |
+  | c29 Talos | `07m-w4-talos.js` (también la **fábrica de jefes** `W4.jefe`, `W4.golpe`, `W4.onda`, `W4.paz`, `W4.camJefe`) | `10w-art-talos.js` | 3 nudos → cae → clavo; 3 caídas. 800 de vida |
+  | c30 La Argo | `07j-w4-mares.js` | `10t-art-argo.js` | amarrarse al mástil (hilo enganchado, uno a cada lado) aguanta olas y sirenas |
+  | c31 Hipódromo | `07p-w4-hipodromo.js` (`W4.pista()` arma pistas de cualquier tamaño) | `10z1-art-olimpia.js` | carros con inercia; cada derrota afloja 3 % a los rivales |
+  | c32 Medusa | `07n-w4-medusa.js` | `10x-art-medusa.js` | la mirada es un abanico que cortan las columnas; escudos que cuelgan del hilo |
+  | c33 Troya | `07q-w4-troya.js` | `10z2-art-troya.js` | guardias con cono de luz (`sos` 0→1 = sospecha); el hilo los duerme; si ven, pelean (`al`) y siguen |
+  | c34 No mires atrás | `07k-w4-hades.js` | `10u-art-hades.js` | Eurídice sobre el hilo; la regla de «mirar atrás» es solo para personas |
+  | c35 Olimpo | `07l-w4-olimpo.js` | `10v-art-olimpo.js` | altares: Poseidón, Atenea, Hefesto, Zeus. Barandas para no caerse |
+  | c36 Cronos | `07o-w4-cronos.js` | `10y-art-cronos.js` | tres partes con punto de control (`W4.CRO.cp()`), ecos, ónfalo, ayudas, amarre final de 3 nudos |
+
+  `L.bite` multiplica el daño que reciben los magos en ese nivel: es la perilla más fácil para volverlo más suave o más duro.
+  `W4.zonas` / `G.w4z` le dicen al compañero automático qué piso va a doler (con la demora de una persona). `L.cam` mueve la cámara por nivel.
+  **Dificultad medida** (`test/jefes4.js`, un intento; dos personas simuladas torpes / normales / hábiles): Talos (sin medir con torpes) / 83–100 / 100 %, Medusa 75 / 92–100 / 100 %,
+  Cronos 50 / 67 / 100 % (sin contar puntos de control), hipódromo 50 / 58 / 75 %. Una persona con el compañero: Talos 8 de 10, hipódromo 8 de 8.
+  Los niveles sin jefe se ganan casi siempre, con 4 a 6 vidas al final (c22 del Mundo 3: 3; c25: 5).
+- **Fase 7 hecha.** `10z3-final-w4.js`: película `fin36` (44 s: Cronos devuelve la hoz vuelta trigo → el ánfora se cose → las Moiras no encuentran la punta del hilo,
+  que se va tensa hacia lo oscuro de la repisa y da dos jalones → negro; **no dice qué hay allá**), y el **ánfora como mapa** (`FilmW4.mapa`, diez pedazos que se
+  cosen al ganar) con un dibujo por tarjeta (`FilmW4.tarjeta`). **Seis escenarios de duelo** en `07y-arenas-w4.js` + `10z4-art-arenas.js`: Delos, La cubierta de la Argo,
+  El templo de Medusa, El hipódromo, Las calles de Troya y El reloj del cielo; cada uno con su evento (`paso`, estado en `G.ev`, viaja en línea solo) y lo que la
+  máquina debe evitar (`zonas`). En Tejo, Sumo y Altar el centro se despeja solo (`G.sinC`). Cinco atuendos en `10m2-art-outfits4.js` (Talos: c29; Medusa: c32;
+  Ánfora viva: c36; Alas de Ícaro: c35 con 3 estrellas; Hilo del Destino: las 30 estrellas) y cuatro logros.
+- **Fase 8 hecha: Sortilegio 4.0.** En línea: el mármol de Medusa y el carro viajan (`MF` en `12b-net.js`) y el carro del invitado responde al instante (`moveGhost`).
+  Tirones (celular simulado): ningún nivel ni escenario nuevo crea lienzos grandes en plena partida; peor cuadro 223–391 ms con lo normal en 190–340 (igual que los demás).
+  **Pruebas nuevas**: `w4lv.js` (fotos de cualquier nivel por escenas: `LV=33 E=sigilo V=cel`), `jefes4.js` (dificultad con personas simuladas), `w4mapa.js`, `arenas4.js` y
+  `arenas4bot.js` (escenarios: fotos y partidas entre máquinas en todos los modos), `tirones.js` con `MAS=` y `ARENAS=`, `outfit3big.js` con `W4=1`, y `test/netw4b-srt.js`
+  (todos los niveles y escenarios en línea: se arma cada escena en el anfitrión y se comprueba que el invitado vea lo mismo).
+  **Arreglo para todos los mundos**: una cinemática podía quedarse congelada si el primer cuadro llegaba con el reloj atrasado (`10l-film.js`).
+  La versión de prueba (`docs/prueba/`) queda con **los diez niveles abiertos**, para probar cualquiera sin haber ganado los anteriores.
