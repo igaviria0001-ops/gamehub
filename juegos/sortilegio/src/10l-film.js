@@ -60,7 +60,7 @@ const Film = (() => {
     if (!cur) return; raf = requestAnimationFrame(loop);
     // las piezas pesadas se pintan antes de arrancar, unas pocas por cuadro, mientras un hilo de oro se enrolla: el reloj de la película no corre
     if (cur.jobs && cur.jobs.length) { const J = cur.jobs, n0 = cur.jn = Math.max(cur.jn, J.length), t0 = performance.now(); while (J.length && performance.now() - t0 < 12) try { J.shift()(); } catch (e) { /* nada */ } last = performance.now(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.fillStyle = '#000'; x.fillRect(0, 0, cv.width, cv.height); const k = 1 - J.length / n0, R = cv.height * 0.035; x.lineWidth = R * 0.16; x.lineCap = 'round'; x.strokeStyle = 'rgba(232,184,74,.22)'; x.beginPath(); x.arc(cv.width / 2, cv.height / 2, R, 0, TAU); x.stroke(); x.strokeStyle = '#ffd97a'; x.beginPath(); x.arc(cv.width / 2, cv.height / 2, R, -Math.PI / 2, -Math.PI / 2 + TAU * k); x.stroke(); return; }
-    const dt = Math.min(0.05, (now - last) / 1000); last = now; cur.t += dt; const t = cur.t, F = cur.F;
+    const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now; cur.t += dt; const t = cur.t, F = cur.F;
     for (let k = cur.cues.length - 1; k >= 0; k--) if (t >= cur.cues[k].t) { const q = cur.cues.splice(k, 1)[0]; if (q.say) Voice.say(q.say[0], q.say[1]); if (q.sfx) sfx(q.sfx); if (q.fn) q.fn(); }
     const d = cv.width / innerWidth, W = innerWidth, H = innerHeight; x.setTransform(d, 0, 0, d, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
     try { F.draw(x, W, H, t, cur); } catch (e) { end(); throw e; }

@@ -34,10 +34,10 @@ const W4 = (() => {
   const segD = (px, py, ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay, t = clamp(((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy || 1), 0, 1); return [hypot(px - ax - dx * t, py - ay - dy * t), t]; };
   // los puntos del hilo en el piso: de un mago al otro, pasando por la columna enganchada
   function hilo(G) {
-    if (!on(G)) return null; const [a, b] = G.mages; if (!a || !b || !a.alive || !b.alive) return null;
+    if (!on(G) || (G.cs && G.cs.corte > 0)) return null; const [a, b] = G.mages; if (!a || !b || !a.alive || !b.alive) return null;
     const c = G.objs && G.cs && G.cs.hook >= 0 ? G.objs[G.cs.hook] : null, pts = c ? [[a.x, a.y], [c.x, c.y], [b.x, b.y]] : [[a.x, a.y], [b.x, b.y]];
     let len = 0; for (let k = 1; k < pts.length; k++) len += hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]);
-    const k = clamp((MAX - len) / (MAX - FULL), 0, 1); return { pts, len, k, el: G.cs && G.cs.hT > 0 ? G.cs.hEl : null, hook: c };
+    const lg = G.L.n >= 30 ? 90 : 0, k = clamp((MAX + lg - len) / (MAX - FULL), 0, 1); return { pts, len, k, el: G.cs && G.cs.hT > 0 ? G.cs.hEl : null, hook: c };
   }
   const distHilo = (H, x, y) => { let d = 1e9; for (let k = 1; k < H.pts.length; k++) d = Math.min(d, segD(x, y, H.pts[k - 1][0], H.pts[k - 1][1], H.pts[k][0], H.pts[k][1])[0]); return d; };
   function tint(G, el, who) { const cs = G.cs; if (!ELEMENTS[el]) return; if (cs.hEl !== el || !(cs.hT > 3)) { snd(G, 'hilo', 0, 0); cs.hN = (cs.hN || 0) + 1; if (cs.hN <= 4) { const m = G.mages[who]; if (m) pop(G, m.x, m.y - 84, 'Hilo de ' + ELEMENTS[el].name.toLowerCase(), ELEMENTS[el].c0, { small: true }); } } cs.hEl = el; cs.hT = 4; }
@@ -47,7 +47,7 @@ const W4 = (() => {
     for (const u of G.units) {
       if (u.isMage || !u.alive || u.team !== 9 || u.spawnT > 0 || u.untargetable) continue; if (u.D && u.D.nudo) nudo(G, u, H); if (distHilo(H, u.x, u.y) > u.r + 9) continue; if (u.D && u.D.onHilo && u.D.onHilo(G, u, H)) continue;
       u.slow(0.45, 0.5); if (u.hiloT && G.time - u.hiloT < 0.8) continue; u.hiloT = G.time; const by = hypot(a.x - u.x, a.y - u.y) < hypot(b.x - u.x, b.y - u.y) ? a : b;
-      if (u.sh > 0) breakShield(G, u); u.hurt(G, (el ? 13 : 8) * (0.5 + 0.5 * H.k), { by: by.idx, el: el || 'light', hilo: 1 }); snd(G, 'zing', u.x, u.y); G.fx.push({ type: 'flashRing', x: u.x, y: u.y, el: el || 'light', r: 44 });
+      if (u.sh > 0) breakShield(G, u); u.hurt(G, (el ? 13 : 8) * (cs.hX > 0 ? 1.7 : 1) * (0.5 + 0.5 * H.k), { by: by.idx, el: el || 'light', hilo: 1 }); snd(G, 'zing', u.x, u.y); G.fx.push({ type: 'flashRing', x: u.x, y: u.y, el: el || 'light', r: 44 });
       if (!u.alive) continue;
       if (el === 'fire') u.burn(G, 2.2, by.idx); else if (el === 'water') { u.st.wet = Math.max(u.st.wet || 0, 4); u.slow(1.6, 0.45); } else if (el === 'wind') { const n = norm(G, u, H); u.knock(n[0], n[1], 460); } else if (el === 'earth') u.stun(0.7); else if (el === 'plant') u.root(1.1); else if (el === 'bolt') u.stun(0.35); else if (el === 'light') { u.st.blind = Math.max(u.st.blind || 0, 1.2); u.stun(0.25); } else if (el === 'shadow') { u.st.hex = Math.max(u.st.hex || 0, 2.5); u.slow(1.8, 0.6); }
     }
@@ -118,10 +118,17 @@ const W4 = (() => {
     }
     if (o.t === 'crumble' && !o.gone && o.v > 0) { o.v += dt; if (o.v >= o.time) { o.gone = true; for (const i of o.cells) T.base[i] = TT.CHASM; T.ver++; Warm.open(G, o); G.events.push({ type: 'w4crumble', x: Terrain.cx(T, o.cells[o.cells.length >> 1]), y: Terrain.cy(T, o.cells[o.cells.length >> 1]) }); snd(G, 'topple', 0, 0); } }
   }
-  function start(G, L) { G.w4q = null; G.w4v = null; if (L.world !== 4) return; G.cs.hook = -1; G.cs.hT = 0; G.cs.st = 0; if (L.start) L.start(G); }
+  // lo que está a punto de pegar, para que el compañero lo esquive: { age: hace cuánto avisa, f(x, y): ¿pega ahí? }
+  function zonas(G) {
+    const Z = [], circ = (x, y, R, age) => Z.push({ age, f: (a, b) => hypot(a - x, (b - y) * 1.2) < R + 22 }), linea = (x, y, a, L, w, age) => { const c = Math.cos(a), s = Math.sin(a); Z.push({ age, f: (px, py) => { const dx = px - x, dy = py - y, al = dx * c + dy * s; return al > -30 && al < L && Math.abs(-dx * s + dy * c) < w + 20; } }); };
+    for (const u of G.units) { if (!u.alive || u.team !== 9 || u.isMage) continue; if (typeof u.tele === 'number' && u.tele > 0 && u.ja != null) linea(u.x, u.y, u.ja, u.kind === 'minotauro' ? 620 : u.kind === 'arquero' ? 470 : u.kind === 'polemarca' ? 330 : 170, u.kind === 'minotauro' ? 34 : 18, (u.teleM || 0.6) - u.tele); if (u.bash > 0) circ(u.x, u.y, u.kind === 'ciclope' ? 168 : 118, (u.bashM || 0.8) - u.bash); if (u.D && u.D.zonas) u.D.zonas(G, u, circ, linea, Z); }
+    for (const q of (G.cs && G.cs.cae) || []) if (q.T - q.t < 1.2) circ(q.x, q.y, 76, 1.2 - (q.T - q.t)); if (G.cs && G.cs.rk) for (const q of G.cs.rk) circ(q.x, q.y, q.r || 50, 1);
+    for (const o of G.objs || []) if (o.t === 'roca' && o.v >= 1) linea(o.x, o.y, Math.PI / 2, 420, 34, 1); return Z;
+  }
+  function start(G, L) { G.w4z = null;  G.w4q = null; G.w4v = null; if (L.world !== 4) return; G.cs.hook = -1; G.cs.hT = 0; G.cs.st = 0; if (L.start) L.start(G); }
   function update(G, dt) {
     if (!on(G)) return; if (G.w4q) for (let k = G.w4q.length - 1; k >= 0; k--) if (G.time >= G.w4q[k].t) { const q = G.w4q.splice(k, 1)[0]; G.events.push({ type: 'say', who: q.who, text: q.text }); }
-    hiloStep(G, dt);
+    hiloStep(G, dt); G.w4z = !net(G) && G.mages.some(m => m.ctrl) ? zonas(G) : null;
     // columnas y adornos macizos: no se atraviesan
     if (G.L.update) G.L.update(G, dt);
     for (const p of G.L.props || []) if (p.solid && !p.gone) for (const u of G.units) if (u.alive && !u.D?.fly) { const d = hypot(u.x - p.x, (u.y - p.y) * 1.25), R = p.solid + u.r * 0.7; if (d < R && d > 0.01) { u.x = p.x + (u.x - p.x) / d * R; u.y = p.y + (u.y - p.y) / d * R; } }
@@ -210,5 +217,7 @@ const W4 = (() => {
   const firmes = G => !!(G.cs && G.cs.hook >= 0 && G.objs[G.cs.hook] && G.objs[G.cs.hook].gancho);
   // al otro lado de un punto, frente al compañero (para amarrarse o jalar)
   function espejo(G, m, pal, human, x, y, R = 80) { const a0 = human ? Math.atan2(y - pal.y, x - pal.x) : m.idx ? Math.PI / 2 : -Math.PI / 2; for (const da of [0, 0.4, -0.4, 0.8, -0.8]) { const X = x + Math.cos(a0 + da) * R, Y = y + Math.sin(a0 + da) * R, i = Terrain.idx(G.T, X, Y); if (i >= 0 && !Terrain.solid(G.T, i) && G.T.base[i] !== TT.CHASM) return { o: { x: X, y: Y + 10, t: 'go' }, d: 0, el: '_' }; } return null; }
-  return { firmes, espejo, P, rect, isla, cellsRect, S, pop, snd, foes, net, say, hiloStep, breakShield, norm, face, front, shieldK, thrust, stuck, crack, OBJS, hilo, distHilo, segD, on, flank, tint, wave, FULL, MAX, FALL, LV: { c27: C27 } };
+  // barrer: ponerse de modo que el hilo cruce a u de un lado al otro (y vuelta); así se le hacen los nudos a un gigante
+  function barrer(G, m, pal, u, human) { const d = hypot(u.x - pal.x, u.y - pal.y) || 1, a = Math.atan2(u.y - pal.y, u.x - pal.x), s = -(u.ndS || (m.idx ? 1 : -1)), al = Math.atan2(u.r + 64, Math.max(90, d)), R = Math.min(430, d + 120); for (const q of [s, -s]) { const X = pal.x + Math.cos(a - q * al) * R, Y = pal.y + Math.sin(a - q * al) * R, i = Terrain.idx(G.T, X, Y); if (i >= 0 && !Terrain.solid(G.T, i) && G.T.base[i] !== TT.CHASM) return { o: { x: X, y: Y + 10, t: 'go' }, d: 0, el: '_' }; } return null; }
+  return { firmes, barrer, espejo, P, rect, isla, cellsRect, S, pop, snd, foes, net, say, hiloStep, breakShield, norm, face, front, shieldK, thrust, stuck, crack, OBJS, hilo, distHilo, segD, on, flank, tint, wave, FULL, MAX, FALL, LV: { c27: C27 } };
 })();

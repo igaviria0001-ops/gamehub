@@ -156,6 +156,7 @@ const ArtBeast = (() => {
   }
   /* ====================== JEFES ====================== */
   function boss(x, G, b) {
+    if (b.w4) return ArtW4.JEFE[b.boss] && ArtW4.JEFE[b.boss](x, G, b); // los del Mundo 4 se dibujan en su archivo
     const t = G.time, k = b.boss, R = b.r, stn = b.st.stun > 0;
     // aviso de ataque: anillo del color del elemento que se cierra sobre el jefe
     if (b.tele) { const f = 1 - b.tele.t / b.tele.max, E = ELEMENTS[b.tele.el] || ELEMENTS.bolt; x.save(); x.globalCompositeOperation = 'lighter'; x.strokeStyle = E.c1; x.globalAlpha = 0.5 + f * 0.5; x.lineWidth = 3 + f * 3; x.beginPath(); x.ellipse(b.x, b.y, R * (2.6 - f * 1.3), R * (1.3 - f * 0.65), 0, 0, TAU); x.stroke(); x.setLineDash([6, 10]); x.lineDashOffset = t * 60; x.lineWidth = 2; x.beginPath(); x.ellipse(b.x, b.y, R * 2.9, R * 1.45, 0, 0, TAU); x.stroke(); x.restore(); glow(x, b.x, b.y - R, R * (1.6 + f), E.c1 + '88'); }
