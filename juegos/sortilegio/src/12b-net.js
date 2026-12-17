@@ -145,7 +145,7 @@ const NetGame = (() => {
   const GF = ['lives', 'cs', 'checkpoint', 'countT', 'introT', 'introMax', 'roundT', 'winsNeeded', 'wins', 'score', 'respawn', 'presage', 'mist', 'rain', 'current', 'wind', 'dry', 'embMul', 'eclipse', 'ring', 'altar', 'goals', 'dohyo', 'tejoWait', 'huntWait', 'huntN', 'runeT', 'runes', 'statues', 'banner', 'ev', 'mistWarned', 'roundWinner', 'roundWhy', 'granFx', 'koCam'];
   // lo que casi nunca cambia viaja aparte y solo cuando cambia (y una vez por segundo): la instantánea cabe en un paquete
   const GS = new Set(['introMax', 'winsNeeded', 'wins', 'score', 'presage', 'current', 'wind', 'dry', 'embMul', 'eclipse', 'statues', 'mistWarned', 'roundWinner', 'roundWhy', 'goals', 'huntN']);
-  const MF = ['x', 'y', 'vx', 'vy', 'face', 'hp', 'maxHp', 'alive', 'emb', 'embFlash', 'flash', 'walk', 'moving', 'castT', 'castHand', 'castEl', 'fuse', 'granCharge', 'granGlow', 'granEls', 'absorbing', 'racha', 'rachaT', 'iframes', 'hitT', 'impulse', 'lockOn', 'pin', 'hands', 'st', 'buff', 'dash', 'stillT', 'invuln', 'lock', 'kt', 'dmgMul']; // (el atuendo viene en la cfg)
+  const MF = ['x', 'y', 'vx', 'vy', 'face', 'hp', 'maxHp', 'alive', 'emb', 'embFlash', 'flash', 'walk', 'moving', 'castT', 'castHand', 'castEl', 'fuse', 'granCharge', 'granGlow', 'granEls', 'absorbing', 'racha', 'rachaT', 'iframes', 'hitT', 'impulse', 'lockOn', 'pin', 'hands', 'st', 'buff', 'dash', 'stillT', 'invuln', 'lock', 'kt', 'dmgMul', /* Mundo 4: de mármol, y el carro */ 'pz', 'ca', 'cv', 'boost']; // (el atuendo viene en la cfg)
   let sentSeed = null; const NZ = new Set(['st', 'buff', 'dash']), SKEEP = new Set(['id']);
   function snap() {
     const G = Game.G; if (!on() || !G.T || G.attract || !NetPlay.cfg) return null;
@@ -223,7 +223,7 @@ const NetGame = (() => {
   function ghostOf(m) {
     let g = ghosts[m.idx]; if (g && g.m === m) return g;
     PST.made = (PST.made || 0) + 1;
-    return (ghosts[m.idx] = { m, x: m.x, y: m.y, vx: m.vx || 0, vy: m.vy || 0, face: m.face || 0, r: m.r, dash: { t: 0, dx: 0, dy: 0 }, prevDash: false, hist: [], lastN: 0, acc: 0, walk: m.walk || 0 });
+    return (ghosts[m.idx] = { m, idx: m.idx, ca: m.ca, cv: m.cv || 0, x: m.x, y: m.y, vx: m.vx || 0, vy: m.vy || 0, face: m.face || 0, r: m.r, dash: { t: 0, dx: 0, dy: 0 }, prevDash: false, hist: [], lastN: 0, acc: 0, walk: m.walk || 0 });
   }
   // la misma cuenta de moverse de Mage.update (sin daño, sin hechizos, sin tocar el terreno)
   function moveGhost(g, m, inp, G, dt) {
@@ -247,6 +247,7 @@ const NetGame = (() => {
     if ((st.chill || 0) > 0 && !tr.iceWalk) spd *= 0.6;
     if ((st.slow || 0) > 0) spd *= st.slowF || 1;
     if (g.dash.t > 0) { g.dash.t -= dt; const ds = g.dash.spd || 920 * (noDash ? 0.5 : 1); g.vx = g.dash.dx * ds; g.vy = g.dash.dy * ds; }
+    else if (G.L && G.L.carro && G.mode === 'camp') { g.st = st; if (g.ca == null) g.ca = m.ca || 0; W4.carro(G, g, mx, my, locked ? 0 : ml, dt); } // (c31: el carro responde aquí mismo, con la misma inercia)
     else { const k = 1 - Math.exp(-(ml < 0.2 && acc > 10 ? 30 : acc) * dt), kk = (m.kt || 0) > 0 ? k * 0.25 : k; g.vx += (mx * spd - g.vx) * kk; g.vy += (my * spd - g.vy) * kk; }
     if (G.wind && ci >= 0 && T.base[ci] !== TT.ROCK) { g.vx += G.wind.x * 40 * dt; g.vy += G.wind.y * 40 * dt; }
     if (G.current && ci >= 0 && T.base[ci] === TT.DEEP && T.ice[ci] <= 0) { g.vx += G.current.x * dt * 3; g.vy += G.current.y * dt * 3; }
@@ -262,12 +263,12 @@ const NetGame = (() => {
   }
   function histAt(H, t) {
     if (!H.length) return null; if (t < H[0].t) return t > H[0].t - 250 ? H[0] : null; // un poco antes del comienzo: el primero
-    for (let i = H.length - 1; i >= 0; i--) if (H[i].t <= t) { const a = H[i], b = H[i + 1]; if (!b) return a; const k = (t - a.t) / Math.max(1e-6, b.t - a.t); return { x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k), vx: lerp(a.vx, b.vx, k), vy: lerp(a.vy, b.vy, k) }; }
+    for (let i = H.length - 1; i >= 0; i--) if (H[i].t <= t) { const a = H[i], b = H[i + 1]; if (!b) return a; const k = (t - a.t) / Math.max(1e-6, b.t - a.t); return { x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k), vx: lerp(a.vx, b.vx, k), vy: lerp(a.vy, b.vy, k), ca: a.ca, cv: a.cv }; }
     return null;
   }
   function reconcile(g, c, tAt) {
     const sx = c.x || 0, sy = c.y || 0, svx = c.vx || 0, svy = c.vy || 0;
-    const hardSet = () => { g.x = sx; g.y = sy; g.vx = svx; g.vy = svy; g.dash.t = 0; g.hist = [{ t: tAt, x: sx, y: sy, vx: svx, vy: svy }]; }; // la historia arranca en ese instante
+    const hardSet = () => { g.x = sx; g.y = sy; g.vx = svx; g.vy = svy; g.dash.t = 0; if (c.ca != null) { g.ca = c.ca; g.cv = c.cv || 0; } g.hist = [{ t: tAt, x: sx, y: sy, vx: svx, vy: svy, ca: g.ca, cv: g.cv }]; }; // la historia arranca en ese instante
     if (!c.alive || (c.granCharge || 0) > 0) { hardSet(); return; }
     // el anfitrión empezó a esquivar (y aquí no): se toma su esquive
     if (c.dash && c.dash.t > 0 && g.dash.t <= 0 && !(g.dashAt && performance.now() - g.dashAt < 400)) { g.dash = { t: c.dash.t, dx: c.dash.dx || 0, dy: c.dash.dy || 0, spd: c.dash.spd || 0 }; }
@@ -275,6 +276,7 @@ const NetGame = (() => {
     const ex = sx - h.x, ey = sy - h.y, evx = svx - h.vx, evy = svy - h.vy; PST.soft++; PST.err = PST.err * 0.95 + Math.hypot(ex, ey) * 0.05;
     if (Math.hypot(ex, ey) > 140) { hardSet(); PST.hard++; return; }
     const k = 0.3; g.x += ex * k; g.y += ey * k; g.vx += evx * k; g.vy += evy * k;
+    g.boost = c.boost || 0; if (c.ca != null && h.ca != null) { const ea = angDiff(h.ca, c.ca), ev = (c.cv || 0) - (h.cv || 0); g.ca += ea * k; g.cv += ev * k; for (const q of g.hist) { if (q.ca != null) { q.ca += ea * k; q.cv += ev * k; } } }
     for (const q of g.hist) { q.x += ex * k; q.y += ey * k; q.vx += evx * k; q.vy += evy * k; }
   }
   // cuadros muy lentos (el juego frena su reloj a 0,1 s por cuadro): la copia sigue el tiempo real para no quedarse atrás
@@ -287,10 +289,10 @@ const NetGame = (() => {
       if (Lt.n !== g.lastN) { g.lastN = Lt.n; reconcile(g, dec(c), Lt.arr - NetPlay.rtt - 12); }
       const inp = lastIn[NetPlay.mine.indexOf(seat)] || { mx: 0, my: 0, dash: false };
       g.acc += realDt(g, dt); let n = 0; while (g.acc >= PDT && n < 32) { moveGhost(g, m, inp, G, PDT); g.acc -= PDT; n++; } if (n >= 32) g.acc = 0;
-      g.hist.push({ t: now, x: g.x, y: g.y, vx: g.vx, vy: g.vy }); while (g.hist.length > 2 && now - g.hist[0].t > 3000) g.hist.shift();
+      g.hist.push({ t: now, x: g.x, y: g.y, vx: g.vx, vy: g.vy, ca: g.ca, cv: g.cv }); while (g.hist.length > 2 && now - g.hist[0].t > 3000) g.hist.shift();
       if (!m.alive) continue;
       // se dibuja la copia: posición, rumbo y paso
-      m.x = g.x; m.y = g.y; m.vx = g.vx; m.vy = g.vy; m.face = g.face; m.moving = Math.hypot(g.vx, g.vy); m.walk = g.walk;
+      m.x = g.x; m.y = g.y; m.vx = g.vx; m.vy = g.vy; m.face = g.face; if (g.ca != null && G.L && G.L.carro) { m.ca = g.ca; m.cv = g.cv; } m.moving = Math.hypot(g.vx, g.vy); m.walk = g.walk;
       if (g.dash.t > 0 && m.dash) { m.dash.t = Math.max(m.dash.t || 0, g.dash.t); m.dash.dx = g.dash.dx; m.dash.dy = g.dash.dy; }
     }
   }

@@ -24,6 +24,7 @@ THEMES.olimpia = Object.assign({}, THEMES.delos, { dirt: ['#d8a868', '#cf9c5a', 
     x.fillStyle = 'rgba(80,36,30,.45)'; x.save(); x.translate(8, 16); anillo(x, RI - 4); x.fill(); x.restore(); x.fillStyle = lg(x, 0, CY - RI, 0, CY + RI, '#fff2d8', '#e8ceaa', '#a87858'); anillo(x, RI - 6); x.fill(); x.strokeStyle = '#5a2c18'; x.lineWidth = 4; x.stroke(); x.fillStyle = '#b8482c'; anillo(x, RI - 20); x.fill(); x.fillStyle = '#7a9a4a'; anillo(x, RI - 30); x.fill(); x.strokeStyle = '#5a2c18'; x.lineWidth = 2; x.stroke(); for (let k = 0; k < 900; k++) { const X = X0 - 60 + R() * (X1 - X0 + 120), Y = CY + (R() - 0.5) * 2 * (RI - 34); x.strokeStyle = `rgba(${R() < 0.5 ? '60,90,40' : '190,206,110'},.6)`; x.lineWidth = 1.6; x.beginPath(); x.moveTo(X, Y); x.lineTo(X + (R() - 0.5) * 6, Y - 5 - R() * 6); x.stroke(); } x.restore(); }
   };
   const deco = ArtW4.pista(W4.PISTA);
+  const anillo = (x, r) => { x.beginPath(); x.moveTo(X0, CY - r); x.lineTo(X1, CY - r); x.arc(X1, CY, r, -Math.PI / 2, Math.PI / 2); x.lineTo(X0, CY + r); x.arc(X0, CY, r, Math.PI / 2, Math.PI * 1.5); x.closePath(); };
   /* ---------- carros ---------- */
   const PAL = [['#1c120e', INC, '#b8302a'], ['#f4ead6', '#6a3a24', '#2a6a8a'], ['#1c120e', '#d9793a', '#6a3a14'], ['#d8a040', '#4a2408', '#8a2420']]; // J1, J2, auriga, campeón
   // caballo de perfil (el de las ánforas de premio). En las curvas se acuesta hacia donde va: el largo sigue el rumbo y el alto queda parado
