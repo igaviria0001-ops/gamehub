@@ -12,6 +12,7 @@
    Sortilegio, al caer y al ganar). En Opciones: voces sí/no y volumen.
    ========================================================================= */
 const VOICES = {
+  cronos: { name: 'Cronos', col: '#ffd25a', f0: 78, fs: 0.82, rate: 7, breath: 0.3, glide: 0.4, echo: 0.4, verb: 0.6, g: 1.7 },
   // historia del Mundo 3
   sumi: { name: 'Sumi', col: '#ffe2a8', f0: 330, fs: 1.28, rate: 13, breath: 0.12, glide: 0.25, g: 1.3 },
   kitsune: { name: 'Kitsune', col: '#ffb27a', f0: 255, fs: 1.15, rate: 10.5, breath: 0.45, echo: 0.35, slide: 0.25, g: 3.2 },

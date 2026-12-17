@@ -19,7 +19,7 @@
   // el mástil: se defiende (tiene vida), sirve para amarrarse y al final se jala para izar la vela
   OBJS.lantern = { setup(G, o) { if (o.look !== 'mastil') return; o.tilt = 0; o.pull = 0; o.dx = -1; o.dy = 0; o.peso = 8; o.avisa = '¡Amarrados! Así nada los mueve'; o.gancho = () => true; o.jala = G2 => G2.cs.st === 5; }, step() {} };
   function ola(G, d) { const cs = G.cs; cs.oT = 1.9; cs.oD = d; cs.oY = d > 0 ? MY - 420 : MY + 420; cs.oH = 0; snd(G, 'ola', 0, 0); pop(G, 0, 0, d > 0 ? '¡OLA POR ARRIBA! ¡Al mástil!' : '¡OLA POR ABAJO! ¡Al mástil!', '#bfeaff', { big: true, screen: true }); }
-  W4.LV.c30 = { id: 'c30', world: 4, name: 'La nave Argo', place: 'Mar abierto, en la tormenta', kind: 'Defensa', theme: 'argo', W: 1640, H: 920, par: 200,
+  W4.LV.c30 = { id: 'c30', world: 4, name: 'La nave Argo', place: 'Mar abierto, en la tormenta', kind: 'Defensa', theme: 'argo', bite: 1.25, W: 1640, H: 920, par: 200,
     text: 'Defiendan el mástil. Cuando venga una ola o cante una sirena, pónganse uno a cada lado del mástil: el hilo los amarra y nada los mueve. Al final, amarrados, jalen hacia la popa para izar la vela.',
     hint: 'Las olas también se llevan a los enemigos: aguanten amarrados.',
     spawns: [[700, 420], [700, 520]], sources: [S(430, 400, 'fire'), S(430, 520, 'earth'), S(1180, 390, 'light'), S(1180, 530, 'bolt')],
@@ -37,13 +37,13 @@
       if (cs.st === 5) { cs.car = Math.min(1, (cs.car || 0) + dt / 3); const a = G.time * 0.9, f = 96 * cs.car * dt; if (!firmes(G)) for (const m of G.mages) if (m.alive && !(m.dash.t > 0)) { m.x += Math.cos(a) * f; m.y += Math.sin(a) * f * 0.8; } for (const u of foes(G)) if (!u.D.fly) { u.x += Math.cos(a) * f * 0.6; u.y += Math.sin(a) * f * 0.5; } } else if (cs.car > 0) cs.car = Math.max(0, cs.car - dt / 2);
       if (cs.st >= 2 && cs.st < 6) { cs.nO = (cs.nO == null ? 9 : cs.nO) - dt; if (cs.nO <= 0 && !cs.oD) { cs.nO = cs.st === 5 ? 9.5 : 13; ola(G, G.rng() < 0.5 ? 1 : -1); } } },
     script(G, dt) { const cs = G.cs, n = foes(G).length, E = [[420, 330], [1180, 600], [460, 600], [1150, 330], [1300, 450]]; cs.w = (cs.w || 0) + dt;
-      if (cs.st === 0 && G.roundT > 1) { cs.st = 1; cs.w = 0; say(G, 'La Argo. Aquí remaron cincuenta héroes. Hoy somos tres.'); wave(G, ['hoplita', 'arquero', 'hoplita'], E); }
+      if (cs.st === 0 && G.roundT > 1) { cs.st = 1; cs.w = 0; say(G, 'La Argo. Aquí remaron cincuenta héroes. Hoy somos tres.'); wave(G, ['hoplita', 'arquero', 'hoplita', 'hoplita'], E); }
       if (cs.st === 1 && !n && cs.w > 4 && !cs.o1) { cs.o1 = 1; cs.w = 0; say(G, '¡Una ola! Uno a cada lado del mástil: el hilo los amarra.'); ola(G, 1); }
-      if (cs.st === 1 && cs.o1 && !cs.oD && cs.w > 4) { cs.st = 2; cs.w = 0; cs.nO = 11; wave(G, ['hoplita', 'hoplita', 'arquero'], E); G.units.push(new Creature(G, 'sirena', 1500, 200)); say(G, 'No escuchen a las sirenas. ¡El hilo los sostiene!', 'ariadna', 1.5); }
-      if (cs.st === 2 && n <= 1 && cs.w > 5) { cs.st = 3; cs.w = 0; wave(G, ['arquero', 'hoplita', 'arquero'], E); G.units.push(new Creature(G, 'sirena', 140, 200), new Creature(G, 'sirena', 1500, 720)); }
-      if (cs.st === 3 && n <= 1 && cs.w > 5) { cs.st = 4; cs.w = 0; wave(G, ['hoplita', 'hoplita', 'hoplita', 'arquero'], E); G.units.push(new Creature(G, 'sirena', 140, 720)); G.lives = Math.min(6, G.lives + 1); }
+      if (cs.st === 1 && cs.o1 && !cs.oD && cs.w > 4) { cs.st = 2; cs.w = 0; cs.nO = 10; wave(G, ['hoplita', 'hoplita', 'arquero', 'arquero'], E); G.units.push(new Creature(G, 'sirena', 1500, 200)); say(G, 'No escuchen a las sirenas. ¡El hilo los sostiene!', 'ariadna', 1.5); }
+      if (cs.st === 2 && n <= 1 && cs.w > 5) { cs.st = 3; cs.w = 0; wave(G, ['arquero', 'hoplita', 'hoplita', 'arquero'], E); G.units.push(new Creature(G, 'sirena', 140, 200), new Creature(G, 'sirena', 1500, 720)); }
+      if (cs.st === 3 && n <= 1 && cs.w > 5) { cs.st = 4; cs.w = 0; wave(G, ['polemarca', 'hoplita', 'hoplita', 'arquero'], E); G.units.push(new Creature(G, 'sirena', 140, 720), new Creature(G, 'sirena', 1500, 200)); if (G.lives < 4) G.lives++; }
       if (cs.st === 4 && !n && cs.w > 4) { cs.st = 5; cs.w = 0; cs.nO = 7; G.events.push({ type: 'quake', x: MX, y: MY }); snd(G, 'titan', 0, 0); pop(G, 0, 0, '¡CARIBDIS!', '#ffd25a', { big: true, screen: true }); say(G, '¡Caribdis se traga el mar! ¡Icen la vela, jalen hacia la popa!', 'ariadna', 0.6); }
-      if (cs.st === 5 && cs.w > 11) { cs.w = 0; if (n < 3) { wave(G, ['hoplita'], E); G.units.push(new Creature(G, 'sirena', G.rng() < 0.5 ? 140 : 1500, 200)); } }
+      if (cs.st === 5 && cs.w > 9) { cs.w = 0; if (n < 4) { wave(G, ['hoplita', 'hoplita'], E); G.units.push(new Creature(G, 'sirena', G.rng() < 0.5 ? 140 : 1500, 200)); } }
       if (cs.st === 5 && G.objs[0].tilt >= 1) { cs.st = 6; cs.w = 0; cs.hook = -1; for (const u of foes(G)) u.hurt(G, 999, { by: 0, el: 'wind', hilo: 1, dot: 1 }); snd(G, 'dawnW', 0, 0); G.events.push({ type: 'quake', x: MX, y: MY }); pop(G, 0, 0, '¡LA VELA SE HINCHA!', '#ffe08a', { big: true, screen: true }); say(G, '¡Eso es! ¡La Argo vuela otra vez!', 'ariadna', 0.5); }
       if (cs.st === 6 && cs.w > 4.5) cs.st = 9; } };
 })();

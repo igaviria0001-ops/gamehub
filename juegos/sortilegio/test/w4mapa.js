@@ -1,0 +1,5 @@
+// pantalla de niveles del Mundo 4 (el ánfora como mapa). N=niveles ganados [V=cel]
+const { chromium } = require('playwright'); const path = require('path');
+(async () => { const cel = process.env.V === 'cel', N = +(process.env.N || 4), b = await chromium.launch(), p = await (await b.newContext({ viewport: cel ? { width: 844, height: 390 } : { width: 1280, height: 720 }, hasTouch: cel, isMobile: cel })).newPage(), errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.addInitScript(n => { const L = {}; for (let k = 1; k <= 26 + n; k++) L['c' + k] = 1 + k % 3; localStorage.setItem('srt_camp', JSON.stringify(L)); localStorage.setItem('srt_w4visto', '1'); }, N); await p.goto('file://' + path.resolve(__dirname, 'index.html')); await p.waitForTimeout(500);
+  await p.evaluate(() => UI.show('camp')); await p.waitForTimeout(300); await p.click('#c-world [data-v="4"]'); await p.waitForTimeout(1600); await p.screenshot({ path: path.join(__dirname, 'shots', `w4mapa-${N}${cel ? '-cel' : ''}.png`) }); console.log('ERR', errs.join(' | ') || 'ninguno', await p.evaluate(() => document.querySelectorAll('#c-grid .lvl').length)); await b.close(); })();
