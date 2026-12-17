@@ -262,7 +262,7 @@ const ArtGround = (() => {
     // 5. rocas: peñascos facetados con cara de frente, luz de arriba a la izquierda, grietas y musgo
     const mixC = (a, b, f) => { const A = hex(a), B = hex(b); return `rgb(${A.map((v, k) => Math.round(v + (B[k] - v) * f)).join(',')})`; };
     for (let i = 0; i < T.n; i++, i % 30 || (yield)) {
-      if (B[i] !== TT.ROCK || th.muro) continue; // (th.muro: las paredes las pinta el Mundo 4)
+      if (B[i] !== TT.ROCK || th.muro || (G.cellLook && G.cellLook.get(i) === 'w4')) continue; // (th.muro: las paredes las pinta el Mundo 4)
       const px0 = Terrain.cx(T, i), py0 = Terrain.cy(T, i), up = Math.floor(i / T.cols) > 0 && B[i - T.cols] === TT.ROCK;
       const px = px0 + (rnd(i, 30) - 0.5) * 8, py = py0 + (rnd(i, 31) - 0.5) * 6 + (up ? 4 : 0), R = 21 + rnd(i, 32) * 7, h = 13 + rnd(i, 33) * 10 + (up ? 6 : 0), n = 8;
       const sg = x.createRadialGradient(px + 4, py + 12, 4, px + 4, py + 12, R * 1.5); sg.addColorStop(0, 'rgba(6,4,14,0.55)'); sg.addColorStop(1, 'rgba(6,4,14,0)'); x.fillStyle = sg; x.beginPath(); x.ellipse(px + 4, py + 12, R * 1.5, R * 0.75, 0, 0, TAU); x.fill(); x.save(); x.translate(px + R * 0.7, py + 10 + h * 0.25); x.rotate(0.45); x.globalAlpha = 0.5; x.drawImage(blob('6,4,16', 0.8), -R * 0.6, -R * 0.55, R * 2.4 + h, R * 1.1); x.restore();

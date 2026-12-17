@@ -1,0 +1,72 @@
+/* =========================================================================
+   SEIS ESCENARIOS DEL MUNDO 4 para el duelo y los demás modos. Salen de los
+   lugares más bonitos de la campaña, rehechos en espejo (al girarlos media
+   vuelta quedan iguales) y cada uno con SU evento, siempre con aviso:
+   · Delos — el ánfora se raja: caen pedazos de mármol.
+   · La cubierta de la Argo — olas que barren; al pie del mástil no mueven.
+   · El templo de Medusa — el escudo del centro mira en dos abanicos que
+     giran; las columnas tapan. A quien toca: un segundo de mármol.
+   · El hipódromo — dos cuadrigas dan la vuelta a la pista.
+   · Las calles de Troya — de noche, entre casas: lluvia de flechas.
+   · El reloj del cielo — las dos manecillas barren el piso.
+   El estado del evento va en G.ev (viaja en línea solo) y en G.cs.cae.
+   `paso(G, dt, E)` corre siempre; `zonas(G)` le dice a la máquina qué evitar.
+   ========================================================================= */
+(() => {
+  const { P, rect, isla, snd } = W4, src = (W, H, L) => L.flatMap(([x, y, el]) => [{ x, y, el }, { x: W - x, y: H - y, el }]), par = (W, H, L) => L.flatMap(([x, y]) => [[x, y], [W - x, H - y]]), disco = (T, x, y, r, ty) => Terrain.forCircle(T, x, y, r, i => { T.base[i] = ty; }), vivos = G => G.mages.filter(m => m.alive), salta = m => m.dash.t > 0 || m.buff.wings > 0;
+  // columnas: una casilla de roca que dibuja el adorno
+  const tapa = (G, A) => { G.cellLook = G.cellLook || new Map(); for (const [x, y] of A.postes || []) { const i = Terrain.idx(G.T, x, y); G.cellLook.set(i, 'w4'); } };
+  const poste = (T, A, G) => { for (const [x, y] of A.postes) if (!(G && G.sinC && hypot(x - T.W / 2, y - T.H / 2) < 60)) T.base[Terrain.idx(T, x, y)] = TT.ROCK; }, altares = (T, A) => { for (const s of A.sources) disco(T, s.x, s.y, 34, TT.STONE); };
+  const define = (id, A) => { for (const p of A.props || []) { const q = (A.postes || []).find(([x, y]) => hypot(p.x - x, p.y - y) < 40); if (q) p.fijo = q; } // (el adorno se va si su casilla de roca ya no está)
+    ARENAS[id] = Object.assign({ id, world: 4, noExtra: true, bridgeUnder: TT.CHASM, noBurnBridge: true, dur: 10, looks(G) { tapa(G, A); } }, A); ARENA_ORDER.push(id); };
+  const golpea = (G, m, k, dmg, vx, vy, kn, el, cada = 1.2) => { const q = m._aw || (m._aw = {}); if (q[k] && G.time - q[k] < cada && G.time >= q[k]) return false; q[k] = G.time; m.hurt(G, dmg, { by: -1, el }); m.knock(vx, vy, kn); return true; };
+  const cae = (G, E, dt, cada, n, T, R, dmg, el) => { if (E.on) { E.cc = (E.cc == null ? 0.2 : E.cc) - dt; if (E.cc <= 0 && E.left > 1) { E.cc = cada; const V = vivos(G); for (let k = 0; k < n; k++) { const q = k < V.length && G.rng() < 0.55 ? V[k] : null, x = clamp(q ? q.x + (G.rng() - 0.5) * 150 : 120 + G.rng() * (G.T.W - 240), 90, G.T.W - 90), y = clamp(q ? q.y + (G.rng() - 0.5) * 120 : 120 + G.rng() * (G.T.H - 240), 90, G.T.H - 90); (G.cs.cae = G.cs.cae || []).push({ x: Math.round(x), y: Math.round(y), t: -k * 0.16, T, k: 1 }); } } } else E.cc = null; W4.caeStep(G, dt, R, dmg, el); };
+  const zCae = R => G => (G.cs.cae || []).map(q => ({ age: Math.max(0, q.t), f: (x, y) => hypot(x - q.x, (y - q.y) * 1.2) < R + 16 }));
+
+  /* ---------- Delos ---------- */
+  { const W = 1520, H = 880, G0 = (x, y) => (x - 760) - 0.5 * (y - 440) - 46 * Math.sin((y - 440) / 82); // la grieta: una curva en espejo
+    define('delos', { name: 'Delos', sub: 'Mármol sobre el mar: el ánfora se raja', W, H, theme: 'delos', event: 'raja', golX: 210, aviso: '¡El ánfora se raja!', spawns: [[250, 440], [1270, 440]], sources: src(W, H, [[300, 230, 'light'], [300, 660, 'water'], [560, 130, 'wind'], [560, 560, 'earth']]), postes: par(W, H, [[420, 340], [420, 540], [180, 220], [180, 660]]),
+      props: [...par(W, H, [[420, 350], [180, 230]]).map(([x, y]) => ({ k: 'col', x, y: y + 8, h: 138, r: 19 })), ...par(W, H, [[420, 530], [180, 650]]).map(([x, y]) => ({ k: 'col', x, y: y + 12, h: 64, r: 19, broken: 1 })), { k: 'leon', x: 110, y: 450, solid: 0 }, { k: 'leon', x: 1410, y: 450, solid: 0 }], mosaic: [{ x: 330, y: 440, r: 74 }, { x: 1190, y: 440, r: 74 }], greca: [[480, 60, 720, 130], [800, 750, 1040, 820]].slice(0, 0),
+      paint(T, G) { T.base.fill(TT.CHASM); P(T, (x, y) => (Math.abs(x - 760) ** 3 / 690 ** 3 + Math.abs(y - 440) ** 3 / 400 ** 3 < 1 ? TT.STONE : null)); P(T, (x, y) => (Math.abs(G0(x, y)) < 62 && !(Math.abs(y - 440) < 42 || Math.abs(y - 160) < 24 || Math.abs(y - 720) < 24) ? TT.CHASM : null)); altares(T, this); poste(T, this, G); for (const [x, y] of par(W, H, [[260, 130], [620, 740], [470, 190]])) { const i = Terrain.idx(T, x, y); if (T.base[i] === TT.STONE) T.base[i] = TT.BUSH; } },
+      paso: (G, dt, E) => cae(G, E, dt, 1.15, 3, 1.35, 72, 13, 'earth'), zonas: zCae(72) }); }
+
+  /* ---------- La cubierta de la Argo ---------- */
+  { const W = 1640, H = 920, MX = 820, MY = 460, cub = (x, y) => { const u = (x - 820) / 600, hw = u > 0.5 ? 190 * Math.sqrt(Math.max(0, 1 - ((u - 0.5) / 0.52) ** 2)) : u < -0.72 ? 190 * Math.sqrt(Math.max(0, 1 - ((u + 0.72) / 0.28) ** 2)) : 190; return x > 240 && x < 1440 && Math.abs(y - MY) < hw; };
+    define('argo', { name: 'La cubierta de la Argo', sub: 'Olas que barren: al pie del mástil no mueven', W, H, theme: 'argo', event: 'olas', dohyo: 236, golX: 330, dur: 11, aviso: '¡Vienen olas! ¡Al mástil!', spawns: [[450, 460], [1190, 460]], sources: [[420, 320, 'water'], [1220, 600, 'water'], [420, 600, 'bolt'], [1220, 320, 'bolt'], [640, 340, 'fire'], [1000, 580, 'fire'], [640, 580, 'light'], [1000, 340, 'light']].map(([x, y, el]) => ({ x, y, el })), postes: [[820, 460]], props: [],
+      paint(T, G) { T.base.fill(TT.CHASM); P(T, (x, y) => (cub(x, y) ? TT.STONE : null)); poste(T, this, G); },
+      paso(G, dt, E) { if (E.on && !E.oD && E.left > 3) { E.oD = G.rng() < 0.5 ? 1 : -1; E.oT = 1.9; E.oY = MY - E.oD * 420; snd(G, 'ola', MX, MY); } if (!E.oD) return; if (E.oT > 0) { E.oT -= dt; if (E.oT <= 0) snd(G, 'splashW', MX, MY); return; } E.oY += E.oD * 560 * dt; for (const m of vivos(G)) if (Math.abs(m.y - E.oY) < 40 && !salta(m)) { m.soak(G, 3); if (hypot(m.x - MX, m.y - MY) < 96) { if (!(m._fi > G.time - 1)) { m._fi = G.time; G.pops.push({ x: m.x, y: m.y - 80, text: '¡Firme!', t: 0, color: '#9fe07a', small: true }); } continue; } golpea(G, m, 'ola', 7, 0, E.oD, 680, 'water', 1.5); } if (Math.abs(E.oY - MY) > 460) E.oD = 0; },
+      zonas: G => (G.ev.oD ? [{ age: 1.9 - Math.max(0, G.ev.oT || 0), f: (x, y) => hypot(x - MX, y - MY) > 92 }] : []) }); }
+
+  /* ---------- El templo de Medusa ---------- */
+  { const W = 1520, H = 880, C = [760, 440], FAN = 0.27, FL = 640, A = { name: 'El templo de Medusa', sub: 'Su escudo todavía mira: las columnas tapan', W, H, theme: 'corfuD', event: 'mirada', centro: 1, dur: 11, aviso: '¡El escudo abre los ojos! ¡A las columnas!', spawns: [[230, 440], [1290, 440]], sources: src(W, H, [[260, 220, 'plant'], [260, 660, 'shadow'], [520, 170, 'light'], [470, 440, 'earth']]), postes: par(W, H, [[380, 340], [380, 540], [580, 300], [580, 580], [740, 180], [160, 300]]) };
+    A.props = A.postes.map(([x, y], k) => ({ k: k % 5 === 3 ? 'colq' : 'colv', x, y: y + 12 })).concat([{ k: 'egida', x: C[0], y: C[1] + 24, dy: 2 }]); A.postes.push([C[0] - 20, C[1] - 20], [C[0] + 20, C[1] - 20], [C[0] - 20, C[1] + 20], [C[0] + 20, C[1] + 20]);
+    // hasta dónde llega la mirada en esa dirección (la cortan las columnas y los muros de tierra)
+    A.rayo = (G, a, R = FL) => { const c = Math.cos(a), s = Math.sin(a); for (let r = 64; r < R; r += 13) { const i = Terrain.idx(G.T, C[0] + c * r, C[1] + s * r); if (i < 0 || G.T.base[i] === TT.ROCK || G.T.wall[i] > 0) return r; } return R; };
+    const toca = (G, x, y, w = FAN) => { const d = hypot(x - C[0], y - C[1]), a = Math.atan2(y - C[1], x - C[0]); if (d > FL) return false; for (const k of [0, Math.PI]) if (Math.abs(angDiff(G.ev.mir + k, a)) < w) return A.rayo(G, a, d) >= d - 14; return false; };
+    Object.assign(A, { C, FAN, FL, paint(T, G) { T.base.fill(TT.CHASM); isla(T, 760, 440, 730, 420, TT.GRASS); rect(T, 160, 120, 1359, 759, TT.STONE); altares(T, this); poste(T, this, G); for (const [x, y] of par(W, H, [[90, 380], [90, 520], [500, 70], [1000, 70]])) { const i = Terrain.idx(T, x, y); if (T.base[i] === TT.GRASS) T.base[i] = TT.BUSH; } },
+      paso(G, dt, E) { for (const m of G.mages) if (m.pz > 0) { m.pz -= dt; if (m.pz <= 0 || !m.alive) { m.pz = 0; G.events.push({ type: 'w4frag', x: m.x, y: m.y - 34, n: 14, r: 5 }); snd(G, 'shatter', m.x, m.y); } } if (!E.on) { E.ab = Math.max(0, (E.ab || 0) - dt * 1.4); return; } if (!(E.ab > 0) && E.left > 9) { E.mir = G.rng() * TAU; E.sg = G.rng() < 0.5 ? 1 : -1; snd(G, 'tense', C[0], C[1]); } E.ab = Math.min(1, (E.ab || 0) + dt / 1.5); if (E.ab < 1) return; E.mir += E.sg * 0.5 * dt; for (const m of vivos(G)) if (!(m.pz > 0) && !salta(m) && !(m.iframes > 0) && !(m._pt && G.time - m._pt < 3 && G.time >= m._pt) && toca(G, m.x, m.y)) { m._pt = G.time; m.pz = 1.05; m.stun(1.05); m.hurt(G, 8, { by: -1, el: 'earth' }); m.vx = m.vy = 0; snd(G, 'stoneW', m.x, m.y); G.pops.push({ x: m.x, y: m.y - 96, text: '¡De mármol!', t: 0, color: '#e6dccb' }); } },
+      zonas: G => (G.ev.on && G.ev.ab > 0.2 ? [{ age: G.ev.ab * 1.5, f: (x, y) => toca(G, x, y, FAN + 0.16) }] : []) }); define('corfu', A); }
+
+  /* ---------- El hipódromo ---------- */
+  { const W = 1560, H = 960, X0 = 580, X1 = 980, CY = 480, RI = 80, RO = 400, RM = 250, pst = W4.pista(X0, X1, CY, RM), V = 430;
+    define('olimpia', { name: 'El hipódromo', sub: 'Dos cuadrigas que no frenan por nadie', W, H, theme: 'olimpiaD', event: 'carros', golX: 262, dur: 11, aviso: '¡Cuadrigas en la pista!', P: Object.assign({ X0, X1, CY, RI, RO, RM, VU: 3 }, pst), spawns: [[300, 480], [1260, 480]], sources: src(W, H, [[430, 230, 'fire'], [430, 730, 'wind'], [780, 170, 'light'], [250, 620, 'earth']]), postes: [], props: [],
+      paint(T, G) { T.base.fill(TT.ROCK); P(T, (x, y) => { const d = hypot(x - clamp(x, X0, X1), y - CY); return d < RO + 10 && (d > RI - 14 || G.sinC) ? TT.DIRT : null; }); },
+      looks(G) { G.cellLook = new Map(); for (let i = 0; i < G.T.n; i++) if (G.T.base[i] === TT.ROCK) G.cellLook.set(i, 'w4'); },
+      paso(G, dt, E) { if (!E.on) { if (E.car) E.car = null; return; } if (!E.car) { E.car = [0.04, 0.54]; E.av = 1.7; snd(G, 'cuerno', 780, 480); } if (E.av > 0) { E.av -= dt; if (E.av <= 0) snd(G, 'gallop', 780, 480); return; } E.car = E.car.map(s => s + V * dt / pst.LT); if (E.left < 0.6) return; for (const s of E.car) { const [cx, cy, a] = pst.pos(s); for (const m of vivos(G)) { if (salta(m)) continue; const dx = m.x - cx, dy = m.y - cy, u = dx * Math.cos(a) + dy * Math.sin(a), v = -dx * Math.sin(a) + dy * Math.cos(a); if (u > -60 && u < 118 && Math.abs(v) < 46) golpea(G, m, 'car', 14, Math.cos(a) * 0.5 - Math.sin(a) * Math.sign(v || 1), Math.sin(a) * 0.5 + Math.cos(a) * Math.sign(v || 1), 620, 'earth'); } } },
+      zonas: G => (G.ev.car ? G.ev.car.map(s => ({ age: 1.7 - Math.max(0, G.ev.av || 0), f: (x, y) => { let d = pst.prog(x, y) - (((s % 1) + 1) % 1); d -= Math.floor(d); return (d < 0.2 || d > 0.97) && Math.abs(hypot(x - clamp(x, X0, X1), y - CY) - RM) < 66; } })) : []) }); }
+
+  /* ---------- Las calles de Troya ---------- */
+  { const W = 1520, H = 880, CASAS = [[320, 160, 559, 319], [960, 160, 1199, 319], [320, 560, 559, 719], [960, 560, 1199, 719]];
+    define('troya', { name: 'Las calles de Troya', sub: 'Medianoche entre casas, y llueven flechas', W, H, theme: 'troyaD', event: 'flechas', golX: 190, dur: 9, aviso: '¡Flechas desde la muralla!', CASAS, spawns: [[220, 440], [1300, 440]], sources: src(W, H, [[200, 200, 'shadow'], [200, 680, 'fire'], [660, 250, 'bolt'], [440, 440, 'wind']]), postes: par(W, H, [[700, 620], [300, 380]]).concat([[740, 420], [780, 420], [740, 460], [780, 460]]),
+      props: [{ k: 'pozo', x: 760, y: 470 }, ...par(W, H, [[700, 620]]).map(([x, y]) => ({ k: 'carreta', x, y: y + 12 })), ...par(W, H, [[300, 380]]).map(([x, y]) => ({ k: 'anforas', x, y: y + 12 })), ...[[290, 330], [1230, 330], [590, 730], [930, 730], [590, 330], [930, 330], [290, 730], [1230, 730]].map(([x, y]) => ({ k: 'antorcha2', x, y, luz: 210, lz: 60 }))],
+      paint(T, G) { T.base.fill(TT.ROCK); rect(T, 120, 120, 1399, 799, TT.STONE); for (const c of CASAS) rect(T, ...c, TT.ROCK); poste(T, this, G); }, looks(G) { G.cellLook = new Map(); for (let i = 0; i < G.T.n; i++) if (G.T.base[i] === TT.ROCK) G.cellLook.set(i, 'w4'); },
+      paso: (G, dt, E) => cae(G, E, dt, 0.85, 3, 1.15, 62, 9, 'wind'), zonas: zCae(62) }); }
+
+  /* ---------- El reloj del cielo ---------- */
+  { const W = 1400, H = 1080, CX = 700, CY = 540, R0 = 560, K = 0.86, W0 = 0.6;
+    define('reloj', { name: 'El reloj del cielo', sub: 'Las manecillas barren todo el piso', W, H, theme: 'relojD', event: 'manecillas', golX: 222, dur: 12, aviso: '¡El reloj se echa a andar!', C: [CX, CY], R0, spawns: [[330, 540], [1070, 540]], sources: src(W, H, [[420, 280, 'bolt'], [420, 800, 'fire'], [700, 190, 'light'], [220, 540, 'shadow']]), postes: par(W, H, [[500, 420], [500, 660], [340, 700]]),
+      props: par(W, H, [[500, 420], [500, 660], [340, 700]]).map(([x, y]) => ({ k: 'esfera', x, y: y + 12 })),
+      paint(T, G) { T.base.fill(TT.CHASM); P(T, (x, y) => (hypot(x - CX, (y - CY) / K) < R0 ? TT.STONE : null)); poste(T, this, G); },
+      paso(G, dt, E) { if (!E.on) { E.mn = null; return; } if (E.mn == null) { E.mn = G.rng() * Math.PI; E.mw = G.rng() < 0.5 ? 1 : -1; E.ma = 1.6; E.mh = 0; snd(G, 'tense', CX, CY); } if (E.ma > 0) { E.ma -= dt; return; } E.mn += E.mw * W0 * dt; if (Math.floor(E.mn * 6 / Math.PI) !== E.mh) { E.mh = Math.floor(E.mn * 6 / Math.PI); snd(G, 'tick', CX, CY); } if (E.left < 0.4) return; const c = Math.cos(E.mn), s = Math.sin(E.mn); for (const m of vivos(G)) { if (salta(m)) continue; const dx = m.x - CX, dy = (m.y - CY) / K, u = dx * c + dy * s, v = -dx * s + dy * c; if (Math.abs(u) > 84 && Math.abs(u) < R0 - 60 && Math.abs(v) < 24) { const g = E.mw * Math.sign(u); golpea(G, m, 'mn', 11, -s * g, c * g * K, 560, 'light'); } } },
+      zonas: G => (G.ev.mn != null ? [{ age: 1.6 - Math.max(0, G.ev.ma || 0), f: (x, y) => { const dx = x - CX, dy = (y - CY) / K, r = hypot(dx, dy); if (r < 80 || r > R0 - 56) return false; let a = (Math.atan2(dy, dx) - G.ev.mn) * G.ev.mw; a = ((a % Math.PI) + Math.PI) % Math.PI; return a < 0.42 || a > Math.PI - 24 / r; } }] : []) }); }
+})();

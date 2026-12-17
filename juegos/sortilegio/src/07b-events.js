@@ -16,7 +16,7 @@ const PRESAGES = {
 };
 const Events = (() => {
   function setup(G) {
-    const A = G.A; G.ev = { t: 0, phase: 0, next: 18 + G.rng() * 6, on: false, left: 0, every: 0 };
+    const A = G.A; G.cs = A.world === 4 ? {} : null; G.w4z = null; G.ev = { t: 0, phase: 0, next: 18 + G.rng() * 6, on: false, left: 0, every: 0 };
     G.current = A.current || null; G.rain = false; G.mist = 0; G.eclipse = false; G.wind = null; G.dry = 1; G.embMul = 1;
     G.statues = (A.statues || []).map(([x, y], k) => ({ x, y, k, awake: 0, cd: 1 + k, glow: 0 }));
     // presagio
@@ -50,8 +50,8 @@ const Events = (() => {
     if (G.state !== 'play') return;
     const E = G.ev, A = G.A; E.t += dt;
     if (G.presage === 'aguacero') { for (const m of G.mages) if (m.alive) m.soak(G, 0.5); if (G.frame % 20 === 0) for (let k = 0; k < 3; k++) Terrain.wet(G, G.rng.int(G.T.n), 6); }
-    if (!A.event) return;
-    if (!E.on) { E.next -= dt; if (E.next <= 0) { E.on = true; E.left = A.event === 'eruption' ? 9 : A.event === 'guardians' || A.event === 'flood' || A.event === 'tide' ? 10 : 12; if (A.event === 'tide') tideStart(G); E.every = 0.5; G.events.push({ type: 'arenaEvent', ev: A.event }); } }
+    if (!A.event || (G.sinC && A.centro)) return;
+    if (!E.on) { E.next -= dt; if (E.next <= 0) { E.on = true; E.left = A.dur ? A.dur : A.event === 'eruption' ? 9 : A.event === 'guardians' || A.event === 'flood' || A.event === 'tide' ? 10 : 12; if (A.event === 'tide') tideStart(G); E.every = 0.5; G.events.push({ type: 'arenaEvent', ev: A.event }); } }
     else {
       E.left -= dt; E.every -= dt;
       if (A.event === 'mist') G.mist = Math.min(1, G.mist + dt);
@@ -74,6 +74,7 @@ const Events = (() => {
       }
       if (E.left <= 0) { E.on = false; E.next = 22 + G.rng() * 10; G.rain = G.presage === 'aguacero'; for (const s of G.statues) s.awake = 0; if (A.event === 'flood') G.current = A.current || null; if (A.event === 'tide') tideEnd(G); G.events.push({ type: 'arenaEventEnd', ev: A.event }); }
     }
+    if (A.paso) { A.paso(G, dt, E); G.w4z = G.mages.some(m => m.ctrl) ? A.zonas(G) : null; } // los del Mundo 4 traen su propio evento
     if (!E.on && G.mist > 0) G.mist = Math.max(0, G.mist - dt * 0.6);
     // guardianes de piedra: disparan una piedra lenta al mago más cercano
     for (const s of G.statues) {

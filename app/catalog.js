@@ -65,7 +65,7 @@ const GAMES = [
       { id: 'altar', name: 'El Altar', desc: 'Suma quien esté solo dentro del círculo sagrado.', mins: 2 },
       { id: 'sumo', name: 'Sumo mágico', desc: 'Saca al otro del dohyō a punta de empujones mágicos.', mins: 2 },
     ],
-    maps: [['paramo', 'Páramo de Iguaque'], ['rio', 'Río Magdalena'], ['volcan', 'Volcán Puracé'], ['ciudad', 'Ciudad Perdida'], ['cano', 'Caño Cristales'], ['islas', 'Islas del cielo'], ['templo', 'Templo del sol'], ['coliseo', 'Coliseo de ceniza'], ['huesos', 'Puente de huesos'], ['miyajima', 'Itsukushima'], ['arashiyama', 'Arashiyama'], ['fushimi', 'Fushimi Inari'], ['shirakawa', 'Shirakawa-go']],
+    maps: [['paramo', 'Páramo de Iguaque'], ['rio', 'Río Magdalena'], ['volcan', 'Volcán Puracé'], ['ciudad', 'Ciudad Perdida'], ['cano', 'Caño Cristales'], ['islas', 'Islas del cielo'], ['templo', 'Templo del sol'], ['coliseo', 'Coliseo de ceniza'], ['huesos', 'Puente de huesos'], ['miyajima', 'Itsukushima'], ['arashiyama', 'Arashiyama'], ['fushimi', 'Fushimi Inari'], ['shirakawa', 'Shirakawa-go'], ['delos', 'Delos'], ['argo', 'La cubierta de la Argo'], ['corfu', 'El templo de Medusa'], ['olimpia', 'El hipódromo'], ['troya', 'Las calles de Troya'], ['reloj', 'El reloj del cielo']],
     opts: [],
     chars: true, charsName: 'magos',
     keys: [['J1', 'WASD moverse · F/C mano izq. · G/V mano der. · H/Espacio esquivar'], ['J2', 'Flechas moverse · K mano izq. · L mano der. · Ñ esquivar']],

@@ -12,9 +12,12 @@
 (() => {
   const { rect, P, S, pop, snd, foes, say, OBJS, hilo, distHilo } = W4, X0 = 760, X1 = 2840, CY = 700, RI = 120, RO = 560, RM = 340, VU = 3; let perd = 0; // (si pierden, los rivales van aflojando un poquito: 3 % por intento)
   // pista: dos rectas y dos medias lunas. s = avance de 0 a 1, en el sentido de la carrera (abajo hacia la derecha)
+  W4.pista = (X0, X1, CY, RM) => {
   const LR = X1 - X0, AR = Math.PI * RM, LT = LR * 2 + AR * 2;
-  const pos = (s, off = 0) => { let d = (((s % 1) + 1) % 1) * LT; const r = RM + off; if (d < LR) return [X0 + d, CY + r, 0]; d -= LR; if (d < AR) { const a = Math.PI / 2 - d / RM; return [X1 + Math.cos(a) * r, CY + Math.sin(a) * r, a - Math.PI / 2]; } d -= AR; if (d < LR) return [X1 - d, CY - r, Math.PI]; d -= LR; const a = -Math.PI / 2 - d / RM; return [X0 + Math.cos(a) * r, CY + Math.sin(a) * r, a - Math.PI / 2]; };
-  const prog = (x, y) => { if (x >= X0 && x <= X1) return y > CY ? (x - X0) / LT : (LR + AR + (X1 - x)) / LT; if (x > X1) { const a = Math.atan2(y - CY, x - X1); return (LR + (Math.PI / 2 - a) * RM) / LT; } let a = Math.atan2(y - CY, x - X0); if (a > 0) a -= TAU; return (LR * 2 + AR + (-Math.PI / 2 - a) * RM) / LT; };
+    const pos = (s, off = 0) => { let d = (((s % 1) + 1) % 1) * LT; const r = RM + off; if (d < LR) return [X0 + d, CY + r, 0]; d -= LR; if (d < AR) { const a = Math.PI / 2 - d / RM; return [X1 + Math.cos(a) * r, CY + Math.sin(a) * r, a - Math.PI / 2]; } d -= AR; if (d < LR) return [X1 - d, CY - r, Math.PI]; d -= LR; const a = -Math.PI / 2 - d / RM; return [X0 + Math.cos(a) * r, CY + Math.sin(a) * r, a - Math.PI / 2]; };
+    const prog = (x, y) => { if (x >= X0 && x <= X1) return y > CY ? (x - X0) / LT : (LR + AR + (X1 - x)) / LT; if (x > X1) { const a = Math.atan2(y - CY, x - X1); return (LR + (Math.PI / 2 - a) * RM) / LT; } let a = Math.atan2(y - CY, x - X0); if (a > 0) a -= TAU; return (LR * 2 + AR + (-Math.PI / 2 - a) * RM) / LT; };
+    return { pos, prog, LT }; };
+  const { pos, prog, LT } = W4.pista(X0, X1, CY, RM);
   const radio = (x, y) => hypot(x - clamp(x, X0, X1), y - CY); W4.PISTA = { pos, prog, radio, X0, X1, CY, RI, RO, RM, LT, VU };
   /* ---------- el carro de un mago ---------- */
   W4.carro = function (G, m, mx, my, ml, dt) { if (m.ca == null) { m.ca = 0; m.cv = 0; } if (m.ctrl) { const q = guia(G, m); mx = Math.cos(q); my = Math.sin(q); ml = 1; } const largada = !(G.cs && G.cs.st >= 1), o = G.mages[1 - m.idx], tr = (G.w4tr && G.w4tr[m.idx]) || 0; let vmax = largada ? 0 : 430;

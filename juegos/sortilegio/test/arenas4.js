@@ -1,0 +1,7 @@
+// fotos de los escenarios de duelo del Mundo 4, en calma y en pleno evento. MAP=reloj,troya [V=cel]
+const { chromium } = require('playwright'); const path = require('path');
+(async () => { const cel = process.env.V === 'cel', b = await chromium.launch(), p = await (await b.newContext({ viewport: cel ? { width: 844, height: 390 } : { width: 1280, height: 720 }, hasTouch: cel, isMobile: cel })).newPage(), errs = []; p.on('pageerror', e => errs.push(e.message + ' ' + (e.stack || '').split('\n')[1]));
+  await p.goto('file://' + path.resolve(__dirname, 'index.html')); await p.waitForTimeout(500);
+  for (const id of (process.env.MAP || 'delos,argo,corfu,olimpia,troya,reloj').split(',')) { await p.evaluate(id => { Game.start('duel', 2, { arena: id, chars: ['tenaro', 'icaria'] }); UI.show(null, false); Game.advance(4.5); const G = Game.G; G.mages.forEach(m => { m.hp = m.maxHp; }); }, id); await p.waitForTimeout(1500); await p.screenshot({ path: path.join(__dirname, 'shots', `ar-${id}${cel ? '-cel' : ''}.jpg`), type: 'jpeg', quality: 88 });
+    await p.evaluate(() => { const G = Game.G; G.ev.next = 0.05; Game.advance(3.1); for (const m of G.mages) m.hp = m.maxHp; }); await p.waitForTimeout(250); await p.screenshot({ path: path.join(__dirname, 'shots', `ar-${id}-ev${cel ? '-cel' : ''}.jpg`), type: 'jpeg', quality: 88 }); }
+  console.log('ERR', errs.slice(0, 4).join(' | ') || 'ninguno'); await b.close(); })();

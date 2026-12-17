@@ -132,7 +132,7 @@ const ArtW4 = (() => {
     const t = G.time, dt = Math.min(0.05, 1 / 60); drawUnder(x, G, t);
     const V = { x0: G._vx0 - 260, x1: G._vx1 + 260 };
     const TM = TEMA[G.A.theme]; if (TM && TM.objects) TM.objects(x, G, list, t);
-    for (const p of (G.L && G.L.props) || G.A.props || []) { if (p.x < V.x0 || p.x > V.x1 || p.gone) continue; if (PROP[p.k]) { list.push({ y: p.y + (p.dy || 6), draw: x => PROP[p.k](x, p, G, t) }); continue; } if (p.k === 'col') { const k = colKey(p.h, p.r, p.broken); list.push({ y: p.y + 6, draw: x => put(x, k, p.x, p.y) }); } else list.push({ y: p.y + (p.k === 'templo' ? -4 : 6), draw: x => put(x, p.k, p.x, p.y, p.s || 1) }); }
+    for (const p of (G.L && G.L.props) || G.A.props || []) { if (p.x < V.x0 || p.x > V.x1 || p.gone || (p.fijo && G.T.base[Terrain.idx(G.T, p.fijo[0], p.fijo[1])] !== TT.ROCK)) continue; if (PROP[p.k]) { list.push({ y: p.y + (p.dy || 6), draw: x => PROP[p.k](x, p, G, t) }); continue; } if (p.k === 'col') { const k = colKey(p.h, p.r, p.broken); list.push({ y: p.y + 6, draw: x => put(x, k, p.x, p.y) }); } else list.push({ y: p.y + (p.k === 'templo' ? -4 : 6), draw: x => put(x, p.k, p.x, p.y, p.s || 1) }); }
     for (const o of G.objs || []) {
       if (OBJ[o.t]) { OBJ[o.t](x, G, o, t, list); continue; }
       if (o.t === 'columna') { const k = colKey(o.h, o.r, 0), F = W4.FALL(o); if (!o.down) { const u = Math.min(1, o.fall / F), th = o.fall > 0 ? 0.16 + (Math.PI / 2 - 0.16) * u * u * u : o.tilt * 0.16, hk = G.cs && G.cs.hook >= 0 && G.objs[G.cs.hook] === o, sg = o.dx >= 0 ? 1 : -1; if (o.fall > 0) { x.save(); x.globalAlpha = 0.12 + 0.3 * u; x.fillStyle = '#3a2450'; x.beginPath(); x.ellipse(o.x + o.dx * o.h * 0.5, o.y, o.h * 0.5, o.r * (0.6 + u * 0.7), 0, 0, TAU); x.fill(); x.restore(); } else sombra(x, o.x, o.y, Math.min(260, o.h), o.r, 0.46);
@@ -174,7 +174,7 @@ const ArtW4 = (() => {
   /* ---------- EL HILO: una cuerda de verdad (nudos que cuelgan y rebotan) ---------- */
   const N = 18; let rope = null, lastR = 0;
   function over(x, G) {
-    const now = performance.now() / 1000, dt = Math.min(0.034, now - lastR); lastR = now; { const TM = TEMA[G.A.theme]; if (TM && TM.over) TM.over(x, G, G.time, dt || 1 / 60); if (ArtW4.overAll) ArtW4.overAll(x, G); } if (!W4.on(G)) { rope = null; return; } drawFrags(x, dt || 1 / 60);
+    const now = performance.now() / 1000, dt = Math.min(0.034, now - lastR); lastR = now; { const TM = TEMA[G.A.theme]; if (TM && TM.over) TM.over(x, G, G.time, dt || 1 / 60); if (ArtW4.overAll) ArtW4.overAll(x, G); } if (!W4.on(G)) { rope = null; if (G.A && G.A.world === 4) drawFrags(x, dt || 1 / 60); return; } drawFrags(x, dt || 1 / 60);
     const H = W4.hilo(G); if (!H) { rope = null; return; } const [a, b] = G.mages, d0 = b.x >= a.x ? 1 : -1, h = 40, P0 = [a.x + d0 * 13, a.y - h], P1 = [b.x - d0 * 13, b.y - h], c = H.hook, t = G.time;
     if (H.k <= 0.02) { rope = null; for (const [p, s] of [[P0, 1], [P1, -1]]) A.gold(x, q => { for (let i = 0; i <= 6; i++) q[i ? 'lineTo' : 'moveTo'](p[0] + s * d0 * i * 5 + Math.sin(t * 4 + i) * 2, p[1] + i * i * 1.1); }, 2.6, 0.5); return; }
     // puntos de descanso: recta (o por la columna) con un poquito de panza si están cerca

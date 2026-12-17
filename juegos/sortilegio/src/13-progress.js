@@ -22,6 +22,10 @@ const ACHIEVEMENTS = [
   { id: 'campAll', name: 'El páramo vuelve a brillar', text: 'Derrota a Tragaluz.' },
   { id: 'campW2', name: 'Señor de la luz y la sombra', text: 'Derrota a Buziraco en el Mundo 2.' },
   { id: 'campW3', name: 'El pergamino se cierra', text: 'Derrota a Orochi y al Borrón en el Mundo 3.' },
+  { id: 'campW4', name: 'El hilo, entero', text: 'Derrota a Cronos en el Mundo 4.' },
+  { id: 'w4carro', name: 'Corona de olivo', text: 'Gana la carrera del hipódromo (nivel 31).' },
+  { id: 'w4sigilo', name: 'Como sombras', text: 'Abre el portón de Troya sin que suene el cuerno ni una vez.' },
+  { id: 'w4stars', name: 'Ánfora perfecta', text: 'Consigue las 30 estrellas del Mundo 4.' },
   { id: 'w3seals', name: 'Ocho sellos', text: 'Encuentra los 8 sellos escondidos del Mundo 3.' },
   { id: 'sumo', name: 'Yokozuna', text: 'Gana un Sumo mágico 3 a 0.' },
   { id: 'starsAll', name: 'Constelación completa', text: 'Consigue todas las estrellas de la campaña.' },
@@ -56,7 +60,7 @@ const Progress = (() => {
     const w = r.winner;
     if (G.mode === 'duel' && w >= 0 && human(G, w)) { P.wins[G.chars[w]] = (P.wins[G.chars[w]] || 0) + 1; if (CHAR_ORDER.every(c => P.wins[c])) unlock(G, 'all6'); if (G.players === 1 && w === 0 && G.level >= 4 && !((Store.get('adv', [0, 0]) || [])[0] > 0)) unlock(G, 'hard'); }
     if (G.mode === 'hunt' && G.score) for (let i = 0; i < G.mages.length; i++) if (human(G, i) && G.score[i] >= 20) unlock(G, 'hunt');
-    if (r.camp && r.camp.win) { unlock(G, 'camp1'); if (r.camp.level === 9) unlock(G, 'campAll'); if (r.camp.level === 17) unlock(G, 'campW2'); if (Camp.LEVELS[r.camp.level] && Camp.LEVELS[r.camp.level].id === 'c26') unlock(G, 'campW3'); if (Camp.total() >= 30) unlock(G, 'stars30'); if (Camp.total() >= Camp.LEVELS.length * 3) unlock(G, 'starsAll'); }
+    if (r.camp && r.camp.win) { unlock(G, 'camp1'); if (r.camp.level === 9) unlock(G, 'campAll'); if (r.camp.level === 17) unlock(G, 'campW2'); { const id = Camp.LEVELS[r.camp.level] && Camp.LEVELS[r.camp.level].id; if (id === 'c26') unlock(G, 'campW3'); if (id === 'c36') unlock(G, 'campW4'); if (id === 'c31') unlock(G, 'w4carro'); if (id === 'c33' && G && G.cs && !G.cs.alN) unlock(G, 'w4sigilo'); if (Camp.LEVELS.every(q => q.world !== 4 || Camp.best(q.id) >= 3)) unlock(G, 'w4stars'); } if (Camp.total() >= 30) unlock(G, 'stars30'); if (Camp.total() >= Camp.LEVELS.length * 3) unlock(G, 'starsAll'); }
     save();
   }
   /* ---------- Escuela de magia ---------- */

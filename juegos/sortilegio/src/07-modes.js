@@ -25,17 +25,17 @@ const Modes = (() => {
     G.roundT = 0; G.ring = null; G.goals = null; G.score = G.mages.map(() => 0); G.runes = []; G.runeT = 9; G.respawn = G.mages.map(() => 0); G.tejo = null; G.altar = null; G.huntN = 0; G.dohyo = null;
     const T = G.T, W = T.W, H = T.H;
     if (G.mode === 'tejo') {
-      G.goals = [{ x: 105, y: H / 2, r: 62 }, { x: W - 105, y: H / 2, r: 62 }];
+      const gx = G.A.golX || 105; G.goals = [{ x: gx, y: H / 2, r: 62 }, { x: W - gx, y: H / 2, r: 62 }];
       G.sources = G.sources.filter(s => hypot(s.x - W / 2, s.y - H / 2) > 120);
       for (const g of G.goals) Terrain.forCircle(T, g.x, g.y, 90, i => { T.base[i] = TT.STONE; T.wall[i] = 0; });
       Terrain.forCircle(T, W / 2, H / 2, 60, i => { if (T.base[i] === TT.ROCK || T.base[i] === TT.BUSH) T.base[i] = TT.STONE; });
-      newTejo(G); G.mages[0].x = 240; G.mages[1].x = W - 240; G.mages.forEach(m => { m.y = H / 2; m.spawn = [m.x, m.y]; });
+      newTejo(G); G.mages[0].x = gx + 135; G.mages[1].x = W - gx - 135; G.mages.forEach(m => { m.y = H / 2; m.spawn = [m.x, m.y]; });
       T.ver++;
     }
     if (G.mode === 'hunt') { for (let k = 0; k < 5; k++) spawnSpirit(G); G.huntN = 0; }
     // Sumo mágico: el dohyō en el centro (se despeja), casi sin daño y con empujones mucho más fuertes
     if (G.mode === 'sumo') {
-      const r = Math.min(290, H * 0.36); G.dohyo = { x: W / 2, y: H / 2, r, ry: r * 0.7, wait: 0 };
+      const r = Math.min(G.A.dohyo || 290, H * 0.36); G.dohyo = { x: W / 2, y: H / 2, r, ry: r * 0.7, wait: 0 };
       Terrain.forCircle(T, W / 2, H / 2, r + 70, i => { const b = T.base[i]; if (b === TT.ROCK || b === TT.BUSH || b === TT.DEEP || b === TT.CHASM || b === TT.LAVA || b === TT.SHALLOW) T.base[i] = TT.DIRT; T.wall[i] = 0; }); T.base0 = T.base.slice(); T.ver++;
       sumoPlace(G); for (const m of G.mages) { m.dmgMul = (m.dmgMul || 1) * 0.2; m.knockMul *= 1.75; }
     }

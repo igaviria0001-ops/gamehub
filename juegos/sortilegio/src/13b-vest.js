@@ -38,6 +38,12 @@ const Vestidor = (() => {
   U('kitsune', 'epico', 'Vence a la Kitsune (Mundo 3).', 'Piel de zorra blanca con marcas rojas, fuegos de zorro por dentro y nueve colas que se abren detrás.', L('c21'));
   U('raijin', 'legendario', 'Vence a Raijin y Fujin (Mundo 3).', 'Nubes y tomoe de oro que cruzan relámpagos. Un anillo de tambores del trueno y estela de viento.', L('c24'));
   U('sumi', 'mitico', 'Vence a Orochi y al Borrón, el final del Mundo 3.', 'Tinta viva sobre papel de arroz que corre y gotea. Detrás se pinta solo un ensō, y al caminar deja una pincelada.', L('c26'));
+  const E4 = c => Camp.LEVELS.reduce((a, q) => a + (q.world === 4 ? c.camp[q.id] || 0 : 0), 0);
+  U('talos', 'epico', 'Vence a Talos (Mundo 4).', 'Placas de bronce remachadas con su pátina, y la vena de icor que late. Dos aros de bronce que giran.', L('c29'));
+  U('medusa', 'legendario', 'Vence a Medusa (Mundo 4).', 'Escamas verdes y oro. Nueve serpientes se abren detrás y voltean a mirar; al correr deja mármol.', L('c32'));
+  U('anfora', 'legendario', 'Vence a Cronos, el final del Mundo 4.', 'Cerámica de figuras negras que CORREN alrededor de la túnica, y cascos que se rompen y se vuelven a pegar con oro.', L('c36'));
+  U('icaro', 'legendario', 'Sube la escalera del Olimpo (nivel 35) con 3 estrellas.', 'Plumas y cera que gotea. Dos alas enormes con el sol detrás y estela de plumas.', c => (c.camp.c35 || 0) >= 3, c => [c.camp.c35 || 0, 3]);
+  U('hilo', 'mitico', 'Consigue las 30 estrellas del Mundo 4.', 'Un cielo de constelaciones que una aguja va cosiendo con hilo de oro. Tres husos lo rodean y, al caminar, deja el hilo.', c => E4(c) >= 30, c => [E4(c), 30]);
   const SEALS = () => Object.keys(Store.get('w3seals', {})).length;
   U('estaciones', 'mitico', 'Encuentra los 8 sellos escondidos del Mundo 3.', 'La tela pasa por primavera, verano, otoño e invierno, y lo que vuela a su alrededor cambia con ella.', c => SEALS() >= 8, c => [SEALS(), 8]);
 

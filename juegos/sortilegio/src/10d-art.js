@@ -78,7 +78,7 @@ const Art = (() => {
     for (const u of G.units) { if (u instanceof Creature && u.alive) list.push({ y: u.y, draw: x => ArtCreature.draw(x, G, u) }); else if (u.obj === 'tejo' || u.obj === 'stone') list.push({ y: u.y, draw: x => Modes.drawTejo(x, G, u) }); else if (u.obj === 'dummy') list.push({ y: u.y, draw: x => dummy(x, G, u) }); }
     ArtGround.tallItems(G, view, list);
     Modes.drawRunes(G, list);
-    if (G.mode === 'camp') Camp.draw(ctx, G, list);
+    if (G.mode === 'camp') Camp.draw(ctx, G, list); else if (G.A && G.A.world === 4) ArtW4.objects(ctx, G, list); // (escenarios del Mundo 4: adornos y su evento)
     if (G.sea) ArtInk.items(G, list);
     ArtSpells.items(G, list); ArtSpells2.items(G, list); ArtEarth.items(G, list); ArtM4.items(G, list);
     list.sort((a, b) => a.y - b.y);
