@@ -31,10 +31,14 @@ const ArtMage = (() => {
     tota: { robe: '#12393e', robe2: '#041214', trim: '#7af0d0', lining: '#c443a6', panel: '#0a2428', skin: '#7a9a94', eye: '#9affe0', cape: '#17484c', cape2: '#04100f', scale: 1.05, build: 1.12, head: 'kelp', peak: 13, pect: 'fish', motif: 'waves', aura: 'shade' },
     // 3.0 — Mundo 3
     fuji: { robe: '#24305e', robe2: '#0a0e22', trim: '#f4f0e6', lining: '#e8503a', panel: '#141c40', skin: '#b8906a', eye: '#ffd0a0', cape: '#efece4', cape2: '#7a8aa6', scale: 1.04, build: 1.12, head: 'wrap', peak: 12, pect: 'sun', motif: 'waves', aura: 'drop' },
+    tenaro: { robe: '#2f2a34', robe2: '#0b090e', trim: '#c9a25a', lining: '#c443a6', panel: '#17131d', skin: '#6a6460', eye: '#ff8ae0', cape: '#453d4a', cape2: '#0d0a11', scale: 1.08, build: 1.28, head: 'none', peak: 11, pect: 'moon', motif: 'cracks', aura: 'shade', adorn: 'puerta', adornC: 'piedra' },
+    icaria: { robe: '#f4efe2', robe2: '#a08a5e', trim: '#f2b844', lining: '#7ae8d0', panel: '#c8963a', skin: '#b88258', eye: '#fff2b0', cape: '#fffaf0', cape2: '#c8b48a', scale: 0.98, build: 0.9, head: 'none', peak: 12, pect: 'sun', motif: 'stars', aura: 'glint', float: true, adorn: 'alas', adornC: 'cera' },
     yoshino: { robe: '#e8a0b8', robe2: '#7a3a52', trim: '#fff6f8', lining: '#7ac88a', panel: '#5a2a3a', skin: '#c89a7a', eye: '#ffd8ea', cape: '#f6c6d6', cape2: '#a85a78', scale: 0.98, build: 0.92, head: 'flowers', peak: 14, pect: 'leaf', motif: 'flowers', aura: 'petal' },
   };
   // atuendos: se ganan venciendo duelos con cada mago (2 y 6 victorias)
   const SKINS = {
+    tenaro: [{ name: 'Guardián de la puerta' }, { name: 'Mármol fúnebre', robe: '#e6ded2', robe2: '#6e6260', cape: '#f4ece0', cape2: '#857674', trim: '#d8a83c', panel: '#3a2c38', lining: '#ffce6e', eye: '#ffd88a', adornC: 'marmol' }, { name: 'Aguas de Estigia', robe: '#163432', robe2: '#040e0e', cape: '#1e4642', cape2: '#030b0b', trim: '#8affd8', panel: '#0a1e1e', lining: '#4affc0', eye: '#b8ffe8', adornC: 'estigia' }],
+    icaria: [{ name: 'Alas de cera' }, { name: 'Golondrina', robe: '#22407a', robe2: '#081430', cape: '#2c509a', cape2: '#0a1838', trim: '#f4f8ff', panel: '#f0e6d8', lining: '#ff7a5a', eye: '#d8ecff', adornC: 'golondrina' }, { name: 'Ocaso de Creta', robe: '#e0683c', robe2: '#5a1438', cape: '#ff9a5a', cape2: '#6a1a44', trim: '#ffe6a8', panel: '#4a1038', lining: '#ffd25a', eye: '#fff0b8', adornC: 'ocaso' }],
     candela: [{ name: 'Llanera' }, { name: 'Brasa negra', robe: '#3a2c30', robe2: '#0e080a', cape: '#4a3236', cape2: '#0a0506', trim: '#ff9a3a', panel: '#1a0e0c', lining: '#ff5a1a', eye: '#ff7a2a' }, { name: 'Sol de los venados', robe: '#d8b048', robe2: '#6a4410', cape: '#f0d070', cape2: '#7a5010', trim: '#fff6d0', panel: '#8a2a14', lining: '#ff6a2a', eye: '#fff2b0' }],
     yuma: [{ name: 'Aprendiz' }, { name: 'Manto del Mohán', robe: '#2a4a2e', robe2: '#0a160c', cape: '#33563a', cape2: '#081008', trim: '#e8c860', panel: '#10220e', lining: '#7ad86a', eye: '#b8ff9a' }, { name: 'Aguacero', robe: '#9ab8d0', robe2: '#3a5a78', cape: '#c8dcec', cape2: '#4a6a88', trim: '#ffffff', panel: '#2a4a6a', lining: '#5ae0ff', eye: '#e8fbff' }],
     frailejon: [{ name: 'Pajonal' }, { name: 'Escarcha', robe: '#a8c0cc', robe2: '#3a5260', cape: '#c8dce4', cape2: '#40586a', trim: '#ffffff', panel: '#5a7484', lining: '#9ff0ff', eye: '#bff6ff' }, { name: 'Otoño', robe: '#8a4a22', robe2: '#2e1206', cape: '#a8602c', cape2: '#3a1606', trim: '#ffd27a', panel: '#4a1e08', lining: '#ffb04a', eye: '#ffe07a' }],
@@ -547,7 +551,9 @@ const ArtMage = (() => {
     }
     if (lev) x.translate(0, -lev);
     if (Lk.aura2) Vest.drawAura(x, Lk.aura2, 0, -40 * S, 33 * S, t, 0);
+    if (Lk.adorn) ArtM4.adorn(x, Lk, m, t, 0);
     const { fx, moving } = figure(x, G, m, Lk, t, dt);
+    if (Lk.adorn) ArtM4.adorn(x, Lk, m, t, 1);
     if (Lk.aura2) Vest.drawAura(x, Lk.aura2, 0, -40 * S, 33 * S, t, 1);
     if (ready) { x.save(); x.globalCompositeOperation = 'lighter'; const gg = x.createRadialGradient(0, -46, 4, 0, -46, 56); gg.addColorStop(0, 'rgba(255,220,130,0.22)'); gg.addColorStop(1, 'rgba(255,220,130,0)'); x.fillStyle = gg; x.beginPath(); x.ellipse(0, -46, 34 * B, 58, 0, 0, TAU); x.fill(); x.restore(); }
     // estados
@@ -628,7 +634,7 @@ const ArtMage = (() => {
     x.globalCompositeOperation = 'source-over';
     const s = R / 21; menuG.time = t;
     x.translate(X, Y - R * 0.02 + 76 * s * Lk.scale); x.scale(s, s);
-    m.vx = 0; m.vy = 0; figure(x, menuG, m, Lk, t, 1 / 60);
+    m.vx = 0; m.vy = 0; if (Lk.adorn) ArtM4.adorn(x, Lk, m, t, 0); figure(x, menuG, m, Lk, t, 1 / 60); if (Lk.adorn) ArtM4.adorn(x, Lk, m, t, 1);
     x.restore();
   }
   // estrado de piedra con grabados finos que giran (para los menús)
@@ -675,7 +681,7 @@ const ArtMage = (() => {
     m.hands[0].hold = 0.35 + 0.1 * Math.sin(t * 1.4); m.hands[1].hold = 0.35 + 0.1 * Math.sin(t * 1.4 + 1.5); m.vx = Math.sin(t * 0.7) * 40; menuG.time = t;
     x.save(); x.translate(cx, gy); x.scale(s, s);
     const sh = x.createRadialGradient(0, 2, 2, 0, 2, 28); sh.addColorStop(0, 'rgba(0,0,0,0.75)'); sh.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = sh; x.beginPath(); x.ellipse(0, 2, 30, 10, 0, 0, TAU); x.fill();
-    m._show = true; if (Lk.aura2) Vest.drawAura(x, Lk.aura2, 0, -40 * Lk.scale, 33 * Lk.scale, t, 0); figure(x, menuG, m, Lk, t, 1 / 60); if (Lk.aura2) Vest.drawAura(x, Lk.aura2, 0, -40 * Lk.scale, 33 * Lk.scale, t, 1); x.restore();
+    m._show = true; if (Lk.aura2) Vest.drawAura(x, Lk.aura2, 0, -40 * Lk.scale, 33 * Lk.scale, t, 0); if (Lk.adorn) ArtM4.adorn(x, Lk, m, t, 0); figure(x, menuG, m, Lk, t, 1 / 60); if (Lk.adorn) ArtM4.adorn(x, Lk, m, t, 1); if (Lk.aura2) Vest.drawAura(x, Lk.aura2, 0, -40 * Lk.scale, 33 * Lk.scale, t, 1); x.restore();
     // bruma de color a los pies
     x.globalCompositeOperation = 'lighter'; for (const [E_, ox] of [[E, -0.3], [E2, 0.3]]) { const fx0 = cx + H * ox + Math.sin(t * 0.5 + ox * 9) * H * 0.05, g = x.createRadialGradient(fx0, gy + H * 0.04, 0, fx0, gy + H * 0.04, H * 0.34); g.addColorStop(0, E_.c1 + '2e'); g.addColorStop(1, E_.c1 + '00'); x.fillStyle = g; x.save(); x.translate(0, gy + H * 0.04); x.scale(1, 0.4); x.translate(0, -(gy + H * 0.04)); x.beginPath(); x.arc(fx0, gy + H * 0.04, H * 0.34, 0, TAU); x.fill(); x.restore(); }
     x.globalCompositeOperation = 'source-over';
@@ -695,7 +701,7 @@ const ArtMage = (() => {
     x.globalAlpha = al; x.scale(s, s);
     const sh = x.createRadialGradient(0, 2, 2, 0, 2, 28); sh.addColorStop(0, 'rgba(0,0,0,0.75)'); sh.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = sh; x.beginPath(); x.ellipse(0, 2, 30, 10, 0, 0, TAU); x.fill();
     if (Lk.aura2) Vest.drawAura(x, Lk.aura2, 0, -40 * Lk.scale, 33 * Lk.scale, t, 0);
-    figure(x, menuG, m, Lk, t, 1 / 60);
+    if (Lk.adorn) ArtM4.adorn(x, Lk, m, t, 0); figure(x, menuG, m, Lk, t, 1 / 60); if (Lk.adorn) ArtM4.adorn(x, Lk, m, t, 1);
     if (Lk.aura2) Vest.drawAura(x, Lk.aura2, 0, -40 * Lk.scale, 33 * Lk.scale, t, 1);
     x.restore();
   }
@@ -703,7 +709,7 @@ const ArtMage = (() => {
   function figureOnly(x, cid, X, Y, s, t, dir, skin = 0, shadow = 0) {
     const m = fake(cid, 'f' + dir), Lk = look(cid, skin); m.face = Math.PI / 2 - dir * 0.5; m.hands[0].hold = 0.36; m.hands[1].hold = 0.36; m.vx = Math.sin(t * 0.7 + dir) * 40; m._show = true; menuG.time = t; x.save(); x.translate(X, Y); x.scale(s, s);
     if (shadow) { const g = x.createRadialGradient(0, 0, 2, 0, 0, 30); g.addColorStop(0, `rgba(50,30,70,${shadow})`); g.addColorStop(1, 'rgba(50,30,70,0)'); x.save(); x.translate(6, 2); x.scale(1.2, 0.34); x.fillStyle = g; x.beginPath(); x.arc(0, 0, 30, 0, TAU); x.fill(); x.restore(); }
-    if (Lk.aura2) Vest.drawAura(x, Lk.aura2, 0, -40 * Lk.scale, 33 * Lk.scale, t, 0); figure(x, menuG, m, Lk, t, 1 / 60); if (Lk.aura2) Vest.drawAura(x, Lk.aura2, 0, -40 * Lk.scale, 33 * Lk.scale, t, 1); x.restore();
+    if (Lk.aura2) Vest.drawAura(x, Lk.aura2, 0, -40 * Lk.scale, 33 * Lk.scale, t, 0); if (Lk.adorn) ArtM4.adorn(x, Lk, m, t, 0); figure(x, menuG, m, Lk, t, 1 / 60); if (Lk.adorn) ArtM4.adorn(x, Lk, m, t, 1); if (Lk.aura2) Vest.drawAura(x, Lk.aura2, 0, -40 * Lk.scale, 33 * Lk.scale, t, 1); x.restore();
   }
   return { draw, marker, portrait, showcase, hero, figureOnly, orb, L, SKINS, SKIN_NEED, OUTFITS, OUTFIT_ORDER, look };
 })();

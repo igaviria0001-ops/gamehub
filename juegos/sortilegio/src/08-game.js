@@ -143,7 +143,7 @@ const Game = (() => {
       // el mismo orden de siempre (sin conexión, idéntico a antes del juego en línea)
       if (Game.tap) Game.tap(e);
       if (fwd) { NetGame.fwd(e); from(); }
-      FX.onEvent(G, e);
+      FX.onEvent(G, e); ArtM4.onEvent(G, e);
       Sound.onEvent(G, e);
       if (fwd) own();
       if (G.mode === 'camp') Camp.onEvent(G, e);
@@ -182,7 +182,7 @@ const Game = (() => {
   }
   // en línea, remoto: eventos que llegan del anfitrión (efectos, sonidos y logros de los magos de este aparato)
   function clientEvents(list) {
-    for (const e of list) { FX.onEvent(G, e); Sound.onEvent(G, e); Progress.onEvent(G, e); visual(e); }
+    for (const e of list) { FX.onEvent(G, e); ArtM4.onEvent(G, e); Sound.onEvent(G, e); Progress.onEvent(G, e); visual(e); }
     while (G.pops.length > 7) G.pops.shift();
   }
 
@@ -239,7 +239,7 @@ const Game = (() => {
       else { if (G.hitStop > 0) G.hitStop -= dt; else acc += dt * G.slowK; let n = 0;
       while (acc >= DT && n < 10) { step(DT); acc -= DT; n++; }
       if (n >= 10) acc = 0; }
-      FX.update(G, dt);
+      FX.update(G, dt); ArtM4.track(G);
       for (const p of G.pops) p.t += dt; if (G.granFx) G.granFx.t += dt; G.pops = G.pops.filter(p => p.t < (p.big ? 1.6 : 1.1));
       if (G.banner) { if (G.state === 'roundEnd') G.banner.t += dt; else if (!remote) G.banner = null; } // (el letrero es solo del final de ronda)
       updateCamera(dt);

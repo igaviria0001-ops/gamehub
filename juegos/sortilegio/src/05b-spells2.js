@@ -190,7 +190,7 @@ const Spells2 = (() => {
           for (const p of G.spells) if (p.t === 'proj' && !p.dead && p.team !== s.team && hypot(p.x - s.x, p.y - s.y) < S.r + (p.r || 10)) Spells.endProj(G, p, true);
           s.x1 = s.x; s.y1 = s.y; s.life -= dt;
           if (s.life <= 0 || !m || !m.alive || !(m.dash && m.dash.t > 0 && m.dash.comet)) {
-            s.phase = 1; s.life = S.trail;
+            s.phase = 1; s.life = S.trail; if (m && m.alive && m.tr.wings && !(m.st.burn > 0)) { m.buff.wings = m.tr.wings; G.events.push({ type: 'wings', x: m.x, y: m.y, who: m.idx }); }
             for (const v of G.units) if (foe(s, v) && hypot(v.x - s.x, v.y - s.y) < S.burstR + v.r) hit(G, s, v, S.burst * s.P, { el: 'light', dazzle: 0.4, knock: 260, kx: v.x - s.x, ky: v.y - s.y });
             G.fx.push({ type: 'cometBurst', x: s.x, y: s.y, r: S.burstR, ang: s.ang }); G.events.push({ type: 'cometBurst', x: s.x, y: s.y });
           }

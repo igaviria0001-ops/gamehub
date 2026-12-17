@@ -69,7 +69,7 @@ const Art = (() => {
     }
     Modes.drawUnder(ctx, G);
     Cine.under(ctx, G);
-    ArtSpells.under(ctx, G); ArtSpells2.under(ctx, G); ArtEarth.under(ctx, G); ArtEpic.under(ctx, G);
+    ArtSpells.under(ctx, G); ArtSpells2.under(ctx, G); ArtEarth.under(ctx, G); ArtEpic.under(ctx, G); ArtM4.under(ctx, G);
     // lo alto, ordenado por profundidad
     const list = [];
     for (const s of G.sources) list.push({ y: s.y + 4, draw: x => source(x, G, s) });
@@ -80,11 +80,11 @@ const Art = (() => {
     Modes.drawRunes(G, list);
     if (G.mode === 'camp') Camp.draw(ctx, G, list);
     if (G.sea) ArtInk.items(G, list);
-    ArtSpells.items(G, list); ArtSpells2.items(G, list); ArtEarth.items(G, list);
+    ArtSpells.items(G, list); ArtSpells2.items(G, list); ArtEarth.items(G, list); ArtM4.items(G, list);
     list.sort((a, b) => a.y - b.y);
     Post.shadows(ctx, G, th);
     for (const it of list) it.draw(ctx);
-    ArtSpells.over(ctx, G); ArtSpells2.over(ctx, G); ArtEarth.over(ctx, G); ArtEpic.over(ctx, G); Cine.over(ctx, G); if (typeof ArtW4 !== 'undefined') ArtW4.over(ctx, G);
+    ArtSpells.over(ctx, G); ArtSpells2.over(ctx, G); ArtEarth.over(ctx, G); ArtEpic.over(ctx, G); ArtM4.over(ctx, G); Cine.over(ctx, G); if (typeof ArtW4 !== 'undefined') ArtW4.over(ctx, G);
     ArtSpells.shapes(ctx, G);
     ArtSpells.parts(ctx);
     // niebla que se mueve

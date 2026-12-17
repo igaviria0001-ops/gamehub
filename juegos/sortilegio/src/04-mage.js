@@ -181,13 +181,15 @@ class Mage extends Unit {
     for (const h of this.hands) { if (h.cd > 0) h.cd = Math.max(0, h.cd - dt * (this.cdK || 1)); if (h.deny > 0) h.deny -= dt; }
     const hk = this.buff.haste > 0 ? 2 : 1; if (this.buff.haste > 0) { this.buff.haste -= dt; for (const h of this.hands) if (h.cd > 0) h.cd = Math.max(0, h.cd - dt); }
     if (this.buff.shieldT > 0) { this.buff.shieldT -= dt; if (this.buff.shieldT <= 0) this.buff.shield = 0; }
+    if (this.buff.wings > 0) { this.buff.wings -= dt; if (st.burn > 0) { this.buff.wings = 0; G.pops.push({ x: this.x, y: this.y - 80, text: '¡Se derritieron las alas!', t: 0, color: '#ffcf7a', small: true }); } } // Icaria: Alas de cera
     if (this.rec > 0) this.rec -= dt; if (this.castT > 0) this.castT -= dt; if (this.impulse > 0) this.impulse -= dt; if (this.dash.gap > 0) this.dash.gap -= dt;
     if (this.dash.charges < this.dashN) { this.dash.cd -= dt * hk; if (this.dash.cd <= 0) { this.dash.charges++; this.dash.cd = this.dash.charges < this.dashN ? this.dashMax : 0; } }
     const locked = G.state !== 'play' || this.busy;
     // ---- suelo ----
     const ci = Terrain.idx(T, this.x, this.y);
     let spd = 230 * this.C.speed * (this.buff.haste > 0 ? 1.15 : 1), acc = 22, noDash = false;
-    if (ci >= 0 && !(st.sunk > 0)) {
+    if (this.buff.wings > 0) spd *= 1.2;
+    if (ci >= 0 && !(st.sunk > 0) && !(this.buff.wings > 0)) {
       const b = T.base[ci];
       if (T.ice[ci] > 0) acc = this.tr.iceWalk ? 22 : 2.4;
       else if ((b === TT.DEEP) && T.ice[ci] <= 0) { spd *= this.tr.waterSpeed ? 1.0 : 0.56; noDash = true; this.soak(G, 1.5); }

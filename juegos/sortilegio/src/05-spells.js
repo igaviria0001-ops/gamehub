@@ -39,6 +39,10 @@ const Spells = (() => {
     if (el === 'bolt' && u.st.wet > 0) { d *= o.noWet ? 1.25 : 1.6; Combos.add(G, by, 'electrocutado', u); }
     if (!o.tick && u.lastSpell && u.lastSpell.by === by && u.lastSpell.id !== s.id && G.time - u.lastSpell.t < 0.35 && by >= 0) Combos.add(G, by, 'doblegolpe', u);
     if (!o.tick) u.lastSpell = { by, id: s.id, t: G.time };
+    // Icaria: su luz abre las tormentas de arena (cada golpe les quita un pedazo)
+    if (bm && bm.tr.wings && el === 'light' && !o.tick && u.isMage) for (const q of G.spells) if (q.t === 'sandstorm' && !q.dead && q.by === u.idx) { q.life -= 1.9; G.fx.push({ type: 'flashRing', x: u.x, y: u.y - 20, el: 'light', r: 70 }); }
+    // Ténaro: la Piedra sobre un rival con su maleficio lo hunde (Peso de tumba)
+    if (bm && bm.tr.tomb && el === 'earth' && !o.tick && u.st.hex > 0 && !(u.st.sunk > 0) && !G.spells.some(q => q.t === 'sandstorm' && !q.dead && q.by === u.idx)) { u.root(bm.tr.tomb); u.stun(0.12); G.events.push({ type: 'tomb', x: u.x, y: u.y, who: by }); }
     const dealt = u.hurt(G, d, { by, el, dot: !!o.tick, fk: s.fusion || null, sk: s.sk || s.fusion || null });
     if (!u.alive) return dealt;
     if (o.dazzle) { if (u.isMage) { if (!(u.imm && u.imm.blind > 0)) u.st.blind = Math.max(u.st.blind, o.dazzle * (bm && bm.tr.dazzleMul || 1)); } else u.slow(o.dazzle * 2.5, 0.55); G.fx.push({ type: 'dazzle', x: u.x, y: u.y - 30 }); }

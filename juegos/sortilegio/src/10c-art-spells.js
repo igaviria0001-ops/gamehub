@@ -66,6 +66,8 @@ const ArtSpells = (() => {
       if (s.t === 'proj' || s.t === 'lob' || s.t === 'vortex' || s.t === 'firenado') { x.save(); x.globalCompositeOperation = 'lighter'; x.translate(s.x, gy); x.rotate(t * 4); x.strokeStyle = 'rgba(255,233,160,0.85)'; x.lineWidth = 2; const rr = (s.r || 20) * 1.5 + 6; x.beginPath(); x.ellipse(0, 0, rr, rr * 0.75, 0, 0, TAU); x.stroke(); x.fillStyle = '#fff3c4'; for (let k = 0; k < 6; k++) { const a = k / 6 * TAU; x.beginPath(); x.moveTo(Math.cos(a) * rr, Math.sin(a) * rr * 0.75 - 3); x.lineTo(Math.cos(a) * rr + 2.4, Math.sin(a) * rr * 0.75); x.lineTo(Math.cos(a) * rr, Math.sin(a) * rr * 0.75 + 3); x.lineTo(Math.cos(a) * rr - 2.4, Math.sin(a) * rr * 0.75); x.fill(); } x.restore(); }
       if (Math.random() < 0.8) FX.P({ x: s.x + (Math.random() - 0.5) * 22, y: s.y + (Math.random() - 0.5) * 8, z: 14 + Math.random() * 22, vz: 20, g: 0, life: 0.6, size: 2.4, color: Math.random() < 0.5 ? '#ffe9a0' : E2.c0, kind: 'ember' });
     }
+    if (s.t === 'proj' && ArtM4.proj(x, G, s)) return;
+    if (s.t === 'vortex') ArtM4.vortex(x, G, s);
     if (s.t === 'proj') {
       const a = Math.atan2(s.vy, s.vx), sp = hypot(s.vx, s.vy), Y = s.ground ? s.y : s.y - 18, E = EC(s.el);
       if (!s.ground) { x.fillStyle = 'rgba(8,6,20,0.3)'; x.beginPath(); x.ellipse(s.x, s.y + 2, s.r * 0.9, s.r * 0.4, 0, 0, TAU); x.fill(); }

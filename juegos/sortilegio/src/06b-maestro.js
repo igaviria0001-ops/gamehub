@@ -24,7 +24,7 @@ const MAESTRO = {
 const MAESTRO_DE = {
   candela: { w: [1, 0.8, 2.4] }, cocuy: { w: [1, 0.6, 3] }, galeras: { w: [1, 0.7, 3.3], dist: 1.1 }, zuhe: { w: [1, 0.6, 2.8], dist: 1.2 },
   chia: { w: [1.3, 1, 3], dist: 1.2 }, tota: { w: [1.2, 1.1, 2.4], dist: 1.25 }, fuji: { w: [1.2, 1.2, 2], dist: 1.2 }, yoshino: { w: [1.2, 0.5, 2.4], dist: 1.1 },
-  tatacoa: { w: [1, 0.5, 3.2] },
+  tatacoa: { w: [1, 0.5, 3.2] }, tenaro: { w: [1.2, 0.6, 2.8] }, icaria: { w: [1.1, 0.8, 2.6], dist: 1.1 },
 };
 class Maestro extends Bot {
   constructor(cid) {

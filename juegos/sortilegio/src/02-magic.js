@@ -114,8 +114,14 @@ const CHARS = {
   // 3.0 — magos del Mundo 3 (los que faltaban de los elementos de siempre)
   fuji:      { name: 'Fuji', title: 'monje del monte sagrado', hands: ['fire', 'water'], hp: 140, speed: 1.0, sig: 'fire+water', trait: 'EQUILIBRIO: si alterna fuego y agua, cada hechizo pega 15 % más; dentro de su Vapor se cura.', look: 'fuji' },
   yoshino:   { name: 'Yoshino', title: 'guardiana de los cerezos', hands: ['plant', 'wind'], hp: 114, speed: 1.1, sig: 'wind+plant', trait: 'PÉTALOS AL VIENTO: su enjambre lleva 4 pétalos más y corre más rápido sobre hierba y hojarasca.', look: 'yoshino' },
+  // 4.0 — magos del Mundo 4 (los de Grecia)
+  tenaro:    { name: 'Ténaro', title: 'guardián de la puerta', hands: ['earth', 'shadow'], hp: 145, speed: 0.95, sig: 'earth+shadow', trait: 'PESO DE TUMBA: si el rival lleva su maleficio, la Piedra lo hunde en el suelo medio segundo.', look: 'tenaro' },
+  icaria:    { name: 'Icaria', title: 'la que voló hacia el sol', hands: ['wind', 'light'], hp: 126, speed: 1.12, sig: 'wind+light', trait: 'ALAS DE CERA: después del Cometa vuela 2,5 segundos: corre más y pasa sobre agua, lava y vacío (si la queman, las pierde). Su luz atraviesa las tormentas de arena.', look: 'icaria' },
 };
-const CHAR_ORDER = ['candela', 'yuma', 'frailejon', 'purace', 'iguaque', 'catatumbo', 'cocuy', 'tatacoa', 'galeras', 'zuhe', 'chia', 'mapale', 'tota', 'fuji', 'yoshino'];
+const CHAR_ORDER = ['candela', 'yuma', 'frailejon', 'purace', 'iguaque', 'catatumbo', 'cocuy', 'tatacoa', 'galeras', 'zuhe', 'chia', 'mapale', 'tota', 'fuji', 'yoshino', 'tenaro', 'icaria'];
+// qué jefe de la campaña hay que vencer para ganarse a cada mago (los demás están desde el principio)
+const JEFE_DE = { c10: ['Tragaluz', 10, 1], c18: ['Buziraco', 18, 2], c26: ['Orochi y el Borrón', 26, 3] };
+const CHAR_LOCK = { zuhe: 'c10', chia: 'c10', mapale: 'c10', tota: 'c10', fuji: 'c18', yoshino: 'c18', tenaro: 'c26', icaria: 'c26' };
 // lo que cada rasgo cambia (Mage los lee)
 const TRAITS = {
   candela: { burnMul: 1.85, dashFire: 1, aviva: 6 },
@@ -133,4 +139,6 @@ const TRAITS = {
   tota: { shadowLeech: 0.32, waterSpeed: 1.15 },
   fuji: { balance: 1.15, vaporHeal: 2.5 },
   yoshino: { petalN: 4, grassSpeed: 1.12 },
+  tenaro: { tomb: 0.42, knockMul: 0.8 },
+  icaria: { wings: 2.5 },
 };

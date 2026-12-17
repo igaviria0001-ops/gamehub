@@ -24,7 +24,7 @@ const VOICES = {
   candela: { f0: 220, fs: 1.12, rate: 12 }, yuma: { f0: 172, fs: 1.02, rate: 11 }, frailejon: { f0: 112, fs: 0.86, rate: 9, breath: 0.2 }, purace: { f0: 104, fs: 0.84, rate: 10, rasp: 0.25 },
   iguaque: { f0: 236, fs: 1.15, rate: 11, breath: 0.2 }, catatumbo: { f0: 132, fs: 0.9, rate: 12, rasp: 0.15 }, cocuy: { f0: 205, fs: 1.08, rate: 11 }, tatacoa: { f0: 124, fs: 0.9, rate: 10, breath: 0.3 },
   galeras: { f0: 110, fs: 0.86, rate: 11, rasp: 0.3 }, zuhe: { f0: 245, fs: 1.18, rate: 12, verb: 0.2 }, chia: { f0: 262, fs: 1.2, rate: 10, echo: 0.2 }, mapale: { f0: 186, fs: 1.04, rate: 13, breath: 0.25 },
-  tota: { f0: 160, fs: 0.98, rate: 9, echo: 0.2 }, fuji: { f0: 134, fs: 0.92, rate: 10 }, yoshino: { f0: 250, fs: 1.18, rate: 12, breath: 0.2 },
+  tota: { f0: 160, fs: 0.98, rate: 9, echo: 0.2 }, fuji: { f0: 134, fs: 0.92, rate: 10 }, yoshino: { f0: 250, fs: 1.18, rate: 12, breath: 0.2 }, tenaro: { f0: 84, fs: 0.8, rate: 8, rasp: 0.2, verb: 0.35 }, icaria: { f0: 268, fs: 1.2, rate: 12.5, breath: 0.25, glide: 0.2 },
 };
 const Voice = (() => {
   let on = Store.get('voice', true), vol = Store.get('voiceVol', 1), out = null, verbBuf = null, busy = {};

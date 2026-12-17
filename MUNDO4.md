@@ -194,3 +194,12 @@ Para que Ignacio pruebe en su celular **con su progreso** sin que les salga a lo
     `docs/prueba/sortilegio.html`); esa carpeta es lo único que se lleva a `main` mientras el mundo no esté listo. En `/prueba/` el Mundo 4
     está abierto aunque no se haya vencido al Borrón, y la marca «ya la vio» es otra (`srt_w4prueba`), para no gastar la de verdad (`srt_w4visto`).
   - **Falta de la fase 2**: lo que diga Ignacio. En la transición, Ténaro e Icaria saldrán de los pedazos cuando existan (fase 3).
+- **16 dic 2026, 19:11** — Ignacio probó la fase 2: «te quedó hermoso, no bajes el nivel… la animación está maravillosa». Pidió **hacer todas las fases que
+  siguen de corrido, sin preguntarle**, bien planificadas y al mismo nivel.
+- **Fase 3 hecha (rama)**: Ténaro (145 de vida, 0,95) e Icaria (126, 1,12) en `02-magic.js`; rasgos `tomb` (Piedra sobre maleficio: hunde 0,42 s; no dentro de una
+  tormenta) y `wings` (2,5 s de alas tras el Cometa; si arde las pierde; su luz atraviesa y achica las tormentas de arena). Dibujo propio en `10r-art-magos4.js`
+  (`ArtM4`: adornos que van con cualquier atuendo —campo `adorn`/`adornC` del look—, hechizos, Gran Sortilegio, lápidas, silueta del bloqueado). Tres atuendos cada uno.
+  Medido (630 peleas, normal/hábil): Tatacoa 65/50, Ténaro 63/49, Icaria 59/58. Mano a mano con Tatacoa: Ténaro 69/79 (como Puracé 79/88 y Frailejón 88/92: la tierra
+  le gana a la tormenta), Icaria 34–54/57. Ninguno de los 15 bajó.
+  `07h-magos.js` (`Magos`): quién está libre, azar, préstamo en línea (opción «Prestar mis magos», prendida de fábrica; `shared/netplay.js` manda `extra()` a la sala y
+  `lend()` la recibe). Presentación `FilmW4.nuevos([...])`. En la transición, Ténaro e Icaria salen de los pedazos. Pruebas: `test/desbloqueo.js`, `test/magos4.js`.

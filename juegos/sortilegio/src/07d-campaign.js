@@ -510,7 +510,7 @@ const Camp = (() => {
   // estrellas: 1 por pasar, +1 si gastaron 1 vida o menos, +1 si fue a tiempo
   function stars(G) { const lost = (G.L.boss ? 6 : 5) - Math.max(0, G.lives); return 1 + (lost <= 1 ? 1 : 0) + (G.roundT <= G.L.par ? 1 : 0); }
   const save = () => Store.get('camp', {});
-  function record(G) { const D = save(), id = G.L.id, s = stars(G), prev = D[id] || 0; if (s > prev) { D[id] = s; Store.set('camp', D); } return { stars: s, best: Math.max(s, prev), newBest: s > prev }; }
+  function record(G) { const D = save(), id = G.L.id, s = stars(G), prev = D[id] || 0; if (s > prev) { D[id] = s; Store.set('camp', D); } return { stars: s, best: Math.max(s, prev), newBest: s > prev, first: !prev }; }
   // en línea: cada aparato guarda lo que ganaron sus jugadores (sin el estado de la partida)
   function recordStars(i, s) { const L = LEVELS[i]; if (!L) return null; const D = save(), prev = D[L.id] || 0; s = Math.max(0, Math.min(3, s | 0)); if (s > prev) { D[L.id] = s; Store.set('camp', D); } return { stars: s, best: Math.max(s, prev), newBest: s > prev }; }
   // versión de prueba (docs/prueba/): el Mundo 4 se puede probar aunque no se haya vencido al Borrón en ese aparato

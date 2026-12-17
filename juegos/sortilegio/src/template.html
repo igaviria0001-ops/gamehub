@@ -109,6 +109,7 @@ p { line-height: 1.45; margin: 6px 0; color: #e6dcfa; }
 .lvl.lock { opacity: 0.5; cursor: default; filter: saturate(0.4); }
 .lvl .num { position: absolute; right: 6px; bottom: -14px; font-family: "Macondo", Georgia, serif; font-size: 64px; color: rgba(255, 255, 255, 0.07); pointer-events: none; }
 .lvl .lk { position: absolute; right: 8px; top: 6px; font-size: 14px; }
+.card.bloq .tt { color: #ffd98a; } .card.nope { animation: nope 0.4s; } @keyframes nope { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
 #s-mundo4 { padding: 0; display: block; } #s-mundo4[hidden] { display: none; } #w4-bg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .w4box { position: absolute; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(640px, calc(100% - 28px)); padding: 12px 18px; text-align: center; border-radius: 16px; background: rgba(46, 20, 30, 0.72); border: 1.5px solid rgba(255, 214, 120, 0.55); box-shadow: 0 10px 30px rgba(30, 10, 30, 0.45); animation: w4in 0.9s 0.5s both; }
 .w4box p { margin: 0 0 10px; font-size: clamp(13px, 2.1vw, 16px); color: #fff2dc; } .w4box .row { justify-content: center; gap: 10px; }
@@ -315,6 +316,7 @@ html.in-hub .hub-home:hover, html.in-hub .hub-home:focus-visible { background: r
       <span><span class="lbl">VENTAJA J1</span><span class="seg" id="o-adv0"><button data-v="0">no</button><button data-v="1">poca</button><button data-v="2">mucha</button></span><small class="osub">recibe menos daño y recarga más rápido</small></span>
       <span><span class="lbl">VENTAJA J2</span><span class="seg" id="o-adv1"><button data-v="0">no</button><button data-v="1">poca</button><button data-v="2">mucha</button></span><small class="osub">para jugar parejo entre amigos</small></span>
       <span><span class="lbl">PRESAGIOS</span><span class="seg" id="o-presage"><button data-v="1">sí</button><button data-v="0">no</button></span></span>
+      <span><span class="lbl">PRESTAR MIS MAGOS</span><span class="seg" id="o-prestar"><button data-v="1">sí</button><button data-v="0">no</button></span><small class="osub">en línea, cuando tú eres el anfitrión: los amigos pueden usar los que ya ganaste</small></span>
       <span class="tctl"><span class="lbl">CONTROLES TÁCTILES</span><span class="seg" id="o-tsize"><button data-v="s">pequeños</button><button data-v="n">normales</button><button data-v="l">grandes</button></span></span>
       <span class="tctl"><span class="lbl">PALANCA</span><span class="seg" id="o-tfix"><button data-v="0">flotante</button><button data-v="1">fija</button></span><small class="osub">flotante: aparece donde pongas el dedo</small></span>
       <span class="tctl"><span class="lbl">VIBRACIÓN</span><span class="seg" id="o-tvib"><button data-v="1">sí</button><button data-v="0">no</button></span><small class="osub">al fundir y al esquivar</small></span>

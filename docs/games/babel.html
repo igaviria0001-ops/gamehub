@@ -805,7 +805,8 @@ const NetPlay = (() => {
   for (const ev of ['keydown', 'keyup', 'pointerdown', 'pointerup', 'touchstart', 'touchend']) addEventListener(ev, nowIn, { passive: true });
   /* ---------- sala de espera, elección de personaje y arranque (común a los 4 juegos) ----------
      NetPlay.gate({ me(li, id) → lo de este jugador local (personaje, pinta…); con id, con ESE personaje,
-                    pick: { key, what, list(li) → [{ id, name, sub, c1, c2, lock }], art(canvas, id, li), unique } (opcional),
+                    pick: { key, what, list(li) → [{ id, name, sub, c1, c2, lock }], art(canvas, id, li), unique, extra() → lo que el anfitrión
+                    le manda a todos mientras eligen, lend(extra) → true si cambia la lista } (opcional),
                     make(want, ev) → cfg de la partida (solo el anfitrión; want[puesto] = lo que mandó cada uno),
                     apply(cfg) → arrancar la partida con esa cfg (todos) })
      ev.chars: 'pick' → antes de arrancar, cada quien escoge su personaje en unos segundos (arranca apenas todos confirman);
@@ -921,7 +922,7 @@ const NetPlay = (() => {
       cd.querySelector('span').textContent = left >= 0 ? Math.ceil(left / 1000) : '·'; cd.classList.toggle('hot', left >= 0 && left < 5500);
       cd.querySelector('.fg').setAttribute('stroke-dashoffset', left >= 0 ? String(132 * (1 - Math.min(1, left / PICK_MS))) : '0');
     }
-    return { list, msg, pickShow, pickDraw, get picking() { return !!pUI; }, cols: () => (pUI ? pUI.cols : []), hide() { pUI = null; if (el) { el.remove(); el = null; } } };
+    return { list, msg, pickShow, pickDraw, pickRe() { if (!pUI) return; pickOff(); pickShow(); }, get picking() { return !!pUI; }, cols: () => (pUI ? pUI.cols : []), hide() { pUI = null; if (el) { el.remove(); el = null; } } };
   })();
   // aviso suave si el anfitrión deja de mandar (salió de la app, se le fue la señal): se quita solo al volver
   const Lost = (() => {
@@ -961,7 +962,7 @@ const NetPlay = (() => {
   function hostPst(force) {
     const now = performance.now(); pLeft = pDead ? Math.max(0, pDead - now) : -1;
     pst = seats.map((s, i) => [pk[i] ? pk[i].id || '' : '', pk[i] && pk[i].ok ? 1 : 0, want[i] ? 1 : 0]);
-    const j = JSON.stringify(pst); if (force || j !== pSent || now - pSentAt > 1000) { pSent = j; pSentAt = now; send({ t: 'pst', st: pst, left: Math.round(pLeft) }, true, '*'); }
+    const j = JSON.stringify(pst); if (force || j !== pSent || now - pSentAt > 1000) { pSent = j; pSentAt = now; let extra; try { extra = P().extra ? P().extra() : undefined; } catch (e) { /* nada */ } send({ t: 'pst', st: pst, left: Math.round(pLeft), x: extra }, true, '*'); }
     Wait.pickDraw();
   }
   // teclas mientras se elige (J1: A D W S y E; J2: J L I K u O, o las flechas y Enter): que no le lleguen al juego de atrás
@@ -1012,6 +1013,8 @@ const NetPlay = (() => {
     if (d.t === 'wait' && role === 'client' && !gcfg && Array.isArray(d.ready)) { if (pickOn) Wait.pickShow(); else Wait.list(d.ready, 'Esperando a que todos carguen el juego…', false); }
     if (d.t === 'pst' && role === 'client' && !gcfg && pickOn && Array.isArray(d.st)) {
       pst = d.st.slice(0, seats.length).map(x => (Array.isArray(x) ? [okId(x[0]), x[1] ? 1 : 0, x[2] ? 1 : 0] : ['', 0, 0])); pLeft = typeof d.left === 'number' ? d.left : -1;
+      // lo que el anfitrión le cuenta a la sala (por ejemplo, los personajes que presta): si cambia la lista, se vuelve a armar
+      try { if (d.x && P().lend && P().lend(d.x)) Wait.pickRe(); } catch (e) { /* nada */ }
       // el anfitrión no aceptó el «listo» (otro ya tenía ese personaje): se vuelve a elegir
       let back = false; mine.forEach((s, li) => { if (okL[li] && pst[s] && pst[s][2] && !pst[s][1] && pst[s][0] === sel[li] && P().unique && takenOther(li, sel[li])) { okL[li] = false; back = true; } });
       Wait.pickShow(); Wait.pickDraw(); if (back) send({ t: 'want', me: myInfo() }, true, 'host');

@@ -441,6 +441,7 @@ const ArtGround = (() => {
   function wall(x, G, i) {
     if (G.T.crys[i] === 2) return ArtEarth.pylon(x, G, i);
     if (G.T.crys[i]) return ArtSpells2.crystal(x, G, i);
+    if (ArtM4.wall(x, G, i)) return; // las lápidas de Ténaro
     const T = G.T, px = Terrain.cx(T, i), py = Terrain.cy(T, i), a = Math.min(1, T.wallT[i] / 0.4), hp = T.wall[i], h = 44 * Math.min(1, (6 - Math.max(0, T.wallT[i] - 0)) > 0 ? 1 : 1);
     x.save(); x.globalAlpha = a;
     x.fillStyle = 'rgba(10,8,20,0.35)'; x.fillRect(px - 20, py + 10, 42, 10);

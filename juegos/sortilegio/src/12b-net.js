@@ -89,12 +89,12 @@ const NetGame = (() => {
   NetPlay.gate({
     me(li, id) { const c = CHARS[id] ? id : Game.cfg.chars[li] || CHAR_ORDER[li % CHAR_ORDER.length]; let skin = 0; try { skin = Vestidor.V.eq(li, 'skin', c); } catch (e) { /* nada */ } return { cid: c, skin }; },
     // elegir mago antes de cada partida en línea (con su retrato y su atuendo puesto)
-    pick: { key: 'cid', what: 'tu mago', list: () => CHAR_ORDER.map(k => ({ id: k, name: CHARS[k].name, sub: CHARS[k].title + ' · ' + CHARS[k].hands.map(e => ELEMENTS[e].name.toLowerCase()).join(' y '), c1: ELEMENTS[CHARS[k].hands[0]].c1, c2: ELEMENTS[CHARS[k].hands[1]].c2 })),
+    pick: { key: 'cid', what: 'tu mago', extra: () => Magos.extra(), lend: L => Magos.lend(L), list: () => CHAR_ORDER.map(k => ({ id: k, name: CHARS[k].name, lock: !Magos.enSala(k), sub: CHARS[k].title + ' · ' + CHARS[k].hands.map(e => ELEMENTS[e].name.toLowerCase()).join(' y '), c1: ELEMENTS[CHARS[k].hands[0]].c1, c2: ELEMENTS[CHARS[k].hands[1]].c2 })),
       art(cv, id, li) { let skin = 0; try { skin = Vestidor.V.eq(li, 'skin', id); } catch (e) { /* nada */ } ArtMage.portrait(cv.getContext('2d'), id, cv.width / 2, cv.height / 2, cv.width / 2, 0.6, skin); } },
     make(want, ev) {
       const S = NetPlay.seats, n = S.length; let mode = MODES_NET.includes(ev.mode) ? ev.mode : 'duel'; if ((mode === 'tejo' || mode === 'camp' || mode === 'sumo') && n !== 2) mode = 'duel';
       const arena = ARENAS[ev.map] ? ev.map : ARENA_ORDER[Math.floor(Math.random() * ARENA_ORDER.length)];
-      const chars = S.map((s, i) => { const w = want[i] || {}; return CHARS[w.cid] ? w.cid : CHAR_ORDER[i % CHAR_ORDER.length]; });
+      const chars = S.map((s, i) => { const w = want[i] || {}; return CHARS[w.cid] ? w.cid : CHAR_ORDER[i % 9]; });
       const skins = S.map((s, i) => { const k = (want[i] || {}).skin; return typeof k === 'number' && k >= 0 && k < 9 ? k : NetPlay.okId(k) || 0; });
       // campaña en equipo: primero el anfitrión elige el nivel (level −1) entre los que él tiene abiertos
       return { mode, arena, chars, skins, wins: Math.max(1, Math.min(5, ev.len || ev.rounds || 2)), level: mode === 'camp' ? -1 : undefined };

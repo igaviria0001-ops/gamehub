@@ -68,17 +68,22 @@ const UI = (() => {
   }
   const elTag = el => `<span class="el"><img alt="" src="${medal(el)}">${ELEMENTS[el].name}</span>`;
   const bar = (lbl, v) => `<span class="bar"><span>${lbl}</span><b><i style="width:${Math.round(clamp(v, 0.08, 1) * 100)}%"></i></b></span>`;
+  // un mago que todavía no se ha ganado se ve como una silueta (la máquina sí los puede usar)
+  const bloq = p => !(p === 1 && setup.players === 1) && !Magos.libre(pick[p]);
+  const sanos = () => { pick[0] = Magos.sano(pick[0], pick[1]); if (setup.players === 2 || current === 'camp') pick[1] = Magos.sano(pick[1], pick[0]); syncSkins(); };
+  function noGanado() { let no = false; for (let p = 0; p < 2; p++) if (bloq(p)) { no = true; const c = $(`.card[data-p="${p}"]`); if (c) { c.classList.remove('nope'); void c.offsetWidth; c.classList.add('nope'); } } if (no) Sound.play('deny'); return no; }
   function fillCard(p) {
     const cid = pick[p], C = CHARS[cid], card = $(`.card[data-p="${p}"]`);
     const who = p === 1 && setup.players === 1 ? 'LA MÁQUINA' : `JUGADOR ${p + 1}`;
     const keysTxt = touch() ? '' : p === 0 ? 'A / D' : setup.players === 1 ? '' : '← / →';
+    const lk = bloq(p); card.classList.toggle('bloq', lk);
     card.innerHTML = `<div class="hero"><canvas class="show"></canvas><div class="who">${who}${keysTxt ? `<small>${keysTxt}</small>` : ''}</div>
       <button class="btn arrow l" data-d="-1" aria-label="anterior">◀</button><button class="btn arrow r" data-d="1" aria-label="siguiente">▶</button>
-      <div class="cnt">${CHAR_ORDER.indexOf(cid) + 1} / ${CHAR_ORDER.length}${CHAR_ORDER.indexOf(cid) >= 6 ? ' <i>NUEVO</i>' : ''}</div>
-      <div class="info"><div class="nm">${C.name}</div><div class="tt">${C.title}</div></div></div>
+      <div class="cnt">${CHAR_ORDER.indexOf(cid) + 1} / ${CHAR_ORDER.length}${CHAR_ORDER.indexOf(cid) >= 15 ? ' <i>NUEVO</i>' : ''}</div>
+      <div class="info"><div class="nm">${lk ? '? ? ?' : C.name}</div><div class="tt">${lk ? '🔒 ' + Magos.como(cid) : C.title}</div></div></div>
       <div class="meta"><div class="els">${elTag(C.hands[0])}${elTag(C.hands[1])}</div>
       <div class="bars">${bar('Vida', (C.hp - 80) / 90)}${bar('Rapidez', (C.speed - 0.82) / 0.36)}</div>
-      <div class="tr"><b>${FUSIONS[C.sig].name}:</b> ${C.trait}</div>${skinRow(p)}</div>`;
+      <div class="tr"><b>${FUSIONS[C.sig].name}:</b> ${lk ? 'lo descubres cuando sea tuyo.' : C.trait}</div>${lk ? '' : skinRow(p)}</div>`;
     const sb = card.querySelector('.skinBtn'); if (sb) sb.onclick = () => cycleSkin(p);
     const vb = card.querySelector('.vestBtn'); if (vb) vb.onclick = () => openVest(p);
     card.querySelectorAll('[data-d]').forEach(b => b.onclick = () => cycle(p, +b.dataset.d));
@@ -119,15 +124,16 @@ const UI = (() => {
       $$('#s-setup .card').forEach(card => {
         const cv = card.querySelector('canvas.show'); if (!cv) return; const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
         if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
-        const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); ArtMage.showcase(x, pick[+card.dataset.p], w, h, t + +card.dataset.p * 2.3, skins[+card.dataset.p]);
+        const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); if (bloq(+card.dataset.p)) { ArtM4.silueta(x, pick[+card.dataset.p], w, h, t); return; } ArtMage.showcase(x, pick[+card.dataset.p], w, h, t + +card.dataset.p * 2.3, skins[+card.dataset.p]);
       });
       showRaf = requestAnimationFrame(loop);
     };
     showRaf = requestAnimationFrame(loop);
   }
-  function cycle(p, d) { const i = CHAR_ORDER.indexOf(pick[p]); pick[p] = CHAR_ORDER[(i + d + CHAR_ORDER.length) % CHAR_ORDER.length]; syncSkins(); Sound.play('select'); fillCard(p); Game.cfg.chars = pick.slice(); Store.set('cfg', Game.cfg); }
+  function cycle(p, d) { const i = CHAR_ORDER.indexOf(pick[p]); pick[p] = CHAR_ORDER[(i + d + CHAR_ORDER.length) % CHAR_ORDER.length]; syncSkins(); Sound.play('select'); fillCard(p); if (!bloq(p)) { Game.cfg.chars = pick.slice(); Store.set('cfg', Game.cfg); } }
   function seg(id, val, onPick) { $$(`#${id} button`).forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.v === String(val))); b.onclick = () => { Sound.play('select'); onPick(b.dataset.v); seg(id, b.dataset.v, onPick); }; }); }
   function fillSetup() {
+    sanos();
     fillCard(0); fillCard(1);
     // escenarios agrupados por mundo
     $('#o-arena').innerHTML = [1, 2, 3].map(w => { const L = ARENA_ORDER.filter(a => (ARENAS[a].world || 1) === w); return L.length ? `<span class="lbl" style="align-self:center;opacity:.75;padding:0 4px">${['', 'Mundo 1', 'Mundo 2', 'Mundo 3'][w]}</span>` + L.map(a => `<button data-v="${a}">${ARENAS[a].name}</button>`).join('') : ''; }).join('') + (ARENA_ORDER.length > 1 ? '<button data-v="random">Al azar</button>' : '');
@@ -143,10 +149,10 @@ const UI = (() => {
   let hubPending = null;
   function hubPick(ev) { hubPending = ev; $('#s-setup').classList.toggle('hubpick', !!ev); const t = $('#s-setup .hubTitle'); if (t) t.textContent = ev ? `${ev.title || 'Torneo'} · ${MODES[ev.mode] ? MODES[ev.mode].name : ev.mode}${ARENAS[ev.map] ? ' en ' + ARENAS[ev.map].name : ''}${ev.mode === 'duel' && ev.rounds ? ' · al mejor de ' + (ev.rounds * 2 - 1) : ''}` : ''; }
   function hubStart() {
-    const ev = hubPending; hubPick(null); if (!ev) return;
+    if (hubPending && hubPending.chars === 'pick' && noGanado()) return; const ev = hubPending; hubPick(null); if (!ev) return;
     Sound.init(); Sound.play('go'); paused = false; Game.G.paused = false; stack = []; Copa.on = false; setup.players = 2; setup.mode = ev.mode;
     let ch = pick.slice(), sk = skins.slice();
-    if (ev.chars === 'random') { ch = [0, 1].map(() => CHAR_ORDER[Math.floor(Math.random() * CHAR_ORDER.length)]); if (ch[0] === ch[1]) ch[1] = CHAR_ORDER[(CHAR_ORDER.indexOf(ch[0]) + 1 + Math.floor(Math.random() * (CHAR_ORDER.length - 1))) % CHAR_ORDER.length]; const V = VV(); sk = V ? ch.map((c, p) => V.eq(p, 'skin', c)) : [0, 0]; }
+    if (ev.chars === 'random') { ch[0] = Magos.azar(); ch[1] = Magos.azar(ch[0]); const V = VV(); sk = V ? ch.map((c, p) => V.eq(p, 'skin', c)) : [0, 0]; }
     const map = ev.map && ARENAS[ev.map] ? ev.map : ARENA_ORDER[Math.floor(Math.random() * ARENA_ORDER.length)];
     Game.start(ev.mode, 2, { chars: ch, skins: sk, arena: map, wins: ev.rounds || 2, level: Game.cfg.level });
     show(null, false);
@@ -157,7 +163,7 @@ const UI = (() => {
     else { hubPending = ev; hubStart(); }
   }
   function go() {
-    if (hubPending) return hubStart();
+    if (noGanado()) return; if (hubPending) return hubStart();
     Sound.init(); Sound.play('go');
     paused = false; Game.G.paused = false; stack = [];
     if (setup.mode === 'copa') {
@@ -187,15 +193,17 @@ const UI = (() => {
   const W4K = Camp.PRUEBA ? 'w4prueba' : 'w4visto', w4seen = () => !!Store.get(W4K, 0), w4mark = () => Store.set(W4K, 1); // (la versión de prueba no gasta la marca de verdad)
   let w4back = null; // qué abre el segundo botón de la bienvenida (los niveles, o los resultados de la pelea final)
   function w4welcome(later, label) { w4mark(); w4back = later; $('#w4-later').textContent = label; campWorld = 4; paused = false; show('mundo4', false); Music.setStyle('delos'); Music.setLevel(1); FilmW4.welcome($('#w4-bg')); }
-  function w4enter(go) { if (w4seen() || !w4open()) return go(); if (!Film.play('conexion', () => w4welcome(() => { stack = ['title']; show('camp', false); }, 'Ver los niveles'))) go(); }
+  function w4enter(go) { if (w4seen() || !w4open()) return go(); if (!Film.play('conexion', () => Film.play(FilmW4.nuevos(Magos.deJefe('c26')), () => w4welcome(() => { stack = ['title']; show('camp', false); }, 'Ver los niveles')))) go(); }
+  // la primera vez que se vence a un jefe que regala magos: cada uno sale de la sombra con su poder
+  function nuevos(r, go) { const id = Camp.LEVELS[r.camp.level].id, L = Magos.deJefe(id); if (!L.length || !(r.rec ? r.rec.first : r.net && !Store.get('magos_' + id, 0))) return go(); Store.set('magos_' + id, 1); Film.play(FilmW4.nuevos(L), go, { keepMusic: true }); }
   // la cinemática que cierra cada mundo, y lo que sigue
   function endFilm(r, results) {
-    const id = Camp.LEVELS[r.camp.level] && Camp.LEVELS[r.camp.level].id, film = r.camp.win && (id === 'c18' ? 'buziraco' : id === 'c26' ? 'final' : null); if (!film || typeof Film === 'undefined') return results();
-    const w4 = id === 'c26' && W4 > 0; Film.play(film, () => { if (!w4) return results(); Film.play('gota', () => { if (r.net) { w4mark(); return results(); } w4welcome(results, 'Ver cómo nos fue'); }, { keepMusic: true }); }, w4 ? { keepMusic: true } : {});
+    const id = Camp.LEVELS[r.camp.level] && Camp.LEVELS[r.camp.level].id, film = r.camp.win && (id === 'c18' ? 'buziraco' : id === 'c26' ? 'final' : null); if (!film || typeof Film === 'undefined') return r.camp.win ? nuevos(r, results) : results();
+    const w4 = id === 'c26' && W4 > 0; Film.play(film, () => { if (!w4) return nuevos(r, results); Film.play('gota', () => { if (r.net) { w4mark(); return nuevos(r, results); } nuevos(r, () => w4welcome(results, 'Ver cómo nos fue')); }, { keepMusic: true }); }, w4 ? { keepMusic: true } : {});
   }
   function fillCamp() {
     // en línea: el anfitrión elige el nivel para los dos (cada quien ya eligió su mago); los demás esperan
-    const net = !!(netCamp && typeof NetPlay !== 'undefined' && NetPlay.isHost);
+    sanos(); const net = !!(netCamp && typeof NetPlay !== 'undefined' && NetPlay.isHost);
     $('#c-players').style.display = net ? 'none' : ''; $('#c-picks').style.display = net ? 'none' : '';
     $('#c-back').dataset.act = net ? 'hubhome' : 'back'; $('#c-back').textContent = net ? 'Volver a la sala' : 'Volver';
     seg('c-players', campPlayers, v => { campPlayers = +v; Store.set('campPlayers', campPlayers); fillCamp(); });
@@ -206,7 +214,7 @@ const UI = (() => {
     $('#c-title').textContent = (campWorld === 4 ? 'El Hilo del Destino' : campWorld === 3 ? 'El Pergamino de las Estaciones' : campWorld === 2 ? 'El Reino de Arriba y el de Abajo' : 'La Travesía de los Tunjos') + (net ? ' · en línea' : '');
     $('#c-picks').innerHTML = [0, 1].map(p => `<span><span class="lbl" style="color:${PLAYER_COLORS[p].main}">${p === 1 && campPlayers === 1 ? 'COMPAÑERO' : 'J' + (p + 1)}</span><button class="btn small" data-cp="${p}" data-d="-1">◀</button> <canvas class="mini" width="72" height="72" data-mp="${p}"></canvas><b style="font-family:Macondo,serif;font-size:17px;color:var(--gold2)">${CHARS[pick[p]].name}</b> <button class="btn small" data-cp="${p}" data-d="1">▶</button></span>`).join('');
     $$('#c-picks canvas.mini').forEach(cv => { const p = +cv.dataset.mp, x = cv.getContext('2d'); x.setTransform(2, 0, 0, 2, 0, 0); ArtMage.portrait(x, pick[p], 18, 18, 17, performance.now() / 1000, skins[p]); x.strokeStyle = PLAYER_COLORS[p].main; x.lineWidth = 1.5; x.beginPath(); x.arc(18, 18, 17, 0, TAU); x.stroke(); });
-    $$('#c-picks [data-cp]').forEach(b => b.onclick = () => { const p = +b.dataset.cp, i = CHAR_ORDER.indexOf(pick[p]); pick[p] = CHAR_ORDER[(i + +b.dataset.d + CHAR_ORDER.length) % CHAR_ORDER.length]; Game.cfg.chars = pick.slice(); Store.set('cfg', Game.cfg); Sound.play('select'); fillCamp(); });
+    $$('#c-picks [data-cp]').forEach(b => b.onclick = () => { const p = +b.dataset.cp, L = Magos.lista(), i = L.indexOf(pick[p]); pick[p] = L[(i + +b.dataset.d + L.length) % L.length]; syncSkins(); Game.cfg.chars = pick.slice(); Store.set('cfg', Game.cfg); Sound.play('select'); fillCamp(); });
     const st = n => '★'.repeat(n) + `<i>${'★'.repeat(3 - n)}</i>`;
     $('#c-grid').innerHTML = Camp.LEVELS.map((L, i) => { if ((L.world || 1) !== campWorld) return ''; const o = Camp.unlocked(i); const TC = { paramo: ['#1c3a5a', '#24402a'], rio: ['#0c3a40', '#12402a'], volcan: ['#4a1410', '#2a0c10'], ciudad: ['#18401e', '#2a3a1a'], cano: ['#5a1a2a', '#1a4a3a'], cielo: ['#2a62b8', '#b88a3a'], infierno: ['#5a1010', '#2a0a26'], miyajima: ['#b8301e', '#2a5a8a'], arashiyama: ['#2e6a30', '#a8a04a'], fushimi: ['#c8401e', '#2a1020'], himeji: ['#e8e2d6', '#4a4e58'], shirakawa: ['#5a7aa8', '#1a2440'], fuji: ['#e8b850', '#5a7ac0'], kioto: ['#c8402a', '#24143a'], izumo: ['#2e3a26', '#0e0b14'], delos: ['#2f93ae', '#b9855a'] }[L.theme] || ['#2a2050', '#141030']; return `<button class="lvl${o ? '' : ' lock'}${L.boss ? ' boss' : ''}${L.world === 4 ? ' w4' : ''}" data-lv="${i}" style="--c1:${TC[0]};--c2:${TC[1]}"><span class="num">${i + 1}</span>${o ? '' : '<span class="lk">🔒</span>'}<small>${i + 1} · ${L.kind}</small><b>${L.name}</b><small>${L.place}</small><span class="st">${o ? st(Camp.best(L.id)) : 'cerrado'}</span></button>`; }).join('');
     const say = i => { const L = Camp.LEVELS[i]; $('#c-detail').textContent = Camp.unlocked(i) ? `${i + 1}. ${L.name}: ${L.text}` : `${i + 1}. ${L.name}: superen el nivel anterior para abrirlo.`; };
@@ -243,6 +251,7 @@ const UI = (() => {
     $('#o-keysReset').onclick = () => { KEYMAP = JSON.parse(JSON.stringify(DEFAULT_KEYS)); Store.set('keys', KEYMAP); fillKeys(); };
   }
   function fillOptions() {
+    seg('o-prestar', Magos.presta ? 1 : 0, v => Magos.setPresta(v === '1'));
     seg('o-presage', Store.get('presage', true) ? 1 : 0, v => Store.set('presage', v === '1'));
     $$('.tctl').forEach(e => { e.style.display = Touch.enabled ? '' : 'none'; });
     seg('o-tsize', Touch.cfg.size, v => Touch.setCfg('size', v));

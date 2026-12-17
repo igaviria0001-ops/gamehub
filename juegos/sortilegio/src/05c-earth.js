@@ -104,10 +104,11 @@ const Earth = (() => {
             G.fx.push({ type: 'chips', x: k.x, y: k.y - 20 });
           }
         });
-        for (const u of G.units) if (foe(s, u) && !u.obj && hypot(u.x - s.x, u.y - s.y) < s.r) { u.st.blind = Math.max(u.st.blind, 0.3); u.slow(0.25, 0.78); hit(G, s, u, s.S.dps * s.power * dt, { el: 'earth', tick: true }); u.lastSpell = null; }
+        for (const u of G.units) if (foe(s, u) && !u.obj && hypot(u.x - s.x, u.y - s.y) < s.r && !(u.buff && u.buff.wings > 0)) { u.st.blind = Math.max(u.st.blind, 0.3); u.slow(0.25, 0.78); hit(G, s, u, s.S.dps * s.power * dt, { el: 'earth', tick: true }); u.lastSpell = null; }
         for (const p of G.spells) {
           if (p.t !== 'proj' || p.dead || p.team === s.team || p.ground) continue;
           const d = hypot(p.x - s.x, p.y - s.y); if (d > s.r) continue;
+          if (p.el === 'light' && p.by >= 0 && G.mages[p.by] && G.mages[p.by].tr.wings) continue; // la luz de Icaria atraviesa las tormentas
           if (s.rocks.some(k => hypot(p.x - k.x, p.y - k.y) < 24 + p.r)) { Spells.endProj(G, p, true); G.fx.push({ type: 'chips', x: p.x, y: p.y }); continue; }
           if (!p.heavy) { p.vx *= 1 - 1.8 * dt; p.vy *= 1 - 1.8 * dt; const ag = (G.rng() - 0.3) * 4.5 * dt, c = Math.cos(ag), sn = Math.sin(ag), vx = p.vx * c - p.vy * sn; p.vy = p.vx * sn + p.vy * c; p.vx = vx; }
         }
