@@ -54,7 +54,7 @@ const Art = (() => {
     stepFireflies(G, dt);
     const ink = ArtInk.on(G), th = ink ? ArtInk.theme(G, cam) : THEMES[G.A.theme] || THEMES.paramo;
     const W = (x, y) => [sw / 2 + (x - cam.x) * z + cam.sx, sh / 2 + (y - cam.y) * z + cam.sy];
-    const view = { x0: cam.x - sw / 2 / z - 60, x1: cam.x + sw / 2 / z + 60, y0: cam.y - sh / 2 / z - 80, y1: cam.y + sh / 2 / z + 80 }; G._vx0 = view.x0; G._vx1 = view.x1;
+    const view = { x0: cam.x - sw / 2 / z - 60, x1: cam.x + sw / 2 / z + 60, y0: cam.y - sh / 2 / z - 80, y1: cam.y + sh / 2 / z + 80 }; G._vx0 = view.x0; G._vx1 = view.x1; G._vy0 = view.y0; G._vy1 = view.y1;
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#05060e'; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
     const wt = () => ctx.setTransform(dpr * z, 0, 0, dpr * z, dpr * (sw / 2 - cam.x * z + cam.sx), dpr * (sh / 2 - cam.y * z + cam.sy));
     if (ink) ArtInk.backdrop(ctx, G, cam, sw, sh, dpr, wt);

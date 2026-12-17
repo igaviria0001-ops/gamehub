@@ -210,6 +210,7 @@ class Mage extends Unit {
     if (G.ring && hypot(this.x - G.ring.x, this.y - G.ring.y) > G.ring.r) this.hurt(G, 8 * dt, { by: -1, el: 'mist', dot: 1 });
     // ---- moverse ----
     let mx = locked ? 0 : inp.mx, my = locked ? 0 : inp.my;
+    if (G.w4mx) G.w4mx[this.idx] = mx; // (c34 «No mires atrás»: cuenta querer devolverse, no que a uno lo empujen)
     const ml = hypot(mx, my);
     // hacia dónde mira: cargando, sigue al rival fijado (se puede mover de lado); quieto, voltea solo hacia el rival
     if (!locked) {

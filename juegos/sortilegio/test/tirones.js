@@ -9,7 +9,7 @@ const { chromium } = require('playwright'); const path = require('path');
   E.push(['c27 jugando (hilo y hoplitas)', { camp: 26 }, ''], ['c27 se arma el puente', { camp: 26 }, 'door'], ['c27 se parte el piso', { camp: 26 }, 'crumble']);
   if (process.env.MAS) E.push(...process.env.MAS.split(',').map(n => ['c' + (+n + 1), { camp: +n }, '']));
   for (const [name, what, act] of E) {
-    if (process.env.SOLO && !name.includes(process.env.SOLO)) continue;
+    if (process.env.SOLO && !process.env.SOLO.split(',').some(q => name.includes(q))) continue;
     const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 1.6, isMobile: true, hasTouch: true }), page = await ctx.newPage(), errs = []; page.on('pageerror', e => errs.push(e.message));
     await page.addInitScript(() => { window.__big = []; const P = HTMLCanvasElement.prototype, g = P.getContext; P.getContext = function (...a) { const c = this; if (!c.__v) { c.__v = 1; Promise.resolve().then(() => { if (c.width * c.height > 120000) window.__big.push(c.width + 'x' + c.height); }); } return g.apply(c, a); }; });
     await page.goto('file://' + file); await page.waitForTimeout(500);

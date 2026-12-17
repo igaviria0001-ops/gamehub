@@ -64,7 +64,7 @@ const ArtW4 = (() => {
 
   /* ---------- piso: losas de mármol, greca, mosaico y sombras largas ya pintadas ---------- */
   // cada lugar del Mundo 4 se registra aquí: { backdrop, deco, front, sprites, warm, under, objects, over, lights }
-  const TEMA = {}, PROP = {}, OBJ = {}, LOOK = {};
+  const TEMA = {}, PROP = {}, OBJ = {}, LOOK = {}, EV = {};
   function* deco(x, G, B) {
     const TM = TEMA[G.A.theme]; if (TM && TM.deco) { if (G.objs) yield* sprites(G); yield* TM.deco(x, G, B); return; } const T = G.T, L = G.L && G.L.props ? G.L : G.A || {}, R = rngOf(5), st = i => i >= 0 && i < T.n && B[i] === TT.STONE; if (G.objs) yield* sprites(G);
     x.save(); x.globalCompositeOperation = 'source-atop';
@@ -98,7 +98,7 @@ const ArtW4 = (() => {
   }
 
   /* ---------- criaturas ---------- */
-  const looks = { hoplita: 1, arquero: 1, polemarca: 1, minotauro: 1, sirena: 1, anima: 1, centinela: 1, ciclope: 1, leon4: 1, gorgona: 1, estatua: 1, guardia: 1 };
+  const looks = { sombra: 1, hoplita: 1, arquero: 1, polemarca: 1, minotauro: 1, sirena: 1, anima: 1, centinela: 1, ciclope: 1, leon4: 1, gorgona: 1, estatua: 1, guardia: 1 };
   function creature(x, G, c) {
     if (LOOK[c.D.look]) return LOOK[c.D.look](x, G, c); const L = c.D.look, dir = (c.faceA != null ? Math.cos(c.faceA) : c.vx) >= 0 ? 1 : -1, mv = hypot(c.vx || 0, c.vy || 0), big = L === 'polemarca' ? 1.62 : 1, a = c.spawnT > 0 ? 1 - c.spawnT / 0.6 : 1; c._w = (c._w || 0) + mv * 0.0017; const f = mv > 18 ? Math.floor((c._w * HF * 0.62) % HF) : 0, k = c._k == null ? (c._k = (Math.abs(Math.round(c.x * 7 + c.y * 3)) % 4)) : c._k;
     // avisos en el piso: la raya del lanzazo, la línea del arquero, el círculo del golpe de escudo
@@ -122,7 +122,7 @@ const ArtW4 = (() => {
   function agua(X, Y, s = 1) { splash.push({ x: X, y: Y, s, t: 0 }); }
   function drawSplash(x, dt) { for (let k = splash.length - 1; k >= 0; k--) { const q = splash[k]; q.t += dt; const u = q.t / 0.9; if (u >= 1) { splash.splice(k, 1); continue; } x.save(); x.translate(q.x, q.y); x.scale(q.s, q.s); x.strokeStyle = `rgba(240,255,255,${0.9 * (1 - u)})`; x.lineWidth = 3; x.beginPath(); x.ellipse(0, 0, 14 + u * 46, 6 + u * 18, 0, 0, TAU); x.stroke(); x.fillStyle = `rgba(240,255,255,${0.9 * (1 - u)})`; for (let j = 0; j < 9; j++) { const a = -Math.PI * (0.15 + 0.7 * j / 8), v = 60 + (j * 37 % 5) * 14; x.beginPath(); x.arc(Math.cos(a) * v * u, Math.sin(a) * v * u * 1.5 + 120 * u * u, 4 * (1 - u) + 1, 0, TAU); x.fill(); } x.restore(); } }
   function onEvent(G, e) {
-    if (e.type === 'w4estrellas') return ArtW4.estrellas(e); if (e.type === 'w4') MusicGr.sfx(e.k); else if (e.type === 'w4frag') frag(e); else if (e.type === 'w4splash') { agua(e.x, e.y, 1.2); MusicGr.sfx('splashW'); }
+    if (EV[e.type]) return EV[e.type](G, e); if (e.type === 'w4estrellas') return ArtW4.estrellas(e); if (e.type === 'w4') MusicGr.sfx(e.k); else if (e.type === 'w4frag') frag(e); else if (e.type === 'w4splash') { agua(e.x, e.y, 1.2); MusicGr.sfx('splashW'); }
     else if (e.type === 'w4slam') { Game.cam.shake = Math.max(Game.cam.shake, e.big ? 30 : 16); G.hitStop = Math.max(G.hitStop || 0, 0.07); Sound.play('boom'); for (let k = 0; k < (e.big ? 16 : 9); k++) FX.onEvent(G, { type: 'none' }), FX.P && FX.burst(e.x + (Math.random() - 0.5) * (e.big ? 480 : 240), e.y + (Math.random() - 0.5) * 50, 'earth', 5, 130, { kind: 'chunk', g: 700 }); for (let k = 0; k < (e.big ? 7 : 4); k++) agua(e.x + (Math.random() - 0.5) * (e.big ? 420 : 190), e.y + (k % 2 ? 62 : -46), 1.1); }
     else if (e.type === 'w4crumble') { Game.cam.shake = Math.max(Game.cam.shake, 24); Sound.play('boom'); for (let k = 0; k < 8; k++) agua(e.x + (Math.random() - 0.5) * 300, e.y + (Math.random() - 0.5) * 420, 1.6); }
   }
@@ -215,5 +215,5 @@ const ArtW4 = (() => {
   TEMA.delos = { sprites: ['olivo0', 'olivo1', 'olivo2', 'rama', 'nave', 'mar'] };
   // luces: antorchas, faroles y lo que brille de cada lugar
   function lights(G, add) { const TM = TEMA[G.A && G.A.theme]; if (!TM) return; for (const p of (G.L && G.L.props) || G.A.props || []) if (p.luz && !p.gone) add(p.x, p.y - (p.lz || 40), p.luz, p.lc || [255, 170, 80], 0.95, 0.35); if (TM.lights) TM.lights(G, add); }
-  return { TEMA, PROP, OBJ, LOOK, MAKE, mk, lg, put, colKey, columna, sombra, frag, agua, lights, hopKey, arcKey, HF, looks, creature, objects, over, front, deco, backdrop, olivo, spr, onEvent };
+  return { TEMA, PROP, OBJ, LOOK, EV, MAKE, mk, lg, put, colKey, columna, sombra, frag, agua, lights, hopKey, arcKey, HF, looks, creature, objects, over, front, deco, backdrop, olivo, spr, onEvent };
 })();

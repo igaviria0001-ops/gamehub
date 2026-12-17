@@ -199,9 +199,10 @@ const Game = (() => {
     const zMax = Math.max(zAll, (matchMedia('(pointer: coarse)').matches ? 1.25 : 1.05) * Math.max(unit, 0.55));
     let z = clamp(zFit, zAll, zMax);
     let cx = (x0 + x1) / 2, cy = (y0 + y1) / 2 + (ins.top - ins.bottom) / 2 / z;
+    const C = G.mode === 'camp' && G.L && G.L.cam ? G.L.cam(G) : null; if (C) { z *= C.zk || 1; cx += C.dx || 0; cy += C.dy || 0; } // (niveles con algo muy alto: miran un poco más arriba o de más lejos)
     const hw = sw / 2 / z, hh = vh / 2 / z;
     cx = T.W < hw * 2 ? T.W / 2 : clamp(cx, hw, T.W - hw);
-    cy = T.H < hh * 2 ? T.H / 2 : clamp(cy, hh, T.H - hh);
+    cy = T.H < hh * 2 ? T.H / 2 : clamp(cy, hh - (C && C.arr || 0), T.H - hh);
     cy -= (ins.top - ins.bottom) / 2 / z;
     return { x: cx, y: cy, z };
   }
