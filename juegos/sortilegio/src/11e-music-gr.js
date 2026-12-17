@@ -49,6 +49,10 @@ const MusicGr = (() => {
     argo: make({ e8: 0.19, n: 6, sc: DOR, root: 57, mar: true, coro: true, guerra: true }),
     hades: make({ e8: 0.27, n: 5, sc: DOR, root: 54, coro: true, dark: true }),
     olimpo: make({ e8: 0.185, n: 7, sc: LID, root: 62, coro: true, guerra: true }),
+    talos: make({ e8: 0.19, n: 7, sc: FRI, root: 52, coro: true, dark: true, guerra: true }),
+    medusa: make({ e8: 0.2, n: 5, sc: FRI, root: 55, coro: true, dark: true, guerra: true, alto: 12 }),
+    reloj: make({ e8: 0.25, n: 7, sc: DOR, root: 50, coro: true, dark: true }),
+    cronos: make({ e8: 0.165, n: 7, sc: FRI, root: 50, coro: true, dark: true, guerra: true, alto: 12 }),
     delos: make({ e8: 0.205, n: 7, sc: MIX, root: 62, mar: true, coro: true }),
   };
   for (const k in ST) Music.addStyle(k, ST[k]);

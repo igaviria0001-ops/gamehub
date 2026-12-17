@@ -44,7 +44,7 @@ class Bot {
     if (b === TT.DEEP && T.ice[i] <= 0 && !m.tr.waterSpeed) d += 10;
     if (b === TT.CHASM || (T.pit[i] > 0 && !G.ally(T.pitO[i], m))) d += 60;
     if (G.ring && hypot(x - G.ring.x, y - G.ring.y) > G.ring.r - 30) d += 25;
-    if (G.w4z) for (const z of G.w4z) if (z.age >= this.P.react && z.f(x, y)) d += 46; // avisos del Mundo 4 (se ven con su demora)
+    if (G.w4z) for (const z of G.w4z) if (z.age >= this.P.react && z.f(x, y) && !(this.miss && hash2(Math.round((G.time - z.age) * 8), m.idx * 7 + 3) < this.miss)) d += 46; // avisos del Mundo 4 (se ven con su demora)
     for (const s of G.spells) {
       if (s.team === m.team) continue;
       if ((s.t === 'strike' || s.t === 'judgment' || s.t === 'nova') && hypot(x - s.x, y - s.y) < s.r + 26) d += 40;

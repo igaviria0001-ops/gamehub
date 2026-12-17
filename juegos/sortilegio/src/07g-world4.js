@@ -125,7 +125,7 @@ const W4 = (() => {
     for (const q of (G.cs && G.cs.cae) || []) if (q.T - q.t < 1.2) circ(q.x, q.y, 76, 1.2 - (q.T - q.t)); if (G.cs && G.cs.rk) for (const q of G.cs.rk) circ(q.x, q.y, q.r || 50, 1);
     for (const o of G.objs || []) if (o.t === 'roca' && o.v >= 1) linea(o.x, o.y, Math.PI / 2, 420, 34, 1); return Z;
   }
-  function start(G, L) { G.w4z = null;  G.w4q = null; G.w4v = null; if (L.world !== 4) return; G.cs.hook = -1; G.cs.hT = 0; G.cs.st = 0; if (L.start) L.start(G); }
+  function start(G, L) { G.w4z = null;  G.w4q = null; G.w4v = null; if (L.world !== 4) return; G.cs.hook = -1; G.cs.hT = 0; G.cs.st = 0; if (L.bite) G.biteMul = L.bite; if (L.start) L.start(G); }
   function update(G, dt) {
     if (!on(G)) return; if (G.w4q) for (let k = G.w4q.length - 1; k >= 0; k--) if (G.time >= G.w4q[k].t) { const q = G.w4q.splice(k, 1)[0]; G.events.push({ type: 'say', who: q.who, text: q.text }); }
     hiloStep(G, dt); G.w4z = !net(G) && G.mages.some(m => m.ctrl) ? zonas(G) : null;
