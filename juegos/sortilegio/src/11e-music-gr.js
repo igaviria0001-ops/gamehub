@@ -27,7 +27,7 @@ const MusicGr = (() => {
   const HILO = [[[0, 4, 3], [3, 5, 2], [5, 4, 2]], [[0, 7, 3], [3, 6, 2], [5, 5, 2]], [[0, 4, 2], [2, 5, 1], [3, 4, 2], [5, 2, 2]], [[0, 3, 5], [5, 1, 2]], [[0, 2, 3], [3, 4, 2], [5, 7, 2]], [[0, 9, 3], [3, 8, 2], [5, 7, 2]], [[0, 5, 2], [2, 4, 1], [3, 3, 2], [5, 1, 2]], [[0, 0, 7]]];
   const BAJO = [0, 3, 2, 4, 0, 5, 3, 0];
   function make(c) { const n = c.n || 7, G7 = n === 7 ? [0, 3, 5] : n === 5 ? [0, 3] : [0, 3, 6], sc = c.sc;
-    return { e8: c.e8, n, step(A, t, step, L) { const bar = Math.floor(step / n), e = step % n, b = bar % 8, r = c.root, bd = BAJO[b], ac1 = G7.includes(e);
+    return { e8: c.e8, n, orq: ['arpa', 'oboe', 'coro', 'timbal', 'taiko', 'cuerdas'], step(A, t, step, L) { const bar = Math.floor(step / n), e = step % n, b = bar % 8, r = c.root, bd = BAJO[b], ac1 = G7.includes(e);
       if (e === 0) Orq.epica(A.out, t, nt(sc, r - 24, bd), [nt(sc, r, bd), nt(sc, r, bd + 2), nt(sc, r, bd + 4)], L, A.E8 * n, bar);
       // la lira: arpegio abierto que cae; en calma solo en los acentos
       const arp = [bd, bd + 4, bd + 7, bd + 9, bd + 7, bd + 11, bd + 9, bd + 7]; if (L > 0 || ac1) lira(A, t, nt(sc, r, arp[e]), L === 0 ? 0.034 : ac1 ? 0.045 : 0.03, L === 0 ? 1.9 : 1.1);
@@ -41,7 +41,7 @@ const MusicGr = (() => {
       return 1; } }; }
   const ST = {
     // la transición: sigue a la cinemática (el nivel lo mueve ella): 0 = casi silencio, 1 = lira, 2 = guerra, 3 = amanecer
-    gota: { e8: 0.23, n: 7, step(A, t, step, L) { const e = step % 7, bar = Math.floor(step / 7), b = bar % 8;
+    gota: { e8: 0.23, n: 7, orq: ['arpa', 'oboe', 'coro', 'timbal', 'taiko'], step(A, t, step, L) { const e = step % 7, bar = Math.floor(step / 7), b = bar % 8;
       if (L === 0) { if (e === 0) { W.sho(A, t, [50, 57], A.E8 * 7.4, 0.02); if (bar % 2 === 0) lira(A, t + 0.3, [74, 77, 81, 86][(bar >> 1) % 4], 0.05, 2.6); } return 1; }
       if (L === 1) { if (e === 0) coro(A, t, [38, 45], A.E8 * 7.4, 0.016, true); if ([0, 3, 5].includes(e)) lira(A, t, nt(DOR, 62, [0, 4, 7, 2, 5, 9][(bar * 3 + [0, 3, 5].indexOf(e)) % 6]), 0.055, 2); return 1; }
       if (L === 2) { if (e === 0 || e === 3) W.taiko(A, t, e ? 0.2 : 0.36, e ? 1.1 : 1.5); if (e === 5) tim(A, t, 0.2); if (e === 0) coro(A, t, [38, 39 + (bar % 2) * 5, 45], A.E8 * 7, 0.03, true); if (e % 2) krot(A, t, 0.03); return 1; }

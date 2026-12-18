@@ -15381,7 +15381,9 @@ const Music = (() => {
   function tick() {
     if (!ac) return;
     level += Math.sign(want - level) * (want !== level ? 1 : 0); // cambia en el siguiente paso
-    while (next < ac.currentTime + 0.12) {
+    // se agenda 0,35 s adelante: si un cuadro del juego se demora (efectos, cambio de escena), la música ya está lista y no se corta
+    if (next < ac.currentTime - 0.05) { const X0 = EXT[sty] || STY[sty]; let g = 0; while (next < ac.currentTime + 0.02 && g++ < 400) { step++; next += (X0 ? X0.e8 : E8); } } // se trabó más que eso: saltar lo perdido (un silencio corto) en vez de tocar todo amontonado
+    while (next < ac.currentTime + 0.35) {
       if (step % (EXT[sty] || STY[sty]).n === 0 && wantSty !== sty) { sty = wantSty; step = 0; }
       const X = EXT[sty]; if (padNodes) { const pv = X && X.noPad ? 0 : 0.05; if (padNodes.v !== pv) { padNodes.v = pv; padNodes.g.gain.setTargetAtTime(pv, ac.currentTime, 0.5); } } // la orquesta de verdad no lleva el colchón sintetizado
       if (X) { E8 = X.e8; const k = X.step(api(), next, step, level) || 1; for (const f of listeners) f(next, step, sty, level); step++; next += E8 * k * (level >= 3 ? 0.94 : 1); continue; }
@@ -15423,7 +15425,8 @@ const Music = (() => {
     }
   }
   function setLevel(n) { want = clamp(n, 0, 3); }
-  function setStyle(theme) { const th = typeof THEMES !== 'undefined' && THEMES[theme]; wantSty = th && th.music && EXT[th.music] ? th.music : EXT[theme] ? theme : { rio: 'cumbia', cano: 'cumbia', volcan: 'volcan', ciudad: 'currulao', cielo: 'currulao', infierno: 'volcan' }[theme] || 'bambuco'; }
+  function setStyle(theme) { const th = typeof THEMES !== 'undefined' && THEMES[theme]; wantSty = th && th.music && EXT[th.music] ? th.music : EXT[theme] ? theme : { rio: 'cumbia', cano: 'cumbia', volcan: 'volcan', ciudad: 'currulao', cielo: 'currulao', infierno: 'volcan' }[theme] || 'bambuco';
+    if (ac && typeof Orq !== 'undefined') { const X = EXT[wantSty]; Orq.want(X ? X.orq || [] : ['guitarra', 'bajo2', 'quena', 'marimba', 'taiko', 'timbal', 'cuerdas', 'coro']); } } // los instrumentos del tema se preparan antes de que suenen
   function addStyle(name, def) { EXT[name] = def; }
   // para que un jefe ataque al ritmo: se avisa cada paso que se agenda (con su hora exacta en el reloj del audio)
   function listen(f) { listeners.push(f); return () => { const k = listeners.indexOf(f); if (k >= 0) listeners.splice(k, 1); }; }
@@ -15539,7 +15542,7 @@ const MusicWa = (() => {
   /* ---------- un tema = una receta ---------- */
   // cfg: e8, root, scale ('in'|'yo'|'season'), mot, lead ('shaku'|'fue'|'shamisen'|'koto'), perc ('taiko'|'march'|'matsuri'|'light'|'bamboo'|'none'), pad (sho), bed ('waves'), bells
   function makeStyle(cfg) {
-    return { e8: cfg.e8, n: 8, step(A, t, step, L) {
+    return { e8: cfg.e8, n: 8, orq: ['koto', 'shamisen', 'shaku', 'flauta', 'taiko', 'campana', 'cuerdas', 'coro', 'timbal'], step(A, t, step, L) {
       const sea = cfg.seasonal ? seasonNow() || 'spring' : cfg.sea || null, bar = Math.floor(step / 8), e = step % 8, b8 = bar % 8;
       const sc = cfg.scale === 'yo' ? YO : cfg.scale === 'in' ? IN : sea === 'autumn' || sea === 'winter' ? IN : YO;
       const root = cfg.root + (sea === 'winter' ? 2 : sea === 'summer' ? -2 : 0), mot = MOT[cfg.mot], bd = BASSD[cfg.mot][b8];
@@ -15583,7 +15586,7 @@ const MusicWa = (() => {
   function hollow(A, t, vol) { const { ac, out } = A, o = ac.createOscillator(); o.frequency.setValueAtTime(520, t); o.frequency.exponentialRampToValueAtTime(380, t + 0.08); const g = ac.createGain(); env(A, g, t, 0.002, vol, 0.12); o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.15); }
 
   // Raijin y Fujin: solo taiko (los golpes fuertes son los ataques del dios del trueno) y truenos de fondo
-  const raijin = { e8: 0.17, n: 8, step(A, t, step, L) {
+  const raijin = { e8: 0.17, n: 8, orq: ['taiko', 'arpa', 'coro', 'trompa', 'koto', 'campana'], step(A, t, step, L) {
     const e = step % 8, bar = Math.floor(step / 8);
     const PAT = [[0, 1.4, 0.34], [3, 1, 0.2], [4, 1.2, 0.26], [6, 1, 0.18], [7, 0.8, 0.12]];
     for (const [at, big, v] of PAT) if (at === e && (L >= 1 || at === 0 || at === 4)) taiko(A, t, v * (L >= 2 ? 1.15 : 1), big);
@@ -15593,7 +15596,7 @@ const MusicWa = (() => {
     return 1;
   } };
   // Mundo 2 · el cielo: arpa en arpegios, coro y pandero suave (modo lidio, luminoso)
-  const cielo = { e8: 0.21, n: 8, step(A, t, step, L) {
+  const cielo = { e8: 0.21, n: 8, orq: ['taiko', 'arpa', 'coro', 'trompa', 'koto', 'campana'], step(A, t, step, L) {
     const e = step % 8, bar = Math.floor(step / 8), CH = [[60, 64, 67, 71, 74, 78], [62, 66, 69, 73, 76, 79], [57, 64, 67, 71, 72, 76], [59, 62, 66, 69, 74, 78]], c = CH[bar % 4];
     harp(A, t, c[[0, 2, 4, 5, 4, 2, 3, 1][e]] + 12, L === 0 ? 0.04 : 0.05);
     if (e === 0) { harp(A, t, c[0] - 12, 0.07); if (bar % 2 === 0) choir(A, t, [c[0], c[2], c[4]], A.E8 * 16, 0.016); }
@@ -15603,7 +15606,7 @@ const MusicWa = (() => {
     return 1;
   } };
   // Mundo 2 · el infierno: drones graves, tambores de guerra y metales oscuros
-  const infierno = { e8: 0.165, n: 8, step(A, t, step, L) {
+  const infierno = { e8: 0.165, n: 8, orq: ['taiko', 'arpa', 'coro', 'trompa', 'koto', 'campana'], step(A, t, step, L) {
     const e = step % 8, bar = Math.floor(step / 8), R = [38, 38, 37, 41][bar % 4];
     if (e === 0 && bar % 2 === 0) choir(A, t, [R, R + 7, R + 12], A.E8 * 16, 0.022, true);
     if (e === 0) taiko(A, t, 0.34, 1.5); if (L >= 1 && (e === 3 || e === 6)) taiko(A, t, 0.22, 1.2); if (L >= 1 && e === 7) taiko(A, t, 0.14, 1);
@@ -15772,7 +15775,9 @@ const Voice = (() => {
   function dec64(ac, s) { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new Promise((res, rej) => { try { const p = ac.decodeAudioData(u.buffer, res, rej); if (p && p.then) p.then(res, rej); } catch (er) { rej(er); } }); }
   function clipBuf(ac, key, b64) { let e = cb.get(key); if (e && e.ac === ac) { cb.delete(key); cb.set(key, e); return e.p; } e = { ac, b: null }; e.p = dec64(ac, b64 || VOZ_DATOS[key][1]).then(b => (e.b = b)); cb.set(key, e); while (cb.size > CBMAX) cb.delete(cb.keys().next().value); return e.p; }
   function preload(f) { const ac = ctx(); if (!ac || typeof VOZ_DATOS === 'undefined' || !f) return; for (const k in VOZ_DATOS) if (f(k)) clipBuf(ac, k).catch(() => {}); }
-  function clip(ac, key, P, t0, b64, rate) { const C = Object.assign({ echo: 0, verb: 0.3, g: 0.55 }, P.clip || {}), go = b => { const s = ac.createBufferSource(); s.buffer = b; if (rate) s.playbackRate.value = rate; s.connect(chain(ac, Object.assign({}, P, { rasp: 0, echo: C.echo, verb: C.verb, g: C.g }), out)); s.start(Math.max(ac.currentTime + 0.01, t0)); };
+  let sv = null; function salas(ac) { if (sv && sv.ac === ac && sv.out === out) return sv; const cv = ac.createConvolver(); cv.buffer = verb(ac); const wv = ac.createGain(); wv.gain.value = 0.6; cv.connect(wv); wv.connect(out); const d = ac.createDelay(1); d.delayTime.value = 0.19; const fb = ac.createGain(); fb.gain.value = 0.3; d.connect(fb); fb.connect(d); d.connect(out); sv = { ac, out, cv, d }; return sv; }
+  function clip(ac, key, P, t0, b64, rate) { const C = Object.assign({ echo: 0, verb: 0.3, g: 0.55 }, P.clip || {}), go = b => { const s = ac.createBufferSource(); s.buffer = b; if (rate) s.playbackRate.value = rate; const S = salas(ac), g = ac.createGain(); g.gain.value = C.g; s.connect(g); g.connect(out);
+      if (C.verb) { const q = ac.createGain(); q.gain.value = C.verb; g.connect(q); q.connect(S.cv); } if (C.echo) { const q = ac.createGain(); q.gain.value = C.echo; g.connect(q); q.connect(S.d); } s.start(Math.max(ac.currentTime + 0.01, t0)); };
     const e = cb.get(key); if (e && e.ac === ac && e.b) go(e.b); else clipBuf(ac, key, b64).then(go).catch(() => {}); }
   function say(who, text, o = {}) {
     const P = Object.assign({}, VOICES[who] || VOICES.sumi, o.voice || {}), key = who + '|' + text, rec = typeof VOZ_DATOS !== 'undefined' && VOZ_DATOS[key];
@@ -15867,7 +15872,7 @@ const MusicGr = (() => {
   const HILO = [[[0, 4, 3], [3, 5, 2], [5, 4, 2]], [[0, 7, 3], [3, 6, 2], [5, 5, 2]], [[0, 4, 2], [2, 5, 1], [3, 4, 2], [5, 2, 2]], [[0, 3, 5], [5, 1, 2]], [[0, 2, 3], [3, 4, 2], [5, 7, 2]], [[0, 9, 3], [3, 8, 2], [5, 7, 2]], [[0, 5, 2], [2, 4, 1], [3, 3, 2], [5, 1, 2]], [[0, 0, 7]]];
   const BAJO = [0, 3, 2, 4, 0, 5, 3, 0];
   function make(c) { const n = c.n || 7, G7 = n === 7 ? [0, 3, 5] : n === 5 ? [0, 3] : [0, 3, 6], sc = c.sc;
-    return { e8: c.e8, n, step(A, t, step, L) { const bar = Math.floor(step / n), e = step % n, b = bar % 8, r = c.root, bd = BAJO[b], ac1 = G7.includes(e);
+    return { e8: c.e8, n, orq: ['arpa', 'oboe', 'coro', 'timbal', 'taiko', 'cuerdas'], step(A, t, step, L) { const bar = Math.floor(step / n), e = step % n, b = bar % 8, r = c.root, bd = BAJO[b], ac1 = G7.includes(e);
       if (e === 0) Orq.epica(A.out, t, nt(sc, r - 24, bd), [nt(sc, r, bd), nt(sc, r, bd + 2), nt(sc, r, bd + 4)], L, A.E8 * n, bar);
       // la lira: arpegio abierto que cae; en calma solo en los acentos
       const arp = [bd, bd + 4, bd + 7, bd + 9, bd + 7, bd + 11, bd + 9, bd + 7]; if (L > 0 || ac1) lira(A, t, nt(sc, r, arp[e]), L === 0 ? 0.034 : ac1 ? 0.045 : 0.03, L === 0 ? 1.9 : 1.1);
@@ -15881,7 +15886,7 @@ const MusicGr = (() => {
       return 1; } }; }
   const ST = {
     // la transición: sigue a la cinemática (el nivel lo mueve ella): 0 = casi silencio, 1 = lira, 2 = guerra, 3 = amanecer
-    gota: { e8: 0.23, n: 7, step(A, t, step, L) { const e = step % 7, bar = Math.floor(step / 7), b = bar % 8;
+    gota: { e8: 0.23, n: 7, orq: ['arpa', 'oboe', 'coro', 'timbal', 'taiko'], step(A, t, step, L) { const e = step % 7, bar = Math.floor(step / 7), b = bar % 8;
       if (L === 0) { if (e === 0) { W.sho(A, t, [50, 57], A.E8 * 7.4, 0.02); if (bar % 2 === 0) lira(A, t + 0.3, [74, 77, 81, 86][(bar >> 1) % 4], 0.05, 2.6); } return 1; }
       if (L === 1) { if (e === 0) coro(A, t, [38, 45], A.E8 * 7.4, 0.016, true); if ([0, 3, 5].includes(e)) lira(A, t, nt(DOR, 62, [0, 4, 7, 2, 5, 9][(bar * 3 + [0, 3, 5].indexOf(e)) % 6]), 0.055, 2); return 1; }
       if (L === 2) { if (e === 0 || e === 3) W.taiko(A, t, e ? 0.2 : 0.36, e ? 1.1 : 1.5); if (e === 5) tim(A, t, 0.2); if (e === 0) coro(A, t, [38, 39 + (bar % 2) * 5, 45], A.E8 * 7, 0.03, true); if (e % 2) krot(A, t, 0.03); return 1; }
@@ -15942,7 +15947,7 @@ const ORQ_DATOS = {"coro":{"45":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAA
    suena el instrumento sintetizado de antes.
    ========================================================================= */
 const Orq = (() => {
-  let ac = null, buf = {}, ready = false, loading = null, vivas = 0;
+  let ac = null, buf = {}, ready = false, loading = null, vivas = 0, fin = [], poda = 0; // fin: cuándo termina cada nota que suena (para el tope)
   const buses = new WeakMap(), MAXV = 128; // tope de notas sonando a la vez (para el celular)
   // volumen, lugar en el estéreo (−1 izq … 1 der), cuánta sala y si sostiene (las notas largas se encadenan)
   const MIX = {
@@ -15956,8 +15961,12 @@ const Orq = (() => {
   function ab(s) { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; }
   const dec = (a, data) => new Promise((res, rej) => { try { const p = a.decodeAudioData(data, res, rej); if (p && p.then) p.then(res, rej); } catch (e) { rej(e); } });
   // cada instrumento se decodifica la primera vez que alguien lo pide (want/ok), no todos: así se gasta poca memoria en el celular
-  function load(a) { a = a || ac || Sound.ac; if (!a || typeof ORQ_DATOS === 'undefined') return false; if (ac !== a) { ac = a; buf = {}; ready = true; } return true; }
-  function want(ks) { if (!load()) return; for (const k of [].concat(ks)) { if (buf[k] || !ORQ_DATOS[k]) continue; const L = buf[k] = []; L.pend = true; Promise.all(Object.keys(ORQ_DATOS[k]).map(m => dec(ac, ab(ORQ_DATOS[k][m])).then(b => [+m, b]))).then(r => { if (buf[k] !== L) return; L.push(...r.sort((p, q) => p[0] - q[0])); L.pend = false; }).catch(() => { if (buf[k] === L) delete buf[k]; }); } }
+  function load(a) { a = a || ac || Sound.ac; if (!a || typeof ORQ_DATOS === 'undefined') return false; if (ac !== a) { ac = a; buf = {}; fin = []; ready = true; } return true; }
+  const cola = []; let corre = false;
+  function sigue() { if (!cola.length) { corre = false; return; } corre = true; const t0 = performance.now(); do { try { cola.shift()(); } catch (e) { /* nada */ } } while (cola.length && performance.now() - t0 < 5); setTimeout(sigue, 15); } // trabajo en pedacitos de ~5 ms
+  function want(ks) { if (!load()) return; for (const k of [].concat(ks)) { if (buf[k] || !ORQ_DATOS[k]) continue; const L = buf[k] = [], ms = Object.keys(ORQ_DATOS[k]), r = [], a0 = ac; L.pend = true; let n = ms.length;
+    for (const m of ms) cola.push(() => { if (buf[k] !== L || ac !== a0) return; dec(ac, ab(ORQ_DATOS[k][m])).then(b => { r.push([+m, b]); if (--n === 0 && buf[k] === L) { L.push(...r.sort((p, q) => p[0] - q[0])); L.pend = false; } }).catch(() => { if (buf[k] === L) delete buf[k]; }); }); }
+    if (!corre) sigue(); }
   const has = k => !!(buf[k] && !buf[k].pend && buf[k].length);
   // ¿están listos todos estos? (si no, los pide y dice que no: mientras tanto suena lo de antes)
   function ok(ks, a) { if (!load(a)) return false; let r = true; for (const k of ks) if (!has(k)) { r = false; want(k); } return r; }
@@ -15978,10 +15987,10 @@ const Orq = (() => {
   function pick(k, m) { const L = buf[k]; if (!L || L.pend || !L.length) { if (!L) want(k); return null; } let best = L[0]; for (const e of L) if (Math.abs(e[0] - m) < Math.abs(best[0] - m)) best = e; return best; }
   /* una nota: inst, nota MIDI, hora (reloj del audio), o = { dur, v (0…1), a (ataque), r (salida), bend (semitonos al final), off (empezar más adentro) } */
   function note(out, k, m, t, o = {}) {
-    if (!ready || !out || out.context !== ac || (vivas > MAXV && !(typeof OfflineAudioContext !== 'undefined' && ac instanceof OfflineAudioContext))) return 0; const S = pick(k, m); if (!S) return 0;
+    if (!ready || !out || out.context !== ac) return 0; const off0 = typeof OfflineAudioContext !== 'undefined' && ac instanceof OfflineAudioContext; if (!off0) { if (++poda > 24) { poda = 0; const now = ac.currentTime; fin = fin.filter(e => e > now); } vivas = fin.length; if (vivas > MAXV) return 0; } const S = pick(k, m); if (!S) return 0;
     const B = bus(out), M = MIX[k], rate = Math.pow(2, (m - S[0]) / 12), len = S[1].duration / rate, v = Math.max(0.0001, Math.pow(o.v == null ? 0.8 : o.v, 1.4)), a = o.a || 0.006, r = o.r == null ? 0.35 : o.r;
     let dur = o.dur == null ? len : o.dur; if (!M.sus) dur = Math.min(dur, len - 0.02, k === 'taiko' || k === 'timbal' ? 1.05 : 9);
-    const seg = (t0, off, d, fi, fo) => { const src = ac.createBufferSource(); src.buffer = S[1]; src.playbackRate.setValueAtTime(rate, t0); if (o.bend) src.playbackRate.linearRampToValueAtTime(rate * Math.pow(2, o.bend / 12), t0 + d + r); const g = ac.createGain(); g.gain.setValueAtTime(fi ? 0.0001 : v, t0); if (fi) g.gain.linearRampToValueAtTime(v, t0 + fi); if (fo) { g.gain.setValueAtTime(v, t0 + d); g.gain.linearRampToValueAtTime(0.0001, t0 + d + fo); } src.connect(g); g.connect(B.ch[k]); src.start(t0, off); src.stop(t0 + d + (fo || 0) + 0.05); vivas++; src.onended = () => { vivas--; }; };
+    const seg = (t0, off, d, fi, fo) => { const src = ac.createBufferSource(); src.buffer = S[1]; src.playbackRate.setValueAtTime(rate, t0); if (o.bend) src.playbackRate.linearRampToValueAtTime(rate * Math.pow(2, o.bend / 12), t0 + d + r); const g = ac.createGain(); g.gain.setValueAtTime(fi ? 0.0001 : v, t0); if (fi) g.gain.linearRampToValueAtTime(v, t0 + fi); if (fo) { g.gain.setValueAtTime(v, t0 + d); g.gain.linearRampToValueAtTime(0.0001, t0 + d + fo); } src.connect(g); g.connect(B.ch[k]); src.start(t0, off); src.stop(t0 + d + (fo || 0) + 0.05); fin.push(t0 + d + (fo || 0)); };
     // largo de la muestra alcanza: una sola; si no, se encadenan pedazos del cuerpo de la nota (sin el ataque) con fundido cruzado
     if (dur + r <= len - 0.05 || !M.sus) { seg(t, o.off || 0, dur, a, r); return dur + r; }
     const X = 0.32, body = 0.42; let t0 = t, off = o.off || 0, first = true, left = dur;
@@ -15999,7 +16008,7 @@ const Orq = (() => {
   const chord = (out, k, ms, t, o) => { for (const m of ms) note(out, k, m, t, o); };
   // el canal de un instrumento (con su sala), para meter ahí sonidos hechos a mano (siseos, gotas)
   const chan = (out, k) => out ? bus(out).ch[k] : null;
-  return { load, want, has, ok, toca, epica, note, chord, chan, MIX, PK: { platillo: 1.58 }, get ready() { return ready; }, get vivas() { return vivas; } };
+  return { load, want, has, ok, toca, epica, note, chord, chan, MIX, PK: { platillo: 1.58 }, get ready() { return ready; }, get vivas() { if (ac) { const now = ac.currentTime; fin = fin.filter(e => e > now); } return fin.length; } };
 })();
 
 /* ===== 11h-voces-datos.js ===== */
@@ -16054,7 +16063,7 @@ const MedusaSon = (() => {
     O.note(out, 'arpa', LP[[0, 1, 2, 3, 2, 3, 1][e]] + 12 + (e > 3 ? 12 : 0), t, { v: 0.34 });
     return 1;
   }
-  const ST = { e8: 0.16, n: 7, noPad: 1, step(A, t, step, L) {
+  const ST = { e8: 0.16, n: 7, noPad: 1, get orq() { return MEDI; }, step(A, t, step, L) {
     if (!O.ok(MEDI, A.ac)) return 1;
     const G = typeof Game !== 'undefined' && Game.G, B = G && G.boss && G.boss.look === 'medusa' && !G.attract ? G.boss : null;
     if (B && B.paz > 0) return lamento(A, t, step); pazK = 0;

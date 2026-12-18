@@ -102,7 +102,7 @@ const MusicWa = (() => {
   /* ---------- un tema = una receta ---------- */
   // cfg: e8, root, scale ('in'|'yo'|'season'), mot, lead ('shaku'|'fue'|'shamisen'|'koto'), perc ('taiko'|'march'|'matsuri'|'light'|'bamboo'|'none'), pad (sho), bed ('waves'), bells
   function makeStyle(cfg) {
-    return { e8: cfg.e8, n: 8, step(A, t, step, L) {
+    return { e8: cfg.e8, n: 8, orq: ['koto', 'shamisen', 'shaku', 'flauta', 'taiko', 'campana', 'cuerdas', 'coro', 'timbal'], step(A, t, step, L) {
       const sea = cfg.seasonal ? seasonNow() || 'spring' : cfg.sea || null, bar = Math.floor(step / 8), e = step % 8, b8 = bar % 8;
       const sc = cfg.scale === 'yo' ? YO : cfg.scale === 'in' ? IN : sea === 'autumn' || sea === 'winter' ? IN : YO;
       const root = cfg.root + (sea === 'winter' ? 2 : sea === 'summer' ? -2 : 0), mot = MOT[cfg.mot], bd = BASSD[cfg.mot][b8];
@@ -146,7 +146,7 @@ const MusicWa = (() => {
   function hollow(A, t, vol) { const { ac, out } = A, o = ac.createOscillator(); o.frequency.setValueAtTime(520, t); o.frequency.exponentialRampToValueAtTime(380, t + 0.08); const g = ac.createGain(); env(A, g, t, 0.002, vol, 0.12); o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.15); }
 
   // Raijin y Fujin: solo taiko (los golpes fuertes son los ataques del dios del trueno) y truenos de fondo
-  const raijin = { e8: 0.17, n: 8, step(A, t, step, L) {
+  const raijin = { e8: 0.17, n: 8, orq: ['taiko', 'arpa', 'coro', 'trompa', 'koto', 'campana'], step(A, t, step, L) {
     const e = step % 8, bar = Math.floor(step / 8);
     const PAT = [[0, 1.4, 0.34], [3, 1, 0.2], [4, 1.2, 0.26], [6, 1, 0.18], [7, 0.8, 0.12]];
     for (const [at, big, v] of PAT) if (at === e && (L >= 1 || at === 0 || at === 4)) taiko(A, t, v * (L >= 2 ? 1.15 : 1), big);
@@ -156,7 +156,7 @@ const MusicWa = (() => {
     return 1;
   } };
   // Mundo 2 · el cielo: arpa en arpegios, coro y pandero suave (modo lidio, luminoso)
-  const cielo = { e8: 0.21, n: 8, step(A, t, step, L) {
+  const cielo = { e8: 0.21, n: 8, orq: ['taiko', 'arpa', 'coro', 'trompa', 'koto', 'campana'], step(A, t, step, L) {
     const e = step % 8, bar = Math.floor(step / 8), CH = [[60, 64, 67, 71, 74, 78], [62, 66, 69, 73, 76, 79], [57, 64, 67, 71, 72, 76], [59, 62, 66, 69, 74, 78]], c = CH[bar % 4];
     harp(A, t, c[[0, 2, 4, 5, 4, 2, 3, 1][e]] + 12, L === 0 ? 0.04 : 0.05);
     if (e === 0) { harp(A, t, c[0] - 12, 0.07); if (bar % 2 === 0) choir(A, t, [c[0], c[2], c[4]], A.E8 * 16, 0.016); }
@@ -166,7 +166,7 @@ const MusicWa = (() => {
     return 1;
   } };
   // Mundo 2 · el infierno: drones graves, tambores de guerra y metales oscuros
-  const infierno = { e8: 0.165, n: 8, step(A, t, step, L) {
+  const infierno = { e8: 0.165, n: 8, orq: ['taiko', 'arpa', 'coro', 'trompa', 'koto', 'campana'], step(A, t, step, L) {
     const e = step % 8, bar = Math.floor(step / 8), R = [38, 38, 37, 41][bar % 4];
     if (e === 0 && bar % 2 === 0) choir(A, t, [R, R + 7, R + 12], A.E8 * 16, 0.022, true);
     if (e === 0) taiko(A, t, 0.34, 1.5); if (L >= 1 && (e === 3 || e === 6)) taiko(A, t, 0.22, 1.2); if (L >= 1 && e === 7) taiko(A, t, 0.14, 1);

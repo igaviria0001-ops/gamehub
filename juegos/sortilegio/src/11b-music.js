@@ -66,7 +66,9 @@ const Music = (() => {
   function tick() {
     if (!ac) return;
     level += Math.sign(want - level) * (want !== level ? 1 : 0); // cambia en el siguiente paso
-    while (next < ac.currentTime + 0.12) {
+    // se agenda 0,35 s adelante: si un cuadro del juego se demora (efectos, cambio de escena), la música ya está lista y no se corta
+    if (next < ac.currentTime - 0.05) { const X0 = EXT[sty] || STY[sty]; let g = 0; while (next < ac.currentTime + 0.02 && g++ < 400) { step++; next += (X0 ? X0.e8 : E8); } } // se trabó más que eso: saltar lo perdido (un silencio corto) en vez de tocar todo amontonado
+    while (next < ac.currentTime + 0.35) {
       if (step % (EXT[sty] || STY[sty]).n === 0 && wantSty !== sty) { sty = wantSty; step = 0; }
       const X = EXT[sty]; if (padNodes) { const pv = X && X.noPad ? 0 : 0.05; if (padNodes.v !== pv) { padNodes.v = pv; padNodes.g.gain.setTargetAtTime(pv, ac.currentTime, 0.5); } } // la orquesta de verdad no lleva el colchón sintetizado
       if (X) { E8 = X.e8; const k = X.step(api(), next, step, level) || 1; for (const f of listeners) f(next, step, sty, level); step++; next += E8 * k * (level >= 3 ? 0.94 : 1); continue; }
@@ -108,7 +110,8 @@ const Music = (() => {
     }
   }
   function setLevel(n) { want = clamp(n, 0, 3); }
-  function setStyle(theme) { const th = typeof THEMES !== 'undefined' && THEMES[theme]; wantSty = th && th.music && EXT[th.music] ? th.music : EXT[theme] ? theme : { rio: 'cumbia', cano: 'cumbia', volcan: 'volcan', ciudad: 'currulao', cielo: 'currulao', infierno: 'volcan' }[theme] || 'bambuco'; }
+  function setStyle(theme) { const th = typeof THEMES !== 'undefined' && THEMES[theme]; wantSty = th && th.music && EXT[th.music] ? th.music : EXT[theme] ? theme : { rio: 'cumbia', cano: 'cumbia', volcan: 'volcan', ciudad: 'currulao', cielo: 'currulao', infierno: 'volcan' }[theme] || 'bambuco';
+    if (ac && typeof Orq !== 'undefined') { const X = EXT[wantSty]; Orq.want(X ? X.orq || [] : ['guitarra', 'bajo2', 'quena', 'marimba', 'taiko', 'timbal', 'cuerdas', 'coro']); } } // los instrumentos del tema se preparan antes de que suenen
   function addStyle(name, def) { EXT[name] = def; }
   // para que un jefe ataque al ritmo: se avisa cada paso que se agenda (con su hora exacta en el reloj del audio)
   function listen(f) { listeners.push(f); return () => { const k = listeners.indexOf(f); if (k >= 0) listeners.splice(k, 1); }; }

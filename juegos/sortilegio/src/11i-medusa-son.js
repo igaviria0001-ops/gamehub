@@ -42,7 +42,7 @@ const MedusaSon = (() => {
     O.note(out, 'arpa', LP[[0, 1, 2, 3, 2, 3, 1][e]] + 12 + (e > 3 ? 12 : 0), t, { v: 0.34 });
     return 1;
   }
-  const ST = { e8: 0.16, n: 7, noPad: 1, step(A, t, step, L) {
+  const ST = { e8: 0.16, n: 7, noPad: 1, get orq() { return MEDI; }, step(A, t, step, L) {
     if (!O.ok(MEDI, A.ac)) return 1;
     const G = typeof Game !== 'undefined' && Game.G, B = G && G.boss && G.boss.look === 'medusa' && !G.attract ? G.boss : null;
     if (B && B.paz > 0) return lamento(A, t, step); pazK = 0;
