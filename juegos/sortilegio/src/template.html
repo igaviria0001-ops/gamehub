@@ -199,6 +199,9 @@ html.in-hub .fs-auto { display: none !important; }
 .hub-home { display: none; }
 html.in-hub .hub-home { display: inline-flex; align-items: center; gap: .35em; position: absolute; z-index: 30; top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); padding: .45em .95em; border-radius: 999px; border: 1.5px solid rgba(255,214,120,.55); background: rgba(14,8,26,.6); color: #ffe7b0; font: 700 15px/1 "Nunito", system-ui, sans-serif; cursor: pointer; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 html.in-hub .hub-home:hover, html.in-hub .hub-home:focus-visible { background: rgba(14,8,26,.85); border-color: #ffd36b; outline: none; }
+/* el «?» de la wiki: chiquito, en la esquina de la portada; abre la wiki en otra pestaña */
+.wiki-q { position: absolute; z-index: 30; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 1.5px solid rgba(255,214,120,.55); background: rgba(14,8,26,.55); color: #ffe7b0; font: 800 16px/1 "Nunito", system-ui, sans-serif; display: grid; place-items: center; cursor: pointer; opacity: .72; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.wiki-q:hover, .wiki-q:focus-visible { opacity: 1; border-color: #ffe7b0; outline: none; }
 .hubTitle { display: none; }
 #s-setup.hubpick .hubTitle { display: block; text-align: center; font: 700 15px/1.3 "Nunito", sans-serif; color: #ffe7b0; letter-spacing: .04em; margin: -2px 0 8px; }
 #s-setup.hubpick .opts { display: none; }
@@ -231,6 +234,7 @@ html.in-hub .hub-home:hover, html.in-hub .hub-home:focus-visible { background: r
     </div>
   </div>
   <div class="ver" id="ver"></div>
+  <button class="wiki-q" onclick="Hub.wiki()" aria-label="Wiki: ayuda, trucos y datos del juego" title="Wiki: ayuda y trucos">?</button>
 </section>
 
 <section class="screen veil" id="s-setup" hidden>

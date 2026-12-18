@@ -50,6 +50,8 @@ body.playing .sky, body.playing #app, body.playing #notify { display: none !impo
 .instbtn:hover { filter: brightness(1.1); }
 .iconbtn:hover { background: rgba(255,255,255,.12); }
 .iconbtn svg { width: 18px; height: 18px; }
+.wikibtn { width: 32px; height: 32px; text-decoration: none; color: inherit; font: 800 16px/1 Nunito, system-ui, sans-serif; opacity: .8; }
+.wikibtn:hover, .wikibtn:focus-visible { opacity: 1; }
 
 main { position: relative; flex: 1; min-height: 0; }
 .view { position: absolute; inset: 0; overflow: auto; overscroll-behavior: contain; padding: 4px var(--padR) max(18px, env(safe-area-inset-bottom)) var(--pad); scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.2) transparent; }

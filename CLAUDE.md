@@ -38,10 +38,11 @@ shared/         archivos que build.js copia a cada juego: hub-link.js → src/00
 juegos/<juego>/ cada juego: src/ (template.html + NN-*.js, se unen en orden alfabético), assets/, build.js, test/ (y vendor/ con three.js en VÉRTIGO)
 assets/         galaxia, fuentes, fotos (shots/) e íconos de la portada
 docs/           lo que se publica (lo genera build.js; no editar a mano)
+wiki/           la wiki de GameHub: contenido/ (los textos de cada juego), datos/, img/, app/ (la página) y tools/; `node wiki/build.js` la escribe en docs/wiki/ (ver WIKI.md)
 test/           pruebas con Playwright (todo.sh las corre todas)
 tools/          generadores: galaxia, íconos, enlace, capturas
 servidor/       el servidor de las salas (Cloudflare Worker + Durable Object, plan gratis): se publica SOLO al subir a main
-ONLINE.md       diseño y bitácora del modo en línea · RED-CLOUDFLARE.md: plan y bitácora del servidor propio · README.md: cómo funciona todo · GUIA-GITHUB.md: guía vieja de la primera subida
+WIKI.md         cómo está hecha la wiki y cómo actualizarla · ONLINE.md: diseño y bitácora del modo en línea · RED-CLOUDFLARE.md: plan y bitácora del servidor propio · README.md: cómo funciona todo · GUIA-GITHUB.md: guía vieja de la primera subida
 ```
 
 Juegos actuales: `tira-y-afloja` (prefijo `tya_`), `ventolera` (`vto_`), `sortilegio` (`srt_`), `vertigo` (`vtg_`). La portada guarda con `gamehub_`. Quinto juego: `babel` (`bab_`), publicado con torneo. **Se publica solo, como los demás** (pedido de Ignacio, 16 dic 2026: no preguntarle cada vez): se trabaja en la rama `juego-babel` y, cuando un cambio queda terminado y probado, se une a `main` y se sube sin esperar su sí (plan y bitácora en `BABEL.md`).
@@ -58,6 +59,7 @@ bash test/todo.sh          # todas las pruebas (levanta su propio servidor en :8
 - Si falta Playwright: `npm i -D playwright`. Si dice «Executable doesn't exist», instalar la versión que corresponde a los navegadores de `/opt/pw-browsers` (en la nube de Claude, hoy `npm i -D playwright@1.63`). Ese cambio en `package.json` no se sube.
 - **Sin tarjeta gráfica** (como en la nube de Claude), VÉRTIGO va muy lento: usar `VIEW=400x225` (todo.sh ya lo hace) y `VTG_GQ=0`. Con eso no se puede juzgar cómo se ve de verdad; si importa, decirlo.
 - Pruebas propias de cada juego: `node juegos/<juego>/build.js` (escribe `juegos/<juego>/test/index.html`) y luego, por ejemplo, `node juegos/sortilegio/test/modes.js`.
+- **La wiki**: si un cambio toca algo que la wiki cuenta (personajes, mapas, jefes, modos, controles, atuendos), actualizar `wiki/contenido/<juego>.js` y correr `node wiki/build.js` en el mismo cambio.
 - **Sin conexión debe quedar idéntico**: si se toca algo del modo en línea o de la base común, correr `node test/offline-eq.js`.
 
 ## Reglas que no se rompen

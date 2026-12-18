@@ -82,10 +82,10 @@ Sirve para todo lo que se hace de a dos: confirmar la [[lazo-y-ascension|Ascensi
 
   /* oficios */
   const OFI = {
-    guard: { id: 'guardian', r: 'El que aguanta: lanza, escudo y el Muro que protege también al compañero.', esp: '**Muro de escudo**: bloquea de frente y protege también al compañero que esté detrás. Se puede saltar desde el escudo.', ataque: 'Combo de tres golpes de lanza (el tercero más fuerte).', tips: ['Ponte adelante: tu Muro cubre a los dos.', 'Contra jefes que embisten, bloquea y deja que se estrellen.'] },
-    arch: { id: 'arquera', r: 'De lejos: tiro rápido con mira automática, flechas cargadas que atraviesan y Lluvia de flechas.', esp: '**Lluvia de flechas**: una andanada que cae sobre una zona.', ataque: 'Tiro rápido con mira automática; **mantener** carga una flecha que atraviesa. Puede **marcar** a una criatura: el compañero le pega 50 % más.', tips: ['Mantente lejos y rueda en cuanto se te acerquen.', 'En Persia, las flechas rebotan en los espejos y salen más fuertes.'] },
-    alch: { id: 'alquimista', r: 'Apoyo: frascos venenosos en arco, el Caldero que cura a los dos y un frasco que protege al compañero.', esp: '**Caldero**: un círculo alquímico que **cura a los dos** mientras están adentro.', ataque: 'Frascos en arco que dejan un **charco venenoso** y frenan. También lanza un frasco de cristal que protege al compañero de un golpe.', tips: ['Pon el Caldero justo antes del jefe o en mitad de una oleada.', 'Los charcos frenan: tíralos donde vienen las criaturas.'] },
-    dancer: { id: 'danzante', r: 'De cerca y rapidísima: combos con giro, Torbellino y se deja lanzar sobre un grupo.', esp: '**Torbellino**: gira como dos medialunas golpeando todo alrededor.', ataque: 'Combo rapidísimo; el tercer golpe es un **giro**. Se deja **lanzar** sobre un grupo de criaturas.', tips: ['Entra cuando una criatura falle su ataque: ahí todo es crítico.', 'Tu esquive es tu vida: rueda todo el tiempo.'] },
+    guard: { id: 'guardian', lema: 'Aguanta adelante y cubre al otro', st: [4, 2, 2, 5], furia: 'Cae con el escudo sobre el otro.', r: 'El que aguanta: lanza, escudo y el Muro que protege también al compañero.', esp: '**Muro de escudo**: bloquea de frente y protege también al compañero que esté detrás. Se puede saltar desde el escudo.', ataque: 'Combo de tres golpes de lanza (el tercero más fuerte).', tips: ['Ponte adelante: tu Muro cubre a los dos.', 'Contra jefes que embisten, bloquea y deja que se estrellen.'] },
+    arch: { id: 'arquera', lema: 'Pega desde lejos, sin dejarse tocar', st: [3, 5, 4, 2], furia: 'Andanada de seis flechas.', r: 'De lejos: tiro rápido con mira automática, flechas cargadas que atraviesan y Lluvia de flechas.', esp: '**Lluvia de flechas**: una andanada que cae sobre una zona.', ataque: 'Tiro rápido con mira automática; **mantener** carga una flecha que atraviesa. Puede **marcar** a una criatura: el compañero le pega 50 % más.', tips: ['Mantente lejos y rueda en cuanto se te acerquen.', 'En Persia, las flechas rebotan en los espejos y salen más fuertes.'] },
+    alch: { id: 'alquimista', lema: 'Controla el suelo y cura', st: [3, 4, 2, 3], furia: 'Se cubre de cristal y llueven frascos.', r: 'Apoyo: frascos venenosos en arco, el Caldero que cura a los dos y un frasco que protege al compañero.', esp: '**Caldero**: un círculo alquímico que **cura a los dos** mientras están adentro.', ataque: 'Frascos en arco que dejan un **charco venenoso** y frenan. También lanza un frasco de cristal que protege al compañero de un golpe.', tips: ['Pon el Caldero justo antes del jefe o en mitad de una oleada.', 'Los charcos frenan: tíralos donde vienen las criaturas.'] },
+    dancer: { id: 'danzante', lema: 'La más veloz: entra, corta y sale', st: [4, 1, 5, 2], furia: 'Salto con las dos espadas.', r: 'De cerca y rapidísima: combos con giro, Torbellino y se deja lanzar sobre un grupo.', esp: '**Torbellino**: gira como dos medialunas golpeando todo alrededor.', ataque: 'Combo rapidísimo; el tercer golpe es un **giro**. Se deja **lanzar** sobre un grupo de criaturas.', tips: ['Entra cuando una criatura falle su ataque: ahí todo es crítico.', 'Tu esquive es tu vida: rueda todo el tiempo.'] },
   };
   A.push({
     id: 'oficios', titulo: 'Los cuatro oficios', grupo: 'Oficios', tipo: 'Lista', orden: 0,
@@ -93,7 +93,9 @@ Sirve para todo lo que se hace de a dos: confirmar la [[lazo-y-ascension|Ascensi
     alias: ['oficios', 'clases', 'qué oficio elijo'], palabras: ['personajes', 'clases', 'mejor oficio', 'heroes', 'elegir'],
     cuerpo: `Cada oficio pelea distinto y sube de **nivel por su cuenta** (hasta ${D.maxNivel}). Cada nivel da un punto de [[talentos]].
 
-${H.tabla(['Oficio', 'Es', 'Especial', 'Armas'], Object.entries(OF).map(([k, n]) => [`[[${OFI[k].id}|${n}]]`, OFI[k].r.split(':')[0], OFI[k].esp.split(':')[0].replace(/\*\*/g, ''), D.armas[k].join(', ')]))}
+${H.tabla(['Oficio', 'Es', 'Fuerza', 'Alcance', 'Rapidez', 'Aguante', 'Especial'], Object.entries(OF).map(([k, n]) => [`[[${OFI[k].id}|${n}]]`, OFI[k].lema, ...OFI[k].st.map(v => H.barra(v, 5)), OFI[k].esp.split(':')[0].replace(/\*\*/g, '')]))}
+
+Armas de cada uno: ${Object.entries(OF).map(([k, n]) => `**${n}**: ${D.armas[k].join(', ')}`).join(' · ')}.
 
 ## ¿Cuál elijo?
 
@@ -110,14 +112,13 @@ ${H.tabla(['Oficio', 'Es', 'Especial', 'Armas'], Object.entries(OF).map(([k, n])
     A.push({
       id: O.id, titulo: n, grupo: 'Oficios', tipo: 'Oficio', orden: i + 1, img: img(`oficio-${k}.webp`), resumen: O.r, tarjeta: O.r.split(':')[0],
       palabras: D.armas[k].concat([O.esp.split(':')[0].replace(/\*\*/g, '')]),
-      ficha: { titulo: n, img: img(`oficio-${k}.webp`), filas: [['Especial', O.esp.split(':')[0].replace(/\*\*/g, '')], ['Armas', D.armas[k].join(', ')], ['Talentos', T.map(t => t.n).join(' / ')]] },
-      cuerpo: `${O.r}
-
-## Cómo pelea
+      ficha: { titulo: n, img: img(`oficio-${k}.webp`), pie: O.lema, filas: [['Fuerza', H.barra(O.st[0], 5)], ['Alcance', H.barra(O.st[1], 5)], ['Rapidez', H.barra(O.st[2], 5)], ['Aguante', H.barra(O.st[3], 5)], ['Especial', O.esp.split(':')[0].replace(/\*\*/g, '')], ['Furia (Arena)', O.furia.replace(/\.$/, '')], ['Armas', D.armas[k].join(', ')], ['Talentos', T.map(t => t.n).join(' / ')]] },
+      cuerpo: `## Cómo pelea
 
 - **Ataque:** ${O.ataque}
 - **Especial:** ${O.esp}
 - **Esquive:** rueda y queda intocable un instante.
+- **Furia** (solo en [[la-arena|la Arena]]): ${O.furia}
 
 ## Armas
 
@@ -463,13 +464,20 @@ ${H.tabla(['Poción', 'Qué hace'], D.pociones.map(p => [p.n, p.d]))}`,
 
 - Rondas de **60 segundos**: gana quien tumbe al otro o tenga más vida al acabarse el tiempo.
 - **El que pierde la ronda elige un don** de los Patronos (si empatan, uno cada uno): la siguiente pelea ya es distinta.
+- **Furia**: sube al pegar, al recibir, al bloquear y al esquivar. Llena, el botón **PAREJA** suelta la técnica del oficio: el Guardián cae con el escudo, la Arquera lanza una andanada de seis flechas, la Alquimista se cubre de cristal y llueven frascos, la Danzante salta con las dos espadas.
+- **La reliquia**: dos veces por ronda suena la campana y cae algo en el centro (vida, furia o cristal). Se la lleva quien aguante ahí un instante, solo.
+- **Aguante**: si recibes varios golpes seguidos, tambaleas y enseguida quedas cubierto un momento. Nadie queda atrapado sin salida.
 - Al mejor de 1, 3 o 5 rondas.
 
 Entra al [[gamehub/torneo|torneo de GameHub]] y va en línea. También se practica con la maestra de armas en el campamento (amistoso: no se gana ni se pierde nada).
 
 ## Lugares
 
-${H.tabla(['Lugar', 'Mundo'], D.arenas.map(a => [a.n, MUNDO[a.w][0].toUpperCase() + MUNDO[a.w].slice(1)]))}`,
+${H.tabla(['Lugar', 'Mundo'], D.arenas.map(a => [a.n, MUNDO[a.w][0].toUpperCase() + MUNDO[a.w].slice(1)]))}
+
+:::galeria
+${D.arenas.filter(a => H.img('babel/esc-' + a.id + '.webp')).map(a => `babel/esc-${a.id}.webp | ${a.n}`).join('\n')}
+:::`,
   });
   A.push({ id: 'en-linea', titulo: 'BABEL en línea', grupo: 'Modos', tipo: 'Guía', orden: 5, resumen: 'Dos celulares, cada uno con su héroe, desde la sala En línea de GameHub. La partida queda guardada en los dos.', alias: ['babel en línea'],
     cuerpo: `Desde la sala [[gamehub/en-linea|En línea]] de GameHub: **Partida nueva**, **Seguir una partida**, **La torre de la semana** o **Ascenso corto**. Cada uno elige su oficio en la sala de espera. Las pantallas de los puestos (forja, telar…) se abren en el aparato del que las usa, y los dones se eligen cada uno en su turno.

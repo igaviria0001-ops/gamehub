@@ -305,6 +305,9 @@
         focusGame(); post({ cmd: 'fs', on: FS.on, can: FS.can });
         if (netCfg) post(Object.assign({ cmd: 'net' }, netCfg));
         if (tourEv) { const ev = tourEv, g = cur; post({ cmd: 'play', ev: { id: ev.id, game: g.id, mode: ev.mode, map: ev.map, rounds: ev.rounds, chars: ev.chars, opts: ev.opts, p1: tName(ev.j1), p2: tName(ev.j2), title: `Torneo · prueba ${ev.n} · ${tName(ev.j1)} (J1) contra ${tName(ev.j2)} (J2)` } }); }
+      } else if (m.event === 'wiki' && typeof m.url === 'string' && /^https?:/.test(m.url)) {
+        // el juego no pudo abrir la wiki (ventana bloqueada): se intenta desde aquí
+        if (!window.open(m.url, '_blank')) notify('La wiki está en el botón ? de la portada de GameHub.');
       } else if (m.event === 'fs') {
         // el juego pidió pantalla completa (o salir) desde sus opciones: la pone la colección
         (m.on ? FS.enter() : FS.exit()).then(ok => { post({ cmd: 'fs', on: FS.on, fail: !ok, help: ok ? '' : FS.help() }); focusGame(); });

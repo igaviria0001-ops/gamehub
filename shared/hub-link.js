@@ -9,6 +9,8 @@
    · «exit» = volver a GameHub; «abort» = salió de la prueba sin terminarla.
    · Pantalla completa: el juego pide { event: 'fs', on } y GameHub la pone en toda la
      ventana; GameHub avisa { cmd: 'fs', on, fail, help } cada vez que cambia.
+   · Wiki: Hub.wiki() abre la wiki de GameHub en otra pestaña, en la página de este juego
+     (el «?» de la portada). Funciona también con el juego suelto.
    ========================================================================= */
 const Hub = (() => {
   const embedded = (() => { try { return window.parent && window.parent !== window; } catch (e) { return true; } })();
@@ -29,6 +31,14 @@ const Hub = (() => {
     }
   });
   if (embedded) document.documentElement.classList.add('in-hub');
+  // la wiki vive al lado de GameHub (…/docs/wiki/); si no se sabe dónde está GameHub, la dirección publicada
+  const WIKI = 'https://igaviria0001-ops.github.io/gamehub/docs/wiki/';
+  function wikiURL(page) {
+    let base = WIKI;
+    try { const m = /^(https?:\/\/[^#?]*?\/docs\/)/.exec(embedded ? window.parent.location.href : location.href); if (m) base = m[1] + 'wiki/'; } catch (e) { /* nada */ }
+    const id = GAME_META.id;
+    return `${base}?desde=${encodeURIComponent(id)}#/${page || id}`;
+  }
   return {
     embedded,
     get ev() { return ev; },
@@ -48,5 +58,13 @@ const Hub = (() => {
     get fsOn() { return fsOn; },
     fs(on) { post('fs', { on: !!on }); },
     onFs(f) { fsSubs.push(f); },
+    // la wiki (otra pestaña: el juego sigue abierto donde estaba)
+    wikiURL,
+    wiki(page) {
+      const url = wikiURL(page);
+      try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (e) { /* nada */ } // al volver, Enter no vuelve a abrir la wiki
+      let w = null; try { w = window.open(url, '_blank'); } catch (e) { /* nada */ }
+      if (w) { try { w.opener = null; } catch (e) { /* nada */ } } else post('wiki', { url }); // bloqueada: que la abra GameHub
+    },
   };
 })();

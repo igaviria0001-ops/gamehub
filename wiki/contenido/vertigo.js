@@ -204,7 +204,7 @@ ${p.especial.desc}
 
 ## Pinturas
 
-${H.tabla(['Pintura', 'Rareza', 'Cómo se gana'], vs.map(v => [v.name, H.rareza(v.rar), v.free ? 'Desde el inicio' : v.how]))}
+${H.tabla(['', 'Pintura', 'Rareza', 'Cómo se gana'], vs.map(v => [H.mini('vertigo', v.id), v.name, H.rareza(v.rar), v.free ? 'Desde el inicio' : v.how]))}
 
 Además le sirven las [[garaje|pinturas, neones y turbos]] para cualquier piloto.`,
     });
@@ -251,10 +251,10 @@ ${H.tabla(['Pista', 'País', 'Tramos'], D.pistas.map(t => [`[[${t.id}|${t.name}]
 ${H.tabla(['Copa', 'Pistas'], D.copas.map(c => [c.name, c.tracks.map(id => PIS[id].name).join(', ')]))}`,
   });
   D.pistas.forEach((t, i) => A.push({
-    id: t.id, titulo: t.name, grupo: 'Pistas', tipo: 'Pista', orden: i + 1, img: H.img(shots[t.id] || '') || img(`pista-${t.id}.webp`),
+    id: t.id, titulo: t.name, grupo: 'Pistas', tipo: 'Pista', orden: i + 1, img: H.img(shots[t.id] || '') || img(`esc-${t.id}.webp`),
     resumen: `${t.sub} (${t.country}). ${PDET[t.id].replace(/\*\*/g, '')}`.slice(0, 220), tarjeta: `${t.sub} · ${t.country}`,
     alias: [t.sub], palabras: [t.country],
-    ficha: { titulo: t.name, img: H.img(shots[t.id] || '') || img(`pista-${t.id}.webp`), filas: [['País', t.country], ['Vueltas', t.laps], ['Tramos', t.zonas.map(z => ZONA[z] || z).join(', ')], ['Copa', D.copas.filter(c => c.id !== 'mundial' && c.tracks.includes(t.id)).map(c => c.name).join(', ')]] },
+    ficha: { titulo: t.name, img: H.img(shots[t.id] || '') || img(`esc-${t.id}.webp`), filas: [['País', t.country], ['Vueltas', t.laps], ['Tramos', t.zonas.map(z => ZONA[z] || z).join(', ')], ['Copa', D.copas.filter(c => c.id !== 'mundial' && c.tracks.includes(t.id)).map(c => c.name).join(', ')]] },
     cuerpo: `${PDET[t.id]}
 
 ${D.jefes.filter(j => j.track === t.id).map(j => `> [!cuidado] Jefe de esta pista\n> Aquí se pelea contra [[${j.id}|${j.name}]].`).join('\n\n')}
@@ -268,7 +268,7 @@ ${D.jefes.filter(j => j.track === t.id).map(j => `> [!cuidado] Jefe de esta pist
     alias: ['arenas', 'coliseo', 'uyuni', 'totumo'], palabras: ['batalla', 'coliseo de roma', 'salar de uyuni', 'volcan del totumo'],
     cuerpo: `Las arenas son redondas y se usan en la [[batalla|Batalla]].
 
-${D.arenas.map(a => `## ${a.name}\n\n*${a.sub} · ${a.country}.* ${{ coliseo: 'Gradas con público que brinca, un muro de arcos en parte en ruinas, columnas y braseros.', uyuni: 'Un espejo de sal con la isla Incahuasi y sus cactus, montículos de sal y volcanes al fondo. Aquí se pelea sin sombra.', totumo: 'Un cono de lodo con bañistas, charcos que burbujean y frenan, kioscos y canoas en la ciénaga.' }[a.id]}\n\n> [!historia] El lugar real\n> ${HIST[a.id]}`).join('\n\n')}`,
+${D.arenas.map(a => `## ${a.name}\n\n${H.img('vertigo/esc-' + a.id + '.webp') ? `![${a.name}](vertigo/esc-${a.id}.webp)\n\n` : ''}*${a.sub} · ${a.country}.* ${{ coliseo: 'Gradas con público que brinca, un muro de arcos en parte en ruinas, columnas y braseros.', uyuni: 'Un espejo de sal con la isla Incahuasi y sus cactus, montículos de sal y volcanes al fondo. Aquí se pelea sin sombra.', totumo: 'Un cono de lodo con bañistas, charcos que burbujean y frenan, kioscos y canoas en la ciénaga.' }[a.id]}\n\n> [!historia] El lugar real\n> ${HIST[a.id]}`).join('\n\n')}`,
   });
 
   /* modos */
@@ -334,7 +334,7 @@ Sale en la [[vuelta-al-mundo|Vuelta al mundo]] y en la [[persecucion|Persecució
 
 ## Pinturas para cualquier piloto
 
-${H.tabla(['Pintura', 'Rareza', 'Cómo se gana'], D.vest.filter(v => v.slot === 'paint' && !v.char).map(v => [v.name, H.rareza(v.rar), v.how]))}
+${H.tabla(['', 'Pintura', 'Rareza', 'Cómo se gana'], D.vest.filter(v => v.slot === 'paint' && !v.char).map(v => [H.mini('vertigo', v.id), v.name, H.rareza(v.rar), v.how]))}
 
 ## Neones
 

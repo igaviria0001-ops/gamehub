@@ -296,6 +296,10 @@ html.in-hub .fs-auto { display: none !important; }
 .hub-home { display: none; }
 html.in-hub .hub-home { display: inline-flex; align-items: center; gap: .35em; position: absolute; z-index: 30; top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); padding: .45em .95em; border-radius: 999px; border: 2px solid rgba(255,255,255,.55); background: rgba(20,14,30,.55); color: #fff; font: 700 15px/1 var(--display, system-ui); letter-spacing: .02em; cursor: pointer; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 html.in-hub .hub-home:hover, html.in-hub .hub-home:focus-visible { background: rgba(20,14,30,.8); border-color: #fff; outline: none; }
+/* el «?» de la wiki: chiquito, en la esquina de la portada; abre la wiki en otra pestaña */
+.wiki-q { position: absolute; z-index: 30; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.6); background: rgba(20,14,30,.5); color: #fff; font: 800 16px/1 var(--display, system-ui); display: grid; place-items: center; cursor: pointer; opacity: .72; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.wiki-q:hover, .wiki-q:focus-visible { opacity: 1; border-color: #fff; outline: none; }
+@media (pointer: coarse) { .wiki-q { width: 46px; height: 46px; font-size: 24px; border-width: 2.5px; } } /* en el celular la portada se encoge: que el «?» se pueda tocar */
 </style>
 </head>
 <body>
@@ -332,6 +336,7 @@ html.in-hub .hub-home:hover, html.in-hub .hub-home:focus-visible { background: r
         </div>
       </div>
       <p class="foot"><b style="color:var(--fresa)">Fresa</b>: <kbd>A</kbd><kbd>D</kbd> <kbd>W</kbd> <kbd>S</kbd> <kbd>E</kbd> <kbd>Q</kbd> &nbsp;·&nbsp; <b style="color:var(--menta)">Menta</b>: <kbd>J</kbd><kbd>L</kbd> <kbd>I</kbd> <kbd>K</kbd> <kbd>O</kbd> <kbd>U</kbd> &nbsp;·&nbsp; también con mandos</p>
+      <button class="wiki-q" onclick="Hub.wiki()" aria-label="Wiki: ayuda, trucos y datos del juego" title="Wiki: ayuda y trucos">?</button>
     </section>
 
     <!-- MODOS -->
@@ -614,6 +619,8 @@ html.in-hub .hub-home:hover, html.in-hub .hub-home:focus-visible { background: r
    · «exit» = volver a GameHub; «abort» = salió de la prueba sin terminarla.
    · Pantalla completa: el juego pide { event: 'fs', on } y GameHub la pone en toda la
      ventana; GameHub avisa { cmd: 'fs', on, fail, help } cada vez que cambia.
+   · Wiki: Hub.wiki() abre la wiki de GameHub en otra pestaña, en la página de este juego
+     (el «?» de la portada). Funciona también con el juego suelto.
    ========================================================================= */
 const Hub = (() => {
   const embedded = (() => { try { return window.parent && window.parent !== window; } catch (e) { return true; } })();
@@ -634,6 +641,14 @@ const Hub = (() => {
     }
   });
   if (embedded) document.documentElement.classList.add('in-hub');
+  // la wiki vive al lado de GameHub (…/docs/wiki/); si no se sabe dónde está GameHub, la dirección publicada
+  const WIKI = 'https://igaviria0001-ops.github.io/gamehub/docs/wiki/';
+  function wikiURL(page) {
+    let base = WIKI;
+    try { const m = /^(https?:\/\/[^#?]*?\/docs\/)/.exec(embedded ? window.parent.location.href : location.href); if (m) base = m[1] + 'wiki/'; } catch (e) { /* nada */ }
+    const id = GAME_META.id;
+    return `${base}?desde=${encodeURIComponent(id)}#/${page || id}`;
+  }
   return {
     embedded,
     get ev() { return ev; },
@@ -653,6 +668,14 @@ const Hub = (() => {
     get fsOn() { return fsOn; },
     fs(on) { post('fs', { on: !!on }); },
     onFs(f) { fsSubs.push(f); },
+    // la wiki (otra pestaña: el juego sigue abierto donde estaba)
+    wikiURL,
+    wiki(page) {
+      const url = wikiURL(page);
+      try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (e) { /* nada */ } // al volver, Enter no vuelve a abrir la wiki
+      let w = null; try { w = window.open(url, '_blank'); } catch (e) { /* nada */ }
+      if (w) { try { w.opener = null; } catch (e) { /* nada */ } } else post('wiki', { url }); // bloqueada: que la abra GameHub
+    },
   };
 })();
 
@@ -708,6 +731,7 @@ const FS = (() => {
   if (!Hub.embedded) {
     const first = e => {
       if (tried) return;
+      if (e.target && e.target.closest && e.target.closest('.wiki-q')) return; // el «?» de la wiki abre otra pestaña: no pedir pantalla completa
       if (e.type === 'keydown' && (e.key === 'Escape' || e.key === 'F11' || e.metaKey || e.ctrlKey || e.altKey)) return;
       tried = true; removeEventListener('pointerup', first, true); removeEventListener('keydown', first, true); autoEnter();
     };

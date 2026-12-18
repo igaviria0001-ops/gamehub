@@ -129,6 +129,14 @@ kbd { font: 700 13px var(--font); padding: 2px 7px; border-radius: 7px; backgrou
 #s-title .menu { grid-template-columns: repeat(12, 1fr); }
 #s-title .menu .btn { grid-column: span 3; }
 #s-title .menu .btn.big { grid-column: span 4; }
+/* Logros, Hangar y Opciones: tres iguales abajo (en celular de lado, Logros y Hangar arriba a la izquierda) */
+#s-title .tside { display: contents; }
+#s-title .menu .logbtn, #s-title .menu .vestbtn, #s-title .menu .optbtn { grid-column: span 4; }
+.vestbtn, .hang { position: relative; }
+.btn.vestbtn { background: linear-gradient(135deg, rgba(255,120,210,.32), rgba(120,140,255,.32)); }
+.brow { grid-template-columns: auto 1fr auto auto; }
+.btn.hang { background: linear-gradient(135deg, rgba(255,120,210,.3), rgba(120,140,255,.3)); }
+.hang .vestNew { font-size: 0; width: 12px; height: 12px; padding: 0; top: -4px; right: -3px; background: #ff4f7a; box-shadow: 0 0 0 2px rgba(255,255,255,.85), 0 0 10px rgba(255,80,120,.8); }
 .btn.trav { background: linear-gradient(135deg, rgba(110,230,170,.5), rgba(255,207,90,.45)); flex-direction: column; gap: 2px; }
 .btn .tsub { font-style: normal; font-size: .62em; opacity: .85; font-weight: 600; }
 .osub { display: block; font-size: 11px; opacity: .7; font-weight: 600; margin-top: 1px; }
@@ -188,7 +196,9 @@ kbd { font: 700 13px var(--font); padding: 2px 7px; border-radius: 7px; backgrou
   .tdetail { font-size: 10.5px !important; line-height: 1.25; margin-top: 5px !important; } .stage small { line-height: 1.15; }
   .tintro { display: none; } .tdetail { margin-top: 6px; font-size: 11.5px; } #s-trav .phead { margin-bottom: 6px; }
   #s-title .optbtn { position: absolute; top: 12px; right: 14px; min-height: 34px; padding: 4px 14px; font-size: 13px; }
-  #s-title .logbtn { position: absolute; top: 12px; left: 14px; min-height: 34px; padding: 4px 14px; font-size: 13px; }
+  #s-title .tside { display: flex; gap: 8px; position: absolute; top: 12px; left: 14px; }
+  #s-title .menu .tside .btn { min-height: 34px; padding: 4px 11px; font-size: 12.5px; }
+  #s-title .tside { gap: 6px; } #s-title .tside .newbadge { font-size: 10px; padding: 1px 6px; top: -10px; }
   .lstats { grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 6px; }
   .lstats b { font-size: 15px; } .lstats span { font-size: 9.5px; } .lstats div { padding: 3px; }
   .lgrid { gap: 4px; } .ach { padding: 3px 6px; } .ach b { font-size: 11px; } .ach span { font-size: 9.5px; }
@@ -273,6 +283,9 @@ html.in-hub .fs-auto { display: none !important; }
 .hub-home { display: none; }
 html.in-hub .hub-home { display: inline-flex; align-items: center; gap: .35em; position: absolute; z-index: 30; top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); padding: .45em .95em; border-radius: 999px; border: 1.5px solid rgba(255,255,255,.5); background: rgba(10,14,34,.5); color: #fff; font: 700 15px/1 "Comfortaa", system-ui, sans-serif; cursor: pointer; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 html.in-hub .hub-home:hover, html.in-hub .hub-home:focus-visible { background: rgba(10,14,34,.8); border-color: #fff; outline: none; }
+/* el «?» de la wiki: chiquito, en la esquina de la portada; abre la wiki en otra pestaña */
+.wiki-q { position: absolute; z-index: 30; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.5); background: rgba(10,14,34,.45); color: #fff; font: 800 16px/1 "Comfortaa", system-ui, sans-serif; display: grid; place-items: center; cursor: pointer; opacity: .72; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.wiki-q:hover, .wiki-q:focus-visible { opacity: 1; border-color: #fff; outline: none; }
 #s-birds.hubpick .setup { display: none; }
 </style>
 </head>
@@ -296,11 +309,13 @@ html.in-hub .hub-home:hover, html.in-hub .hub-home:focus-visible { background: r
         <button class="btn" data-act="school"><span>Escuela de vuelo</span><em class="newbadge" id="schoolBadge" hidden>¡empieza aquí!</em></button>
         <button class="btn" data-act="practice">Práctica</button>
         <button class="btn" data-act="howto">Cómo se juega</button>
-        <button class="btn logbtn" data-act="logros">Logros</button>
+        <div class="tside"><button class="btn logbtn" data-act="logros">Logros</button>
+        <button class="btn vestbtn" data-act="vest"><span>Hangar</span><em class="newbadge vestNew" hidden></em></button></div>
         <button class="btn optbtn" data-act="options">Opciones</button>
       </div>
       <div class="foot" id="ver"></div>
     </div>
+    <button class="wiki-q" onclick="Hub.wiki()" aria-label="Wiki: ayuda, trucos y datos del juego" title="Wiki: ayuda y trucos">?</button>
   </section>
 
   <section class="screen" id="s-birds" hidden>
@@ -314,10 +329,10 @@ html.in-hub .hub-home:hover, html.in-hub .hub-home:focus-visible { background: r
       <p class="msub" id="modeSub"></p>
       <div class="birds">
         <div class="bcol p0"><canvas id="bprev0"></canvas><div class="bname" id="bname0"></div><div class="blook" id="blook0"></div>
-          <div class="brow"><button class="btn" data-act="prev0" aria-label="Piloto anterior, jugador 1">◀</button><button class="btn" data-act="look0">Pintura</button><button class="btn" data-act="next0" aria-label="Piloto siguiente, jugador 1">▶</button></div>
+          <div class="brow"><button class="btn" data-act="prev0" aria-label="Piloto anterior, jugador 1">◀</button><button class="btn" data-act="look0">Pintura</button><button class="btn hang" data-act="vest0" aria-label="Hangar del jugador 1"><span>Hangar</span><em class="newbadge vestNew" hidden></em></button><button class="btn" data-act="next0" aria-label="Piloto siguiente, jugador 1">▶</button></div>
           <div class="bstats" id="bstats0"></div></div>
         <div class="bcol p1"><canvas id="bprev1"></canvas><div class="bname" id="bname1"></div><div class="blook" id="blook1"></div>
-          <div class="brow"><button class="btn" data-act="prev1" aria-label="Piloto anterior, jugador 2">◀</button><button class="btn" data-act="look1">Pintura</button><button class="btn" data-act="next1" aria-label="Piloto siguiente, jugador 2">▶</button></div>
+          <div class="brow"><button class="btn" data-act="prev1" aria-label="Piloto anterior, jugador 2">◀</button><button class="btn" data-act="look1">Pintura</button><button class="btn hang" data-act="vest1" aria-label="Hangar del jugador 2"><span>Hangar</span><em class="newbadge vestNew" hidden></em></button><button class="btn" data-act="next1" aria-label="Piloto siguiente, jugador 2">▶</button></div>
           <div class="bstats" id="bstats1"></div></div>
       </div>
     </div>
@@ -390,7 +405,7 @@ html.in-hub .hub-home:hover, html.in-hub .hub-home:focus-visible { background: r
 
   <section class="screen" id="s-trav" hidden>
     <div class="panel">
-      <div class="phead"><h2>Travesía<span class="tpc"> por Colombia</span></h2><div class="seg tduo" role="group" aria-label="Jugadores" data-tduo><button data-v="0">1 jugador</button><button data-v="1">2 en equipo</button></div><span class="tstars" id="t-total"></span><button class="btn sol" data-act="back">Volver</button></div>
+      <div class="phead"><h2>Travesía<span class="tpc"> por Colombia</span></h2><div class="seg tduo" role="group" aria-label="Jugadores" data-tduo><button data-v="0">1 jugador</button><button data-v="1">2 en equipo</button></div><span class="tstars" id="t-total"></span><button class="btn sol" data-act="back" id="t-back">Volver</button></div>
       <p class="tintro">Diez etapas del Valle de Cocora a Cartagena. Solo, contra la máquina; o de a dos, en equipo: relevos, entregas con drones encima, oleadas y, al final, La Sombra reforzada. Cada etapa abre la siguiente y las estrellas dicen qué tan bien les fue.</p>
       <div class="tgrid" id="t-grid"></div>
       <p class="tdetail" id="t-detail"></p>
@@ -448,7 +463,7 @@ function noise1(x) { const i = Math.floor(x), f = x - i; return lerp(hash1(i), h
 function fbm1(x, oct = 4) { let v = 0, a = 0.5, f = 1, n = 0; for (let k = 0; k < oct; k++) { v += a * noise1(x * f + k * 17.3); n += a; a *= 0.5; f *= 2.03; } return v / n; }
 
 /* ---------- guardado (prefijo propio: no choca con Tira y Afloja) ---------- */
-const GAME_META = { id: 'ventolera', name: 'Ventolera', version: '3.5', storagePrefix: 'vto_', players: 2 };
+const GAME_META = { id: 'ventolera', name: 'Ventolera', version: '3.6', storagePrefix: 'vto_', players: 2 };
 const Store = {
   get(k, def) { try { const v = localStorage.getItem(GAME_META.storagePrefix + k); return v == null ? def : JSON.parse(v); } catch (e) { return def; } },
   set(k, v) { try { localStorage.setItem(GAME_META.storagePrefix + k, JSON.stringify(v)); } catch (e) { /* sin guardado */ } },
@@ -589,6 +604,8 @@ const Input = (() => {
    · «exit» = volver a GameHub; «abort» = salió de la prueba sin terminarla.
    · Pantalla completa: el juego pide { event: 'fs', on } y GameHub la pone en toda la
      ventana; GameHub avisa { cmd: 'fs', on, fail, help } cada vez que cambia.
+   · Wiki: Hub.wiki() abre la wiki de GameHub en otra pestaña, en la página de este juego
+     (el «?» de la portada). Funciona también con el juego suelto.
    ========================================================================= */
 const Hub = (() => {
   const embedded = (() => { try { return window.parent && window.parent !== window; } catch (e) { return true; } })();
@@ -609,6 +626,14 @@ const Hub = (() => {
     }
   });
   if (embedded) document.documentElement.classList.add('in-hub');
+  // la wiki vive al lado de GameHub (…/docs/wiki/); si no se sabe dónde está GameHub, la dirección publicada
+  const WIKI = 'https://igaviria0001-ops.github.io/gamehub/docs/wiki/';
+  function wikiURL(page) {
+    let base = WIKI;
+    try { const m = /^(https?:\/\/[^#?]*?\/docs\/)/.exec(embedded ? window.parent.location.href : location.href); if (m) base = m[1] + 'wiki/'; } catch (e) { /* nada */ }
+    const id = GAME_META.id;
+    return `${base}?desde=${encodeURIComponent(id)}#/${page || id}`;
+  }
   return {
     embedded,
     get ev() { return ev; },
@@ -628,6 +653,14 @@ const Hub = (() => {
     get fsOn() { return fsOn; },
     fs(on) { post('fs', { on: !!on }); },
     onFs(f) { fsSubs.push(f); },
+    // la wiki (otra pestaña: el juego sigue abierto donde estaba)
+    wikiURL,
+    wiki(page) {
+      const url = wikiURL(page);
+      try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (e) { /* nada */ } // al volver, Enter no vuelve a abrir la wiki
+      let w = null; try { w = window.open(url, '_blank'); } catch (e) { /* nada */ }
+      if (w) { try { w.opener = null; } catch (e) { /* nada */ } } else post('wiki', { url }); // bloqueada: que la abra GameHub
+    },
   };
 })();
 
@@ -683,6 +716,7 @@ const FS = (() => {
   if (!Hub.embedded) {
     const first = e => {
       if (tried) return;
+      if (e.target && e.target.closest && e.target.closest('.wiki-q')) return; // el «?» de la wiki abre otra pestaña: no pedir pantalla completa
       if (e.type === 'keydown' && (e.key === 'Escape' || e.key === 'F11' || e.metaKey || e.ctrlKey || e.altKey)) return;
       tried = true; removeEventListener('pointerup', first, true); removeEventListener('keydown', first, true); autoEnter();
     };
@@ -1109,7 +1143,7 @@ const Vest = (() => {
       el.className = 'vst-rv'; el.style.setProperty('--rgb', R.rgb); el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Nuevo: ' + it.name);
       const pcs = (typeof cfg.pcolors === 'function' ? cfg.pcolors() : cfg.pcolors) || ['#ffd36b', '#6fd0ff'];
       el.innerHTML = `<div class="vst-rays"></div><div class="vst-flash"></div><div class="vst-rvbox"><div class="vst-rvk">¡${esc((s.newWord || 'NUEVO').toUpperCase())} ${esc((s.one || '').toUpperCase())}!</div><canvas width="600" height="600"></canvas><span class="vst-rar ${it.rar}" style="--rc:${R.c};--rg:${R.c}">${R.name}</span><h3>${esc(it.name)}</h3><p>${esc(it.how || it.desc || '')}</p>
-        <div class="vst-rvb">${[0, 1].map(p => `<button class="p" data-p="${p}" style="--pc:${pcs[p]}">Ponérselo a ${esc(pname(p))}</button>`).join('')}<button class="go" data-go>${queue.length ? 'Siguiente ›' : 'Seguir'}</button></div>${queue.length ? `<div class="vst-more">y ${queue.length} más por ver</div>` : ''}</div>`;
+        <div class="vst-rvb">${[...Array(Math.max(1, Math.min(2, cfg.nPlayers ? cfg.nPlayers() : 2))).keys()].map(p => `<button class="p" data-p="${p}" style="--pc:${pcs[p]}">Ponérselo a ${esc(pname(p))}</button>`).join('')}<button class="go" data-go>${queue.length ? 'Siguiente ›' : 'Seguir'}</button></div>${queue.length ? `<div class="vst-more">y ${queue.length} más por ver</div>` : ''}</div>`;
       document.body.appendChild(el);
       const cv = el.querySelector('canvas'), x = cv.getContext('2d'), t0 = performance.now(); let who = 0;
       const ch = cfg.charOf ? cfg.charOf(0) : null;
@@ -1174,6 +1208,410 @@ const Vest = (() => {
   // camino para mostrar estelas en las vistas previas (un ocho)
   function demo(t, W, Hh, k = 0.28) { const a = t * 1.6; return { x: W / 2 + Math.sin(a) * W * k, y: Hh / 2 + Math.sin(a * 2) * Hh * k * 0.45 }; }
   return { RAR, RORDER, AURA, TRAIL, MAT, create, drawAura, drawTrail, trailPush, trailReset, material, matTile, demo, glow, star, put, hueRgb };
+})();
+
+/* ===== 00k-net.js ===== */
+/* =========================================================================
+   JUEGO EN LÍNEA (lado del juego) — se copia como src/00k-net.js en cada juego.
+   Solo hace algo si GameHub abrió el juego para una partida en línea
+   ({ cmd: 'net' }). Suelto o en partidas normales, no toca nada.
+   · Anfitrión: el juego corre como siempre; las entradas de los jugadores de
+     otros aparatos llegan aquí (NetPlay.input(seat)) y él manda instantáneas
+     (30/s, canal sin orden) y eventos (canal confiable).
+   · Remoto («títere»): no simula; manda sus entradas (60/s) y dibuja con las
+     instantáneas interpoladas 100 ms atrás; efectos y sonidos por eventos.
+   Cada juego pone su adaptador en NetGame (ver ONLINE.md, F3):
+     NetGame = { seatsMax, readLocal(li), neutral(), snap(), apply(a, b, k), event(e), start(cfg) }
+   ========================================================================= */
+const NetPlay = (() => {
+  const embedded = (() => { try { return window.parent && window.parent !== window; } catch (e) { return true; } })();
+  let on = false, role = null, seats = [], mine = [], sid = null, ev = null, hostT = 0, inT = 0, snapN = 0;
+  const remote = {}, snaps = [], startSubs = [], msgSubs = [], evQ = [];
+  const noPred = (() => { try { return /[?&]nopred\b/.test(location.search) || /[?&]nopred\b/.test(window.parent.location.search); } catch (e) { return false; } })();
+  let lagMs = 100, offset = null, lagFixed = false, rtt = 80, pt = null, ptAt = 0;
+  // medidas (pruebas): cuadros dibujados, cuadros sin instantánea nueva para ese momento («hambre»), la racha más larga
+  // de hambre, saltos del reloj de dibujo hacia atrás, instantáneas recibidas / desordenadas / perdidas, tamaño (anfitrión)
+  const PS = { fr: 0, hungry: 0, hRun: 0, hMax: 0, hEp: 0, back: 0, rx: 0, ooo: 0, miss: 0, maxN: 0, lastPT: 0, lastAt: 0, szN: 0, szSum: 0, szMax: 0, ext: 0 }; // ext: cuadros adelantados (sin congelar)
+  function psReset() { for (const k in PS) PS[k] = 0; }
+  // colchón de interpolación que se ajusta solo: con red pareja, poquito (responde antes); con red a saltos, más (no tiembla).
+  let lastArr = 0, lastTm = 0, jit = 8, gap = 33;
+  function adapt(now, tm) {
+    if (lastArr && tm > lastTm) { const g = tm - lastTm, j = Math.abs((now - lastArr) - g); gap = gap * 0.9 + g * 0.1; jit = j > jit ? jit * 0.7 + j * 0.3 : jit * 0.98 + j * 0.02; }
+    lastArr = now; lastTm = tm;
+    if (!lagFixed) { const want = Math.min(400, Math.max(55, gap * 1.5 + jit * 3 + 8)); lagMs += (want - lagMs) * (want > lagMs ? 0.25 : 0.02); }
+  }
+  // reloj del anfitrión: lo que tardó la instantánea MÁS rápida de los últimos 2 s (sin atascos), con paso suave;
+  // así se reajusta solo si la red cambia (wifi ↔ datos) y no se queda pegado a un valor viejo
+  const offW = [];
+  function clock(now, off) {
+    offW.push(now, off); while (offW.length > 2 && now - offW[0] > 2000) offW.splice(0, 2);
+    let best = -Infinity; for (let i = 1; i < offW.length; i += 2) if (offW[i] > best) best = offW[i];
+    offset = offset == null ? best : offset + (best - offset) * (best > offset ? 0.3 : 0.08);
+  }
+  const G = () => (typeof NetGame !== 'undefined' ? NetGame : null);
+  function post(event, data) { if (!embedded) return; try { window.parent.postMessage(Object.assign({ hub: 'gamehub', source: GAME_META.id, event }, data || {}), '*'); } catch (e) { /* nada */ } }
+  // ch 'u' = sin orden (entradas, instantáneas) · 'r' = confiable (eventos, fin)
+  const STICKY = new Set(['cfg', 'res']), sticky = new Map();
+  function send(d, reliable, to) {
+    if (role === 'host' && reliable && (!to || to === '*') && d && STICKY.has(d.t)) { if (d.t !== 'cfg') d.c = gcfg ? gcfg.id : 0; sticky.set(d.t, { d, at: performance.now() }); }
+    post('net', { ch: reliable ? 'r' : 'u', to: to || (role === 'host' ? '*' : 'host'), d });
+  }
+  // ¿esto es de otra partida? (cada partida en línea tiene su número: cfg.id). Lo de una partida vieja que llega tarde se
+  // bota; si el anfitrión ya va en una nueva y aquí no llegó la cfg (se perdió en un bache), se pide otra vez
+  const otherMatch = c => role === 'client' && c != null && gateO && (!gcfg || c !== gcfg.id);
+  let cfgAskT = 0;
+  function needCfg() { const now = performance.now(); if (now - cfgAskT < 900) return; cfgAskT = now; send({ t: 'want', me: myInfo() }, true, 'host'); }
+  const gotOnce = new Set(); // mensajes que el anfitrión repite hasta que llegan (resultados): al juego, una sola vez
+  function onNet(d, from) {
+    if (!d) return;
+    if (d.t === 'in' && role === 'host') { takeInput(d, from); return; }
+    if (d.t === 's' && role === 'client') {
+      if (otherMatch(d.c)) { if (!gcfg || d.c > gcfg.id) needCfg(); return; }
+      const now = performance.now(); PS.rx++; if (d.n < PS.maxN) PS.ooo++; else { if (PS.maxN && d.n > PS.maxN + 1) PS.miss += d.n - PS.maxN - 1; PS.maxN = d.n; }
+      // por el canal sin orden pueden llegar desordenadas: van en su lugar (y la repetida se bota)
+      let i = snaps.length; while (i > 0 && snaps[i - 1].n > d.n) i--; if (i > 0 && snaps[i - 1].n === d.n) return;
+      if (i === snaps.length) { adapt(now, d.tm); clock(now, d.tm - now); }
+      Lost.ok(); snaps.splice(i, 0, { tm: d.tm, n: d.n, d: d.d, arr: now }); while (snaps.length > 40) snaps.shift(); return;
+    }
+    if (d.t === 'e' && role === 'client') { if (otherMatch(d.c)) return; const g = G(); if (g && g.event) for (const e of d.l) { try { g.event(e); } catch (err) { /* nada */ } } return; }
+    if (role === 'client' && d.t !== 'cfg' && STICKY.has(d.t)) { if (otherMatch(d.c)) return; const k = d.t + ':' + (d.c || 0); if (gotOnce.has(k)) return; gotOnce.add(k); }
+    for (const f of msgSubs) { try { f(d, from); } catch (e) { /* nada */ } }
+  }
+  /* entradas que llegan al anfitrión: cada cambio trae su número y los 3 anteriores (si uno se pierde, lo trae el siguiente);
+     van en fila y cada estado se ve al menos un cuadro (16 ms), así un toque corto nunca se pierde aunque lleguen juntos */
+  function takeInput(d, from) {
+    const now = performance.now(), R = remote[d.s] || (remote[d.s] = { q: 0, fila: [], at: 0, shown: 0, from });
+    R.at = now; R.from = from;
+    if (typeof d.q !== 'number') { R.fila = [{ i: d.i }]; return; } // (por si llega de una versión sin número)
+    const list = (Array.isArray(d.p) ? d.p : []).concat([[d.q, d.i]]).filter(x => Array.isArray(x) && typeof x[0] === 'number').sort((a, b) => a[0] - b[0]);
+    if (d.q < R.q - 1000) R.q = 0; // el remoto empezó de nuevo
+    for (const [q, i] of list) if (q > R.q) { R.q = q; R.fila.push({ i }); }
+    while (R.fila.length > 8) R.fila.shift();
+  }
+  function inputOf(seat) {
+    const R = remote[seat]; if (!R || !R.fila.length) return null; const now = performance.now();
+    if (R.fila.length > 1 && now - R.shown >= 16) { R.fila.shift(); R.shown = now; } else if (!R.shown) R.shown = now;
+    return R.fila[0].i;
+  }
+  if (embedded) addEventListener('message', e => {
+    const m = e.data; if (!m || m.hub !== 'gamehub' || e.source !== window.parent) return;
+    if (m.cmd === 'net') begin(m);
+    else if (m.cmd === 'netin') onNet(m.d, m.from);
+    else if (m.cmd === 'netoff') end();
+    else if (m.cmd === 'netrtt' && m.rtt > 0 && m.rtt < 3000) { rtt = m.rtt; Slow.set(m.via === 'relay', rtt); } // ida y vuelta hasta el anfitrión (lo mide GameHub) y por dónde va
+  });
+  function begin(m) {
+    end(); for (const k in slowLast) delete slowLast[k]; for (const k in lastIn) delete lastIn[k]; sticky.clear(); gotOnce.clear(); pt = null; on = true; role = m.role; seats = m.seats || []; mine = m.mine || []; sid = m.sid; ev = m.ev || null; snaps.length = 0; offset = null; offW.length = 0; snapN = 0;
+    // cada juego puede pedir su ritmo (instantáneas por segundo) y su colchón de interpolación
+    { const g = G(), hz = (g && g.rate) || 30; lagFixed = !!(g && g.lag); lagMs = (g && g.lag) || Math.max(100, Math.round(2.6 * 1000 / hz)); lastArr = 0; jit = 8; gap = 1000 / hz; if (role === 'host') { hostT = setInterval(hostTick, Math.round(1000 / hz)); post('netinfo', { slow: (g && g.slowKeys) || [] }); } else inT = setInterval(clientTick, 16); }
+    for (const f of startSubs) { try { f({ role, seats, mine, sid, ev }); } catch (err) { post('error', { msg: String(err && err.message || err) }); } }
+  }
+  // solo números, textos y listas simples (sin objetos del juego, que no viajan)
+  function clean(e) { const o = {}; for (const k in e) { const v = e[k]; const t = typeof v; if (t === 'number') o[k] = Math.round(v * 1000) / 1000; else if (t === 'string' || t === 'boolean') o[k] = v; else if (Array.isArray(v) && v.length < 40 && v.every(x => typeof x !== 'object' && typeof x !== 'function')) o[k] = v.slice(); } return o; }
+  function end() { clearInterval(hostT); clearInterval(inT); hostT = inT = 0; on = false; Lost.ok(); Slow.hide(); if (typeof clearTimeout === 'function') { clearTimeout(wtick); clearTimeout(askT); } pend = false; role = null; for (const k in remote) delete remote[k]; snaps.length = 0; evQ.length = 0; }
+  // anfitrión: instantánea + eventos acumulados
+  function hostTick() {
+    const g = G(); if (!g || !g.snap) return;
+    let d; try { d = g.snap(); } catch (e) { return; }
+    const c = gcfg ? gcfg.id : undefined, now = performance.now();
+    if (d) { const m = { t: 's', n: ++snapN, tm: now, c, d }; if (snapN % 10 === 1) { const z = JSON.stringify(m).length; PS.szN++; PS.szSum += z; PS.szMax = Math.max(PS.szMax, z); } send(m, false, '*'); }
+    if (evQ.length) send({ t: 'e', c, l: evQ.splice(0, evQ.length) }, true, '*');
+    for (const x of sticky.values()) if (now - x.at > 1500) { x.at = now; post('net', { ch: 'r', to: '*', d: x.d }); }
+  }
+  // remoto: las entradas de sus jugadores (cada 16 ms; si no cambian, cada 66 ms)
+  const lastIn = {};
+  function clientTick() {
+    const g = G(); if (!g || !g.readLocal) return; const now = performance.now();
+    if (gcfg && lastArr && now - lastArr > 1500) Lost.show();
+    mine.forEach((seat, li) => {
+      let i; try { i = g.readLocal(li); } catch (e) { return; }
+      const s = JSON.stringify(i), L = lastIn[seat] || (lastIn[seat] = { s: null, t: 0, q: 0, h: [] });
+      if (L.s === s && now - L.t < 66) return;
+      if (L.s !== s) { if (L.s !== null) { L.h.push([L.q, L.i]); if (L.h.length > 3) L.h.shift(); } L.q++; L.s = s; L.i = i; }
+      L.t = now; send({ t: 'in', s: seat, q: L.q, i, p: L.h.slice() }, false, 'host');
+    });
+  }
+  // remoto: al apretar o soltar algo, la entrada sale YA (no espera al próximo tick de 16 ms); después de que el juego la registró
+  const nowIn = () => { if (on && role === 'client') setTimeout(clientTick, 0); };
+  for (const ev of ['keydown', 'keyup', 'pointerdown', 'pointerup', 'touchstart', 'touchend']) addEventListener(ev, nowIn, { passive: true });
+  /* ---------- sala de espera, elección de personaje y arranque (común a los 4 juegos) ----------
+     NetPlay.gate({ me(li, id) → lo de este jugador local (personaje, pinta…); con id, con ESE personaje,
+                    pick: { key, what, list(li) → [{ id, name, sub, c1, c2, lock }], art(canvas, id, li), unique, extra() → lo que el anfitrión
+                    le manda a todos mientras eligen, lend(extra) → true si cambia la lista } (opcional),
+                    make(want, ev) → cfg de la partida (solo el anfitrión; want[puesto] = lo que mandó cada uno),
+                    apply(cfg) → arrancar la partida con esa cfg (todos) })
+     ev.chars: 'pick' → antes de arrancar, cada quien escoge su personaje en unos segundos (arranca apenas todos confirman);
+               'random' → a cada puesto le toca uno al azar, sin repetir (igual en todos los aparatos: sale del número de la partida);
+               otro → el que cada uno ya llevaba en ese juego.
+     Nadie arranca hasta que todos cargaron el juego (o pasan 25 s; el anfitrión puede «Empezar ya» a los 5 s).
+     «Otra partida»: NetPlay.again(f) → el anfitrión arma otra cfg (id+1) y todos la aplican (con los mismos personajes). */
+  let gateO = null, gcfg = null, want = {}, pend = false, t0 = 0, wtick = 0, askT = 0;
+  const PICK_MS = 20000;
+  let pickOn = false, sel = [], okL = [], pk = {}, pDead = 0, pAtLaunch = -1, pst = null, pLeft = -1, pSent = '', pSentAt = 0;
+  const P = () => gateO && gateO.pick;
+  const coarse = () => { try { return matchMedia('(hover: none) and (pointer: coarse)').matches; } catch (e) { return false; } };
+  const roster = li => { let L = []; try { L = (P().list(li) || []).filter(x => x && typeof x.id === 'string'); } catch (e) { L = []; } return L; };
+  // al azar, sin repetir y igual en todos los aparatos: una baraja que sale del número de la partida
+  function randId(seat, li) {
+    const L = roster(li); if (!L.length) return undefined;
+    let h = 2166136261; for (const ch of String(sid || 'x')) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+    const rnd = () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; };
+    const d = L.map(x => x.id); for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; }
+    const free = id => { const x = L.find(q => q.id === id); return x && !x.lock; };
+    return free(d[seat % d.length]) ? d[seat % d.length] : d.slice(seats.length).find(free) || d.find(free);
+  }
+  const chosen = li => (pickOn ? sel[li] : ev && ev.chars === 'random' && P() ? randId(mine[li], li) : undefined);
+  const myInfo = () => mine.map((seat, li) => { let m = null; try { m = gateO.me(li, chosen(li)); } catch (e) { m = null; } return { s: seat, m, ok: pickOn ? !!okL[li] : undefined }; });
+  const pickName = id => { const x = roster(0).find(q => q.id === id); return x ? x.name : ''; };
+  const okColor = c => (/^#[0-9a-f]{3,8}$/i.test(c || '') ? c : '#fff');
+  const Wait = (() => {
+    let el = null, pUI = null;
+    function show() {
+      if (el) return el; el = document.createElement('div'); el.id = 'netWait';
+      el.innerHTML = `<style>#netWait{position:fixed;inset:0;z-index:9000;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 30%,rgba(40,26,80,.9),rgba(5,4,16,.97));font-family:Nunito,system-ui,sans-serif;color:#eef3ff;padding:max(10px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) max(10px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));overflow:auto}
+#netWait .b{width:min(420px,100%);text-align:center;display:grid;gap:14px}#netWait h2{margin:0;font-size:clamp(20px,4.5vw,28px);font-weight:900;letter-spacing:.5px}
+#netWait .sp{width:46px;height:46px;margin:0 auto;border-radius:50%;border:4px solid rgba(255,255,255,.14);border-top-color:#5ad8ff;animation:nwS 0.9s linear infinite}@keyframes nwS{to{transform:rotate(360deg)}}
+#netWait ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}#netWait li{display:flex;align-items:center;gap:10px;padding:9px 14px;border-radius:12px;background:rgba(255,255,255,.06);font-weight:800}
+#netWait li i{width:12px;height:12px;border-radius:50%;flex:none}#netWait li span{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#netWait li b{font-size:13px;color:#8a97b8}#netWait li.ok b{color:#6ff0b0}
+#netWait button{justify-self:center;font:inherit;font-weight:900;border:0;border-radius:999px;padding:11px 22px;background:linear-gradient(#3dffa0,#18b870);color:#04210f;cursor:pointer}#netWait p{margin:0;color:#8a97b8;font-size:14px}
+#netWait.nwpick{background:radial-gradient(ellipse at 50% 30%,rgba(40,26,80,.95),rgba(5,4,16,.985))}#netWait .pk{width:100%;max-width:1100px;justify-self:center;align-self:center;margin:auto 0;display:grid;gap:clamp(8px,1.6vh,14px);text-align:left}
+#netWait .ph{display:flex;align-items:center;gap:12px}#netWait .ph h2{flex:1;font-size:clamp(18px,3.4vw,30px);letter-spacing:.06em;text-transform:uppercase;background:linear-gradient(180deg,#fff,#d4b3ff 60%,#ff9be6);-webkit-background-clip:text;background-clip:text;color:transparent}
+#netWait .cd{position:relative;width:clamp(42px,6vw,58px);aspect-ratio:1;flex:none;display:grid;place-items:center;font-weight:900;font-size:clamp(16px,2.4vw,22px)}#netWait .cd svg{position:absolute;inset:0;transform:rotate(-90deg)}#netWait .cd circle{fill:none;stroke-width:4}#netWait .cd .bg{stroke:rgba(255,255,255,.12)}#netWait .cd .fg{stroke:#ffd36b;stroke-linecap:round;transition:stroke-dashoffset .25s linear}#netWait .cd.hot{color:#ff8a8a}#netWait .cd.hot .fg{stroke:#ff6f8a}
+#netWait .pps{display:grid;gap:clamp(8px,1.6vw,16px);grid-template-columns:repeat(var(--n,1),minmax(0,1fr))}
+#netWait .pp{border-radius:18px;padding:clamp(8px,1.4vw,14px);background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.1);display:grid;gap:clamp(6px,1.2vh,10px);align-content:start;box-shadow:inset 0 3px 0 var(--pc)}
+#netWait .pp.done{border-color:color-mix(in srgb,var(--pc) 70%,transparent);background:color-mix(in srgb,var(--pc) 10%,rgba(255,255,255,.04))}
+#netWait .pn{display:flex;align-items:center;gap:8px;font-weight:900;font-size:clamp(13px,1.8vw,16px)}#netWait .pn i{width:12px;height:12px;border-radius:50%;background:var(--pc);box-shadow:0 0 10px var(--pc)}#netWait .pn small{margin-left:auto;color:#8a97b8;font-weight:800;font-size:12px}
+#netWait .gr{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--cs,clamp(58px,7.6vw,86px)),1fr));gap:clamp(4px,.8vw,8px)}
+#netWait .ch{position:relative;justify-self:stretch;display:grid;justify-items:center;gap:2px;padding:6px 3px 5px;border-radius:14px;background:rgba(255,255,255,.05);border:2px solid transparent;color:#eef3ff;font-weight:800;font-size:clamp(10.5px,1.25vw,12.5px);line-height:1.1;transition:transform .12s,background .12s;box-shadow:none}
+#netWait .ch canvas{width:var(--cv,clamp(38px,5.6vw,64px));height:var(--cv,clamp(38px,5.6vw,64px));border-radius:50%;background:radial-gradient(circle at 50% 40%,var(--c1),var(--c2));box-shadow:0 4px 14px rgba(0,0,0,.4)}
+#netWait .ch span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#netWait .ch:hover{background:rgba(255,255,255,.1)}#netWait .ch.on{border-color:var(--pc);background:color-mix(in srgb,var(--pc) 22%,rgba(255,255,255,.04));transform:translateY(-2px)}#netWait .ch.on canvas{box-shadow:0 0 0 2px #fff,0 0 22px var(--c1)}
+#netWait .ch[disabled]{opacity:.35;cursor:default}#netWait .ch em{position:absolute;top:3px;right:5px;font-style:normal;font-size:12px}
+#netWait .pf{display:flex;align-items:center;gap:10px;min-height:44px}#netWait .pf div{flex:1;min-width:0;display:grid}#netWait .pf b{font-size:clamp(15px,2vw,19px);font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#netWait .pf small{color:#a9b3d6;font-weight:700;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#netWait .pf button{flex:none;padding:10px 18px;font-size:15px}#netWait .pf button.no{background:rgba(255,255,255,.12);color:#eef3ff}
+#netWait .ps{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}#netWait .ps span{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.07);font-weight:800;font-size:12.5px;color:#cdd5ee}#netWait .ps span i{width:9px;height:9px;border-radius:50%}#netWait .ps span.ok{color:#6ff0b0}
+#netWait .pw{text-align:center;color:#a9b3d6;font-weight:800;font-size:14px;padding:12px}
+@media (max-height:430px){#netWait .ph h2{font-size:17px}#netWait .gr{grid-template-columns:repeat(auto-fill,minmax(var(--csm,52px),1fr))}#netWait .ch canvas{width:var(--cvm,34px);height:var(--cvm,34px)}#netWait .ch{padding:3px 2px;font-size:10px}#netWait .pf{min-height:36px}#netWait .pf button{padding:7px 14px;font-size:14px}#netWait .pp{padding:7px 8px;gap:5px}}
+@media (prefers-reduced-motion:reduce){#netWait .ch{transition:none}}</style>
+<div class="b"><div class="sp"></div><h2>Preparando la partida…</h2><ul></ul><p></p><button hidden>Empezar ya</button></div>`;
+      document.body.appendChild(el); el.querySelector('.b button').onclick = () => launch(); return el;
+    }
+    function list(ready, note, canGo) {
+      const e = show(); if (pUI) return; e.querySelector('ul').innerHTML = '';
+      seats.forEach((s, i) => { const li = document.createElement('li'), ok = ready.includes(i); li.className = ok ? 'ok' : ''; li.innerHTML = '<i></i><span></span><b></b>'; li.querySelector('i').style.background = okColor(s.color); li.querySelector('span').textContent = s.name || 'J' + (i + 1); li.querySelector('b').textContent = ok ? 'listo ✓' : 'cargando…'; e.querySelector('ul').appendChild(li); });
+      e.querySelector('p').textContent = note || ''; e.querySelector('.b button').hidden = !canGo;
+    }
+    // aviso sin lista: «El anfitrión elige el nivel…» (se quita solo cuando llega la partida)
+    function msg(title, note) { const e = show(); pickOff(); e.querySelector('h2').textContent = title || ''; e.querySelector('ul').innerHTML = ''; e.querySelector('p').textContent = note || ''; e.querySelector('.b button').hidden = true; }
+    /* --- elegir personaje: una columna por jugador de este aparato (con el mouse, el dedo o sus teclas) y abajo, cómo va cada uno --- */
+    function pickShow() {
+      const e = show(); if (pUI) return; const Q = P(), what = (Q && Q.what) || 'tu personaje';
+      e.querySelector('.b').style.display = 'none';
+      const box = document.createElement('div'); box.className = 'pk';
+      box.innerHTML = `<div class="ph"><h2></h2><div class="cd"><svg viewBox="0 0 48 48"><circle class="bg" cx="24" cy="24" r="21"/><circle class="fg" cx="24" cy="24" r="21" stroke-dasharray="132" stroke-dashoffset="0"/></svg><span>·</span></div></div><div class="pps" style="--n:${Math.max(1, mine.length)}"></div><div class="ps"></div>`;
+      box.querySelector('h2').textContent = 'Elige ' + what;
+      const pps = box.querySelector('.pps');
+      if (!mine.length) { const w = document.createElement('div'); w.className = 'pw'; w.textContent = `Esta vez te toca mirar: los demás eligen ${what}…`; pps.appendChild(w); }
+      const cols = [];
+      mine.forEach((seat, li) => {
+        const S = seats[seat] || {}, L = roster(li), pp = document.createElement('div'); pp.className = 'pp'; pp.style.setProperty('--pc', okColor(S.color));
+        pp.innerHTML = `<div class="pn"><i></i><span></span><small></small></div><div class="gr"></div><div class="pf"><div><b></b><small></small></div><button>¡Listo!</button></div>`;
+        pp.querySelector('.pn span').textContent = S.name || 'J' + (seat + 1);
+        pp.querySelector('.pn small').textContent = mine.length > 1 && !coarse() ? (li ? 'teclas J L I K · O' : 'teclas A D W S · E') : '';
+        const gr = pp.querySelector('.gr'), btns = [];
+        if (L.length <= 6) { gr.style.setProperty('--cs', 'clamp(76px,10.5vw,118px)'); gr.style.setProperty('--cv', 'clamp(54px,7.8vw,88px)'); gr.style.setProperty('--csm', '66px'); gr.style.setProperty('--cvm', '48px'); }
+        for (const it of L) {
+          const b = document.createElement('button'); b.className = 'ch'; b.dataset.id = it.id; b.style.setProperty('--c1', okColor(it.c1)); b.style.setProperty('--c2', okColor(it.c2 || it.c1));
+          const cv = document.createElement('canvas'); cv.width = cv.height = 128; b.appendChild(cv); const sp = document.createElement('span'); sp.textContent = it.name; b.appendChild(sp);
+          if (it.lock) { b.disabled = true; const em = document.createElement('em'); em.textContent = '🔒'; b.appendChild(em); b.title = 'Todavía no lo tienes'; }
+          try { if (Q.art) Q.art(cv, it.id, li); else { const x = cv.getContext('2d'); x.fillStyle = 'rgba(255,255,255,.92)'; x.font = '900 60px Nunito,system-ui,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText((it.name || '?')[0], 64, 68); } } catch (er) { /* sin dibujo: queda el color */ }
+          b.onclick = () => choose(li, it.id); gr.appendChild(b); btns.push(b);
+        }
+        pp.querySelector('.pf button').onclick = () => confirm(li);
+        pps.appendChild(pp); cols.push({ pp, btns, L });
+      });
+      e.appendChild(box); e.classList.add('nwpick'); pUI = { box, cols };
+      pickDraw();
+    }
+    function pickOff() { if (!pUI) return; pUI.box.remove(); pUI = null; if (el) el.classList.remove('nwpick'); if (el) el.querySelector('.b').style.display = ''; }
+    // pinta el estado: lo escogido, quién ya está listo, qué está tomado (si no se puede repetir) y cuánto falta
+    function pickDraw() {
+      if (!pUI) return; const Q = P(), uniq = Q && Q.unique, st = pst || [];
+      const takenBy = (id, seat) => { for (let i = 0; i < seats.length; i++) if (i !== seat && st[i] && st[i][1] && st[i][0] === id) return seats[i].name || 'J' + (i + 1); for (let k = 0; k < mine.length; k++) if (mine[k] !== seat && okL[k] && sel[k] === id) return seats[mine[k]].name || ''; return ''; };
+      pUI.cols.forEach((c, li) => {
+        const seat = mine[li], ok = !!okL[li], id = sel[li], it = c.L.find(x => x.id === id);
+        c.pp.classList.toggle('done', ok);
+        for (const b of c.btns) { const tk = uniq ? takenBy(b.dataset.id, seat) : ''; const lock = c.L.find(x => x.id === b.dataset.id).lock; b.classList.toggle('on', b.dataset.id === id); b.disabled = !!lock || (!!tk && b.dataset.id !== id) || ok && b.dataset.id !== id; b.title = tk ? 'Ya lo tiene ' + tk : lock ? 'Todavía no lo tienes' : ''; }
+        c.pp.querySelector('.pf b').textContent = it ? it.name : '—'; c.pp.querySelector('.pf small').textContent = ok ? '¡Listo! Esperando a los demás…' : it ? it.sub || '' : '';
+        const bt = c.pp.querySelector('.pf button'); bt.textContent = ok ? 'Cambiar' : '¡Listo!'; bt.className = ok ? 'no' : '';
+      });
+      const ps = pUI.box.querySelector('.ps'); ps.innerHTML = '';
+      seats.forEach((s, i) => { const x = st[i] || [], k = mine.indexOf(i), ld = k >= 0 || x[2], ok = k >= 0 ? okL[k] : x[1], id = k >= 0 ? sel[k] : x[0];
+        const sp = document.createElement('span'); sp.className = ok ? 'ok' : ''; sp.innerHTML = '<i></i>'; sp.querySelector('i').style.background = okColor(s.color);
+        sp.appendChild(document.createTextNode(`${s.name || 'J' + (i + 1)} · ${!ld ? 'cargando…' : ok ? (pickName(id) || 'listo') + ' ✓' : 'eligiendo…'}`)); ps.appendChild(sp); });
+      const cd = pUI.box.querySelector('.cd'), left = pLeft;
+      cd.querySelector('span').textContent = left >= 0 ? Math.ceil(left / 1000) : '·'; cd.classList.toggle('hot', left >= 0 && left < 5500);
+      cd.querySelector('.fg').setAttribute('stroke-dashoffset', left >= 0 ? String(132 * (1 - Math.min(1, left / PICK_MS))) : '0');
+    }
+    return { list, msg, pickShow, pickDraw, pickRe() { if (!pUI) return; pickOff(); pickShow(); }, get picking() { return !!pUI; }, cols: () => (pUI ? pUI.cols : []), hide() { pUI = null; if (el) { el.remove(); el = null; } } };
+  })();
+  // aviso suave si el anfitrión deja de mandar (salió de la app, se le fue la señal): se quita solo al volver
+  const Lost = (() => {
+    let el = null;
+    return {
+      show() { if (el) return; el = document.createElement('div'); el.id = 'netLost'; el.setAttribute('role', 'status');
+        el.innerHTML = '<style>#netLost{position:fixed;left:50%;top:max(10px,env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:8999;display:flex;align-items:center;gap:10px;max-width:calc(100% - 24px);padding:9px 16px;border-radius:999px;background:rgba(6,10,22,.86);color:#eef3ff;font:800 14px Nunito,system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.4);pointer-events:none}#netLost i{width:14px;height:14px;flex:none;border-radius:50%;border:3px solid rgba(255,255,255,.18);border-top-color:#ffd36b;animation:nlS .9s linear infinite}@keyframes nlS{to{transform:rotate(360deg)}}</style><i></i><span>Esperando al anfitrión… (si salió de la app, la partida sigue cuando vuelva)</span>';
+        document.body.appendChild(el); },
+      ok() { if (el) { el.remove(); el = null; } },
+    };
+  })();
+  // aviso chiquito si la conexión va lenta (por el relevo, o ping alto): para saber que el problema es la red
+  const Slow = (() => {
+    let el = null, bad = 0;
+    function set(relay, ms) {
+      bad = relay || ms > 350 ? bad + 1 : 0;
+      if (bad < 3 || !on || role !== 'client') { if (el) { el.remove(); el = null; } return; }
+      if (!el) { el = document.createElement('div'); el.id = 'netSlow'; el.innerHTML = '<style>#netSlow{position:fixed;right:max(8px,env(safe-area-inset-right,0px));top:max(8px,env(safe-area-inset-top,0px));z-index:8998;padding:4px 10px;border-radius:999px;background:rgba(6,10,22,.7);color:#ffd36b;font:800 12px Nunito,system-ui,sans-serif;pointer-events:none;opacity:.9}</style><span></span>'; document.body.appendChild(el); }
+      el.querySelector('span').textContent = (relay ? 'Red lenta · por relevo · ' : 'Red lenta · ') + Math.round(ms) + ' ms';
+    }
+    return { set, hide() { bad = 0; if (el) { el.remove(); el = null; } } };
+  })();
+  /* --- elegir: lo de este aparato --- */
+  function choose(li, id) {
+    if (!pickOn || okL[li] || gcfg) return; const it = roster(li).find(x => x.id === id); if (!it || it.lock) return;
+    if (P().unique && Wait.picking) { const st = pst || []; if (seats.some((s, i) => i !== mine[li] && ((st[i] && st[i][1] && st[i][0] === id) || (mine.indexOf(i) >= 0 && okL[mine.indexOf(i)] && sel[mine.indexOf(i)] === id)))) return; }
+    sel[li] = id; pickSend();
+  }
+  function confirm(li) { if (!pickOn || gcfg || !sel[li]) return; if (!okL[li] && P().unique && takenOther(li, sel[li])) return; okL[li] = !okL[li]; pickSend(); }
+  const takenOther = (li, id) => { const st = pst || []; return seats.some((s, i) => i !== mine[li] && ((st[i] && st[i][1] && st[i][0] === id) || (mine.indexOf(i) >= 0 && okL[mine.indexOf(i)] && sel[mine.indexOf(i)] === id))); };
+  function pickSend() {
+    if (role === 'host') { for (const x of myInfo()) { want[x.s] = x.m || {}; pk[x.s] = { id: sel[mine.indexOf(x.s)], ok: !!x.ok }; } hostPst(true); }
+    else send({ t: 'want', me: myInfo() }, true, 'host');
+    Wait.pickDraw();
+  }
+  // anfitrión: cómo va la elección, para todos (al cambiar algo, y una vez por segundo por si se perdió)
+  function hostPst(force) {
+    const now = performance.now(); pLeft = pDead ? Math.max(0, pDead - now) : -1;
+    pst = seats.map((s, i) => [pk[i] ? pk[i].id || '' : '', pk[i] && pk[i].ok ? 1 : 0, want[i] ? 1 : 0]);
+    const j = JSON.stringify(pst); if (force || j !== pSent || now - pSentAt > 1000) { pSent = j; pSentAt = now; let extra; try { extra = P().extra ? P().extra() : undefined; } catch (e) { /* nada */ } send({ t: 'pst', st: pst, left: Math.round(pLeft), x: extra }, true, '*'); }
+    Wait.pickDraw();
+  }
+  // teclas mientras se elige (J1: A D W S y E; J2: J L I K u O, o las flechas y Enter): que no le lleguen al juego de atrás
+  addEventListener('keydown', e => {
+    if (!Wait.picking || e.repeat && /^(e|o|enter| )$/i.test(e.key)) { if (Wait.picking) { e.preventDefault(); e.stopPropagation(); } return; }
+    const k = e.key.length === 1 ? e.key.toLowerCase() : e.key, K1 = { a: -1, d: 1, w: 'u', s: 'd', e: 'ok', f: 'ok', ' ': 'ok' }, K2 = { j: -1, l: 1, i: 'u', k: 'd', o: 'ok', ArrowLeft: -1, ArrowRight: 1, ArrowUp: 'u', ArrowDown: 'd', Enter: 'ok' };
+    let li = -1, a; if (k in K1) { li = 0; a = K1[k]; } else if (k in K2) { li = mine.length > 1 ? 1 : 0; a = K2[k]; }
+    e.stopPropagation(); if (li < 0) return; e.preventDefault(); const c = Wait.cols()[li]; if (!c || !c.L.length) return;
+    if (a === 'ok') { confirm(li); return; }
+    if (okL[li]) return;
+    const free = c.btns.filter(b => !b.disabled || b.dataset.id === sel[li]), cur = Math.max(0, c.btns.findIndex(b => b.dataset.id === sel[li]));
+    const row0 = c.btns[0].offsetTop, per = Math.max(1, c.btns.filter(b => b.offsetTop === row0).length), step = a === 'u' ? -per : a === 'd' ? per : a;
+    for (let n = cur + step, t = 0; t < c.btns.length; n += Math.sign(step), t++) { const i = (n + c.btns.length) % c.btns.length; if (free.includes(c.btns[i])) { choose(li, c.btns[i].dataset.id); break; } }
+  }, true);
+  function launch() {
+    if (!pend || !gateO) return; pend = false; clearTimeout(wtick); pAtLaunch = pDead ? Math.round(pDead - performance.now()) : -1;
+    let c = null; try { c = gateO.make(want, ev || {}); } catch (e) { post('error', { msg: 'make: ' + (e && e.message) }); }
+    if (!c) return; gcfg = Object.assign({ id: 1 }, c); Wait.hide(); send({ t: 'cfg', cfg: gcfg }, true, '*');
+    try { gateO.apply(gcfg); } catch (e) { post('error', { msg: 'apply: ' + (e && e.message) }); }
+  }
+  startSubs.push(o => {
+    if (!gateO) return; gcfg = null; want = {}; clearTimeout(wtick); clearTimeout(askT);
+    pickOn = !!(ev && ev.chars === 'pick' && P() && roster(0).length > 1); pk = {}; pDead = 0; pst = null; pLeft = -1; pSent = ''; okL = mine.map(() => false);
+    // de entrada queda marcado el de siempre (si está abierto); cada quien lo cambia y confirma
+    sel = mine.map((s, li) => { if (!pickOn) return undefined; const L = roster(li), cur = (() => { try { return (gateO.me(li) || {})[P().key]; } catch (e) { return undefined; } })(); const ok = id => L.some(x => x.id === id && !x.lock); return ok(cur) ? cur : (L.find(x => !x.lock) || {}).id; });
+    if (pickOn && P().unique) for (let k = 1; k < sel.length; k++) if (sel.slice(0, k).includes(sel[k])) sel[k] = (roster(k).find(x => !x.lock && !sel.includes(x.id)) || {}).id || sel[k];
+    if (o.role === 'host') {
+      pend = true; t0 = performance.now(); for (const x of myInfo()) { want[x.s] = x.m || {}; if (pickOn) pk[x.s] = { id: sel[mine.indexOf(x.s)], ok: false }; }
+      if (pickOn) Wait.pickShow();
+      const tick = () => { if (!pend || !on) return; const ready = Object.keys(want).map(Number), all = ready.length >= seats.length, now = performance.now(), el = now - t0;
+        if (pickOn) {
+          if (!pDead && (all || el > 25000)) pDead = now + PICK_MS;
+          const allOk = seats.every((s, i) => pk[i] && pk[i].ok); hostPst(false);
+          if ((all && allOk) || (pDead && now >= pDead)) { launch(); return; }
+          wtick = setTimeout(tick, 250); return;
+        }
+        Wait.list(ready, all ? '¡Todos listos!' : 'Esperando a que todos carguen el juego…', el > 5000); send({ t: 'wait', ready }, true, '*');
+        if (all || el > 25000) launch(); else wtick = setTimeout(tick, 250); };
+      tick();
+    } else {
+      if (pickOn) Wait.pickShow(); else Wait.list([], 'Esperando al anfitrión…', false);
+      const ask = () => { if (!gcfg && on && role === 'client') { send({ t: 'want', me: myInfo() }, true, 'host'); askT = setTimeout(ask, 1500); } }; ask();
+    }
+  });
+  msgSubs.push(d => {
+    if (!gateO || !d) return;
+    if (d.t === 'cfg' && role === 'client' && d.cfg && typeof d.cfg.id === 'number' && (!gcfg || d.cfg.id > gcfg.id)) { gcfg = d.cfg; snaps.length = 0; pt = null; Wait.hide(); try { gateO.apply(gcfg); } catch (e) { post('error', { msg: 'apply: ' + (e && e.message) }); } }
+    if (d.t === 'wait' && role === 'client' && !gcfg && Array.isArray(d.ready)) { if (pickOn) Wait.pickShow(); else Wait.list(d.ready, 'Esperando a que todos carguen el juego…', false); }
+    if (d.t === 'pst' && role === 'client' && !gcfg && pickOn && Array.isArray(d.st)) {
+      pst = d.st.slice(0, seats.length).map(x => (Array.isArray(x) ? [okId(x[0]), x[1] ? 1 : 0, x[2] ? 1 : 0] : ['', 0, 0])); pLeft = typeof d.left === 'number' ? d.left : -1;
+      // lo que el anfitrión le cuenta a la sala (por ejemplo, los personajes que presta): si cambia la lista, se vuelve a armar
+      try { if (d.x && P().lend && P().lend(d.x)) Wait.pickRe(); } catch (e) { /* nada */ }
+      // el anfitrión no aceptó el «listo» (otro ya tenía ese personaje): se vuelve a elegir
+      let back = false; mine.forEach((s, li) => { if (okL[li] && pst[s] && pst[s][2] && !pst[s][1] && pst[s][0] === sel[li] && P().unique && takenOther(li, sel[li])) { okL[li] = false; back = true; } });
+      Wait.pickShow(); Wait.pickDraw(); if (back) send({ t: 'want', me: myInfo() }, true, 'host');
+    }
+    if (d.t === 'want' && role === 'host') {
+      if (Array.isArray(d.me)) for (const x of d.me) { const s = +x.s; if (!(s >= 0 && s < seats.length) || mine.includes(s)) continue; const m = x.m && typeof x.m === 'object' ? x.m : {};
+        if (pickOn && pend) { const id = okId(m[P().key]), known = roster(0).some(q => q.id === id); let ok = !!x.ok && known;
+          if (ok && P().unique && seats.some((q, i) => i !== s && pk[i] && pk[i].ok && pk[i].id === id)) ok = false; // ya lo tiene otro: el primero que confirmó se lo queda
+          want[s] = m; pk[s] = { id: known ? id : '', ok }; hostPst(true); }
+        else if (!want[s]) want[s] = m; }
+      if (gcfg) send({ t: 'cfg', cfg: gcfg }, true, '*');
+    }
+  });
+  function again(f) { if (role !== 'host' || !gcfg || !gateO) return; const c = f ? f(gcfg) : gcfg; gcfg = Object.assign({}, c, { id: gcfg.id + 1 }); sticky.delete('res'); send({ t: 'cfg', cfg: gcfg }, true, '*'); try { gateO.apply(gcfg); } catch (e) { post('error', { msg: 'apply: ' + (e && e.message) }); } }
+  // textos e identificadores que llegan de otro aparato: solo lo simple
+  const okId = v => (typeof v === 'string' && v.length < 40 && /^[\w.-]*$/.test(v) ? v : '');
+  // partes «lentas» de la instantánea: solo viajan si cambiaron (y al menos una vez por segundo, por si se perdió una)
+  const slowLast = {};
+  function slow(k, v, ms = 1000) { if (v === undefined) return undefined; const j = JSON.stringify(v), now = performance.now(), L = slowLast[k]; if (L && L.j === j && now - L.t < ms) return undefined; slowLast[k] = { j, t: now }; return v; }
+  return {
+    gate(o) { gateO = o; }, again, get cfg() { return gcfg; }, okId, slow,
+    // (pruebas) cómo va la elección de personaje
+    get pickState() { return { on: pickOn, sel: sel.slice(), ok: okL.slice(), pk: JSON.parse(JSON.stringify(pk)), left: pLeft, pend, atLaunch: pAtLaunch }; },
+    notice(title, note) { if (on) Wait.msg(title, note); }, noticeOff() { Wait.hide(); },
+    get on() { return on; }, get role() { return role; }, get isHost() { return on && role === 'host'; }, get isClient() { return on && role === 'client'; },
+    get seats() { return seats; }, get mine() { return mine; }, get sid() { return sid; }, get ev() { return ev; },
+    // ¿este puesto se juega en este aparato? y con qué jugador local (0 o 1)
+    local(seat) { const k = mine.indexOf(seat); return k; },
+    // anfitrión: la entrada del puesto remoto (o neutra si dejó de llegar)
+    input(seat) { const r = remote[seat]; const g = G(); if (!r || performance.now() - r.at > 500) return g && g.neutral ? g.neutral() : null; return inputOf(seat); },
+    // el juego avisa eventos (golpes, sonidos, efectos) para los remotos
+    event(e) { if (on && role === 'host') { evQ.push(clean(e)); if (evQ.length > 200) evQ.splice(0, evQ.length - 200); } },
+    // remoto: las dos instantáneas alrededor del momento a dibujar y cuánto avanzar entre ellas (0..1)
+    sample() {
+      if (!snaps.length) return null;
+      // si el dibujo se salta instantáneas, lo «lento» que traían (solo viaja cuando cambia) pasa a la que sí se usa
+      const sk = G() && G().slowKeys; if (sk && snaps.length > 1) { for (let i = 1; i < snaps.length; i++) { const p = snaps[i - 1], c = snaps[i]; if (p._used) continue; for (const k of sk) if (p.d[k] !== undefined && c.d[k] === undefined) c.d[k] = p.d[k]; } } if (snaps.length === 1 || offset == null) { const s = snaps[snaps.length - 1]; return { a: s.d, b: s.d, k: 1 }; }
+      // reloj de dibujo: avanza con el tiempo real y se acerca a «ahora − colchón» cambiando un poco la velocidad (entre
+      // 0,75× y 1,1×) en vez de saltar: los saltos (sobre todo hacia atrás, cuando el colchón crece) se ven como tirones.
+      // Si no hay instantánea para ese momento, sigue un poquito más allá de la última con el mismo movimiento (hasta EX ms:
+      // con datos malos, un bache corto ya no congela a los demás) y después se queda quieto hasta que llegue la siguiente.
+      const nowF = performance.now(), target = nowF + offset - lagMs, last = snaps[snaps.length - 1].tm;
+      if (pt == null || Math.abs(target - pt) > 600) pt = target;
+      else { const dt = Math.min(100, Math.max(0, nowF - ptAt)), err = target - pt; pt += dt + Math.max(-0.25 * dt, Math.min(0.1 * dt, err * 0.1)); }
+      ptAt = nowF;
+      PS.fr++; if (PS.lastPT && pt < PS.lastPT - 1) PS.back++;
+      const EX = snaps.length > 1 ? Math.min(140, Math.max(50, gap * 2.5)) : 0;
+      if (pt > last + EX) { PS.hungry++; if (!PS.hRun) { PS.hRun = nowF; PS.hEp++; } PS.hMax = Math.max(PS.hMax, nowF - PS.hRun); pt = last + EX; } else PS.hRun = 0;
+      PS.lastPT = pt; const t = pt;
+      if (t > last && snaps.length > 1) { // adelantar: las dos últimas, k > 1 (cada juego lo usa como interpolación; tope 2)
+        PS.ext++; const a = snaps[snaps.length - 2], b = snaps[snaps.length - 1], span = b.tm - a.tm;
+        const k = span > 8 ? Math.min(2, 1 + (t - b.tm) / span) : 1; return { a: a.d, b: b.d, k, dt: span / 1000, ex: true };
+      }
+      for (let i = snaps.length - 1; i > 0; i--) { const a = snaps[i - 1], b = snaps[i]; if (a.tm <= t) { const k = b.tm > a.tm ? Math.min(1, Math.max(0, (t - a.tm) / (b.tm - a.tm))) : 1; return { a: a.d, b: b.d, k, dt: (b.tm - a.tm) / 1000 }; } }
+      return { a: snaps[0].d, b: snaps[0].d, k: 1 };
+    },
+    set lag(ms) { lagMs = ms; lagFixed = true; }, get lag() { return lagMs; },
+    get stats() { return Object.assign({ lag: Math.round(lagMs), jit: Math.round(jit), sz: PS.szN ? Math.round(PS.szSum / PS.szN) : 0 }, PS); }, statsReset: psReset,
+    // predicción del personaje propio (remoto): la instantánea más nueva (con su hora de llegada) y el ping al anfitrión
+    latest() { return snaps.length ? snaps[snaps.length - 1] : null; }, get rtt() { return rtt; },
+    // ¿predecir? (con ?nopred se apaga, para comparar)
+    get pred() { return on && role === 'client' && !noPred; },
+    send, onStart(f) { startSubs.push(f); }, onMsg(f) { msgSubs.push(f); },
+    // fin de la partida en línea (lo dice el anfitrión): resultado para todos
+    finish(res) { if (on && role === 'host') send({ t: 'fin', res }, true, '*'); },
+  };
 })();
 
 /* ===== 01-touch.js ===== */
@@ -1397,7 +1835,12 @@ const Touch = (() => {
     layout = mode;
     for (const P of K) for (const k of KEYS) P[k].vis = false;
   }
-  function show(mode) { if (!enabled) return; if (!root || layout !== mode) build(mode); releaseAll(); root.hidden = false; measure(); }
+  function show(mode) {
+    if (!enabled) return; if (!root || layout !== mode) build(mode); releaseAll(); root.hidden = false; measure();
+    // en línea: los botones del color de SU piloto (el de la sala)
+    const net = typeof NetPlay !== 'undefined' && NetPlay.on && Game.G.net;
+    for (const g of groups) { const pc = net && PLAYER_COLORS[NetPlay.mine[g.p]]; if (pc) g.el.style.setProperty('--pc', pc.main); else g.el.style.removeProperty('--pc'); }
+  }
   function hide() { if (root) root.hidden = true; releaseAll(); }
   // cuánto tapan los botones (px CSS) para acomodar el HUD
   // (se calcula una vez por disposición: pedir medidas en cada cuadro le cuesta al celular)
@@ -2013,7 +2456,7 @@ class Bird {
 
     /* --- rebufo y vuelo rasante --- */
     this.drafting = false;
-    const o = G.birds[1 - this.id];
+    const o = Combat.foe(G, this);
     if (o && o.alive && !o.perch && this.s > 300) {
       const dxo = o.x - this.x, dyo = o.y - this.y, d = Math.hypot(dxo, dyo);
       if (d < 420 && d > 60 && Math.cos(angDiff(this.va, o.va)) > 0.82 && Math.cos(angDiff(this.va, Math.atan2(dyo, dxo))) > 0.9) this.drafting = true;
@@ -2252,7 +2695,7 @@ class Bot {
       }
       return out;
     }
-    const o = G.birds[1 - b.id], fight = G.canFight && (G.mode === 'boss' ? !!(G.boss && !G.boss.dead) : G.mode === 'race' || G.tm ? true : o && o.alive);
+    const o = Combat.foe(G, b), fight = G.canFight && (G.mode === 'boss' ? !!(G.boss && !G.boss.dead) : G.mode === 'race' || G.tm ? true : o && o.alive);
     this.mCd -= dt; this.rollCd -= dt; this.cobraT -= dt;
     this.think_t -= dt;
     if (this.think_t <= 0) {
@@ -2354,7 +2797,7 @@ const Combat = (() => {
 
   function reset(G) {
     G.bullets = []; G.missiles = []; G.flares = []; G.crates = []; G.chutes = [];
-    G.crateT = 7 + G.rng() * 4; G.bumpCd = 0; G.sixCd = [0, 0];
+    G.crateT = 7 + G.rng() * 4; G.bumpCd = 0; G.bumpPair = {}; G.sixCd = G.birds.map(() => 0);
   }
 
   const ev = (G, type, o) => G.events.push(Object.assign({ type }, o));
@@ -2392,8 +2835,7 @@ const Combat = (() => {
   function assist(b, G) {
     if (G.bots[b.id]) return 0;
     const cands = [];
-    const o = G.birds[1 - b.id];
-    if (o && o.alive && G.mode !== 'boss') cands.push(o);
+    for (const o of foes(G, b)) if (G.mode !== 'boss') cands.push(o);
     if (G.targets) for (const T of G.targets) if (T.alive && T.kind !== 'ring') cands.push(T);
     if (G.boss) for (const P of Boss.lockables(G)) cands.push(P);
     let best = 0, bd = 0.125;
@@ -2565,17 +3007,19 @@ const Combat = (() => {
       if (taken || c.life <= 0) G.crates.splice(i, 1);
     }
 
-    // choques entre pilotos: recibe menos el que embiste
-    G.bumpCd = Math.max(0, G.bumpCd - dt);
-    const [A, B] = G.birds;
+    // choques entre pilotos: recibe menos el que embiste (cada pareja con su propia espera)
+    G.bumpCd = Math.max(0, (+G.bumpCd || 0) - dt); if (!G.bumpPair) G.bumpPair = {};
+    for (const k in G.bumpPair) G.bumpPair[k] = Math.max(0, G.bumpPair[k] - dt);
+    for (let ia = 0; ia < G.birds.length; ia++) for (let ib = ia + 1; ib < G.birds.length; ib++) {
+    const A = G.birds[ia], B = G.birds[ib], pk = ia + '-' + ib;
     if (A && B && A.alive && B.alive && !A.perch && !B.perch && G.mode !== 'boss' && !G.coop) {
       const dx = B.x - A.x, dy = B.y - A.y, d = Math.hypot(dx, dy) || 1, R = A.r + B.r;
       if (d < R) {
         const nx = dx / d, ny = dy / d, ov = (R - d) / 2;
         A.x -= nx * ov; A.y -= ny * ov; B.x += nx * ov; B.y += ny * ov;
         const vrel = (A.vx - B.vx) * nx + (A.vy - B.vy) * ny;
-        if (vrel > 0 && G.bumpCd <= 0) {
-          G.bumpCd = 0.3;
+        if (vrel > 0 && !(G.bumpPair[pk] > 0)) {
+          G.bumpPair[pk] = 0.3;
           const aIn = Math.max(0, A.vx * nx + A.vy * ny), bIn = Math.max(0, -(B.vx * nx + B.vy * ny));
           if (vrel > 260) {
             const base = Math.min(32, (vrel - 240) * 0.04), aRams = aIn >= bIn;
@@ -2590,11 +3034,12 @@ const Combat = (() => {
         }
       }
     }
+    }
 
     // «¡a tus seis!»: el otro se te pega detrás y te apunta
     G.birds.forEach((b, i) => {
-      G.sixCd[i] = Math.max(0, G.sixCd[i] - dt);
-      const o = G.birds[1 - i];
+      G.sixCd[i] = Math.max(0, (G.sixCd[i] || 0) - dt);
+      const o = foe(G, b);
       if (!b.alive || !o || !o.alive || G.sixCd[i] > 0 || !G.canFight || G.mode === 'boss' || G.coop) return;
       const dx = o.x - b.x, dy = o.y - b.y, d = Math.hypot(dx, dy);
       if (d < 460 && Math.cos(angDiff(b.a, Math.atan2(dy, dx))) < -0.7 && Math.cos(angDiff(o.a, Math.atan2(-dy, -dx))) > 0.85) { G.sixCd[i] = 5; b.emit('six'); }
@@ -2626,7 +3071,7 @@ const Combat = (() => {
   // el misil que persigue a este piloto más de cerca (para el aviso y la alarma)
   // a quién se le puede fijar el misil: al otro piloto o, en la escuela, al dron más cercano
   function lockTarget(G, b) {
-    const o = G.birds[1 - b.id];
+    const o = foeAhead(G, b);
     if (G.tm) {
       // desafíos en equipo: solo drones enemigos (nunca al compañero)
       let best = null, bd = Infinity;
@@ -2663,7 +3108,12 @@ const Combat = (() => {
     for (const m of G.missiles) if (m.target === b) { const d = Math.hypot(m.x - b.x, m.y - b.y); if (d < bd) { bd = d; best = m; } }
     return best ? { m: best, d: bd } : null;
   }
-  return { reset, step, eject, threat, give, explode, CRATE_NAME, MIS };
+  // rivales (con 2 pilotos, el otro; en línea pueden ser hasta 3)
+  function foes(G, b) { return G.birds.filter(o => o !== b && o.alive); }
+  function foe(G, b) { let best = null, bd = Infinity; for (const o of G.birds) { if (o === b || !o.alive) continue; const d = Math.hypot(o.x - b.x, o.y - b.y); if (d < bd) { bd = d; best = o; } } return best || G.birds.find(o => o !== b) || null; }
+  // para fijar el misil: el rival más a tiro (adelante y cerca) o, si no, el más cercano
+  function foeAhead(G, b) { if (G.birds.length <= 2) return G.birds.find(o => o !== b) || null; let best = null, bs = Infinity; for (const o of G.birds) { if (o === b || !o.alive) continue; const dx = o.x - b.x, dy = o.y - b.y, d = Math.hypot(dx, dy), da = Math.abs(angDiff(b.a, Math.atan2(dy, dx))); const sc = d * (1 + da * 1.5); if (sc < bs) { bs = sc; best = o; } } return best; }
+  return { reset, step, eject, threat, give, explode, foe, foes, foeAhead, CRATE_NAME, MIS };
 })();
 
 /* ===== 04c-style.js ===== */
@@ -3034,7 +3484,7 @@ const Modes = (() => {
   const BAL = ['#ff5a7a', '#5ad8ff', '#7cf08a', '#c08cff', '#ff9a4a'];
 
   function setup(G) {
-    G.score = [0, 0]; G.targets = []; G.case = null; G.modeT = 0; G.spawnT = 0.5; G.gates = null;
+    G.score = G.birds.map(() => 0); G.targets = []; G.case = null; G.modeT = 0; G.spawnT = 0.5; G.gates = null;
     G.roundT = G.mode === 'case' ? CASE_TIME : G.mode === 'race' ? RACE_TIME : TARGET_TIME;
     if (G.mode === 'case') dropCase(G, G.world.w / 2, G.world.ceil + 60, 0, 0);
     if (G.mode === 'race') raceSetup(G);
@@ -3043,14 +3493,14 @@ const Modes = (() => {
   function raceSetup(G) {
     {
       const list = RACE[G.world.id] || RACE.cocora;
-      G.gates = list.map(([x, y, r], i) => ({ x, y, r: r || 95, i, flash: [0, 0] }));
-      G.laps = LAPS; G.place = [-1, -1];
+      G.gates = list.map(([x, y, r], i) => ({ x, y, r: r || 95, i, flash: G.birds.map(() => 0) }));
+      G.laps = LAPS; G.place = G.birds.map(() => -1);
       // los aros que quedan por debajo de un edificio (el arco del reloj, la catedral) abren ese paso a la máquina
       for (const B of G.world.buildings || []) B.raceOK = G.gates.some(g => g.x > B.x0 && g.x < B.x1 && g.y > B.bottom);
       G.racePaths = G.gates.map((g, i) => racePath(G.world, G.gates[(i - 1 + G.gates.length) % G.gates.length], g));
       // salen juntos desde el último aro, mirando hacia el primero
       const S = G.gates[G.gates.length - 1], A = G.gates[0], f = A.x >= S.x ? 1 : -1;
-      G.birds.forEach((b, i) => { const keep = b.stats; b.reset(S.x - f * 40, S.y + (i ? 55 : -55), f); b.G = G; if (keep) b.stats = keep; });
+      const nb = G.birds.length; G.birds.forEach((b, i) => { const keep = b.stats; b.reset(S.x - f * 40, S.y + (nb <= 2 ? (i ? 55 : -55) : (i - (nb - 1) / 2) * 60), f); b.G = G; if (keep) b.stats = keep; });
     }
   }
   // ruta para la máquina entre dos aros: A* en una cuadrícula de 40 px que esquiva lo sólido
@@ -3119,7 +3569,7 @@ const Modes = (() => {
   }
   function updateRace(G, dt) {
     const n = G.gates.length, goal = n * LAPS;
-    for (const g of G.gates) { g.flash[0] = Math.max(0, g.flash[0] - dt); g.flash[1] = Math.max(0, g.flash[1] - dt); }
+    for (const g of G.gates) for (let k = 0; k < g.flash.length; k++) g.flash[k] = Math.max(0, g.flash[k] - dt);
     G.birds.forEach((b, i) => {
       if (!b.alive || G.score[i] >= goal) return;
       const g = nextGate(G, i), px = b.px != null ? b.px : b.x, py = b.py != null ? b.py : b.y;
@@ -3133,7 +3583,7 @@ const Modes = (() => {
     });
     G.birds.forEach(b => { b.px = b.x; b.py = b.y; });
     // alcance: el que va 2 aros o más atrás recarga el turbo al doble y empuja un poco más (la carrera se mantiene pareja)
-    G.birds.forEach((b, i) => { b.catchup = G.score[1 - i] - G.score[i] >= 2; });
+    const lead = Math.max(...G.score); G.birds.forEach((b, i) => { b.catchup = lead - G.score[i] >= 2; });
     if (G.roundT <= 0) finish(G, true);
   }
   // un punto libre del cielo (ni dentro de edificios ni pegado al suelo)
@@ -3212,7 +3662,7 @@ const Modes = (() => {
     }
   }
   function finish(G, timeUp, w) {
-    if (w == null) w = G.score[0] > G.score[1] ? 0 : G.score[1] > G.score[0] ? 1 : -1;
+    if (w == null) { const m = Math.max(...G.score); w = G.score.filter(v => v === m).length === 1 ? G.score.indexOf(m) : -1; }
     G.events.push({ type: 'modeEnd', winner: w, timeUp });
   }
   function event(G, e) {
@@ -3236,9 +3686,9 @@ const Modes = (() => {
   /* ---------- dibujo ---------- */
   function drawGates(ctx, G) {
     const t = G.time, n = G.gates.length;
-    const mine = [0, 1].map(i => (G.score[i] < n * LAPS ? Math.floor(G.score[i]) % n : -1));
+    const mine = G.birds.map((b, i) => (G.score[i] < n * LAPS ? Math.floor(G.score[i]) % n : -1));
     for (const g of G.gates) {
-      const who = [0, 1].filter(i => mine[i] === g.i), fl = Math.max(g.flash[0], g.flash[1]);
+      const who = G.birds.map((b, i) => i).filter(i => mine[i] === g.i), fl = Math.max(...g.flash);
       const finishLine = g.i === n - 1;
       // aro de lado: un óvalo con brillo (el número encima)
       const rx = g.r * 0.42, ry = g.r;
@@ -3251,9 +3701,9 @@ const Modes = (() => {
         ctx.restore();
       }
       ctx.lineWidth = who.length ? 9 : 5;
-      if (who.length === 2) {
-        ctx.strokeStyle = PLAYER_COLORS[0].main; ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, Math.PI / 2, Math.PI * 1.5); ctx.stroke();
-        ctx.strokeStyle = PLAYER_COLORS[1].main; ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, -Math.PI / 2, Math.PI / 2); ctx.stroke();
+      if (who.length >= 2) {
+        // el aro se reparte en tajadas del color de cada piloto que va hacia él
+        const k = who.length; who.forEach((p, j) => { ctx.strokeStyle = PLAYER_COLORS[p].main; ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, Math.PI / 2 + j * TAU / k, Math.PI / 2 + (j + 1) * TAU / k); ctx.stroke(); });
       } else {
         ctx.strokeStyle = who.length ? PLAYER_COLORS[who[0]].main : finishLine ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.3)';
         ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, TAU); ctx.stroke();
@@ -3304,8 +3754,8 @@ const Modes = (() => {
   function drawPointer(ctx, G, cam, sw, sh) {
     if (G.mode === 'race' && G.gates) {
       // flecha de cada piloto (de su color) hacia su próximo aro, si no se ve
-      for (let i = 0; i < 2; i++) {
-        if (G.bots[i]) continue;
+      for (let i = 0; i < G.birds.length; i++) {
+        if (!Game.isLocal(i)) continue;
         if (G.score[i] >= G.gates.length * LAPS) continue;
         const g = nextGate(G, i), sx = sw / 2 + (g.x - cam.x) * cam.z, sy = sh / 2 + (g.y - cam.y) * cam.z, m = 40;
         if (sx > m && sx < sw - m && sy > m + 90 && sy < sh - m) continue;
@@ -3339,6 +3789,7 @@ const Modes = (() => {
   }
   // panel central: tiempo y marcador
   function drawHUD(ctx, G, sw, sh, u, glass) {
+    if (G.birds.length > 2) return drawHUDN(ctx, G, sw, sh, u, glass);
     const lw = (G.mode === 'race' ? 270 : 230) * u, lh = (G.mode === 'race' ? 50 : 46) * u, ly = Touch.enabled ? 60 : 10;
     ctx.save();
     glass(sw / 2 - lw / 2, ly, lw, lh, 12 * u);
@@ -3383,6 +3834,27 @@ const Modes = (() => {
         ctx.fillStyle = PLAYER_COLORS[i].main; ctx.fillRect(i ? x : x + bw * (1 - k), ly + 31 * u, bw * k, 5 * u);
       }
     }
+    ctx.restore();
+  }
+  // marcador para 3 o 4 pilotos (en línea): tiempo arriba y una fila por piloto, del que va ganando hacia abajo
+  function drawHUDN(ctx, G, sw, sh, u, glass) {
+    const n = G.birds.length, rh = 17 * u, lw = 250 * u, lh = 24 * u + n * rh, ly = Touch.enabled ? 60 : 10, x0 = sw / 2 - lw / 2;
+    ctx.save(); glass(x0, ly, lw, lh, 12 * u);
+    const t = Math.max(0, Math.ceil(G.roundT)), mm = Math.floor(t / 60), ss = String(t % 60).padStart(2, '0');
+    ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.font = font(Math.max(10, 11 * u)); ctx.fillText(`${MODES[G.mode].name} · ${mm}:${ss}`, sw / 2, ly + 15 * u);
+    const goal = G.mode === 'race' ? G.gates.length * LAPS : G.mode === 'case' ? CASE_GOAL : 0, top = Math.max(1, ...G.score);
+    const order = G.birds.map((b, i) => i).sort((a, b) => G.score[b] - G.score[a]);
+    order.forEach((i, r) => {
+      const y = ly + 24 * u + r * rh, pc = PLAYER_COLORS[i], me = Game.isLocal(i), sc = Math.floor(G.score[i]);
+      ctx.fillStyle = pc.main; ctx.beginPath(); ctx.arc(x0 + 14 * u, y + 6 * u, 4 * u, 0, TAU); ctx.fill();
+      ctx.font = font(Math.max(10, (me ? 12 : 11) * u)); ctx.textAlign = 'left'; ctx.fillStyle = me ? '#ffffff' : 'rgba(255,255,255,0.82)';
+      let nm = Game.pname(i); while (nm.length > 3 && ctx.measureText(nm).width > 86 * u) nm = nm.slice(0, -1); ctx.fillText(nm, x0 + 24 * u, y + 10 * u);
+      const bx = x0 + 118 * u, bw = lw - 118 * u - 44 * u, k = goal ? Math.min(1, G.score[i] / goal) : G.score[i] / top;
+      ctx.fillStyle = 'rgba(255,255,255,0.16)'; ctx.fillRect(bx, y + 3 * u, bw, 5 * u); ctx.fillStyle = pc.main; ctx.fillRect(bx, y + 3 * u, bw * k, 5 * u);
+      ctx.textAlign = 'right'; ctx.fillStyle = pc.main; ctx.font = font(Math.max(10, 12 * u));
+      ctx.fillText(G.mode === 'race' ? `v${Math.min(LAPS, Math.floor(G.score[i] / G.gates.length) + 1)} · ${sc}` : String(sc), x0 + lw - 10 * u, y + 10 * u);
+      if (G.mode === 'case' && G.case && G.case.carrier === i) { ctx.fillStyle = '#ffd23f'; ctx.fillRect(bx - 12 * u, y + 1 * u, 8 * u, 8 * u); }
+    });
     ctx.restore();
   }
   return { setup, update, event, draw, drawPointer, drawHUD, carrier, nextGate, respawnPos, clearLine, raceSetup, spot, dropCase, CASE_GOAL, LAPS, RACE };
@@ -3874,7 +4346,7 @@ const Progress = (() => {
   let P = Object.assign(def(), Store.get('prog', {}));
   P.n = Object.assign(def().n, P.n); P.best = Object.assign(def().best, P.best); P.got = P.got || {};
   const save = () => Store.set('prog', P);
-  const human = (G, b) => b && b.id != null && !G.bots[b.id] && G.state !== 'attract';
+  const human = (G, b) => b && b.id != null && Game.isLocal(b.id) && G.state !== 'attract';
   function unlock(G, id) {
     if (P.got[id]) return;
     P.got[id] = Date.now(); save();
@@ -3913,7 +4385,7 @@ const Progress = (() => {
   // al terminar una partida (resultados)
   function matchEnd(G, r) {
     P.n.partidas++;
-    const humans = [0, 1].filter(i => !G.bots[i]);
+    const humans = G.birds.map((b, i) => i).filter(i => Game.isLocal(i));
     if (r.mode === 'case' && humans.includes(r.winner)) unlock(G, 'maletin');
     if (r.mode === 'race' && humans.includes(r.winner)) unlock(G, 'carrera');
     if (r.mode === 'boss' && r.coopWin) { unlock(G, 'jefe'); const t = Math.round(G.time); if (!P.best.jefe || t < P.best.jefe) P.best.jefe = t; }
@@ -6404,7 +6876,7 @@ const ArtCapa = (() => {
    siempre; el ala lleva la pintura del indicativo.
    ========================================================================= */
 const ENEMY_COLOR = { main: '#ff5a4e', glow: '255,90,78', deep: '#a0261e', name: 'Enemigo' };
-const PLAYER_COLORS = [{ main: '#ffcf5a', glow: '255,207,90', deep: '#c98a12', name: 'Sol' }, { main: '#5ad8ff', glow: '90,216,255', deep: '#1b8fc0', name: 'Cielo' }];
+const PLAYER_COLORS = [{ main: '#ffcf5a', glow: '255,207,90', deep: '#c98a12', name: 'Sol' }, { main: '#5ad8ff', glow: '90,216,255', deep: '#1b8fc0', name: 'Cielo' }, { main: '#ff7ad9', glow: '255,122,217', deep: '#b8399a', name: 'Rosa' }, { main: '#8dff6a', glow: '141,255,106', deep: '#3f9e22', name: 'Lima' }];
 
 const PILOT_ART = {
   guacamaya: { span: 1, looks: [
@@ -6425,7 +6897,36 @@ const PILOT_ART = {
     { name: 'Dorada', wingA: '#f5c542', wingB: '#a87a12', stripe: '#1c1c22', stripe2: '#f2efe8', locked: 'leyenda5' } ] },
 };
 
+// pinturas especiales del vestidor: sirven para cualquier piloto. mat = diseño del ala (los del vestidor
+// común de GameHub); rot = el diseño va de la nariz a la cola (llamas); edge = bordes de ataque que brillan
+const PAINT_GAL = ['255,110,210', '170,100,255', '90,150,255'];
+const PAINTS = {
+  jaguar: { name: 'Piel de jaguar', wingA: '#d99a2a', wingB: '#6a3a0a', stripe: '#2a1606', stripe2: '#ffd27a', mat: 'jaguar', matC: ['#d99a2a', '#ffd27a', '#2a1606', '#7a3e0a'] },
+  caiman: { name: 'Escamas de caimán', wingA: '#2f8a5a', wingB: '#0e3a24', stripe: '#d8f5a0', stripe2: '#9be8b0', mat: 'escamas', matC: ['#2f8a5a', '#9be8b0', '#0e3a24'] },
+  llamarada: { name: 'Llamarada', wingA: '#3a0c06', wingB: '#120202', stripe: '#ffd23f', stripe2: '#ff7a1a', mat: 'llamas', matC: ['#4a0c06', '#140302', '255,226,110', '255,84,16'], rot: true },
+  tormenta: { name: 'Tormenta eléctrica', wingA: '#3a4660', wingB: '#0a0e18', stripe: '#bfe4ff', stripe2: '#5ab8ff', mat: 'tormenta', matC: ['#1a2234', '120,140,180'] },
+  aurora: { name: 'Aurora boreal', wingA: '#0a2a3a', wingB: '#02080c', stripe: '#9affd8', stripe2: '#c79aff', mat: 'aurora', matC: ['#06121e', '110,255,190', '170,110,255'] },
+  cristal: { name: 'Hielo tallado', wingA: '#bfeeff', wingB: '#3a7aa8', stripe: '#ffffff', stripe2: '#7ae0ff', mat: 'cristal', matC: ['#bfeeff', '#6ab8e8', '#f2fdff'] },
+  magma: { name: 'Magma', wingA: '#3a1208', wingB: '#0a0404', stripe: '#ff9a3a', stripe2: '#ffcf6a', mat: 'lava', matC: ['#2a0e08', '#0a0404'], edge: '255,120,40' },
+  oro: { name: 'Filigrana de oro', wingA: '#e8b030', wingB: '#7a4a08', stripe: '#fff6d0', stripe2: '#8a2a14', mat: 'oro', matC: ['#e8b030', '#fff0a8', '#9a6410'], edge: '255,226,140' },
+  fatuo: { name: 'Fuego fatuo', wingA: '#0a2a5a', wingB: '#020814', stripe: '#9ff0ff', stripe2: '#4ab8ff', mat: 'llamas', matC: ['#0a2458', '#030a1c', '160,240,255', '50,110,255'], rot: true, edge: '120,210,255' },
+  galaxia: { name: 'Galaxia', wingA: '#1a0e40', wingB: '#05020e', stripe: '#ffd6f6', stripe2: '#ff6fd8', mat: 'galaxia', matC: PAINT_GAL, edge: '255,140,230' },
+  agujero: { name: 'Agujero negro', wingA: '#120618', wingB: '#000000', stripe: '#c88aff', stripe2: '#8a3aff', mat: 'vacio', matC: ['#3a0a5a', '200,120,255'], edge: '190,110,255' },
+  holo: { name: 'Holográfica', wingA: '#dfe4f0', wingB: '#6a7490', stripe: '#ffffff', stripe2: '#ff9be6', mat: 'holo', matC: [], edge: 'holo' },
+};
+const PAINT_ORDER = Object.keys(PAINTS);
+
 const ArtPilot = (() => {
+  // la pintura puede venir como número (las de antes), como «especie.n» o como «u.clave» (para cualquier piloto)
+  const LOOKS = {};
+  function look(spid, lk) {
+    const key = spid + '|' + lk; if (LOOKS[key]) return LOOKS[key];
+    const A = PILOT_ART[spid] || PILOT_ART.guacamaya; let L = A.looks[0];
+    if (typeof lk === 'number') L = A.looks[((lk % A.looks.length) + A.looks.length) % A.looks.length];
+    else if (typeof lk === 'string' && lk.startsWith('u.') && PAINTS[lk.slice(2)]) L = PAINTS[lk.slice(2)];
+    else if (typeof lk === 'string') L = A.looks[+lk.split('.')[1] || 0] || A.looks[0];
+    return (LOOKS[key] = L);
+  }
   const SUIT = '#3a4154', SUIT2 = '#242936', BOOT = '#171a22';
   const L2 = (A, B, u) => ({ x: A.x + (B.x - A.x) * u, y: A.y + (B.y - A.y) * u });
   // luz del escenario que pega en el borde del ala (cálida al atardecer, fría de noche)
@@ -6500,7 +7001,7 @@ const ArtPilot = (() => {
   let G0 = null; function setGame(G) { G0 = G; }
   // dibuja un piloto; «fake» sirve para las vistas previas del menú; vs = aumento de lejos
   function draw(ctx, b, t, pc, vs = 1) {
-    const sp = b.sp, A = PILOT_ART[sp.id], L = A.looks[b.look % A.looks.length], s = A.span;
+    const sp = b.sp, A = PILOT_ART[sp.id], L = look(sp.id, b.look), s = A.span;
     const k = sp.size * 1.24 * vs, V = b.perch ? null : vis(b, t, k), rim = RIM[(G0 && G0.world && G0.world.id) || 'cocora'] || RIM.cocora;
     if (V) drawScarf(ctx, V.scarf, pc, k);
     ctx.save();
@@ -6593,6 +7094,11 @@ const ArtPilot = (() => {
     wg.addColorStop(0, ArtWorld.mix(L.wingA, '#ffffff', 0.2)); wg.addColorStop(0.5, L.wingA); wg.addColorStop(1, ArtWorld.mix(L.wingB, '#000000', 0.25));
     wingPath(); ctx.fillStyle = wg; ctx.fill();
     ctx.save(); wingPath(); ctx.clip();
+    // pintura especial: el diseño entero sobre el ala (las llamas corren de la nariz a la cola)
+    if (L.mat && typeof Vest !== 'undefined') {
+      if (L.rot) { ctx.save(); ctx.rotate(-Math.PI / 2); Vest.material(ctx, L.mat, L.matC, -21 * s, -50, 42 * s, 62, t, 0.96, !LOWFX); ctx.restore(); }
+      else Vest.material(ctx, L.mat, L.matC, -24, -21 * s, 36, 42 * s, t, 0.96, !LOWFX);
+    }
     // de la nariz a la cola se oscurece un poco
     const cg = ctx.createLinearGradient(F.x, 0, TC.x, 0); cg.addColorStop(0, 'rgba(255,255,255,0.1)'); cg.addColorStop(0.5, 'rgba(0,0,0,0)'); cg.addColorStop(1, 'rgba(0,0,12,0.3)'); ctx.fillStyle = cg; ctx.fillRect(-26, -26, 42, 52);
     // superficies de control en el borde de fuga, como plumas (con sus divisiones)
@@ -6602,8 +7108,12 @@ const ArtPilot = (() => {
     }
     // pintura: banda ancha junto a cada borde de ataque y galón interior
     const band = (T2, col, o0, o1) => { const a1 = L2(F, T2, 0.1), a2 = L2(F, T2, 0.93), i1 = L2(a1, TC, o0), i2 = L2(a2, TC, o0), j1 = L2(a1, TC, o1), j2 = L2(a2, TC, o1); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(i1.x, i1.y); ctx.lineTo(i2.x, i2.y); ctx.lineTo(j2.x, j2.y); ctx.lineTo(j1.x, j1.y); ctx.closePath(); ctx.fill(); };
-    band(TF, ArtWorld.mix(L.stripe, '#000000', 0.32), 0.1, 0.22); band(TN, L.stripe, 0.1, 0.23);
-    band(TF, ArtWorld.mix(L.stripe2, '#000000', 0.38), 0.29, 0.345); band(TN, L.stripe2, 0.29, 0.35);
+    // (las pinturas especiales solo llevan un filete fino: el diseño es el protagonista)
+    if (L.mat) { band(TF, ArtWorld.mix(L.stripe, '#000000', 0.3), 0.06, 0.1); band(TN, L.stripe, 0.06, 0.105); }
+    else {
+      band(TF, ArtWorld.mix(L.stripe, '#000000', 0.32), 0.1, 0.22); band(TN, L.stripe, 0.1, 0.23);
+      band(TF, ArtWorld.mix(L.stripe2, '#000000', 0.38), 0.29, 0.345); band(TN, L.stripe2, 0.29, 0.35);
+    }
     // líneas de panel
     ctx.strokeStyle = 'rgba(0,0,10,0.2)'; ctx.lineWidth = 0.5; ctx.beginPath(); for (const T2 of [TF, TN]) { const m1 = L2(F, T2, 0.5), m2 = L2(TC, T2, 0.45); ctx.moveTo(m1.x, m1.y); ctx.lineTo(m2.x, m2.y); } ctx.stroke();
     // escarapela del jugador en el ala cercana
@@ -6624,6 +7134,13 @@ const ArtPilot = (() => {
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = `rgba(${rim},0.85)`; ctx.lineWidth = 1.3; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(F.x - 0.6, F.y - 0.8); ctx.quadraticCurveTo(F.x - 2, F.y - 2.6, TF.x + 1.6, TF.y + 0.9); ctx.stroke();
     ctx.strokeStyle = `rgba(${rim},0.5)`; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(15, 2, 5.6, -2.6, -0.6); ctx.stroke();
+    // pinturas legendarias y míticas: los bordes de ataque y las derivas brillan con su luz
+    if (L.edge) {
+      const pul = 0.6 + 0.4 * Math.sin(t * 3.2 + (b.id === 1 ? 1.7 : 0)), ec = L.edge === 'holo' ? (() => { const h = (t * 90) % 360, f = n => { const k = (n + h / 30) % 12; return Math.round(255 * (0.62 - 0.38 * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); }; return `${f(0)},${f(8)},${f(4)}`; })() : L.edge;
+      const edges = () => { ctx.beginPath(); ctx.moveTo(TF.x + 1.4, TF.y + 0.8); ctx.quadraticCurveTo(F.x - 2, F.y - 2.6, F.x - 0.4, F.y); ctx.quadraticCurveTo(F.x - 2, F.y + 3, TN.x + 1.4, TN.y - 0.8); };
+      for (const [lw, a] of [[5.2, 0.16], [2.6, 0.42], [1, 0.95]]) { ctx.strokeStyle = lw < 2 ? `rgba(255,255,255,${(a * pul).toFixed(3)})` : `rgba(${ec},${(a * pul).toFixed(3)})`; ctx.lineWidth = lw; edges(); ctx.stroke(); }
+      for (const T2 of [TF, TN]) { const g4 = ctx.createRadialGradient(T2.x - 1, T2.y, 0, T2.x - 1, T2.y, 6); g4.addColorStop(0, `rgba(${ec},${(0.45 * pul).toFixed(3)})`); g4.addColorStop(1, `rgba(${ec},0)`); ctx.fillStyle = g4; ctx.beginPath(); ctx.arc(T2.x - 1, T2.y, 6, 0, TAU); ctx.fill(); }
+    }
     // luces de navegación: roja en la punta lejana, verde en la cercana, destello blanco en la cola
     const nav = (p, col, on) => { if (!on) return; const g3 = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, 7); g3.addColorStop(0, `rgba(${col},1)`); g3.addColorStop(0.35, `rgba(${col},0.55)`); g3.addColorStop(1, `rgba(${col},0)`); ctx.fillStyle = g3; ctx.beginPath(); ctx.arc(p.x, p.y, 7, 0, TAU); ctx.fill(); };
     nav({ x: TF.x - 4.4, y: TF.y - 2.6 }, '255,70,60', true); nav({ x: TN.x - 4.4, y: TN.y - 2.6 }, '80,255,140', true); nav({ x: TC.x + 1, y: TC.y }, '255,255,255', (t * 1.3 + (b.id || 0) * 0.37) % 1 < 0.08);
@@ -6670,7 +7187,7 @@ const ArtPilot = (() => {
     }
     ctx.restore();
   }
-  return { draw, drawTrail, setGame };
+  return { draw, drawTrail, setGame, look };
 })();
 
 /* ===== 06b-art-fx.js ===== */
@@ -6743,7 +7260,7 @@ const FX = (() => {
         break;
       case 'down': {
         explosion(b.x, b.y, 1.5);
-        const L = PILOT_ART[b.sp.id].looks[b.look % 2];
+        const L = ArtPilot.look(b.sp.id, b.look); // (también las pinturas del Hangar)
         debris(b.x, b.y, b.vx, b.vy, [L.wingA, L.wingB, L.stripe, '#5b6170']);
         break;
       }
@@ -7557,11 +8074,16 @@ const Game = (() => {
   const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
   let dpr = 1, sw = 1, sh = 1, acc = 0, last = 0, quality = Store.get('quality', 'alta');
   const cam = { x: 1400, y: 1100, z: 0.4 };
-  const cfg = { species: Store.get('species', ['guacamaya', 'condor']), looks: Store.get('looks', [0, 0]), arena: Store.get('arena', 'medellin'), mode: Store.get('mode', 'duel') };
+  // looks: la pintura de cada jugador (número de antes, «especie.n» o «u.clave»); trails: la estela del vestidor
+  const cfg = { species: Store.get('species', ['guacamaya', 'condor']), looks: Store.get('looks', [0, 0]), trails: ['t.ninguna', 't.ninguna'], arena: Store.get('arena', 'medellin'), mode: Store.get('mode', 'duel') };
   if (!MODES[cfg.mode]) cfg.mode = 'duel';
   if (cfg.arena !== 'azar' && !ARENAS[cfg.arena]) cfg.arena = 'medellin';
   if (!SPECIES[cfg.species[0]]) cfg.species = ['guacamaya', 'condor'];
   let onMatchEnd = null, onSchoolEnd = null, attractN = 0;
+  // en línea: G.net = true; cada aparato maneja solo sus pilotos (NetPlay.mine) y ve sus nombres
+  const netOn = () => !!G.net && typeof NetPlay !== 'undefined' && NetPlay.on;
+  const isLocal = i => (netOn() ? NetPlay.mine.includes(i) : !G.bots[i]);
+  function pname(i) { const S = netOn() ? NetPlay.seats : null; return (S && S[i] && S[i].name) || `J${i + 1}`; }
 
   function resize() {
     sw = Math.max(1, innerWidth); sh = Math.max(1, innerHeight);
@@ -7577,17 +8099,19 @@ const Game = (() => {
   function setup(opts) {
     G.world = World.build(opts.arena || 'cocora');
     G.time = 0; G.events = []; G.rng = makeRng(opts.seed || 1); G.paused = false;
-    G.birds = [0, 1].map(i => new Bird(i, opts.species[i], opts.looks[i]));
+    G.birds = opts.species.map((sp, i) => new Bird(i, sp, opts.looks[i]));
     G.birds.forEach(b => { b.G = G; });
-    G.bots = [null, null]; G.targets = []; G.boss = null;
+    G.vtr = (opts.trails || []).map(id => (id ? String(id).replace(/^t\./, '') : null)); trailT = G.birds.map(() => 0); trailP = G.birds.map(() => null);
+    if (typeof Vest !== 'undefined') G.birds.forEach((b, i) => Vest.trailReset('vto' + i));
+    G.bots = G.birds.map(() => null); G.respawn = G.birds.map(() => 0); G.targets = []; G.boss = null;
     FX.clear();
   }
   function placeBirds() {
     // salen de espaldas desde el centro (como en un entrenamiento de combate): hay que dar la vuelta para pelear
-    const W = G.world, xs = [W.w * 0.42, W.w * 0.58];
+    const W = G.world, n = G.birds.length, xs = n <= 2 ? [W.w * 0.42, W.w * 0.58] : G.birds.map((b, i) => W.w * (0.3 + 0.4 * i / (n - 1)));
     G.birds.forEach((b, i) => {
       const keep = b.stats;
-      b.reset(xs[i], World.safeY(W, xs[i], 820), i === 0 ? -1 : 1); b.G = G;
+      b.reset(xs[i], World.safeY(W, xs[i], 820), xs[i] < W.w / 2 ? -1 : 1); b.G = G;
       if (keep) b.stats = keep;
     });
     World.resetRound(W); Combat.reset(G);
@@ -7600,7 +8124,9 @@ const Game = (() => {
   }
   function startAttract() {
     attractN = (attractN + 1) % ARENA_ORDER.length;
-    setup({ species: ['guacamaya', 'condor'], looks: [0, 0], seed: 7, arena: cfg.arena === 'azar' ? ARENA_ORDER[attractN] : cfg.arena });
+    // de vez en cuando, los de la portada lucen pinturas y estelas del vestidor (para antojar)
+    const show = Math.random() < 0.45, pk = () => 'u.' + PAINT_ORDER[Math.floor(Math.random() * PAINT_ORDER.length)], tk = () => ATTRACT_TRAILS[Math.floor(Math.random() * ATTRACT_TRAILS.length)];
+    setup({ species: ['guacamaya', 'condor'], looks: show ? [pk(), pk()] : [0, 0], trails: show ? [tk(), tk()] : null, seed: 7, arena: cfg.arena === 'azar' ? ARENA_ORDER[attractN] : cfg.arena });
     G.state = 'attract'; G.mode = 'free'; G.players = 0;
     placeBirds(); G.freeze = false; G.canFight = true; G.cratesOn = true;
     G.bots = [new Bot(G.birds[0], 11, 1), new Bot(G.birds[1], 29, 1)];
@@ -7614,13 +8140,13 @@ const Game = (() => {
     G.players = players; G.mode = mode;
     const seed = (Date.now() & 0xffff) || 1;
     G.arena = over && over.arena ? over.arena : cfg.arena === 'azar' ? ARENA_ORDER[seed % ARENA_ORDER.length] : cfg.arena;
-    setup({ species: cfg.species, looks: cfg.looks, seed, arena: G.arena });
+    setup({ species: cfg.species, looks: cfg.looks, trails: cfg.trails, seed, arena: G.arena });
     const lvl = over && over.level != null ? over.level : G.botLevel;
     G.trav = over && over.id ? over.id : null; G.playT = 0; G.lvl = lvl; G.copa = over && over.copa ? over.copa : null;
     // Travesía para dos: G.duo; en las etapas «juntos» (Blancos) G.coop con la meta entre los dos
     G.duo = !!(over && over.duo); G.coop = !!(over && over.duo && over.coop); G.coopGoal = G.coop ? over.coop : null; G.tm = null;
     applyAdv();
-    G.wins = [0, 0]; G.round = 1; G.cratesOn = true; G.winsNeeded = mode === 'duel' ? (over && over.wins || 3) : 1; G.score = [0, 0]; G.coopWin = false;
+    G.wins = G.birds.map(() => 0); G.round = 1; G.cratesOn = true; G.winsNeeded = mode === 'duel' ? (over && over.wins || 3) : 1; G.score = G.birds.map(() => 0); G.coopWin = false;
     if (players === 1) G.bots[1] = new Bot(G.birds[1], 5, lvl);
     G.hintT = 10;
     if (mode === 'duel') startRound();
@@ -7678,8 +8204,8 @@ const Game = (() => {
     if (G.state === 'play' && G.mode === 'duel') {
       G.roundT -= dt;
       if (G.roundT <= 0) {
-        const k = G.birds.map(b => b.hp / b.sp.hp);
-        endRound(k[0] > k[1] + 0.001 ? 0 : k[1] > k[0] + 0.001 ? 1 : -1, true);
+        const k = G.birds.map(b => (b.alive ? b.hp / b.sp.hp : -1)), mx = Math.max(...k), top = k.filter(v => v > mx - 0.001);
+        endRound(top.length === 1 ? k.indexOf(mx) : -1, true);
       }
     }
     // práctica y título: el derribado vuelve a los 2,5 s
@@ -7693,7 +8219,7 @@ const Game = (() => {
           const tp = G.tm ? Team.respawnPos(G, i) : null;
           if (tp) { b.reset(tp.x, tp.y, tp.f); b.px = tp.x; b.py = tp.y; }
           else if (G.mode === 'race' && G.gates) { const p = Modes.respawnPos(G, i); b.reset(p.x, p.y, p.f); b.px = p.x; b.py = p.y; }
-          else { const x = i === 0 ? W.w * 0.2 : W.w * 0.8; b.reset(x, World.safeY(W, x, 800), i === 0 ? 1 : -1); }
+          else { const n = G.birds.length, x = n <= 2 ? (i === 0 ? W.w * 0.2 : W.w * 0.8) : W.w * (0.15 + 0.7 * i / (n - 1)); b.reset(x, World.safeY(W, x, 800), x < W.w / 2 ? 1 : -1); }
           b.G = G; b.stats = keep;
           // dos segundos de escudo al volver: que no lo tumben apenas aparece
           if (G.mode !== 'school') b.shield = 2;
@@ -7704,8 +8230,9 @@ const Game = (() => {
   }
   let sndT = {};
   function handleEvents() {
-    const quiet = G.state === 'attract';
+    const quiet = G.state === 'attract', fwd = netOn() && NetPlay.isHost;
     for (const e of G.events) {
+      if (fwd && !quiet) NetGame.fwd(e);
       FX.event(e, G);
       Style.event(G, e);
       Progress.event(G, e);
@@ -7725,8 +8252,9 @@ const Game = (() => {
         e.b.stats.downs = (e.b.stats.downs || 0) + 1;
         if (e.from >= 0 && G.birds[e.from]) G.birds[e.from].stats.kills++;
         if (G.mode === 'duel' && G.state === 'play') {
-          const other = G.birds[1 - e.b.id];
-          endRound(other.alive ? other.id : -1, false, e);
+          // todos contra todos: la ronda acaba cuando queda uno solo en el aire
+          const alive = G.birds.filter(b => b.alive);
+          if (alive.length <= 1) endRound(alive.length ? alive[0].id : -1, false, e);
         }
       }
       if (quiet && !['boom', 'down'].includes(e.type)) continue;
@@ -7737,6 +8265,21 @@ const Game = (() => {
       if (!quiet && Touch.enabled && (e.type === 'hurt' && e.n >= 10)) buzz(35);
     }
     G.events.length = 0;
+  }
+  // en línea, aparato remoto: los eventos llegan del anfitrión; aquí solo efectos, sonidos y logros propios
+  function clientEvents(list) {
+    for (const e of list) {
+      if (e.bid != null) e.b = G.birds[e.bid]; if (e.bid != null && !e.b) continue;
+      if (e.bid == null && e.bx != null) e.b = { x: e.bx, y: e.by };
+      try { FX.event(e, G); } catch (er) { continue; } // un efecto raro no debe parar el cuadro
+      if (e.b ? isLocal(e.b.id) : e.from >= 0 && isLocal(e.from)) Progress.event(G, e);
+      const gap = { shot: 0.03, hit: 0.04, whiz: 0.15, skim: 0.15, spark: 0.05, glass: 0.07 }[e.type];
+      if (gap) { if ((sndT[e.type] || 0) > G.time) continue; sndT[e.type] = G.time + gap; }
+      Sound.play(e.type, e, false);
+      if (e.type === 'down' && e.b && isLocal(e.b.id)) buzz([60, 40, 120]);
+      if (e.type === 'hurt' && e.b && isLocal(e.b.id) && Touch.enabled && e.n >= 10) buzz(35);
+    }
+    if (G.events.length) { for (const e of G.events) { FX.event(e, G); if (e.type === 'achievement') G.toast = { name: e.name, t: 0 }; } G.events.length = 0; }
   }
   function buzz(ms) { if (!Store.get('vibrate', true)) return; try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* nada */ } }
 
@@ -7757,7 +8300,7 @@ const Game = (() => {
     G.state = 'roundEnd'; G.stateT = 0; G.roundWinner = winner; G.canFight = false;
     if (winner >= 0) G.wins[winner]++;
     G.cineTarget = 1;
-    const sc = (G.mode === 'race' ? 'aros ' : '') + `${Math.floor(G.score[0])} – ${Math.floor(G.score[1])}`;
+    const sc = (G.mode === 'race' ? 'aros ' : '') + G.score.map(v => Math.floor(v)).join(' – ');
     if (G.mode === 'boss') {
       const win = winner >= 0, fb = G.boss && G.boss.lastHit;
       G.coopWin = win;
@@ -7783,10 +8326,10 @@ const Game = (() => {
       return;
     }
     G.banner = { t: 0, big: timeUp ? '¡TIEMPO!' : G.mode === 'race' ? '¡PRIMERO EN LA META!' : '¡MALETÍN ENTREGADO!', sub: winner >= 0 ? `Gana ${who(winner)} · ${sc}` : `Empate · ${sc}`, color: winner >= 0 ? PLAYER_COLORS[winner].main : '#ffffff', delay: 0 };
-    if (winner < 0) G.wins = [1, 1];
+    if (winner < 0) G.wins = G.birds.map(() => 1);
     Sound.play(timeUp ? 'timeUp' : 'roundEnd');
   }
-  function who(i) { const b = G.birds[i]; return G.players === 1 && i === 1 ? (G.mode === 'boss' ? `la compañera (${b.sp.name})` : `la máquina (${b.sp.name})`) : `J${i + 1} · ${b.sp.name}`; }
+  function who(i) { const b = G.birds[i]; if (G.net) return `${pname(i)} · ${b.sp.name}`; return G.players === 1 && i === 1 ? (G.mode === 'boss' ? `la compañera (${b.sp.name})` : `la máquina (${b.sp.name})`) : `J${i + 1} · ${b.sp.name}`; }
   function updateRounds(realDt) {
     if (G.state === 'countdown') {
       G.stateT += realDt;
@@ -7801,6 +8344,7 @@ const Game = (() => {
           // el ganador da una vuelta de honor mientras se ven los resultados
           const R = results(); Progress.matchEnd(G, R);
           G.birds.forEach((b, i) => { if (b.alive) G.bots[i] = new Bot(b, 77 + i, 1); });
+          if (netOn() && NetPlay.isHost) NetGame.results(R);
           if (onMatchEnd) onMatchEnd(R);
         }
         else { G.round++; startRound(); }
@@ -7809,9 +8353,12 @@ const Game = (() => {
     G.cine += (G.cineTarget - G.cine) * Math.min(1, realDt * 4);
   }
   function results() {
-    const w = G.wins[0] > G.wins[1] ? 0 : 1;
-    return { winner: G.mode !== 'duel' && G.score[0] === G.score[1] ? -1 : G.mode !== 'duel' ? (G.score[0] > G.score[1] ? 0 : 1) : w, wins: G.wins.slice(), names: [who(0), who(1)], stats: G.birds.map(b => Object.assign({}, b.stats)), vsBot: G.players === 1, mode: G.mode, score: (G.score || [0, 0]).map(Math.floor), coopWin: !!G.coopWin, bossDmg: G.boss ? G.boss.dmg.map(Math.round) : null, hp: G.birds.map(b => (b.alive ? b.hp / b.sp.hp : 0)), lives: G.lives, playT: G.playT, trav: G.trav, lvl: G.lvl, duo: !!G.duo, coop: !!G.coop, tm: G.tm ? { ok: G.tm.ok, stars: G.tm.stars, kind: G.tm.kind, summary: Team.summary(G) } : null };
+    const n = G.birds.length, best = arr => { const m = Math.max(...arr), k = arr.filter(v => v === m).length; return k === 1 ? arr.indexOf(m) : -1; };
+    const w = n <= 2 ? (G.wins[0] > G.wins[1] ? 0 : 1) : best(G.wins);
+    const sc = (G.score || []).map(Math.floor);
+    return { winner: G.mode !== 'duel' ? (n <= 2 ? (sc[0] === sc[1] ? -1 : sc[0] > sc[1] ? 0 : 1) : best(sc)) : w, wins: G.wins.slice(), names: G.birds.map((b, i) => who(i)), stats: G.birds.map(b => Object.assign({}, b.stats)), vsBot: G.players === 1, mode: G.mode, score: sc.length ? sc : [0, 0], coopWin: !!G.coopWin, bossDmg: G.boss ? G.boss.dmg.map(Math.round) : null, hp: G.birds.map(b => (b.alive ? b.hp / b.sp.hp : 0)), lives: G.lives, playT: G.playT, trav: G.trav, lvl: G.lvl, duo: !!G.duo, coop: !!G.coop, tm: G.tm ? { ok: G.tm.ok, stars: G.tm.stars, kind: G.tm.kind, summary: Team.summary(G) } : null, net: !!G.net };
   }
+
 
   /* ---------- cámara: los dos a la vista; en un derribo, cámara lenta y de cerca ---------- */
   function snapCamera() { updateCamera(0, true); }
@@ -7821,9 +8368,12 @@ const Game = (() => {
     const pts = [];
     // en la Carrera contra la máquina, la cámara es tuya: te sigue a ti mirando hacia tu próximo aro
     const solo = G.mode === 'race' && G.players === 1 && G.gates && G.state !== 'attract' && B[0].alive;
-    for (const b of B) { if (b.alive && !(solo && b.id === 1)) { pts.push([b.x, b.y], [b.x + b.vx * 0.25, b.y + b.vy * 0.2]); } }
+    // en línea, cada aparato encuadra a sus pilotos (y, si están caídos, el paracaídas o a quien siga en el aire)
+    const mineB = netOn() && G.state !== 'attract' ? B.filter(b => NetPlay.mine.includes(b.id)) : null;
+    const camB = mineB ? (mineB.some(b => b.alive) ? mineB : B) : B;
+    for (const b of camB) { if (b.alive && !(solo && b.id === 1)) { pts.push([b.x, b.y], [b.x + b.vx * 0.25, b.y + b.vy * 0.2]); } }
     if (solo) { const g = Modes.nextGate(G, 0); if (Math.hypot(g.x - B[0].x, g.y - B[0].y) < 900) pts.push([g.x, g.y]); else pts.push([B[0].x + B[0].vx * 0.5, B[0].y + B[0].vy * 0.4]); }
-    for (const p of G.chutes) pts.push([p.x, p.y]);
+    for (const p of G.chutes) if (!mineB || NetPlay.mine.includes(p.id)) pts.push([p.x, p.y]);
     if (G.boss && !G.boss.dead && G.state !== 'attract') pts.push([G.boss.x - 260, G.boss.y - Boss.RY - 170], [G.boss.x + 260, G.boss.y + Boss.RY + 60]);
     if (!pts.length) pts.push([cam.x, cam.y]);
     for (const [x, y] of pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
@@ -7840,7 +8390,7 @@ const Game = (() => {
       if (I) {
         const lowTop = I.top - 18, hudBot = hudTop + 10;
         let need = 0, room = Infinity;
-        for (const b of B) {
+        for (const b of camB) {
           if (!b.alive) continue;
           const sx = sw / 2 + (b.x - tx) * tz, sy = sh / 2 + (b.y - ty) * tz;
           room = Math.min(room, sy - hudBot);
@@ -7861,6 +8411,28 @@ const Game = (() => {
   }
 
   /* ---------- dibujo ---------- */
+  // estelas del vestidor: salen de las toberas y se dibujan detrás de los pilotos
+  const ATTRACT_TRAILS = ['fuego', 'neon', 'cometa', 'arcoiris', 'galaxia', 'hielo', 'rayo', 'sombra', 'chispas'];
+  // (los jets van muy rápido: el reloj de la estela corre más rápido y se rellenan puntos cada pocas
+  //  unidades, para que se vea tupida y del largo justo, como en la vista previa del Hangar)
+  let trailT = [0, 0], trailP = [null, null];
+  const TCLK = 1.6;
+  function drawVestTrails(vs) {
+    if (typeof Vest === 'undefined' || !G.vtr) return;
+    G.birds.forEach((b, i) => {
+      const kind = G.vtr[i]; if (!kind || kind === 'ninguna') return;
+      const key = 'vto' + i, now = G.time * TCLK, step = LOWFX ? 10 : 6;
+      if (now < trailT[i] - 0.01) { Vest.trailReset(key); trailP[i] = null; }
+      if (b.alive) {
+        const r = b.r * 1.15, X = b.x - Math.cos(b.a) * r, Y = b.y - Math.sin(b.a) * r, L = trailP[i];
+        const d = L ? Math.hypot(X - L.x, Y - L.y) : 0;
+        if (!L || d > 260) { if (L) Vest.trailReset(key); Vest.trailPush(key, X, Y, now, 0); trailP[i] = { x: X, y: Y, t: now }; }
+        else if (d >= step) { const n = Math.min(14, Math.floor(d / step)); for (let k = 1; k <= n; k++) { const u = k / n; Vest.trailPush(key, L.x + (X - L.x) * u, L.y + (Y - L.y) * u, L.t + (now - L.t) * u, 0); } trailP[i] = { x: X, y: Y, t: now }; }
+      } else trailP[i] = null;
+      trailT[i] = now;
+      Vest.drawTrail(ctx, kind, key, b.r * 0.42 * Math.sqrt(vs), now, PLAYER_COLORS[i].glow);
+    });
+  }
   // en celular el HUD va un poco más grande (las pantallas son chicas y los textos tienen que leerse)
   function hudUnit() { return Touch.enabled ? clamp(Math.min(sh / 330, sw / 740), 0.92, 2.1) : clamp(Math.min(sh / 400, sw / 860), 0.8, 2.1); }
   function render() {
@@ -7875,6 +8447,7 @@ const Game = (() => {
     // de lejos (zoom chico, celular) los pilotos y proyectiles se dibujan más grandes para que se lean
     const vs = G.vs = clamp(Math.pow(0.92 / cam.z, 0.62), 1, 1.95);
     G.birds.forEach((b, i) => ArtPilot.drawTrail(ctx, b, G.time, PLAYER_COLORS[i], vs));
+    drawVestTrails(vs);
     Weather.drawWorld(ctx, G);
     Coast.drawWorld(ctx, G);
     FX.drawCombat(ctx, G);
@@ -7950,16 +8523,19 @@ const Game = (() => {
   function drawHUD() {
     const u = hudUnit(), pad = 10 * u;
     if (G.mode === 'school') School.drawHUD(ctx, G, sw, sh, u, glass);
-    for (let i = 0; i < 2; i++) {
-      if (G.mode === 'school' && i === 1) continue;
-      const b = G.birds[i], pc = PLAYER_COLORS[i], w = 214 * u, h = 82 * u;
-      const right = i === 1, x = right ? sw - pad - w : pad, y = pad;
+    // paneles: los dos de siempre; en línea, los pilotos de este aparato (y los demás en fichas pequeñas)
+    const panels = netOn() ? NetPlay.mine.slice(0, 2) : [0, 1];
+    panels.forEach((i, slot) => {
+      if (G.mode === 'school' && i === 1) return;
+      const b = G.birds[i], pc = PLAYER_COLORS[i] || PLAYER_COLORS[0], w = 214 * u, h = 82 * u;
+      if (!b) return;
+      const right = slot === 1, x = right ? sw - pad - w : pad, y = pad;
       glass(x, y, w, h, 14 * u);
       ctx.save();
       const inX = right ? x + w - 14 * u : x + 14 * u, dir = right ? -1 : 1;
       ctx.textAlign = right ? 'right' : 'left'; ctx.fillStyle = '#ffffff'; ctx.font = font(Math.max(12, 14 * u));
       ctx.shadowColor = 'rgba(10,6,30,0.5)'; ctx.shadowBlur = 4;
-      const name = G.players === 1 && i === 1 ? `${G.mode === 'boss' ? 'Compañera' : 'Máquina'} · ${b.sp.name}` : `J${i + 1} · ${b.sp.name}`;
+      const name = netOn() ? `${pname(i)} · ${b.sp.name}` : G.players === 1 && i === 1 ? `${G.mode === 'boss' ? 'Compañera' : 'Máquina'} · ${b.sp.name}` : `J${i + 1} · ${b.sp.name}`;
       ctx.fillText(name, inX, y + 20 * u); ctx.shadowBlur = 0;
       const av = G.adv ? G.adv[i] : 0;
       if (av) {
@@ -8000,7 +8576,8 @@ const Game = (() => {
       if (b.rapid > 0) { ctx.fillStyle = '#ffe36b'; ctx.font = font(Math.max(10, 11 * u)); ctx.textAlign = right ? 'right' : 'left'; ctx.fillText(`ráfaga ${Math.ceil(b.rapid)}`, ix, y + 79 * u); ix += dir * 62 * u; }
       if (b.rocket > 0) { ctx.fillStyle = '#ff8ae6'; ctx.font = font(Math.max(10, 11 * u)); ctx.textAlign = right ? 'right' : 'left'; ctx.fillText(`cohete ${Math.ceil(b.rocket)}`, ix, y + 79 * u); }
       ctx.restore();
-    }
+    });
+    if (netOn()) rivalChips(u, pad);
     // centro: ronda y tiempo (en táctil, la pausa va ahí y esto baja un poco)
     ctx.save();
     const lw = 150 * u, lh = 38 * u, ly = Touch.enabled ? pad + 50 : pad;
@@ -8053,7 +8630,7 @@ const Game = (() => {
     if (G.hintT > 0 && !Touch.enabled && G.state !== 'attract') {
       const a = clamp(G.hintT, 0, 1);
       ctx.save(); ctx.globalAlpha = a;
-      const lines = G.players === 2 ? ['J1: ' + keyHint(0), 'J2: ' + keyHint(1)] : [keyHint(0) + '  (o las de J2)', 'Maniobras distintas llenan la Adrenalina' + (Input.dtap ? ' · doble toque = tonel' : '')];
+      const lines = netOn() ? (NetPlay.mine.length > 1 ? NetPlay.mine.slice(0, 2).map((seat, li) => `${pname(seat)}: ` + keyHint(li)) : [keyHint(0), 'Maniobras distintas llenan la Adrenalina' + (Input.dtap ? ' · doble toque = tonel' : '')]) : G.players === 2 ? ['J1: ' + keyHint(0), 'J2: ' + keyHint(1)] : [keyHint(0) + '  (o las de J2)', 'Maniobras distintas llenan la Adrenalina' + (Input.dtap ? ' · doble toque = tonel' : '')];
       let fs = Math.max(12, 14 * u); ctx.font = font(fs);
       let tw = Math.max(...lines.map(l => ctx.measureText(l).width)) + 40 * u;
       if (tw > sw - 24) { fs *= (sw - 24) / tw; ctx.font = font(fs); tw = sw - 24; }
@@ -8063,6 +8640,26 @@ const Game = (() => {
       lines.forEach((l, k) => ctx.fillText(l, sw / 2, y0 + 8 * u + lh * (k + 0.5)));
       ctx.restore();
     }
+  }
+  // en línea: ficha chica por cada piloto de otro aparato (nombre, blindaje y rondas o puntos)
+  function rivalChips(u, pad) {
+    const others = G.birds.filter(b => !NetPlay.mine.includes(b.id)); if (!others.length) return;
+    const cw = 128 * u, ch = 34 * u, gap = 6 * u, two = NetPlay.mine.length > 1;
+    // con un piloto aquí, van en columna arriba a la derecha; con dos, en fila debajo del panel del centro
+    others.forEach((b, k) => {
+      const x = two ? sw / 2 - (others.length * (cw + gap) - gap) / 2 + k * (cw + gap) : sw - pad - cw, y = two ? (Touch.enabled ? pad + 104 * u : pad + 62 * u) : pad + k * (ch + gap);
+      const pc = PLAYER_COLORS[b.id] || PLAYER_COLORS[0];
+      ctx.save(); ctx.globalAlpha = b.alive ? 1 : 0.55; glass(x, y, cw, ch, 10 * u);
+      ctx.fillStyle = pc.main; ctx.beginPath(); ctx.arc(x + 11 * u, y + 12 * u, 4.5 * u, 0, TAU); ctx.fill();
+      ctx.font = font(Math.max(10, 11 * u)); ctx.textAlign = 'left'; ctx.fillStyle = '#ffffff';
+      let nm = pname(b.id); while (nm.length > 3 && ctx.measureText(nm).width > cw - 46 * u) nm = nm.slice(0, -1);
+      ctx.fillText(nm, x + 20 * u, y + 16 * u);
+      ctx.textAlign = 'right'; ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      const right = G.mode === 'duel' ? '●'.repeat(G.wins[b.id] || 0) : String(Math.floor((G.score || [])[b.id] || 0));
+      ctx.fillStyle = pc.main; ctx.fillText(right, x + cw - 9 * u, y + 16 * u);
+      const k2 = b.alive ? b.hp / b.sp.hp : 0; bar(x + 9 * u, y + 23 * u, cw - 18 * u, 5 * u, k2, b.hitT > 0 ? '#ffffff' : k2 > 0.5 ? pc.main : k2 > 0.25 ? '#ffb347' : '#ff5a4e', false);
+      ctx.restore();
+    });
   }
   function bigText(txt, y, scale, col, alpha, size) {
     ctx.save(); ctx.globalAlpha = alpha; ctx.translate(sw / 2, y); ctx.scale(scale, scale);
@@ -8081,15 +8678,20 @@ const Game = (() => {
     const now = ts / 1000, fdt = Math.min(0.1, last ? now - last : 0.016); last = now;
     watchPerf(fdt);
     Input.pollPads();
-    if (!G.paused && G.world) {
+    if (G.world && netOn() && NetPlay.isClient && G.state !== 'attract') {
+      // en línea, remoto: no simula; dibuja lo que manda el anfitrión (interpolado) y anima el escenario
+      if (Touch.enabled) Touch.tick(); World.step(G.world, fdt); G.time += fdt; G.birds.forEach(b => { b.G = G; });
+      NetGame.clientStep(fdt); G.hintT = Math.max(0, G.hintT - fdt);
+    } else if ((!G.paused || netOn()) && G.world) {
       acc += fdt * G.timeScale;
       while (acc >= DT) { step(DT); acc -= DT; }
       updateRounds(fdt);
       G.hintT = Math.max(0, G.hintT - fdt);
     }
     if (G.world) {
-      updateCamera(G.paused ? 0 : fdt, false);
-      FX.update(G.paused ? 0 : fdt * G.timeScale, G, cam, sw, sh);
+      const pz = G.paused && !netOn();
+      updateCamera(pz ? 0 : fdt, false);
+      FX.update(pz ? 0 : fdt * G.timeScale, G, cam, sw, sh);
       render();
       Sound.update(G, cam, sw);
     }
@@ -8116,8 +8718,37 @@ const Game = (() => {
   // ventaja por jugador (para jugar parejo entre amigos de distinto nivel); en la Travesía y la Escuela no cuenta
   function applyAdv() { const A = Store.get('adv', [0, 0]); G.adv = (G.trav && !G.duo) || G.mode === 'school' ? [0, 0] : [A[0] || 0, A[1] || 0]; }
 
+  // en línea: todos los pilotos de la sala (2 a 4), sin máquina; el anfitrión simula, los remotos dibujan
+  function startNet(o) {
+    if (o.mode === 'trav' && STAGES[o.stage]) return startNetTrav(o);
+    lastOver = null; G.net = true; G.players = o.species.length; G.mode = o.mode; G.arena = o.arena;
+    setup({ species: o.species, looks: o.looks, trails: o.trails, seed: o.seed || 1, arena: o.arena });
+    G.trav = null; G.playT = 0; G.lvl = 1; G.copa = null; G.duo = false; G.coop = false; G.coopGoal = null; G.tm = null; G.boss = null;
+    G.adv = G.birds.map(() => 0); G.wins = G.birds.map(() => 0); G.round = 1; G.cratesOn = true; G.winsNeeded = o.mode === 'duel' ? o.wins || 3 : 1; G.score = G.birds.map(() => 0); G.coopWin = false;
+    G.hintT = 8; G.paused = false; acc = 0;
+    if (o.mode === 'duel') startRound();
+    else if (o.mode === 'boss') {
+      // Jefe en pareja en línea: todos contra La Sombra, vidas compartidas (una más por piloto); con 3 o 4, el dirigible aguanta más
+      startRound(); Boss.setup(G, false); G.roundT = 999; const n = G.birds.length; G.lives = 4 + n;
+      if (n > 2 && G.boss) for (const p of G.boss.parts) { p.max = Math.round(p.max * (1 + 0.25 * (n - 2))); p.hp = p.max; }
+      G.boss.dmg = G.birds.map(() => 0);
+    }
+    else { startRound(); Modes.setup(G); G.cratesOn = o.mode === 'case'; snapCamera(); }
+  }
+  // en línea: una etapa de la Travesía para dos (el anfitrión la eligió; todos la arman igual y él manda cómo va)
+  function startNetTrav(o) {
+    const S = STAGES[o.stage], D = S.duo; lastOver = null; G.net = true; G.players = 2; G.mode = D.mode; G.arena = D.arena || S.arena;
+    setup({ species: o.species, looks: o.looks, trails: o.trails, seed: o.seed || 1, arena: G.arena });
+    G.trav = S.id; G.playT = 0; G.lvl = 1; G.copa = null; G.duo = true; G.coop = !!D.team; G.coopGoal = D.team || null; G.tm = null; G.boss = null;
+    G.adv = G.birds.map(() => 0); G.wins = G.birds.map(() => 0); G.round = 1; G.cratesOn = true; G.winsNeeded = 1; G.score = G.birds.map(() => 0); G.coopWin = false;
+    G.hintT = 8; G.paused = false; acc = 0;
+    if (D.mode === 'boss') { startRound(); Boss.setup(G, !!D.hard); G.roundT = 999; }
+    else if (Team.is(D.mode)) { startRound(); Team.setup(G, D); G.cratesOn = D.mode !== 'relay'; snapCamera(); }
+    else { startRound(); Modes.setup(G); G.cratesOn = D.mode === 'case'; snapCamera(); }
+  }
+  function netEnd() { G.net = false; }
   function advance(dt) { let n = Math.max(1, Math.round(dt / DT)); while (n--) { step(DT); updateRounds(DT); updateCamera(DT); } }
-  return { G, cam, cfg, applyAdv, begin, start, advance, startAttract, rematch, setQuality, setSpecies, setArena, setMode, setBotLevel, step, updateCamera, results, set onMatchEnd(fn) { onMatchEnd = fn; }, set onSchoolEnd(fn) { onSchoolEnd = fn; }, get quality() { return quality; }, get screen() { return { sw, sh, dpr }; } };
+  return { G, cam, cfg, applyAdv, begin, start, startNet, netEnd, clientEvents, isLocal, pname, handleEvents, updateRounds, advance, startAttract, rematch, setQuality, setSpecies, setArena, setMode, setBotLevel, step, updateCamera, results, set onMatchEnd(fn) { onMatchEnd = fn; }, set onSchoolEnd(fn) { onSchoolEnd = fn; }, get quality() { return quality; }, get screen() { return { sw, sh, dpr }; } };
 })();
 
 /* ===== 09-ui.js ===== */
@@ -8135,7 +8766,7 @@ const UI = (() => {
     current = name;
     const el = name ? $('#' + SCREENS[name]) : null;
     if (name) { Touch.hide(); if (el) { el.hidden = false; const f = focusables(el)[0]; if (f && !Touch.enabled) setTimeout(() => f.focus({ preventScroll: true }), 30); } }
-    else { goFull(); Touch.show(Game.G.players === 1 ? 'single' : 'dual'); $('#cv').focus({ preventScroll: true }); }
+    else { goFull(); const one = Game.G.net && typeof NetPlay !== 'undefined' && NetPlay.on ? NetPlay.mine.length === 1 : Game.G.players === 1; Touch.show(one ? 'single' : 'dual'); $('#cv').focus({ preventScroll: true }); }
     document.body.classList.toggle('playing', !name);
     document.body.classList.toggle('in-school', Game.G.mode === 'school' && Game.G.state !== 'attract');
     if (name === 'birds') startPreview(); else stopPreview();
@@ -8146,7 +8777,7 @@ const UI = (() => {
     if (name === 'trav') fillTrav();
     if (name === 'title') { const ts = $('#travSub'), tt = Travesia.total(); if (ts) ts.textContent = tt ? `de uno o de dos · ${tt}/30 ★` : 'de uno o de dos · 10 etapas'; }
     if (name === 'pause') { const K = Input.keymap; for (let i = 0; i < 2; i++) { const el = $('#pk' + i); if (el) el.innerHTML = `<b>J${i + 1}</b> ` + keyHint(i); } }
-    if (name === 'title') { const bd = $('#schoolBadge'); if (bd) bd.hidden = !!Store.get('schoolSeen', false); }
+    if (name === 'title') { const bd = $('#schoolBadge'); if (bd) bd.hidden = !!Store.get('schoolSeen', false); if (VV()) VV().after(700); }
     if (name === 'title') { const md = Game.cfg.mode, m = MODES[md].name; $('[data-act="play2"]').textContent = `${m} · 2 jugadores`; $('[data-act="play1"]').textContent = md === 'boss' ? 'Jefe · con la máquina de compañera' : `${m} · contra la máquina`; }
     if (name !== 'keys') cancelCapture();
   }
@@ -8189,6 +8820,9 @@ const UI = (() => {
   const PC = i => (i === 2 ? '#9dff9a' : PLAYER_COLORS[i].main);
   const who2 = w => (w === 2 ? 'Juntos' : `J${w + 1}`);
   function fillTrav() {
+    // en línea: el anfitrión elige la etapa de la Travesía para dos (las que él tiene abiertas); los demás esperan
+    const net = !!(netTrav && typeof NetPlay !== 'undefined' && NetPlay.isHost); if (net) duo = true;
+    $('#s-trav [data-tduo]').style.display = net ? 'none' : ''; $('#t-back').dataset.act = net ? 'hubhome' : 'back'; $('#t-back').textContent = net ? 'Volver a la sala' : 'Volver';
     $$('#s-trav [data-tduo] button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === (duo ? '1' : '0'))));
     const open = i => (duo ? Travesia.unlocked2(i) : Travesia.unlocked(i));
     if (duo) { const t = Travesia.tally2(); $('#t-total').innerHTML = `<span style="color:${PC(2)}">juntos ${t[2]} / 30 ★</span>`; }
@@ -8208,7 +8842,7 @@ const UI = (() => {
     $$('#t-grid .stage').forEach(btn => {
       const i = +btn.dataset.stage;
       btn.addEventListener('mouseenter', () => say(i)); btn.addEventListener('focus', () => say(i));
-      btn.addEventListener('click', () => { Sound.init(); if (!open(i)) { say(i); Sound.play('back'); return; } Sound.play('select'); startStage(i, duo); });
+      btn.addEventListener('click', () => { Sound.init(); if (!open(i)) { say(i); Sound.play('back'); return; } Sound.play('select'); if (net) NetGame.again(i); else startStage(i, duo); });
     });
     if (!Touch.enabled) setTimeout(() => { const f = $(`#t-grid [data-stage="${first}"]`); if (f) f.focus({ preventScroll: true }); }, 40);
   }
@@ -8220,10 +8854,67 @@ const UI = (() => {
   }
   let nextStage = -1, nextDuo = false;
   // resultados del duelo
+  // en línea: arranca (o vuelve a arrancar) la partida que mandó el anfitrión
+  function netStart(c) { stack = []; paused = false; Game.G.paused = false; Copa.end(); if (c.mode !== 'trav') netTrav = null; Game.startNet(c); show(null, false); }
+  // en línea: Travesía para dos — el anfitrión elige la etapa en su pantalla de la Travesía
+  let netTrav = null, netNext = -1;
+  function netTravPick(c) {
+    netTrav = c; stack = []; paused = false; Copa.end();
+    if (NetPlay.isHost) show('trav', false);
+    else { if (Game.G.state !== 'attract') Game.startAttract(); show(null, false); NetPlay.notice('El anfitrión elige la etapa…', 'Travesía para dos: lo que ganen queda guardado también en tu aparato.'); }
+  }
+  function netTravResults(r) {
+    const host = NetPlay.isHost, mine = NetPlay.mine, n = r.names, s = r.stats, esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const i = STAGES.findIndex(S => S.id === r.trav), S = STAGES[i], D = S.duo;
+    const t2 = mine.length ? Travesia.record2(r.trav, r, Game.G) : null; // cada aparato guarda lo que ganaron sus jugadores
+    const stars = t2 ? t2.stars : (r.tm ? r.tm.stars : 0) || 0;
+    const ok = r.tm ? r.tm.ok : r.coop ? !!r.coopWin : r.mode === 'boss' ? !!r.coopWin : stars > 0;
+    $('#r-title').textContent = ok ? '¡Lo lograron juntos!' : 'Esta vez no se pudo'; $('#r-title').style.color = ok ? '#9dff9a' : '#ff8f8f';
+    $('#r-score').textContent = r.tm ? r.tm.summary : r.coop ? `Entre los dos: ${r.score[0] + r.score[1]} puntos` : r.mode === 'boss' ? 'Daño al dirigible: ' + (r.bossDmg || []).map((v, k) => `${n[k].split(' · ')[0]} ${v || 0}`).join(' · ') : '';
+    const rs = $('#r-stars'); rs.hidden = false; rs.classList.remove('copa'); $('#s-results').classList.remove('copa');
+    rs.innerHTML = `<span style="color:${PC(2)}">${starStr(stars)}</span><small>Etapa ${i + 1} · ${D.name}${t2 && t2.newBest ? ' — ¡nuevo récord en este aparato!' : ''}${host ? '' : ' · el anfitrión elige qué sigue'}</small>`;
+    const pct = st => st.shots ? Math.round(100 * st.hits / st.shots) + ' %' : '—', rows = [['Derribos', st => st.kills], ['Daño hecho', st => Math.round(st.dmg)], ['Puntería de ráfaga', pct], ['Cajas', st => st.crates]];
+    const T = $('#r-table'); T.style.gridTemplateColumns = `1fr repeat(${n.length}, auto)`;
+    T.innerHTML = `<span class="h"></span>` + n.map((nm, k) => `<span class="h n" style="color:${PLAYER_COLORS[k].main}">${esc(nm.split(' · ')[0])}${mine.includes(k) ? ' ·tú' : ''}</span>`).join('') + rows.map(([lab, f]) => `<span>${lab}</span>` + s.map((st, k) => `<span class="n" style="color:${PLAYER_COLORS[k].main}">${f(st)}</span>`).join('')).join('');
+    ['#r-copa', '#r-birds', '#r-trav', '#s-results [data-act="toTitle"]'].forEach(q => { const e = $(q); if (e) e.hidden = true; });
+    netNext = ok && i + 1 < STAGES.length && Travesia.unlocked2(i + 1) ? i + 1 : -1;
+    $('#r-next').hidden = !host || netNext < 0; $('#r-next').dataset.act = 'netNext';
+    $('#r-rematch').hidden = !host; $('#r-rematch').textContent = 'Repetir etapa'; $('#r-rematch').dataset.act = 'netAgain';
+    $('#r-trav').hidden = !host; $('#r-trav').textContent = 'Elegir etapa'; $('#r-trav').dataset.act = 'netPick';
+    $('#r-hub').hidden = false; $('#r-hub').textContent = 'Volver a la sala'; $('#r-hub').dataset.act = 'hubhome'; $('#r-hub').style.gridColumn = host ? '' : '1 / -1';
+    stack = []; show('results', false);
+    if (VV()) VV().after();
+  }
+  // en línea: resultados con los nombres de la sala; todos pueden volver a la sala, el anfitrión lanza la revancha
+  function netResults(r) {
+    if (r.trav && r.duo) return netTravResults(r);
+    const n = r.names, s = r.stats, N = n.length, host = NetPlay.isHost, esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const mine = NetPlay.mine, w = r.winner;
+    $('#r-title').textContent = w < 0 ? '¡Empate!' : mine.includes(w) && mine.length === 1 ? '¡Ganaste!' : `¡Gana ${n[w].split(' · ')[0]}!`;
+    $('#r-title').style.color = w < 0 ? '#ffffff' : PLAYER_COLORS[w].main;
+    const val = r.mode === 'duel' ? r.wins : r.score;
+    $('#r-score').textContent = (r.mode === 'duel' ? 'Rondas' : r.mode === 'race' ? 'Carrera · aros' : MODES[r.mode].name) + ': ' + val.map((v, i) => `${n[i].split(' · ')[0]} ${v}`).join(' · ');
+    // Jefe en pareja: se gana o se pierde en equipo; la cuenta es el daño de cada uno al dirigible
+    if (r.mode === 'boss') { $('#r-title').textContent = r.coopWin ? '¡Derribaron a La Sombra!' : 'Se acabaron las vidas'; $('#r-title').style.color = r.coopWin ? '#ffd36b' : '#ff8f8f';
+      $('#r-score').textContent = 'Daño al dirigible: ' + (r.bossDmg || []).map((v, i) => `${n[i].split(' · ')[0]} ${v || 0}`).join(' · '); }
+    const pct = st => st.shots ? Math.round(100 * st.hits / st.shots) + ' %' : '—';
+    const rows = [['Derribos', st => st.kills], ['Daño hecho', st => Math.round(st.dmg)], ['Puntería de ráfaga', pct], ['Misiles que dieron', st => `${st.missileHits} de ${st.missiles}`], ['Cajas', st => st.crates]];
+    const T = $('#r-table'); T.style.gridTemplateColumns = `1fr repeat(${N}, auto)`;
+    T.innerHTML = `<span class="h"></span>` + n.map((nm, i) => `<span class="h n" style="color:${PLAYER_COLORS[i].main}">${esc(nm.split(' · ')[0])}${mine.includes(i) ? ' ·tú' : ''}</span>`).join('') + rows.map(([lab, f]) => `<span>${lab}</span>` + s.map((st, i) => `<span class="n" style="color:${PLAYER_COLORS[i].main}">${f(st)}</span>`).join('')).join('');
+    ['#r-next', '#r-copa', '#r-birds', '#r-trav', '#s-results [data-act="toTitle"]'].forEach(q => { const e = $(q); if (e) e.hidden = true; });
+    const tourM0 = !!(NetPlay.ev && NetPlay.ev.tour); $('#r-stars').hidden = host || tourM0; $('#r-stars').innerHTML = host || tourM0 ? '' : '<small>El anfitrión puede lanzar la revancha para todos.</small>';
+    $('#r-hub').hidden = false; $('#r-hub').textContent = 'Volver a la sala'; $('#r-hub').dataset.act = 'hubhome'; $('#r-hub').style.gridColumn = host ? '' : '1 / -1';
+    const tourM = !!(NetPlay.ev && NetPlay.ev.tour); if (tourM) $('#r-hub').textContent = 'Volver al torneo';
+    $('#r-rematch').hidden = !host || tourM; $('#r-rematch').textContent = 'Revancha (todos)'; $('#r-rematch').dataset.act = 'netAgain';
+    stack = []; show('results', false);
+    if (VV()) VV().after();
+  }
   function results(r) {
     if (Game.G.state !== 'matchEnd') return;
+    if (r.net && typeof NetPlay !== 'undefined' && NetPlay.on) return netResults(r);
     const n = r.names, s = r.stats;
     const hubEv = !!Hub.ev && !r.vsBot;
+    $('#r-rematch').dataset.act = 'rematch'; $('#r-next').dataset.act = 'travNext'; $('#r-trav').dataset.act = 'trav'; $('#r-trav').textContent = 'Travesía'; $('#r-hub').dataset.act = 'hubback'; $('#r-hub').textContent = 'Continuar torneo ▸'; $('#r-table').style.gridTemplateColumns = '';
     if (hubEv) { Hub.result(r.winner === 0 || r.winner === 1 ? r.winner : -1, { score: r.mode === 'duel' ? r.wins.join(' – ') : r.score.join(' – ') }); Hub.release(); }
     $('#r-hub').hidden = !hubEv;
     if (r.tm) {
@@ -8285,6 +8976,7 @@ const UI = (() => {
     if (hubEv) ['#r-next', '#r-copa', '#r-rematch', '#r-birds', '#r-trav', '#s-results [data-act="toTitle"]'].forEach(q => { const e = $(q); if (e) e.hidden = true; });
     else { const e = $('#s-results [data-act="toTitle"]'); if (e) e.hidden = false; }
     stack = []; show('results', false);
+    if (VV()) VV().after();
   }
   function pause() {
     if (current !== null || !['play', 'countdown', 'roundEnd'].includes(Game.G.state)) return;
@@ -8299,7 +8991,7 @@ const UI = (() => {
     const ev = hubPending; hubPick(null); if (!ev) return;
     stack = []; paused = false; Game.G.paused = false; Copa.end();
     const C = Game.cfg, keep = [C.species.slice(), C.looks.slice()];
-    if (ev.chars === 'random') { const L = Object.keys(SPECIES); for (let i = 0; i < 2; i++) { C.species[i] = L[Math.floor(Math.random() * L.length)]; C.looks[i] = 0; } }
+    if (ev.chars === 'random') { const L = Object.keys(SPECIES); for (let i = 0; i < 2; i++) { C.species[i] = L[Math.floor(Math.random() * L.length)]; C.looks[i] = VV() ? VV().V.eq(i, 'paint', C.species[i]) : 0; } }
     const map = ev.map && ARENAS[ev.map] ? ev.map : ARENA_ORDER[Math.floor(Math.random() * ARENA_ORDER.length)];
     Game.start(ev.mode, 2, { arena: map, wins: ev.rounds || 3 });
     C.species = keep[0]; C.looks = keep[1];
@@ -8316,9 +9008,9 @@ const UI = (() => {
   const STATS = { guacamaya: [3, 4, 3, 3], colibri: [1, 5, 5, 2], tucan: [4, 2, 3, 5], condor: [5, 2, 2, 4] };
   function fillBirds() {
     for (let i = 0; i < 2; i++) {
-      const sp = Game.cfg.species[i], A = PILOT_ART[sp], look = Game.cfg.looks[i] % A.looks.length;
+      const sp = Game.cfg.species[i], L = ArtPilot.look(sp, Game.cfg.looks[i]), tr = Game.cfg.trails[i], T = VV() && tr && tr !== 't.ninguna' ? VV().V.BY[tr] : null;
       $(`#bname${i}`).textContent = SPECIES[sp].name;
-      $(`#blook${i}`).textContent = 'Pintura ' + A.looks[look].name.toLowerCase() + (A.looks.some(L => L.locked && !Progress.has(L.locked)) ? ' · la dorada se gana' : '');
+      $(`#blook${i}`).textContent = L.name + (T ? ' · ' + T.name : '');
       const st = STATS[sp];
       $(`#bstats${i}`).innerHTML = ['Blindaje', 'Giro', 'Velocidad', 'Fuego'].map((n, k) => `<div class="stat"><span>${n}</span><i style="--v:${st[k] / 5}"></i></div>`).join('');
     }
@@ -8333,26 +9025,33 @@ const UI = (() => {
     if (Game.G.state === 'attract') Game.startAttract();
   }
   // pinturas: las bloqueadas (dorada) se saltan hasta ganar su logro; dos pilotos iguales no comparten pintura
-  const usable = (sp, k) => { const L = PILOT_ART[sp].looks[k]; return !L.locked || Progress.has(L.locked); };
-  function pickLook(i, sp, from, step) {
-    const n = PILOT_ART[sp].looks.length;
-    for (let s = 0; s < n; s++) {
-      const k = ((from + s * step) % n + n) % n;
-      if (!usable(sp, k)) continue;
-      if (sp === Game.cfg.species[1 - i] && k === Game.cfg.looks[1 - i] % n) continue;
-      return k;
-    }
-    return 0;
+  // (las pinturas viven en el Hangar: cada piloto recuerda la suya; el botón «Pintura» pasa por las ganadas)
+  const VV = () => { try { return Vestidor; } catch (e) { return null; } }; // (el Hangar se carga después del menú)
+  const same = (i, sp, id) => sp === Game.cfg.species[1 - i] && String(id) === String(Game.cfg.looks[1 - i]);
+  function pickLook(i, sp, step) {
+    const V = VV(); if (!V) return 0;
+    const L = V.paints(sp), cur = V.V.eq(i, 'paint', sp), k0 = Math.max(0, L.indexOf(cur));
+    for (let s = step ? 1 : 0; s <= L.length; s++) { const id = L[(k0 + s) % L.length]; if (!same(i, sp, id)) return id; }
+    return cur;
   }
   function cycle(i, d) {
     const k = SPECIES_ORDER.indexOf(Game.cfg.species[i]);
     const sp = SPECIES_ORDER[(k + d + SPECIES_ORDER.length) % SPECIES_ORDER.length];
-    Game.setSpecies(i, sp, pickLook(i, sp, Game.cfg.looks[i] % PILOT_ART[sp].looks.length, 1)); fillBirds();
+    Game.setSpecies(i, sp, Game.cfg.looks[i]);
+    const id = pickLook(i, sp, 0); if (VV()) VV().V.setEq(i, 'paint', id, sp); else Game.setSpecies(i, sp, 0);
+    fillBirds();
   }
   function recolor(i) {
-    const sp = Game.cfg.species[i];
-    Game.setSpecies(i, sp, pickLook(i, sp, Game.cfg.looks[i] + 1, 1)); fillBirds();
+    const sp = Game.cfg.species[i], id = pickLook(i, sp, 1);
+    if (VV()) VV().V.setEq(i, 'paint', id, sp);
+    fillBirds();
   }
+  function openVest(i) { const V = VV(); if (!V) return; V.open(i, () => { if (current === 'birds') fillBirds(); }); }
+  function vestBadge() {
+    const V = VV(), n = V ? V.V.fresh() : 0;
+    $$('.vestNew').forEach(e => { e.hidden = !n; e.textContent = n === 1 ? '¡1 nueva!' : `¡${n} nuevas!`; });
+  }
+  function refreshBirds() { if (current === 'birds') fillBirds(); }
   function startPreview() {
     fillBirds(); fillArena(); fillMode(); stopPreview();
     const t0 = performance.now();
@@ -8434,10 +9133,12 @@ const UI = (() => {
     keysReset: () => { cancelCapture(); Input.resetKeys(); renderKeys(); },
     back, resume, toTitle, done: () => { if (hubPending) return hubStart(); back(); },
     // GameHub
-    hubhome: () => Hub.exit(), hubback: () => Hub.exit(),
+    hubhome: () => Hub.exit(), hubback: () => Hub.exit(), netAgain: () => { if (typeof NetGame !== 'undefined') NetGame.again(); },
+    netNext: () => { if (typeof NetGame !== 'undefined' && netNext >= 0) NetGame.again(netNext); }, netPick: () => { if (typeof NetGame !== 'undefined') NetGame.again(-1); },
     fullscreen: () => FS.toggle(),
     'prev0': () => cycle(0, -1), 'next0': () => cycle(0, 1), 'prev1': () => cycle(1, -1), 'next1': () => cycle(1, 1),
     'look0': () => recolor(0), 'look1': () => recolor(1),
+    vest: () => openVest(0), 'vest0': () => openVest(0), 'vest1': () => openVest(1),
     arenaPrev: () => cycleArena(-1), arenaNext: () => cycleArena(1), modePrev: () => cycleMode(-1), modeNext: () => cycleMode(1),
   };
   function init() {
@@ -8486,7 +9187,7 @@ const UI = (() => {
       document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
     }
   }
-  return { init, show, pause, resume, results, hubPlay, get current() { return current; } };
+  return { init, show, pause, resume, results, netStart, netTravPick, hubPlay, vestBadge, refreshBirds, get current() { return current; } };
 })();
 
 // para las pruebas automáticas
@@ -8494,6 +9195,370 @@ window.VTO = { Game, World, Touch, Input, PHYS, SPECIES, UI, FX, Bot, Bird, Comb
 UI.init();
 Hub.onPlay(ev => UI.hubPlay(ev));
 Hub.ready();
+
+/* ===== 09b-vest.js ===== */
+/* =========================================================================
+   VESTIDOR DE VENTOLERA — pinturas del ala y estelas que se ganan volando.
+   · Pinturas de cada piloto: las dos de siempre y la dorada (Leyenda viva).
+   · Pinturas especiales (para cualquier piloto), cada vez más vistosas:
+     jaguar, caimán, llamarada, tormenta, aurora, hielo tallado, magma,
+     filigrana de oro, fuego fatuo, galaxia, agujero negro y holográfica.
+     Las legendarias y míticas llevan los bordes del ala encendidos.
+   · Estelas: salen de las toberas (chispas, neón de tu color, fuego,
+     escarcha, sombra, relámpago, arcoíris, cometa y polvo de galaxia).
+   · Se ganan con derribos, maniobras, la Escuela, el Jefe, la Copa,
+     la Travesía y los logros. El vestidor es el común de GameHub.
+   ========================================================================= */
+const Vestidor = (() => {
+  const C = () => {
+    const P = Progress.data, got = P.got || {};
+    return { n: P.n, got, nach: ACHIEVEMENTS.filter(a => got[a.id]).length, trav: Travesia.total() };
+  };
+  const items = [], A = id => c => !!c.got[id];
+  SPECIES_ORDER.forEach((sp, i) => {
+    const Lk = PILOT_ART[sp].looks, nm = SPECIES[sp].name;
+    items.push({ id: sp + '.0', slot: 'paint', char: sp, free: true, rar: 'comun', name: Lk[0].name, desc: `La pintura de siempre de ${nm}.`, order: i });
+    items.push({ id: sp + '.1', slot: 'paint', char: sp, free: true, rar: 'comun', name: Lk[1].name, desc: `La otra pintura de ${nm}.`, order: i });
+    items.push({ id: sp + '.2', slot: 'paint', char: sp, rar: 'epico', name: Lk[2].name, how: 'Entra 5 veces en Modo leyenda.', desc: `${nm} de oro: para las leyendas vivas.`, test: A('leyenda5'), prog: c => [c.n.leyendas, 5], order: i });
+  });
+  const U = (key, rar, how, desc, test, prog) => items.push({ id: 'u.' + key, slot: 'paint', rar, name: PAINTS[key].name, how, desc, test, prog, order: 100 + items.length });
+  U('jaguar', 'raro', 'Derriba 20 rivales.', 'Piel de jaguar de punta a punta del ala. Para cualquier piloto.', c => c.n.derribos >= 20, c => [c.n.derribos, 20]);
+  U('caiman', 'raro', 'Termina la Escuela de vuelo.', 'Escamas de caimán que destellan cuando el ala gira.', A('escuela'));
+  U('llamarada', 'epico', 'Rompe la barrera del sonido.', 'Llamas de carreras que salen de la nariz y se mueven con el viento.', A('sonico'));
+  U('tormenta', 'epico', 'Que te caiga un rayo… y seguir volando.', 'Nubes de tormenta en el ala, con relámpagos que la cruzan.', A('rayo'));
+  U('aurora', 'epico', 'Gana una partida de Maletín y una Carrera.', 'Una aurora boreal ondulando sobre el ala de noche.', c => !!(c.got.maletin && c.got.carrera), c => [(c.got.maletin ? 1 : 0) + (c.got.carrera ? 1 : 0), 2]);
+  U('cristal', 'epico', 'Revienta 50 blancos en total.', 'Hielo tallado en facetas que destellan.', A('globos'), c => [c.n.blancos, 50]);
+  U('magma', 'legendario', 'Derrota a La Sombra (modo Jefe).', 'Roca de volcán con grietas de magma vivo y los bordes al rojo.', A('jefe'));
+  U('oro', 'legendario', 'Gana una Copa de 5 pruebas.', 'Filigrana de oro que brilla, con los bordes encendidos. La de los campeones.', A('copa'));
+  U('fatuo', 'legendario', 'Gánale un duelo a la máquina en difícil.', 'Llamas azules de la nariz a la cola y bordes de luz fría.', A('dificil'));
+  U('galaxia', 'mitico', 'Gana el Duelo final de la Travesía.', 'Una galaxia entera moviéndose dentro del ala, con bordes de luz rosada.', A('travesia'));
+  U('agujero', 'mitico', 'Terminen la Travesía para dos.', 'Negro de agujero negro con su disco de luz girando, y bordes violeta.', A('trav2'));
+  U('holo', 'mitico', 'Saca las 30 estrellas de la Travesía.', 'Holográfica: cambia de color con la luz y los bordes pasan por todo el arcoíris.', A('estrellas'), c => [c.trav, 30]);
+
+  const T = (key, rar, name, how, desc, test, prog) => items.push({ id: 't.' + key, slot: 'trail', rar, name, how, desc, test, prog, free: !test, order: items.length });
+  T('ninguna', 'comun', 'Solo vapor', '', 'La estela de siempre: vapor blanco y la línea de tu color.');
+  T('chispas', 'raro', 'Chispas', 'Juega 10 partidas.', 'Las toberas sueltan chispas doradas.', c => c.n.partidas >= 10, c => [c.n.partidas, 10]);
+  T('neon', 'raro', 'Neón', 'Haz 100 maniobras.', 'Una cinta de neón del color de tu casco.', c => c.n.maniobras >= 100, c => [c.n.maniobras, 100]);
+  T('fuego', 'epico', 'Estela de fuego', 'Derriba 50 rivales.', 'Fuego vivo detrás de las turbinas.', c => c.n.derribos >= 50, c => [c.n.derribos, 50]);
+  T('hielo', 'epico', 'Escarcha', 'Encadena 5 maniobras distintas.', 'Luz helada y copos de nieve que se quedan en el aire.', A('combo5'));
+  T('sombra', 'epico', 'Sombra', 'Revienta una bala de cañón en el aire.', 'Humo negro con destellos violeta.', A('artillero'));
+  T('rayo', 'legendario', 'Relámpago', 'Atraviesa el avión con un tonel en Bogotá.', 'Un relámpago que te sigue a todas partes.', A('avion'));
+  T('arcoiris', 'legendario', 'Arcoíris', 'Entra 15 veces en Modo leyenda.', 'Seis cintas de colores, de punta a punta del cielo.', c => c.n.leyendas >= 15, c => [c.n.leyendas, 15]);
+  T('cometa', 'mitico', 'Cometa', 'Junta 20 estrellas en la Travesía.', 'Cabeza de luz y cola de estrellas, como un cometa.', c => c.trav >= 20, c => [c.trav, 20]);
+  T('galaxia', 'mitico', 'Polvo de galaxia', 'Consigue 18 logros.', 'Nebulosas rosadas y azules con estrellas que titilan.', c => c.nach >= 18, c => [c.nach, 18]);
+
+  /* ---- vista previa: el piloto volando en el cielo del atardecer, con su estela ---- */
+  const prevS = { s: 0.2, ok: false };
+  const sky = (x, W, H, camX) => {
+    const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#16224e'); g.addColorStop(0.5, '#4f4a8c'); g.addColorStop(0.8, '#d98a74'); g.addColorStop(1, '#ffc887');
+    x.fillStyle = g; x.fillRect(0, 0, W, H);
+    const sn = x.createRadialGradient(W * 0.78, H * 0.92, 0, W * 0.78, H * 0.92, H * 0.6); sn.addColorStop(0, 'rgba(255,236,190,0.75)'); sn.addColorStop(0.25, 'rgba(255,190,130,0.3)'); sn.addColorStop(1, 'rgba(255,170,120,0)');
+    x.fillStyle = sn; x.fillRect(0, 0, W, H);
+    // nubes en dos capas que pasan (dan la sensación de velocidad)
+    for (let L = 0; L < 2; L++) for (let i = 0; i < 4; i++) {
+      const span = W + 260, cx = ((i * 197 + L * 91 - camX * (0.25 + L * 0.35)) % span + span) % span - 130, cy = H * (0.18 + 0.22 * i + L * 0.12) % H, r = (28 + 22 * L) * (H / 300);
+      x.fillStyle = L ? 'rgba(255,214,200,0.16)' : 'rgba(200,190,255,0.1)';
+      for (let k = 0; k < 3; k++) { x.beginPath(); x.ellipse(cx + (k - 1) * r * 0.9, cy + (k === 1 ? -r * 0.3 : 0), r * (k === 1 ? 1 : 0.75), r * 0.45 * (k === 1 ? 1.2 : 1), 0, 0, TAU); x.fill(); }
+    }
+  };
+  function preview(x, W, H, t, p, over, it, live) {
+    const sp = it && it.char ? it.char : Game.cfg.species[p], S = SPECIES[sp];
+    const lk = over.paint || V.eq(p, 'paint', sp), tr = String(over.trail || V.eq(p, 'trail') || 't.ninguna').replace(/^t\./, '');
+    // escala: el piloto ocupa como medio cuadro; el mundo se mueve a SPD unidades por segundo
+    const s = Math.min(W / 138, H / 92) / S.size, SPD = 170, path = tt => ({ x: tt * SPD, y: Math.sin(tt * 1.7) * 16 + Math.sin(tt * 0.6) * 6 });
+    const P0 = path(t), camX = P0.x - (W * 0.14) / s, camY = 0;
+    sky(x, W, H, camX * s);
+    x.save(); x.translate(W / 2, H / 2); x.scale(s, s); x.translate(-camX, -camY);
+    // la estela: puntos sobre el camino ya recorrido (alineados en el tiempo para que no tiemblen)
+    if (tr !== 'ninguna' && Vest.TRAIL[tr]) {
+      const key = 'vtoprev' + p, life = Vest.TRAIL[tr].life, dt = 0.022, t0 = Math.floor(t / dt) * dt, r = S.r * 1.15;
+      Vest.trailReset(key);
+      for (let tt = t0 - life - dt; tt <= t + 1e-6; tt += dt) { const q = path(Math.min(tt, t)), q2 = path(Math.min(tt, t) + 0.01), a = Math.atan2(q2.y - q.y, q2.x - q.x); Vest.trailPush(key, q.x - Math.cos(a) * r, q.y - Math.sin(a) * r, Math.min(tt, t), 0); }
+      Vest.drawTrail(x, tr, key, S.r * 0.34, t, PLAYER_COLORS[p].glow);
+    }
+    const q2 = path(t + 0.01), a = Math.atan2(q2.y - P0.y, q2.x - P0.x);
+    const fake = { id: null, sp: S, look: lk, x: P0.x, y: P0.y, a, c: 1, s: 600, perch: null, flapPh: t * 9, rollT: 0, stun: 0, facing: 1, boosting: Math.sin(t * 1.1 + p * 2) > 0.2, hitT: 0, shield: 0, legendT: 0, flipT: 0, spin: 0, mis: 0, stalled: false };
+    try { ArtPilot.draw(x, fake, t, PLAYER_COLORS[p]); } catch (e) { /* nada */ }
+    x.restore();
+  }
+
+  const V = Vest.create({
+    prefix: GAME_META.storagePrefix, title: 'Hangar',
+    slots: [{ id: 'paint', name: 'Pinturas', one: 'pintura', perChar: true, newWord: 'nueva' }, { id: 'trail', name: 'Estelas', one: 'estela', newWord: 'nueva' }],
+    items, ctx: C, preview,
+    pcolors: [PLAYER_COLORS[0].main, PLAYER_COLORS[1].main], pnames: () => ['J1', 'J2'],
+    charOf: p => Game.cfg.species[p], charName: p => SPECIES[Game.cfg.species[p]].name,
+    sound: { reveal: r => Sound.play(r === 'mitico' || r === 'legendario' ? 'legend' : 'lessonDone'), open: () => Sound.play('select'), pick: () => Sound.play('select'), equip: () => Sound.play('pickup') },
+    onEquip() { sync(); },
+  });
+  // lo puesto en el hangar es lo que usa la partida (las pinturas, por piloto)
+  function sync() {
+    const c = Game.cfg;
+    for (let p = 0; p < 2; p++) { c.looks[p] = V.eq(p, 'paint', c.species[p]); c.trails[p] = V.eq(p, 'trail'); }
+    Store.set('looks', c.looks);
+    if (UI.refreshBirds) UI.refreshBirds();
+  }
+  // lo ganado antes de que existiera el hangar queda ganado (sin ceremonia: aparece como «nueva»)
+  V.check(true);
+  // las pinturas que ya tenían puestas (números de antes) pasan al hangar
+  try { const c = Game.cfg; for (let p = 0; p < 2; p++) { const n = c.looks[p]; if (typeof n === 'number' && n > 0) V.setEq(p, 'paint', c.species[p] + '.' + (n % 3), c.species[p]); } } catch (e) { /* nada */ }
+  sync();
+  // pinturas que este jugador puede usar con ese piloto (en orden), para el botón «Pintura»
+  const paints = sp => items.filter(it => it.slot === 'paint' && (!it.char || it.char === sp) && V.has(it.id)).map(it => it.id);
+  return {
+    V, sync, paints,
+    open(p, after) { sync(); V.wardrobe({ player: p || 0, onClose() { sync(); if (UI.vestBadge) UI.vestBadge(); if (after) after(); } }); },
+    // al volver a un menú: la ceremonia de lo nuevo (si ya están jugando otra vez, espera al próximo menú)
+    after(delay = 1300) {
+      V.check(); if (UI.vestBadge) UI.vestBadge();
+      if (V.pending) setTimeout(() => { if (UI.current === null || V.isOpen || !V.pending) return; V.reveal(() => { sync(); if (UI.vestBadge) UI.vestBadge(); }); }, delay);
+    },
+  };
+})();
+if (UI.vestBadge) UI.vestBadge();
+if (UI.refreshBirds) UI.refreshBirds();
+
+/* ===== 09c-net.js ===== */
+/* =========================================================================
+   VENTOLERA EN LÍNEA — adaptador entre la partida y NetPlay (src/00k-net.js).
+   · Anfitrión: juega la partida de verdad con 2 a 4 pilotos (los de otros
+     aparatos vuelan con lo que llega por la red); manda instantáneas
+     compactas 30 veces por segundo y los eventos (tiros, golpes, sonidos).
+   · Remoto: no simula; aplica las instantáneas (interpoladas 100 ms atrás),
+     anima el escenario y dibuja con su propia cámara (sus pilotos).
+   ========================================================================= */
+const NetGame = (() => {
+  const NEUTRAL = { dx: 0, dy: 0, roll: false, rdx: 0, rdy: 0, fire: false, boost: false, missile: false };
+  const MODES_NET = ['duel', 'targets', 'case', 'race', 'boss', 'trav'], ST = ['countdown', 'play', 'roundEnd', 'matchEnd'];
+  const r1 = v => Math.round((+v || 0) * 10) / 10, r2 = v => Math.round((+v || 0) * 100) / 100, ri = v => Math.round(+v || 0);
+  const _read = Input.read;
+
+  /* ---------- entradas ---------- */
+  // anfitrión: el piloto de otro aparato vuela con lo que llega; el tonel cuenta una sola vez aunque llegue repetido
+  const lastRid = {};
+  Input.read = i => {
+    if (!(NetPlay.isHost && Game.G.net)) return _read(i);
+    const li = NetPlay.local(i); if (li >= 0) return _read(li);
+    const r = NetPlay.input(i); if (!r) return NEUTRAL;
+    if (r.roll) { if (r.rid === lastRid[i]) return Object.assign({}, r, { roll: false }); lastRid[i] = r.rid; }
+    return r;
+  };
+  // remoto: lo que aprieta cada jugador de este aparato; el tonel y el misil se repiten ~150 ms (por si se pierde un paquete)
+  const latch = [], mlatch = [], lastIn = []; let ridN = 0;
+  function readLocal(li) {
+    const i = _read(li), now = performance.now();
+    if (i.roll) latch[li] = { rdx: i.rdx, rdy: i.rdy, rid: ++ridN, until: now + 150 };
+    if (i.missile) mlatch[li] = now + 120;
+    const L = latch[li] && latch[li].until > now ? latch[li] : null;
+    return (lastIn[li] = { dx: r2(i.dx), dy: r2(i.dy), fire: !!i.fire, boost: !!i.boost, missile: !!i.missile || (mlatch[li] || 0) > now, roll: !!L, rdx: L ? r2(L.rdx) : 0, rdy: L ? r2(L.rdy) : 0, rid: L ? L.rid : 0 });
+  }
+
+  /* ---------- arranque (sala de espera común) ---------- */
+  // los colores de la sala pasan a ser los de los pilotos
+  const rgb = h => { const n = parseInt(String(h).slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+  NetPlay.onStart(o => { o.seats.forEach((s, i) => { if (s && /^#[0-9a-f]{6}$/i.test(s.color)) { const c = rgb(s.color); PLAYER_COLORS[i] = { main: s.color, glow: c.join(','), deep: '#' + c.map(v => Math.round(v * 0.6).toString(16).padStart(2, '0')).join(''), name: s.name }; } }); });
+  const okLook = v => (typeof v === 'number' && v >= 0 && v < 9 ? v : NetPlay.okId(v) || 0);
+  const PICK_SUB = { guacamaya: 'equilibrada: de todo un poco', colibri: 'la más rápida y ágil', tucan: 'pico de dos cañones', condor: 'blindado y pesado' };
+  const PICK_COL = { guacamaya: ['#ff5a3c', '#2a6ad8'], colibri: ['#3cf0b0', '#1a6a8a'], tucan: ['#ffb020', '#1a1a2a'], condor: ['#e8e8f0', '#2a2a36'] };
+  NetPlay.gate({
+    me(li, id) { const c = Game.cfg; if (SPECIES[id] && id !== c.species[li]) { let look = 0; try { look = Vestidor.V.eq(li, 'paint', id); } catch (e) { look = 0; } return { sp: id, look, trail: c.trails[li] }; } return { sp: c.species[li], look: c.looks[li], trail: c.trails[li] }; },
+    // elegir pájaro antes de cada partida en línea (con la pintura que cada uno tiene puesta)
+    pick: { key: 'sp', what: 'tu pájaro', list: () => SPECIES_ORDER.filter(k => SPECIES[k]).map(k => ({ id: k, name: SPECIES[k].name, sub: PICK_SUB[k] || '', c1: PICK_COL[k][0], c2: PICK_COL[k][1] })),
+      art(cv, id, li) { const c = cv.getContext('2d'), sp = SPECIES[id], W = cv.width; let look = 0; try { look = Vestidor.V.eq(li, 'paint', id); } catch (e) { look = 0; }
+        const fake = { sp, look, x: 0, y: 0, a: -0.12, c: 1, perch: null, flapPh: 1.2, rollT: 0, stun: 0, facing: 1, boosting: false, hitT: 0, shield: 0 }, s = Math.min(W / 84, W / 48) / sp.size * 1.12;
+        c.save(); c.translate(W / 2 - 4, W / 2 + 6); c.scale(s, s); ArtPilot.draw(c, fake, 0.4, PLAYER_COLORS[li % PLAYER_COLORS.length]); c.restore(); } },
+    make(want, ev) {
+      const S = NetPlay.seats, mode = MODES_NET.includes(ev.mode) ? ev.mode : 'duel';
+      const arena = ARENAS[ev.map] ? ev.map : ARENA_ORDER[Math.floor(Math.random() * ARENA_ORDER.length)];
+      const species = S.map((s, i) => { const w = want[i] || {}; return SPECIES[w.sp] ? w.sp : ['guacamaya', 'condor', 'colibri', 'halcon'].find(k => SPECIES[k]) || Object.keys(SPECIES)[i % Object.keys(SPECIES).length]; });
+      // Travesía para dos: primero el anfitrión elige la etapa (stage −1) entre las que él tiene abiertas
+      return { mode: mode === 'trav' && S.length !== 2 ? 'duel' : mode, arena, species, looks: S.map((s, i) => okLook((want[i] || {}).look)), trails: S.map((s, i) => NetPlay.okId((want[i] || {}).trail) || 't.ninguna'), wins: Math.max(1, Math.min(5, ev.len || ev.rounds || 3)), seed: 1 + Math.floor(Math.random() * 60000), stage: mode === 'trav' ? -1 : undefined };
+    },
+    apply(c) { snaps0(); if (c.mode === 'trav' && !STAGES[c.stage]) UI.netTravPick(c); else UI.netStart(c); },
+  });
+  function again(stage) { NetPlay.again(c => Object.assign({}, c, { seed: 1 + Math.floor(Math.random() * 60000) }, stage !== undefined ? { stage } : {})); }
+
+  /* ---------- instantánea (anfitrión) ---------- */
+  // del piloto, lo que se ve: posición, rumbo, estado y barras (en el orden de BF)
+  const BF = ['x', 'y', 'vx', 'vy', 'a', 'va', 'c', 's', 'hp', 'alive', 'boosting', 'legendT', 'shield', 'adren', 'missiles', 'locked', 'lockT', 'hitT', 'stun', 'spin', 'spinDir', 'rocket', 'rasante', 'rapid', 'mis', 'flipT', 'flares', 'drafting', 'stalled', 'lift', 'regen', 'overheat', 'heat', 'fuelLock', 'fuel', 'flapPh', 'evadeT', 'catchup', 'perch', 'lockTgt'];
+  const BOOL = new Set(['alive', 'boosting', 'locked', 'rasante', 'drafting', 'stalled', 'regen', 'overheat', 'fuelLock', 'catchup']);
+  const IX = Object.fromEntries(BF.map((k, i) => [k, i]));
+  let nid = 0;
+  function tgtCode(G, T) { if (!T) return -1; const bi = G.birds.indexOf(T); if (bi >= 0) return bi; const ti = G.targets.indexOf(T); return ti >= 0 ? 100 + ti : -1; }
+  function birdArr(G, b) { return BF.map(k => (k === 'perch' ? (b.perch ? 1 : 0) : k === 'lockTgt' ? tgtCode(G, b.lockTgt) : BOOL.has(k) ? (b[k] ? 1 : 0) : k === 'x' || k === 'y' ? r1(b[k]) : k === 'vx' || k === 'vy' || k === 's' ? ri(b[k]) : r2(b[k]))); }
+  // lo demás del mundo: copia simple (números, textos, listas cortas de cosas simples)
+  function prim(o, depth = 0) {
+    if (o == null || typeof o !== 'object') return o; if (Array.isArray(o)) { if (o.length > 60) return undefined; return o.map(v => (typeof v === 'number' ? r2(v) : v && typeof v === 'object' ? (depth < 2 ? prim(v, depth + 1) : undefined) : v)); }
+    const r = {}; for (const k in o) { const v = o[k]; const t = typeof v; if (t === 'number') r[k] = r2(v); else if (t === 'string' || t === 'boolean') r[k] = v; else if (v && t === 'object' && depth < 2 && !(v instanceof Bird) && !v.nodeType && !(v instanceof CanvasRenderingContext2D)) { const p = prim(v, depth + 1); if (p !== undefined) r[k] = p; } }
+    return r;
+  }
+  function worldSnap(W) {
+    const o = { t: r2(W.time) };
+    if (W.train) o.train = prim(W.train); if (W.ship) o.ship = prim(W.ship); if (W.hotair) o.hot = W.hotair.map(h => prim(h)); if (W.storm) o.storm = prim(W.storm); if (W.coast) o.coast = prim(W.coast);
+    return o;
+  }
+  function snap() {
+    const G = Game.G; if (!G.net || !NetPlay.cfg || !G.world || G.state === 'attract') return null;
+    const sn = {
+      s: [ST.indexOf(G.state), r2(G.stateT), G.round, r1(G.roundT), r2(G.timeScale), r2(G.cineTarget), G.freeze ? 1 : 0, G.canFight ? 1 : 0, G.roundWinner, G.winsNeeded],
+      w: G.wins.slice(), sc: G.score.map(r2), fo: G.focus ? [ri(G.focus.x), ri(G.focus.y)] : 0, bn: G.banner ? prim(G.banner) : 0,
+      b: G.birds.map(b => birdArr(G, b)),
+      bu: [].concat(...G.bullets.map(u => [ri(u.x), ri(u.y), ri(u.vx), ri(u.vy), u.owner, u.enemy ? 1 : 0])),
+      mi: G.missiles.map(m => { if (m.nid == null) m.nid = ++nid; return [m.nid, ri(m.x), ri(m.y), r2(m.a), m.owner, m.enemy ? 1 : 0, tgtCode(G, m.target), ri(m.s)]; }),
+      fl: G.flares.map(f => { if (f.nid == null) f.nid = ++nid; return [f.nid, ri(f.x), ri(f.y), ri(f.vx), ri(f.vy), r2(f.life), f.owner]; }),
+      cr: G.crates.map(c => prim(c)), ch: G.chutes.map(p => prim(p)),
+      wd: worldSnap(G.world),
+    };
+    if (G.mode === 'targets' || (G.targets && G.targets.length)) sn.tg = G.targets.slice(0, 40).map(t => prim(t));
+    if (G.case) sn.cs = prim(G.case);
+    if (G.gates) sn.gf = G.gates.map(g => g.flash.map(r2));
+    // Jefe en pareja: el dirigible (posición, fase, caída) y sus partes (dónde, vida, golpes, a punto de disparar); vidas del equipo
+    if (G.tm) { sn.tm = prim(G.tm); sn.lv = G.lives; }
+    if (G.boss) { const B = G.boss; sn.bo = { s: [ri(B.x), ri(B.y), B.dir, r2(B.flip), B.phase, B.dead ? 1 : 0, r2(B.fallT), r2(B.hitT), r2(B.t), B.lastHit], p: B.parts.map(p => [ri(p.x), ri(p.y), r1(p.hp), p.alive ? 1 : 0, r2(p.hitT || 0), r2(p.fireT || 0), r2(p.aim || 0)]) }; sn.lv = G.lives; }
+    return sn;
+  }
+
+  /* ---------- aplicar (remoto) ---------- */
+  const lerp = (a, b, k) => a + (b - a) * k;
+  const lerpA = (a, b, k) => { let d = b - a; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; return a + d * k; };
+  const ANG = new Set(['a', 'va']), LIN = new Set(['x', 'y', 'vx', 'vy', 's', 'c', 'fuel', 'heat', 'adren', 'lift']);
+  // asignar sin romper las referencias que guarda el juego (listas y objetos del escenario)
+  function deepSet(dst, src) { for (const k in src) { const v = src[k]; if (v && typeof v === 'object' && !Array.isArray(v) && dst[k] && typeof dst[k] === 'object' && !Array.isArray(dst[k])) deepSet(dst[k], v); else dst[k] = v && typeof v === 'object' ? JSON.parse(JSON.stringify(v)) : v; } }
+  const mTrail = new Map(), fTrail = new Map();
+  let lastSN = -1;
+  function snaps0() { mTrail.clear(); fTrail.clear(); lastSN = -1; for (const k in ghosts) delete ghosts[k]; }
+  function apply(A, B, k, dtAB) {
+    const G = Game.G; if (!A || !B || !G.world) return;
+    const s = B.s; G.state = ST[s[0]] || 'play'; G.stateT = s[1]; G.round = s[2]; G.roundT = s[3]; G.timeScale = s[4]; G.cineTarget = s[5]; G.freeze = !!s[6]; G.canFight = !!s[7]; G.roundWinner = s[8]; G.winsNeeded = s[9];
+    G.wins = B.w.slice(); G.score = B.sc.slice(); G.focus = B.fo ? { x: B.fo[0], y: B.fo[1] } : null; G.banner = B.bn ? Object.assign({}, B.bn) : null;
+    G.birds.forEach((b, i) => {
+      const a = A.b[i], c = B.b[i]; if (!a || !c) return;
+      BF.forEach((f, j) => {
+        if (f === 'perch') { b.perch = c[j] ? b.perch || { x: c[IX.x], y: c[IX.y] } : null; return; }
+        if (f === 'lockTgt') { const v = c[j]; b.lockTgt = v < 0 ? null : v >= 100 ? G.targets[v - 100] || null : G.birds[v] || null; return; }
+        if (BOOL.has(f)) { b[f] = !!c[j]; return; }
+        b[f] = ANG.has(f) ? lerpA(a[j], c[j], k) : LIN.has(f) && a[IX.alive] && c[IX.alive] && Math.abs(c[IX.x] - a[IX.x]) < 600 ? lerp(a[j], c[j], k) : c[j];
+      });
+    });
+    // proyectiles: los de B, llevados hacia atrás al mismo instante que los pilotos
+    const back = (k - 1) * dtAB;
+    G.bullets = []; for (let q = 0; q < B.bu.length; q += 6) { const x = B.bu[q] + B.bu[q + 2] * back, y = B.bu[q + 1] + B.bu[q + 3] * back; G.bullets.push({ x, y, px: x - B.bu[q + 2] / 60, py: y - B.bu[q + 3] / 60, vx: B.bu[q + 2], vy: B.bu[q + 3], owner: B.bu[q + 4], enemy: !!B.bu[q + 5], life: 1 }); }
+    const seenM = new Set();
+    G.missiles = B.mi.map(m => { const [id, x0, y0, a, owner, enemy, tg, sp] = m; seenM.add(id); const x = x0 + Math.cos(a) * sp * back, y = y0 + Math.sin(a) * sp * back;
+      let tr = mTrail.get(id); if (!tr) mTrail.set(id, (tr = []));
+      const target = tg < 0 ? null : tg >= 100 ? G.targets[tg - 100] || null : G.birds[tg] || null;
+      return { x, y, a, s: sp, owner, enemy: !!enemy, target, orig: target, trail: tr, age: 1, life: 1 }; });
+    for (const id of [...mTrail.keys()]) if (!seenM.has(id) && mTrail.get(id).lastT < G.time - 1) mTrail.delete(id);
+    const seenF = new Set();
+    G.flares = B.fl.map(f => { const [id, x0, y0, vx, vy, life, owner] = f; seenF.add(id); let tr = fTrail.get(id); if (!tr) fTrail.set(id, (tr = [])); return { x: x0 + vx * back, y: y0 + vy * back, vx, vy, life, owner, flare: true, trail: tr }; });
+    for (const id of [...fTrail.keys()]) if (!seenF.has(id)) fTrail.delete(id);
+    // lo que flota o cae (cajas en paracaídas, blancos, drones, el maletín): entre las dos instantáneas si es lo mismo y está cerca
+    const near = (a, o) => a && typeof a.x === 'number' && typeof o.x === 'number' && Math.abs(a.x - o.x) < 160 && Math.abs(a.y - o.y) < 160 && a.type === o.type && a.kind === o.kind;
+    const mid = (a, o) => { const r = Object.assign({}, o); if (near(a, o)) { r.x = lerp(a.x, o.x, k); r.y = lerp(a.y, o.y, k); } return r; };
+    G.crates = B.cr.map((c, i) => mid(A.cr && A.cr[i], c)); G.chutes = B.ch.map((c, i) => mid(A.ch && A.ch[i], c));
+    if (B.tg) G.targets = B.tg.map((t, i) => mid(A.tg && A.tg[i], t)); else if (G.mode !== 'targets') G.targets = [];
+    G.case = B.cs ? mid(A.cs, B.cs) : null;
+    if (B.gf && G.gates) B.gf.forEach((f, i) => { if (G.gates[i]) G.gates[i].flash = f.slice(); });
+    if (B.bo && G.boss) { const O = G.boss, a = A.bo, s = B.bo.s, sa = a ? a.s : s; O.x = lerp(sa[0], s[0], k); O.y = lerp(sa[1], s[1], k); O.dir = s[2]; O.flip = s[3]; O.phase = s[4]; O.dead = !!s[5]; O.fallT = s[6]; O.hitT = s[7]; O.t = s[8]; O.lastHit = s[9];
+      B.bo.p.forEach((q, i) => { const P = O.parts[i], qa = a && a.p[i]; if (!P) return; P.x = qa ? lerp(qa[0], q[0], k) : q[0]; P.y = qa ? lerp(qa[1], q[1], k) : q[1]; P.hp = q[2]; P.alive = !!q[3]; P.hitT = q[4]; P.fireT = q[5]; P.aim = q[6]; }); }
+    if (B.lv != null) G.lives = B.lv;
+    if (B.tm) { if (!G.tm) G.tm = {}; deepSet(G.tm, B.tm); if (B.tm.zone && G.tm.zone) Object.assign(G.tm.zone, B.tm.zone); } else if (G.tm && !G.duo) G.tm = null;
+    // escenario: solo cuando llega una instantánea nueva (entre medio se anima solo)
+    if (B !== lastSN && B.wd) { lastSN = B; const W = G.world, D = B.wd; W.time = D.t; if (D.train && W.train) deepSet(W.train, D.train); if (D.ship && W.ship) deepSet(W.ship, D.ship); if (D.hot && W.hotair) D.hot.forEach((h, i) => { if (W.hotair[i]) deepSet(W.hotair[i], h); }); if (D.storm && W.storm) deepSet(W.storm, D.storm); if (D.coast && W.coast) deepSet(W.coast, D.coast); }
+  }
+  // estelas de misiles y bengalas (se arman aquí con las posiciones que se ven)
+  function trails(G) {
+    for (const m of G.missiles) { const tr = m.trail; tr.lastT = G.time; const L = tr[tr.length - 1]; if (!L || Math.hypot(L.x - m.x, L.y - m.y) > 6) { tr.push({ x: m.x, y: m.y, t: G.time }); if (tr.length > 40) tr.shift(); } }
+    for (const f of G.flares) { const tr = f.trail; tr.push({ x: f.x, y: f.y, t: G.time }); if (tr.length > 30) tr.shift(); }
+  }
+
+  /* ---------- un cuadro del remoto ---------- */
+  let evQ = [], resQ = null, shownRes = false, prevState = null;
+  /* ---------- predicción del pájaro propio (remoto) ----------
+     El pájaro de cada jugador de este aparato vuela YA con sus teclas: una copia corre aquí con la misma física
+     (Bird.step, sin tocar el escenario) y es la que se ve. Cuando llega una instantánea, se compara con lo que la copia
+     predijo para el momento que esa instantánea refleja (hace «un ping») y se corrige de a poquito; si pasó algo grande
+     allá (lo tumbaron, se posó, un choque), se toma lo del anfitrión. Daño, blindaje, armas y puntos: los del anfitrión. */
+  const PDT = 1 / 120, ghosts = {}, PST = { hard: 0, soft: 0, err: 0 };
+  const VIS = ['x', 'y', 'vx', 'vy', 'a', 'va', 'c', 's', 'boosting', 'flipT', 'spin', 'spinDir', 'evadeT', 'lift', 'stalled', 'rasante', 'flapPh', 'drafting', 'stun', 'fuel', 'fuelLock'];
+  const NOW = ['knockHotair', 'hitCrown', 'hitBuilding', 'nudgeCabin'], NOP = () => {};
+  function hardSet(b, c) {
+    BF.forEach((f, j) => { if (f === 'perch') b.perch = c[j] ? (b.perch && !b.perch.ship && b.perch.hot == null ? b.perch : { x: c[IX.x], y: c[IX.y] }) : null; else if (f !== 'lockTgt') b[f] = BOOL.has(f) ? !!c[j] : c[j]; });
+  }
+  function ghostOf(G, seat, c) {
+    let g = ghosts[seat]; if (g && g.G === G && g.world === G.world) return g;
+    const src = G.birds[seat], GP = Object.create(G); GP.events = [];
+    const b = Object.assign(Object.create(Object.getPrototypeOf(src)), src); b.trail = []; b.stats = Object.assign({}, src.stats); b.perch = null; b.G = GP;
+    PST.made = (PST.made || 0) + 1;
+    hardSet(b, c); return (ghosts[seat] = { G, world: G.world, GP, bird: b, hist: [], lastN: 0, acc: 0 });
+  }
+  function histAt(H, t) {
+    if (!H.length) return null; if (t < H[0].t) return t > H[0].t - 250 ? H[0] : null; // un poco antes del comienzo: el primero
+    for (let i = H.length - 1; i >= 0; i--) if (H[i].t <= t) { const a = H[i], b = H[i + 1]; if (!b) return a; const k = (t - a.t) / Math.max(1e-6, b.t - a.t); return { x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k), vx: lerp(a.vx, b.vx, k), vy: lerp(a.vy, b.vy, k), a: lerpA(a.a, b.a, k), perch: a.perch }; }
+    return null;
+  }
+  const rebase = (g, t) => { const b = g.bird; g.hist = [{ t, x: b.x, y: b.y, vx: b.vx, vy: b.vy, a: b.a, perch: !!b.perch }]; };
+  function reconcile(g, c, tAt) {
+    const b = g.bird;
+    if (!c[IX.alive] || !b.alive) { hardSet(b, c); rebase(g, tAt); return; } // tumbado o reapareciendo: lo del anfitrión
+    const h = histAt(g.hist, tAt); if (!h) { hardSet(b, c); rebase(g, tAt); PST.hard++; return; }
+    // posado/volando distinto: si unos ms antes o después la copia estaba igual, es solo el instante exacto (no se corrige esta vez)
+    if (!!h.perch !== !!c[IX.perch]) { if (g.hist.some(o => Math.abs(o.t - tAt) < 90 && !!o.perch === !!c[IX.perch])) return; hardSet(b, c); rebase(g, tAt); PST.hard++; return; }
+    const e = { x: c[IX.x] - h.x, y: c[IX.y] - h.y, vx: c[IX.vx] - h.vx, vy: c[IX.vy] - h.vy, a: angDiff(h.a, c[IX.a]) };
+    PST.soft++; PST.err = PST.err * 0.95 + Math.hypot(e.x, e.y) * 0.05;
+    if (Math.hypot(e.x, e.y) > 170 || Math.abs(e.a) > 1.6) { hardSet(b, c); rebase(g, tAt); PST.hard++; return; }
+    const k = 0.3;
+    b.x += e.x * k; b.y += e.y * k; b.vx += e.vx * k; b.vy += e.vy * k; b.a += e.a * k; b.s = Math.hypot(b.vx, b.vy); b.va = Math.atan2(b.vy, b.vx); b.c = Math.cos(b.a) >= 0 ? 1 : -1;
+    for (const q of g.hist) { q.x += e.x * k; q.y += e.y * k; q.vx += e.vx * k; q.vy += e.vy * k; q.a += e.a * k; }
+    // lo que decide el anfitrión: daño, golpes, blindaje, armas
+    for (const f of ['hp', 'shield', 'legendT', 'rocket', 'missiles', 'flares', 'mis', 'adren', 'heat', 'hitT', 'rapid', 'catchup']) b[f] = c[IX[f]];
+    b.overheat = !!c[IX.overheat]; if (c[IX.stun] > b.stun + 0.05) b.stun = c[IX.stun]; if (c[IX.spin] > b.spin + 0.2) { b.spin = c[IX.spin]; b.spinDir = c[IX.spinDir]; }
+    if (Math.abs(c[IX.fuel] - b.fuel) > 0.12) { b.fuel = c[IX.fuel]; b.fuelLock = !!c[IX.fuelLock]; }
+  }
+  // cuadros muy lentos (el juego frena su reloj a 0,1 s por cuadro): la copia sigue el tiempo real para no quedarse atrás
+  const realDt = (g, dt) => { const now = performance.now(), real = g.lastT ? (now - g.lastT) / 1000 : dt; g.lastT = now; return real > 0.1 ? Math.min(0.25, real) : dt; };
+  function predict(G, dt) {
+    const Lt = NetPlay.latest(), D = Lt && Lt.d, now = performance.now(); if (!D || !D.b || !G.world) return;
+    for (const seat of NetPlay.mine) {
+      const c = D.b[seat], shown = G.birds[seat]; if (!c || !shown) continue;
+      const g = ghostOf(G, seat, c), b = g.bird;
+      if (Lt.n !== g.lastN) { g.lastN = Lt.n; reconcile(g, c, Lt.arr - NetPlay.rtt - 12); }
+      const playing = G.state === 'play' || G.state === 'roundEnd', inp = playing && !G.freeze ? Object.assign({}, NEUTRAL, lastIn[NetPlay.mine.indexOf(seat)] || {}) : NEUTRAL;
+      g.acc += realDt(g, dt); let n = 0; const keep = NOW.map(k => World[k]); NOW.forEach(k => { World[k] = NOP; });
+      try { while (g.acc >= PDT && n < 32) { if (!G.freeze) b.step(PDT, inp, g.GP); g.GP.events.length = 0; g.acc -= PDT; n++; } } finally { NOW.forEach((k, i) => { World[k] = keep[i]; }); }
+      if (n >= 32) g.acc = 0;
+      g.hist.push({ t: now, x: b.x, y: b.y, vx: b.vx, vy: b.vy, a: b.a, perch: !!b.perch }); while (g.hist.length > 2 && now - g.hist[0].t > 3000) g.hist.shift();
+      if (!b.alive || !shown.alive) continue;
+      for (const f of VIS) shown[f] = b[f];
+      shown.perch = b.perch ? shown.perch || { x: b.x, y: b.y } : null; if (shown.perch) { shown.perch.x = b.x; shown.perch.y = b.y; }
+    }
+  }
+  function clientStep(dt) {
+    const G = Game.G, S = NetPlay.sample();
+    if (S) apply(S.a, S.b, S.k, S.dt || 0.033);
+    if (NetPlay.pred && dt > 0) predict(G, dt);
+    for (const b of G.birds) { b.G = G; if (b.alive) b.pushTrail(dt, !!b.perch); else b.trail.length = 0; }
+    trails(G);
+    G.cine += (G.cineTarget - G.cine) * Math.min(1, dt * 4);
+    if (G.banner) G.banner.t = (G.banner.t || 0) + 0; // el anfitrión ya manda cuánto lleva
+    if (evQ.length) { const l = evQ; evQ = []; Game.clientEvents(l); }
+    // fin de la partida: los resultados llegan del anfitrión
+    if (G.state !== prevState) { if (G.state === 'countdown' || G.state === 'play') shownRes = false; prevState = G.state; }
+    if (G.state === 'matchEnd' && resQ && !shownRes) { shownRes = true; const r = resQ; resQ = null; try { Progress.matchEnd(G, r); } catch (e) { /* nada */ } UI.results(r); }
+  }
+  NetPlay.onMsg(d => { if (d.t === 'res' && NetPlay.isClient && d.r) resQ = d.r; });
+
+  return {
+    seatsMax: 4, again, snap, apply, clientStep, readLocal, get pst() { return PST; },
+    neutral: () => NEUTRAL,
+    // anfitrión: cada evento de la partida viaja a los remotos (el piloto va como número)
+    fwd(e) { const o = {}; for (const k in e) { const v = e[k], t = typeof v; if (t === 'number' || t === 'string' || t === 'boolean') o[k] = v; else if (k === 'b' && v && v.id != null) o.bid = v.id; else if (k === 'b' && v && typeof v.x === 'number') { o.bx = Math.round(v.x); o.by = Math.round(v.y); } } NetPlay.event(o); }, // (el jefe y sus partes no son pilotos: viaja su posición)
+    // remoto: los eventos que llegan del anfitrión se muestran en el próximo cuadro
+    event(e) { evQ.push(e); if (evQ.length > 400) evQ.splice(0, evQ.length - 400); },
+    // anfitrión: resultados a todos
+    results(r) { NetPlay.send({ t: 'res', r }, true, '*'); },
+  };
+})();
 
 </script>
 </body>

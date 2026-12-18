@@ -16,7 +16,7 @@ vm.runInContext(fs.readFileSync(path.join(ROOT, 'app', 'catalog.js'), 'utf8') + 
 const CAT = Object.fromEntries(catCtx.GAMES.map(g => [g.id, g]));
 const FONTS = { tya: 'Fredoka', vento: 'Comfortaa', sorti: 'Macondo', vtg: 'Russo One', babel: 'Cinzel' };
 const JUEGOS = [
-  { id: 'gamehub', nombre: 'GameHub', c1: '#c77dff', c2: '#5ab8ff', c3: '#ff7ad9', font: 'Nunito', tag: 'La app, el torneo y el modo en línea', shot: 'img/shots/app-wide.jpg' },
+  { id: 'gamehub', nombre: 'GameHub', c1: '#c77dff', c2: '#5ab8ff', c3: '#ff7ad9', font: 'Nunito', tag: 'La app, el torneo y el modo en línea', shot: 'img/galaxia.jpg' },
   ...catCtx.GAMES.map(g => ({ id: g.id, nombre: g.name, c1: g.c1, c2: g.c2, c3: g.c3, font: FONTS[g.font] || 'Nunito', tag: g.tag, num: g.num, shot: `img/shots/${g.shots[0]}.jpg` })),
 ];
 const JBY = Object.fromEntries(JUEGOS.map(j => [j.id, j]));
@@ -44,6 +44,8 @@ const H = {
   lista: xs => xs.map(x => '- ' + x).join('\n'),
   barra: (v, max) => `{{barra:${(+v).toFixed(2)}:${max}}}`,
   rareza: r => `{{rareza:${r}}}`,
+  // miniatura de un atuendo (vista previa del vestidor), si existe la imagen
+  mini(juego, id) { const p = `${juego}/vest-${String(id).replace(/\./g, '-')}.webp`; return fs.existsSync(path.join(W, 'img', p)) ? `{{mini:${p}}}` : ''; },
   pct: (v, d = 0) => (v * 100).toFixed(d) + ' %',
   num: (v, d = 0) => (+v).toLocaleString('es-CO', { maximumFractionDigits: d }),
   s: (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`,
@@ -105,7 +107,7 @@ function linkHTML(a, texto, ancla) {
 }
 function renderInline(src, ctx) {
   let out = '', s = src;
-  const rx = /\[\[([^\]|]+)(?:\|([^\]]+))?\]\]|\*\*(.+?)\*\*|(?<![\w*])\*(?!\s)(.+?)\*(?!\w)|`([^`]+)`|\{\{(barra|rareza|chip):([^}]*)\}\}|\[([^\]]+)\]\((https?:[^)\s]+)\)/;
+  const rx = /\[\[([^\]|]+)(?:\|([^\]]+))?\]\]|\*\*(.+?)\*\*|(?<![\w*])\*(?!\s)(.+?)\*(?!\w)|`([^`]+)`|\{\{(barra|rareza|chip|mini):([^}]*)\}\}|\[([^\]]+)\]\((https?:[^)\s]+)\)/;
   while (s.length) {
     const m = rx.exec(s);
     if (!m) { out += autolink(esc(s), ctx); break; }
@@ -121,6 +123,7 @@ function renderInline(src, ctx) {
     else if (m[5] != null) out += `<kbd>${esc(m[5])}</kbd>`;
     else if (m[6] === 'barra') { const [v, max] = m[7].split(':').map(Number); out += `<span class="medidor" title="${v}"><i style="width:${Math.max(2, Math.min(100, 100 * v / max)).toFixed(1)}%"></i></span>`; }
     else if (m[6] === 'rareza') { const r = RAREZA[m[7]] || RAREZA.comun; out += `<span class="rar" style="--rc:${r[1]}">${r[0]}</span>`; }
+    else if (m[6] === 'mini') out += `<img class="mini" loading="lazy" src="${img(m[7], ctx.juego)}" alt="">`;
     else if (m[6] === 'chip') { const [t, c] = m[7].split(':'); out += `<span class="chip" style="--cc:${esc(c || '#888')}">${esc(t)}</span>`; }
     else if (m[8] != null) out += `<a href="${esc(m[9])}" target="_blank" rel="noopener" class="ext">${esc(m[8])}</a>`;
     s = s.slice(m.index + m[0].length);

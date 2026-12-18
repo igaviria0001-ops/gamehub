@@ -121,7 +121,7 @@
     ARTS = IX.docs.filter(d => !d.p);
     buildRiel(); buildFiltros();
     addEventListener('hashchange', route); route();
-    if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
     const desde = new URLSearchParams(location.search).get('desde');
     if (desde && JBY[desde]) {
       const b = document.createElement('button'); b.className = 'volver-juego'; b.style.setProperty('--jc', JBY[desde].c1);
@@ -234,10 +234,10 @@
       <div class="cols"><div class="cuerpo">${toc ? `<details class="toc-m"><summary>En esta página</summary>${toc}</details>` : ''}${P.f && !fine ? P.f : ''}${P.h}
         ${rel.length ? `<section class="rel"><h2>También te puede servir</h2><div class="cards">${rel.map(cardHTML).join('')}</div></section>` : ''}
       </div><aside class="lado">${fine ? P.f : ''}${toc}</aside></div>
-      ${grupos.length ? `<nav class="nav-j" aria-label="Todo ${esc(J.nombre)}"><b><a href="#/${d.j}" style="text-decoration:none">${esc(J.nombre)}</a></b><dl>${grupos.map(([g, xs]) => `<dt>${esc(g)}</dt><dd>${xs.map(x => `<a href="#/${x.u}" class="${x.u === d.u ? 'on' : ''}">${esc(x.t)}</a>`).join('<span>·</span>')}</dd>`).join('')}</dl></nav>` : ''}
+      ${grupos.length ? `<nav class="nav-j" aria-label="Todo ${esc(J.nombre)}"><b><a href="#/${d.j}" style="text-decoration:none">${esc(J.nombre)}</a></b><dl>${grupos.map(([g, xs]) => `<dt>${esc(g)}</dt><dd>${xs.map(x => `<a href="#/${x.u}" class="${x.u === d.u ? 'on' : ''}">${esc(x.t)}</a>`).join(' <span>·</span> ')}</dd>`).join('')}</dl></nav>` : ''}
     </article>`;
     // la ficha en el celular va después del primer párrafo (como las enciclopedias), no antes de todo
-    if (!fine && P.f) { const f = $('.cuerpo > .ficha', main), p1 = $('.cuerpo > p', main); if (f && p1) p1.after(f); }
+    if (!fine && P.f) { const f = $('.cuerpo > .ficha', main); let n = f && f.nextElementSibling; if (n && n.tagName === 'P') n.after(f); }
     $('#compartir').onclick = () => share(d);
     tables(); spy();
     after(anchor);
@@ -370,8 +370,8 @@
 
   /* ================= imágenes en grande ================= */
   document.addEventListener('click', e => {
-    const im = e.target.closest('.cuerpo figure img, .ficha figure img'); if (!im) return;
-    const cap = im.closest('figure').querySelector('figcaption');
+    const im = e.target.closest('.cuerpo figure img, .ficha figure img, .cuerpo img.mini'); if (!im) return;
+    const fig = im.closest('figure'), cap = fig ? fig.querySelector('figcaption') : null;
     const c = $('#caja'); c.innerHTML = `<figure><img src="${esc(im.src)}" alt="${esc(im.alt)}">${cap ? `<figcaption>${cap.innerHTML}</figcaption>` : ''}</figure>`; c.hidden = false;
   });
   $('#caja').onclick = () => { $('#caja').hidden = true; };

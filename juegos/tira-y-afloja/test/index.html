@@ -296,6 +296,10 @@ html.in-hub .fs-auto { display: none !important; }
 .hub-home { display: none; }
 html.in-hub .hub-home { display: inline-flex; align-items: center; gap: .35em; position: absolute; z-index: 30; top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); padding: .45em .95em; border-radius: 999px; border: 2px solid rgba(255,255,255,.55); background: rgba(20,14,30,.55); color: #fff; font: 700 15px/1 var(--display, system-ui); letter-spacing: .02em; cursor: pointer; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 html.in-hub .hub-home:hover, html.in-hub .hub-home:focus-visible { background: rgba(20,14,30,.8); border-color: #fff; outline: none; }
+/* el «?» de la wiki: chiquito, en la esquina de la portada; abre la wiki en otra pestaña */
+.wiki-q { position: absolute; z-index: 30; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.6); background: rgba(20,14,30,.5); color: #fff; font: 800 16px/1 var(--display, system-ui); display: grid; place-items: center; cursor: pointer; opacity: .72; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.wiki-q:hover, .wiki-q:focus-visible { opacity: 1; border-color: #fff; outline: none; }
+@media (pointer: coarse) { .wiki-q { width: 46px; height: 46px; font-size: 24px; border-width: 2.5px; } } /* en el celular la portada se encoge: que el «?» se pueda tocar */
 </style>
 </head>
 <body>
@@ -332,6 +336,7 @@ html.in-hub .hub-home:hover, html.in-hub .hub-home:focus-visible { background: r
         </div>
       </div>
       <p class="foot"><b style="color:var(--fresa)">Fresa</b>: <kbd>A</kbd><kbd>D</kbd> <kbd>W</kbd> <kbd>S</kbd> <kbd>E</kbd> <kbd>Q</kbd> &nbsp;·&nbsp; <b style="color:var(--menta)">Menta</b>: <kbd>J</kbd><kbd>L</kbd> <kbd>I</kbd> <kbd>K</kbd> <kbd>O</kbd> <kbd>U</kbd> &nbsp;·&nbsp; también con mandos</p>
+      <button class="wiki-q" onclick="Hub.wiki()" aria-label="Wiki: ayuda, trucos y datos del juego" title="Wiki: ayuda y trucos">?</button>
     </section>
 
     <!-- MODOS -->
@@ -521,7 +526,7 @@ html.in-hub .hub-home:hover, html.in-hub .hub-home:focus-visible { background: r
         <div class="camp-head"><span id="camp-stars">★ 0</span><span id="camp-note">Cada zona termina con un jefe: hay que vencerlo para seguir.</span></div>
         <div id="camp-rows" class="camp"></div>
       </div>
-      <div class="row"><button class="btn" data-act="back">Atrás</button></div>
+      <div class="row"><button class="btn" data-act="back" id="camp-back">Atrás</button></div>
     </section>
 
     <!-- JEFES -->
@@ -590,6 +595,7 @@ html.in-hub .hub-home:hover, html.in-hub .hub-home:focus-visible { background: r
           <button class="btn big menta" data-act="nextlevel" id="btn-next" hidden>Siguiente nivel</button>
           <button class="btn big sol" data-act="hubback" id="btn-hub" hidden>Continuar torneo ▸</button>
           <button class="btn big fresa" data-act="rematch" id="btn-rematch">Revancha</button>
+          <button class="btn big" data-act="netPick" id="btn-netpick" hidden>Mapa</button>
           <button class="btn big" data-act="changemode">Cambiar modo</button>
           <button class="btn big" data-act="menu">Menú</button>
         </div>
@@ -613,6 +619,8 @@ html.in-hub .hub-home:hover, html.in-hub .hub-home:focus-visible { background: r
    · «exit» = volver a GameHub; «abort» = salió de la prueba sin terminarla.
    · Pantalla completa: el juego pide { event: 'fs', on } y GameHub la pone en toda la
      ventana; GameHub avisa { cmd: 'fs', on, fail, help } cada vez que cambia.
+   · Wiki: Hub.wiki() abre la wiki de GameHub en otra pestaña, en la página de este juego
+     (el «?» de la portada). Funciona también con el juego suelto.
    ========================================================================= */
 const Hub = (() => {
   const embedded = (() => { try { return window.parent && window.parent !== window; } catch (e) { return true; } })();
@@ -633,6 +641,14 @@ const Hub = (() => {
     }
   });
   if (embedded) document.documentElement.classList.add('in-hub');
+  // la wiki vive al lado de GameHub (…/docs/wiki/); si no se sabe dónde está GameHub, la dirección publicada
+  const WIKI = 'https://igaviria0001-ops.github.io/gamehub/docs/wiki/';
+  function wikiURL(page) {
+    let base = WIKI;
+    try { const m = /^(https?:\/\/[^#?]*?\/docs\/)/.exec(embedded ? window.parent.location.href : location.href); if (m) base = m[1] + 'wiki/'; } catch (e) { /* nada */ }
+    const id = GAME_META.id;
+    return `${base}?desde=${encodeURIComponent(id)}#/${page || id}`;
+  }
   return {
     embedded,
     get ev() { return ev; },
@@ -652,6 +668,14 @@ const Hub = (() => {
     get fsOn() { return fsOn; },
     fs(on) { post('fs', { on: !!on }); },
     onFs(f) { fsSubs.push(f); },
+    // la wiki (otra pestaña: el juego sigue abierto donde estaba)
+    wikiURL,
+    wiki(page) {
+      const url = wikiURL(page);
+      try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (e) { /* nada */ } // al volver, Enter no vuelve a abrir la wiki
+      let w = null; try { w = window.open(url, '_blank'); } catch (e) { /* nada */ }
+      if (w) { try { w.opener = null; } catch (e) { /* nada */ } } else post('wiki', { url }); // bloqueada: que la abra GameHub
+    },
   };
 })();
 
@@ -707,6 +731,7 @@ const FS = (() => {
   if (!Hub.embedded) {
     const first = e => {
       if (tried) return;
+      if (e.target && e.target.closest && e.target.closest('.wiki-q')) return; // el «?» de la wiki abre otra pestaña: no pedir pantalla completa
       if (e.type === 'keydown' && (e.key === 'Escape' || e.key === 'F11' || e.metaKey || e.ctrlKey || e.altKey)) return;
       tried = true; removeEventListener('pointerup', first, true); removeEventListener('keydown', first, true); autoEnter();
     };
@@ -1133,7 +1158,7 @@ const Vest = (() => {
       el.className = 'vst-rv'; el.style.setProperty('--rgb', R.rgb); el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Nuevo: ' + it.name);
       const pcs = (typeof cfg.pcolors === 'function' ? cfg.pcolors() : cfg.pcolors) || ['#ffd36b', '#6fd0ff'];
       el.innerHTML = `<div class="vst-rays"></div><div class="vst-flash"></div><div class="vst-rvbox"><div class="vst-rvk">¡${esc((s.newWord || 'NUEVO').toUpperCase())} ${esc((s.one || '').toUpperCase())}!</div><canvas width="600" height="600"></canvas><span class="vst-rar ${it.rar}" style="--rc:${R.c};--rg:${R.c}">${R.name}</span><h3>${esc(it.name)}</h3><p>${esc(it.how || it.desc || '')}</p>
-        <div class="vst-rvb">${[0, 1].map(p => `<button class="p" data-p="${p}" style="--pc:${pcs[p]}">Ponérselo a ${esc(pname(p))}</button>`).join('')}<button class="go" data-go>${queue.length ? 'Siguiente ›' : 'Seguir'}</button></div>${queue.length ? `<div class="vst-more">y ${queue.length} más por ver</div>` : ''}</div>`;
+        <div class="vst-rvb">${[...Array(Math.max(1, Math.min(2, cfg.nPlayers ? cfg.nPlayers() : 2))).keys()].map(p => `<button class="p" data-p="${p}" style="--pc:${pcs[p]}">Ponérselo a ${esc(pname(p))}</button>`).join('')}<button class="go" data-go>${queue.length ? 'Siguiente ›' : 'Seguir'}</button></div>${queue.length ? `<div class="vst-more">y ${queue.length} más por ver</div>` : ''}</div>`;
       document.body.appendChild(el);
       const cv = el.querySelector('canvas'), x = cv.getContext('2d'), t0 = performance.now(); let who = 0;
       const ch = cfg.charOf ? cfg.charOf(0) : null;
@@ -1198,6 +1223,410 @@ const Vest = (() => {
   // camino para mostrar estelas en las vistas previas (un ocho)
   function demo(t, W, Hh, k = 0.28) { const a = t * 1.6; return { x: W / 2 + Math.sin(a) * W * k, y: Hh / 2 + Math.sin(a * 2) * Hh * k * 0.45 }; }
   return { RAR, RORDER, AURA, TRAIL, MAT, create, drawAura, drawTrail, trailPush, trailReset, material, matTile, demo, glow, star, put, hueRgb };
+})();
+
+/* ===== 00k-net.js ===== */
+/* =========================================================================
+   JUEGO EN LÍNEA (lado del juego) — se copia como src/00k-net.js en cada juego.
+   Solo hace algo si GameHub abrió el juego para una partida en línea
+   ({ cmd: 'net' }). Suelto o en partidas normales, no toca nada.
+   · Anfitrión: el juego corre como siempre; las entradas de los jugadores de
+     otros aparatos llegan aquí (NetPlay.input(seat)) y él manda instantáneas
+     (30/s, canal sin orden) y eventos (canal confiable).
+   · Remoto («títere»): no simula; manda sus entradas (60/s) y dibuja con las
+     instantáneas interpoladas 100 ms atrás; efectos y sonidos por eventos.
+   Cada juego pone su adaptador en NetGame (ver ONLINE.md, F3):
+     NetGame = { seatsMax, readLocal(li), neutral(), snap(), apply(a, b, k), event(e), start(cfg) }
+   ========================================================================= */
+const NetPlay = (() => {
+  const embedded = (() => { try { return window.parent && window.parent !== window; } catch (e) { return true; } })();
+  let on = false, role = null, seats = [], mine = [], sid = null, ev = null, hostT = 0, inT = 0, snapN = 0;
+  const remote = {}, snaps = [], startSubs = [], msgSubs = [], evQ = [];
+  const noPred = (() => { try { return /[?&]nopred\b/.test(location.search) || /[?&]nopred\b/.test(window.parent.location.search); } catch (e) { return false; } })();
+  let lagMs = 100, offset = null, lagFixed = false, rtt = 80, pt = null, ptAt = 0;
+  // medidas (pruebas): cuadros dibujados, cuadros sin instantánea nueva para ese momento («hambre»), la racha más larga
+  // de hambre, saltos del reloj de dibujo hacia atrás, instantáneas recibidas / desordenadas / perdidas, tamaño (anfitrión)
+  const PS = { fr: 0, hungry: 0, hRun: 0, hMax: 0, hEp: 0, back: 0, rx: 0, ooo: 0, miss: 0, maxN: 0, lastPT: 0, lastAt: 0, szN: 0, szSum: 0, szMax: 0, ext: 0 }; // ext: cuadros adelantados (sin congelar)
+  function psReset() { for (const k in PS) PS[k] = 0; }
+  // colchón de interpolación que se ajusta solo: con red pareja, poquito (responde antes); con red a saltos, más (no tiembla).
+  let lastArr = 0, lastTm = 0, jit = 8, gap = 33;
+  function adapt(now, tm) {
+    if (lastArr && tm > lastTm) { const g = tm - lastTm, j = Math.abs((now - lastArr) - g); gap = gap * 0.9 + g * 0.1; jit = j > jit ? jit * 0.7 + j * 0.3 : jit * 0.98 + j * 0.02; }
+    lastArr = now; lastTm = tm;
+    if (!lagFixed) { const want = Math.min(400, Math.max(55, gap * 1.5 + jit * 3 + 8)); lagMs += (want - lagMs) * (want > lagMs ? 0.25 : 0.02); }
+  }
+  // reloj del anfitrión: lo que tardó la instantánea MÁS rápida de los últimos 2 s (sin atascos), con paso suave;
+  // así se reajusta solo si la red cambia (wifi ↔ datos) y no se queda pegado a un valor viejo
+  const offW = [];
+  function clock(now, off) {
+    offW.push(now, off); while (offW.length > 2 && now - offW[0] > 2000) offW.splice(0, 2);
+    let best = -Infinity; for (let i = 1; i < offW.length; i += 2) if (offW[i] > best) best = offW[i];
+    offset = offset == null ? best : offset + (best - offset) * (best > offset ? 0.3 : 0.08);
+  }
+  const G = () => (typeof NetGame !== 'undefined' ? NetGame : null);
+  function post(event, data) { if (!embedded) return; try { window.parent.postMessage(Object.assign({ hub: 'gamehub', source: GAME_META.id, event }, data || {}), '*'); } catch (e) { /* nada */ } }
+  // ch 'u' = sin orden (entradas, instantáneas) · 'r' = confiable (eventos, fin)
+  const STICKY = new Set(['cfg', 'res']), sticky = new Map();
+  function send(d, reliable, to) {
+    if (role === 'host' && reliable && (!to || to === '*') && d && STICKY.has(d.t)) { if (d.t !== 'cfg') d.c = gcfg ? gcfg.id : 0; sticky.set(d.t, { d, at: performance.now() }); }
+    post('net', { ch: reliable ? 'r' : 'u', to: to || (role === 'host' ? '*' : 'host'), d });
+  }
+  // ¿esto es de otra partida? (cada partida en línea tiene su número: cfg.id). Lo de una partida vieja que llega tarde se
+  // bota; si el anfitrión ya va en una nueva y aquí no llegó la cfg (se perdió en un bache), se pide otra vez
+  const otherMatch = c => role === 'client' && c != null && gateO && (!gcfg || c !== gcfg.id);
+  let cfgAskT = 0;
+  function needCfg() { const now = performance.now(); if (now - cfgAskT < 900) return; cfgAskT = now; send({ t: 'want', me: myInfo() }, true, 'host'); }
+  const gotOnce = new Set(); // mensajes que el anfitrión repite hasta que llegan (resultados): al juego, una sola vez
+  function onNet(d, from) {
+    if (!d) return;
+    if (d.t === 'in' && role === 'host') { takeInput(d, from); return; }
+    if (d.t === 's' && role === 'client') {
+      if (otherMatch(d.c)) { if (!gcfg || d.c > gcfg.id) needCfg(); return; }
+      const now = performance.now(); PS.rx++; if (d.n < PS.maxN) PS.ooo++; else { if (PS.maxN && d.n > PS.maxN + 1) PS.miss += d.n - PS.maxN - 1; PS.maxN = d.n; }
+      // por el canal sin orden pueden llegar desordenadas: van en su lugar (y la repetida se bota)
+      let i = snaps.length; while (i > 0 && snaps[i - 1].n > d.n) i--; if (i > 0 && snaps[i - 1].n === d.n) return;
+      if (i === snaps.length) { adapt(now, d.tm); clock(now, d.tm - now); }
+      Lost.ok(); snaps.splice(i, 0, { tm: d.tm, n: d.n, d: d.d, arr: now }); while (snaps.length > 40) snaps.shift(); return;
+    }
+    if (d.t === 'e' && role === 'client') { if (otherMatch(d.c)) return; const g = G(); if (g && g.event) for (const e of d.l) { try { g.event(e); } catch (err) { /* nada */ } } return; }
+    if (role === 'client' && d.t !== 'cfg' && STICKY.has(d.t)) { if (otherMatch(d.c)) return; const k = d.t + ':' + (d.c || 0); if (gotOnce.has(k)) return; gotOnce.add(k); }
+    for (const f of msgSubs) { try { f(d, from); } catch (e) { /* nada */ } }
+  }
+  /* entradas que llegan al anfitrión: cada cambio trae su número y los 3 anteriores (si uno se pierde, lo trae el siguiente);
+     van en fila y cada estado se ve al menos un cuadro (16 ms), así un toque corto nunca se pierde aunque lleguen juntos */
+  function takeInput(d, from) {
+    const now = performance.now(), R = remote[d.s] || (remote[d.s] = { q: 0, fila: [], at: 0, shown: 0, from });
+    R.at = now; R.from = from;
+    if (typeof d.q !== 'number') { R.fila = [{ i: d.i }]; return; } // (por si llega de una versión sin número)
+    const list = (Array.isArray(d.p) ? d.p : []).concat([[d.q, d.i]]).filter(x => Array.isArray(x) && typeof x[0] === 'number').sort((a, b) => a[0] - b[0]);
+    if (d.q < R.q - 1000) R.q = 0; // el remoto empezó de nuevo
+    for (const [q, i] of list) if (q > R.q) { R.q = q; R.fila.push({ i }); }
+    while (R.fila.length > 8) R.fila.shift();
+  }
+  function inputOf(seat) {
+    const R = remote[seat]; if (!R || !R.fila.length) return null; const now = performance.now();
+    if (R.fila.length > 1 && now - R.shown >= 16) { R.fila.shift(); R.shown = now; } else if (!R.shown) R.shown = now;
+    return R.fila[0].i;
+  }
+  if (embedded) addEventListener('message', e => {
+    const m = e.data; if (!m || m.hub !== 'gamehub' || e.source !== window.parent) return;
+    if (m.cmd === 'net') begin(m);
+    else if (m.cmd === 'netin') onNet(m.d, m.from);
+    else if (m.cmd === 'netoff') end();
+    else if (m.cmd === 'netrtt' && m.rtt > 0 && m.rtt < 3000) { rtt = m.rtt; Slow.set(m.via === 'relay', rtt); } // ida y vuelta hasta el anfitrión (lo mide GameHub) y por dónde va
+  });
+  function begin(m) {
+    end(); for (const k in slowLast) delete slowLast[k]; for (const k in lastIn) delete lastIn[k]; sticky.clear(); gotOnce.clear(); pt = null; on = true; role = m.role; seats = m.seats || []; mine = m.mine || []; sid = m.sid; ev = m.ev || null; snaps.length = 0; offset = null; offW.length = 0; snapN = 0;
+    // cada juego puede pedir su ritmo (instantáneas por segundo) y su colchón de interpolación
+    { const g = G(), hz = (g && g.rate) || 30; lagFixed = !!(g && g.lag); lagMs = (g && g.lag) || Math.max(100, Math.round(2.6 * 1000 / hz)); lastArr = 0; jit = 8; gap = 1000 / hz; if (role === 'host') { hostT = setInterval(hostTick, Math.round(1000 / hz)); post('netinfo', { slow: (g && g.slowKeys) || [] }); } else inT = setInterval(clientTick, 16); }
+    for (const f of startSubs) { try { f({ role, seats, mine, sid, ev }); } catch (err) { post('error', { msg: String(err && err.message || err) }); } }
+  }
+  // solo números, textos y listas simples (sin objetos del juego, que no viajan)
+  function clean(e) { const o = {}; for (const k in e) { const v = e[k]; const t = typeof v; if (t === 'number') o[k] = Math.round(v * 1000) / 1000; else if (t === 'string' || t === 'boolean') o[k] = v; else if (Array.isArray(v) && v.length < 40 && v.every(x => typeof x !== 'object' && typeof x !== 'function')) o[k] = v.slice(); } return o; }
+  function end() { clearInterval(hostT); clearInterval(inT); hostT = inT = 0; on = false; Lost.ok(); Slow.hide(); if (typeof clearTimeout === 'function') { clearTimeout(wtick); clearTimeout(askT); } pend = false; role = null; for (const k in remote) delete remote[k]; snaps.length = 0; evQ.length = 0; }
+  // anfitrión: instantánea + eventos acumulados
+  function hostTick() {
+    const g = G(); if (!g || !g.snap) return;
+    let d; try { d = g.snap(); } catch (e) { return; }
+    const c = gcfg ? gcfg.id : undefined, now = performance.now();
+    if (d) { const m = { t: 's', n: ++snapN, tm: now, c, d }; if (snapN % 10 === 1) { const z = JSON.stringify(m).length; PS.szN++; PS.szSum += z; PS.szMax = Math.max(PS.szMax, z); } send(m, false, '*'); }
+    if (evQ.length) send({ t: 'e', c, l: evQ.splice(0, evQ.length) }, true, '*');
+    for (const x of sticky.values()) if (now - x.at > 1500) { x.at = now; post('net', { ch: 'r', to: '*', d: x.d }); }
+  }
+  // remoto: las entradas de sus jugadores (cada 16 ms; si no cambian, cada 66 ms)
+  const lastIn = {};
+  function clientTick() {
+    const g = G(); if (!g || !g.readLocal) return; const now = performance.now();
+    if (gcfg && lastArr && now - lastArr > 1500) Lost.show();
+    mine.forEach((seat, li) => {
+      let i; try { i = g.readLocal(li); } catch (e) { return; }
+      const s = JSON.stringify(i), L = lastIn[seat] || (lastIn[seat] = { s: null, t: 0, q: 0, h: [] });
+      if (L.s === s && now - L.t < 66) return;
+      if (L.s !== s) { if (L.s !== null) { L.h.push([L.q, L.i]); if (L.h.length > 3) L.h.shift(); } L.q++; L.s = s; L.i = i; }
+      L.t = now; send({ t: 'in', s: seat, q: L.q, i, p: L.h.slice() }, false, 'host');
+    });
+  }
+  // remoto: al apretar o soltar algo, la entrada sale YA (no espera al próximo tick de 16 ms); después de que el juego la registró
+  const nowIn = () => { if (on && role === 'client') setTimeout(clientTick, 0); };
+  for (const ev of ['keydown', 'keyup', 'pointerdown', 'pointerup', 'touchstart', 'touchend']) addEventListener(ev, nowIn, { passive: true });
+  /* ---------- sala de espera, elección de personaje y arranque (común a los 4 juegos) ----------
+     NetPlay.gate({ me(li, id) → lo de este jugador local (personaje, pinta…); con id, con ESE personaje,
+                    pick: { key, what, list(li) → [{ id, name, sub, c1, c2, lock }], art(canvas, id, li), unique, extra() → lo que el anfitrión
+                    le manda a todos mientras eligen, lend(extra) → true si cambia la lista } (opcional),
+                    make(want, ev) → cfg de la partida (solo el anfitrión; want[puesto] = lo que mandó cada uno),
+                    apply(cfg) → arrancar la partida con esa cfg (todos) })
+     ev.chars: 'pick' → antes de arrancar, cada quien escoge su personaje en unos segundos (arranca apenas todos confirman);
+               'random' → a cada puesto le toca uno al azar, sin repetir (igual en todos los aparatos: sale del número de la partida);
+               otro → el que cada uno ya llevaba en ese juego.
+     Nadie arranca hasta que todos cargaron el juego (o pasan 25 s; el anfitrión puede «Empezar ya» a los 5 s).
+     «Otra partida»: NetPlay.again(f) → el anfitrión arma otra cfg (id+1) y todos la aplican (con los mismos personajes). */
+  let gateO = null, gcfg = null, want = {}, pend = false, t0 = 0, wtick = 0, askT = 0;
+  const PICK_MS = 20000;
+  let pickOn = false, sel = [], okL = [], pk = {}, pDead = 0, pAtLaunch = -1, pst = null, pLeft = -1, pSent = '', pSentAt = 0;
+  const P = () => gateO && gateO.pick;
+  const coarse = () => { try { return matchMedia('(hover: none) and (pointer: coarse)').matches; } catch (e) { return false; } };
+  const roster = li => { let L = []; try { L = (P().list(li) || []).filter(x => x && typeof x.id === 'string'); } catch (e) { L = []; } return L; };
+  // al azar, sin repetir y igual en todos los aparatos: una baraja que sale del número de la partida
+  function randId(seat, li) {
+    const L = roster(li); if (!L.length) return undefined;
+    let h = 2166136261; for (const ch of String(sid || 'x')) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+    const rnd = () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; };
+    const d = L.map(x => x.id); for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; }
+    const free = id => { const x = L.find(q => q.id === id); return x && !x.lock; };
+    return free(d[seat % d.length]) ? d[seat % d.length] : d.slice(seats.length).find(free) || d.find(free);
+  }
+  const chosen = li => (pickOn ? sel[li] : ev && ev.chars === 'random' && P() ? randId(mine[li], li) : undefined);
+  const myInfo = () => mine.map((seat, li) => { let m = null; try { m = gateO.me(li, chosen(li)); } catch (e) { m = null; } return { s: seat, m, ok: pickOn ? !!okL[li] : undefined }; });
+  const pickName = id => { const x = roster(0).find(q => q.id === id); return x ? x.name : ''; };
+  const okColor = c => (/^#[0-9a-f]{3,8}$/i.test(c || '') ? c : '#fff');
+  const Wait = (() => {
+    let el = null, pUI = null;
+    function show() {
+      if (el) return el; el = document.createElement('div'); el.id = 'netWait';
+      el.innerHTML = `<style>#netWait{position:fixed;inset:0;z-index:9000;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 30%,rgba(40,26,80,.9),rgba(5,4,16,.97));font-family:Nunito,system-ui,sans-serif;color:#eef3ff;padding:max(10px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) max(10px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));overflow:auto}
+#netWait .b{width:min(420px,100%);text-align:center;display:grid;gap:14px}#netWait h2{margin:0;font-size:clamp(20px,4.5vw,28px);font-weight:900;letter-spacing:.5px}
+#netWait .sp{width:46px;height:46px;margin:0 auto;border-radius:50%;border:4px solid rgba(255,255,255,.14);border-top-color:#5ad8ff;animation:nwS 0.9s linear infinite}@keyframes nwS{to{transform:rotate(360deg)}}
+#netWait ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}#netWait li{display:flex;align-items:center;gap:10px;padding:9px 14px;border-radius:12px;background:rgba(255,255,255,.06);font-weight:800}
+#netWait li i{width:12px;height:12px;border-radius:50%;flex:none}#netWait li span{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#netWait li b{font-size:13px;color:#8a97b8}#netWait li.ok b{color:#6ff0b0}
+#netWait button{justify-self:center;font:inherit;font-weight:900;border:0;border-radius:999px;padding:11px 22px;background:linear-gradient(#3dffa0,#18b870);color:#04210f;cursor:pointer}#netWait p{margin:0;color:#8a97b8;font-size:14px}
+#netWait.nwpick{background:radial-gradient(ellipse at 50% 30%,rgba(40,26,80,.95),rgba(5,4,16,.985))}#netWait .pk{width:100%;max-width:1100px;justify-self:center;align-self:center;margin:auto 0;display:grid;gap:clamp(8px,1.6vh,14px);text-align:left}
+#netWait .ph{display:flex;align-items:center;gap:12px}#netWait .ph h2{flex:1;font-size:clamp(18px,3.4vw,30px);letter-spacing:.06em;text-transform:uppercase;background:linear-gradient(180deg,#fff,#d4b3ff 60%,#ff9be6);-webkit-background-clip:text;background-clip:text;color:transparent}
+#netWait .cd{position:relative;width:clamp(42px,6vw,58px);aspect-ratio:1;flex:none;display:grid;place-items:center;font-weight:900;font-size:clamp(16px,2.4vw,22px)}#netWait .cd svg{position:absolute;inset:0;transform:rotate(-90deg)}#netWait .cd circle{fill:none;stroke-width:4}#netWait .cd .bg{stroke:rgba(255,255,255,.12)}#netWait .cd .fg{stroke:#ffd36b;stroke-linecap:round;transition:stroke-dashoffset .25s linear}#netWait .cd.hot{color:#ff8a8a}#netWait .cd.hot .fg{stroke:#ff6f8a}
+#netWait .pps{display:grid;gap:clamp(8px,1.6vw,16px);grid-template-columns:repeat(var(--n,1),minmax(0,1fr))}
+#netWait .pp{border-radius:18px;padding:clamp(8px,1.4vw,14px);background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.1);display:grid;gap:clamp(6px,1.2vh,10px);align-content:start;box-shadow:inset 0 3px 0 var(--pc)}
+#netWait .pp.done{border-color:color-mix(in srgb,var(--pc) 70%,transparent);background:color-mix(in srgb,var(--pc) 10%,rgba(255,255,255,.04))}
+#netWait .pn{display:flex;align-items:center;gap:8px;font-weight:900;font-size:clamp(13px,1.8vw,16px)}#netWait .pn i{width:12px;height:12px;border-radius:50%;background:var(--pc);box-shadow:0 0 10px var(--pc)}#netWait .pn small{margin-left:auto;color:#8a97b8;font-weight:800;font-size:12px}
+#netWait .gr{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--cs,clamp(58px,7.6vw,86px)),1fr));gap:clamp(4px,.8vw,8px)}
+#netWait .ch{position:relative;justify-self:stretch;display:grid;justify-items:center;gap:2px;padding:6px 3px 5px;border-radius:14px;background:rgba(255,255,255,.05);border:2px solid transparent;color:#eef3ff;font-weight:800;font-size:clamp(10.5px,1.25vw,12.5px);line-height:1.1;transition:transform .12s,background .12s;box-shadow:none}
+#netWait .ch canvas{width:var(--cv,clamp(38px,5.6vw,64px));height:var(--cv,clamp(38px,5.6vw,64px));border-radius:50%;background:radial-gradient(circle at 50% 40%,var(--c1),var(--c2));box-shadow:0 4px 14px rgba(0,0,0,.4)}
+#netWait .ch span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#netWait .ch:hover{background:rgba(255,255,255,.1)}#netWait .ch.on{border-color:var(--pc);background:color-mix(in srgb,var(--pc) 22%,rgba(255,255,255,.04));transform:translateY(-2px)}#netWait .ch.on canvas{box-shadow:0 0 0 2px #fff,0 0 22px var(--c1)}
+#netWait .ch[disabled]{opacity:.35;cursor:default}#netWait .ch em{position:absolute;top:3px;right:5px;font-style:normal;font-size:12px}
+#netWait .pf{display:flex;align-items:center;gap:10px;min-height:44px}#netWait .pf div{flex:1;min-width:0;display:grid}#netWait .pf b{font-size:clamp(15px,2vw,19px);font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#netWait .pf small{color:#a9b3d6;font-weight:700;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#netWait .pf button{flex:none;padding:10px 18px;font-size:15px}#netWait .pf button.no{background:rgba(255,255,255,.12);color:#eef3ff}
+#netWait .ps{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}#netWait .ps span{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.07);font-weight:800;font-size:12.5px;color:#cdd5ee}#netWait .ps span i{width:9px;height:9px;border-radius:50%}#netWait .ps span.ok{color:#6ff0b0}
+#netWait .pw{text-align:center;color:#a9b3d6;font-weight:800;font-size:14px;padding:12px}
+@media (max-height:430px){#netWait .ph h2{font-size:17px}#netWait .gr{grid-template-columns:repeat(auto-fill,minmax(var(--csm,52px),1fr))}#netWait .ch canvas{width:var(--cvm,34px);height:var(--cvm,34px)}#netWait .ch{padding:3px 2px;font-size:10px}#netWait .pf{min-height:36px}#netWait .pf button{padding:7px 14px;font-size:14px}#netWait .pp{padding:7px 8px;gap:5px}}
+@media (prefers-reduced-motion:reduce){#netWait .ch{transition:none}}</style>
+<div class="b"><div class="sp"></div><h2>Preparando la partida…</h2><ul></ul><p></p><button hidden>Empezar ya</button></div>`;
+      document.body.appendChild(el); el.querySelector('.b button').onclick = () => launch(); return el;
+    }
+    function list(ready, note, canGo) {
+      const e = show(); if (pUI) return; e.querySelector('ul').innerHTML = '';
+      seats.forEach((s, i) => { const li = document.createElement('li'), ok = ready.includes(i); li.className = ok ? 'ok' : ''; li.innerHTML = '<i></i><span></span><b></b>'; li.querySelector('i').style.background = okColor(s.color); li.querySelector('span').textContent = s.name || 'J' + (i + 1); li.querySelector('b').textContent = ok ? 'listo ✓' : 'cargando…'; e.querySelector('ul').appendChild(li); });
+      e.querySelector('p').textContent = note || ''; e.querySelector('.b button').hidden = !canGo;
+    }
+    // aviso sin lista: «El anfitrión elige el nivel…» (se quita solo cuando llega la partida)
+    function msg(title, note) { const e = show(); pickOff(); e.querySelector('h2').textContent = title || ''; e.querySelector('ul').innerHTML = ''; e.querySelector('p').textContent = note || ''; e.querySelector('.b button').hidden = true; }
+    /* --- elegir personaje: una columna por jugador de este aparato (con el mouse, el dedo o sus teclas) y abajo, cómo va cada uno --- */
+    function pickShow() {
+      const e = show(); if (pUI) return; const Q = P(), what = (Q && Q.what) || 'tu personaje';
+      e.querySelector('.b').style.display = 'none';
+      const box = document.createElement('div'); box.className = 'pk';
+      box.innerHTML = `<div class="ph"><h2></h2><div class="cd"><svg viewBox="0 0 48 48"><circle class="bg" cx="24" cy="24" r="21"/><circle class="fg" cx="24" cy="24" r="21" stroke-dasharray="132" stroke-dashoffset="0"/></svg><span>·</span></div></div><div class="pps" style="--n:${Math.max(1, mine.length)}"></div><div class="ps"></div>`;
+      box.querySelector('h2').textContent = 'Elige ' + what;
+      const pps = box.querySelector('.pps');
+      if (!mine.length) { const w = document.createElement('div'); w.className = 'pw'; w.textContent = `Esta vez te toca mirar: los demás eligen ${what}…`; pps.appendChild(w); }
+      const cols = [];
+      mine.forEach((seat, li) => {
+        const S = seats[seat] || {}, L = roster(li), pp = document.createElement('div'); pp.className = 'pp'; pp.style.setProperty('--pc', okColor(S.color));
+        pp.innerHTML = `<div class="pn"><i></i><span></span><small></small></div><div class="gr"></div><div class="pf"><div><b></b><small></small></div><button>¡Listo!</button></div>`;
+        pp.querySelector('.pn span').textContent = S.name || 'J' + (seat + 1);
+        pp.querySelector('.pn small').textContent = mine.length > 1 && !coarse() ? (li ? 'teclas J L I K · O' : 'teclas A D W S · E') : '';
+        const gr = pp.querySelector('.gr'), btns = [];
+        if (L.length <= 6) { gr.style.setProperty('--cs', 'clamp(76px,10.5vw,118px)'); gr.style.setProperty('--cv', 'clamp(54px,7.8vw,88px)'); gr.style.setProperty('--csm', '66px'); gr.style.setProperty('--cvm', '48px'); }
+        for (const it of L) {
+          const b = document.createElement('button'); b.className = 'ch'; b.dataset.id = it.id; b.style.setProperty('--c1', okColor(it.c1)); b.style.setProperty('--c2', okColor(it.c2 || it.c1));
+          const cv = document.createElement('canvas'); cv.width = cv.height = 128; b.appendChild(cv); const sp = document.createElement('span'); sp.textContent = it.name; b.appendChild(sp);
+          if (it.lock) { b.disabled = true; const em = document.createElement('em'); em.textContent = '🔒'; b.appendChild(em); b.title = 'Todavía no lo tienes'; }
+          try { if (Q.art) Q.art(cv, it.id, li); else { const x = cv.getContext('2d'); x.fillStyle = 'rgba(255,255,255,.92)'; x.font = '900 60px Nunito,system-ui,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText((it.name || '?')[0], 64, 68); } } catch (er) { /* sin dibujo: queda el color */ }
+          b.onclick = () => choose(li, it.id); gr.appendChild(b); btns.push(b);
+        }
+        pp.querySelector('.pf button').onclick = () => confirm(li);
+        pps.appendChild(pp); cols.push({ pp, btns, L });
+      });
+      e.appendChild(box); e.classList.add('nwpick'); pUI = { box, cols };
+      pickDraw();
+    }
+    function pickOff() { if (!pUI) return; pUI.box.remove(); pUI = null; if (el) el.classList.remove('nwpick'); if (el) el.querySelector('.b').style.display = ''; }
+    // pinta el estado: lo escogido, quién ya está listo, qué está tomado (si no se puede repetir) y cuánto falta
+    function pickDraw() {
+      if (!pUI) return; const Q = P(), uniq = Q && Q.unique, st = pst || [];
+      const takenBy = (id, seat) => { for (let i = 0; i < seats.length; i++) if (i !== seat && st[i] && st[i][1] && st[i][0] === id) return seats[i].name || 'J' + (i + 1); for (let k = 0; k < mine.length; k++) if (mine[k] !== seat && okL[k] && sel[k] === id) return seats[mine[k]].name || ''; return ''; };
+      pUI.cols.forEach((c, li) => {
+        const seat = mine[li], ok = !!okL[li], id = sel[li], it = c.L.find(x => x.id === id);
+        c.pp.classList.toggle('done', ok);
+        for (const b of c.btns) { const tk = uniq ? takenBy(b.dataset.id, seat) : ''; const lock = c.L.find(x => x.id === b.dataset.id).lock; b.classList.toggle('on', b.dataset.id === id); b.disabled = !!lock || (!!tk && b.dataset.id !== id) || ok && b.dataset.id !== id; b.title = tk ? 'Ya lo tiene ' + tk : lock ? 'Todavía no lo tienes' : ''; }
+        c.pp.querySelector('.pf b').textContent = it ? it.name : '—'; c.pp.querySelector('.pf small').textContent = ok ? '¡Listo! Esperando a los demás…' : it ? it.sub || '' : '';
+        const bt = c.pp.querySelector('.pf button'); bt.textContent = ok ? 'Cambiar' : '¡Listo!'; bt.className = ok ? 'no' : '';
+      });
+      const ps = pUI.box.querySelector('.ps'); ps.innerHTML = '';
+      seats.forEach((s, i) => { const x = st[i] || [], k = mine.indexOf(i), ld = k >= 0 || x[2], ok = k >= 0 ? okL[k] : x[1], id = k >= 0 ? sel[k] : x[0];
+        const sp = document.createElement('span'); sp.className = ok ? 'ok' : ''; sp.innerHTML = '<i></i>'; sp.querySelector('i').style.background = okColor(s.color);
+        sp.appendChild(document.createTextNode(`${s.name || 'J' + (i + 1)} · ${!ld ? 'cargando…' : ok ? (pickName(id) || 'listo') + ' ✓' : 'eligiendo…'}`)); ps.appendChild(sp); });
+      const cd = pUI.box.querySelector('.cd'), left = pLeft;
+      cd.querySelector('span').textContent = left >= 0 ? Math.ceil(left / 1000) : '·'; cd.classList.toggle('hot', left >= 0 && left < 5500);
+      cd.querySelector('.fg').setAttribute('stroke-dashoffset', left >= 0 ? String(132 * (1 - Math.min(1, left / PICK_MS))) : '0');
+    }
+    return { list, msg, pickShow, pickDraw, pickRe() { if (!pUI) return; pickOff(); pickShow(); }, get picking() { return !!pUI; }, cols: () => (pUI ? pUI.cols : []), hide() { pUI = null; if (el) { el.remove(); el = null; } } };
+  })();
+  // aviso suave si el anfitrión deja de mandar (salió de la app, se le fue la señal): se quita solo al volver
+  const Lost = (() => {
+    let el = null;
+    return {
+      show() { if (el) return; el = document.createElement('div'); el.id = 'netLost'; el.setAttribute('role', 'status');
+        el.innerHTML = '<style>#netLost{position:fixed;left:50%;top:max(10px,env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:8999;display:flex;align-items:center;gap:10px;max-width:calc(100% - 24px);padding:9px 16px;border-radius:999px;background:rgba(6,10,22,.86);color:#eef3ff;font:800 14px Nunito,system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.4);pointer-events:none}#netLost i{width:14px;height:14px;flex:none;border-radius:50%;border:3px solid rgba(255,255,255,.18);border-top-color:#ffd36b;animation:nlS .9s linear infinite}@keyframes nlS{to{transform:rotate(360deg)}}</style><i></i><span>Esperando al anfitrión… (si salió de la app, la partida sigue cuando vuelva)</span>';
+        document.body.appendChild(el); },
+      ok() { if (el) { el.remove(); el = null; } },
+    };
+  })();
+  // aviso chiquito si la conexión va lenta (por el relevo, o ping alto): para saber que el problema es la red
+  const Slow = (() => {
+    let el = null, bad = 0;
+    function set(relay, ms) {
+      bad = relay || ms > 350 ? bad + 1 : 0;
+      if (bad < 3 || !on || role !== 'client') { if (el) { el.remove(); el = null; } return; }
+      if (!el) { el = document.createElement('div'); el.id = 'netSlow'; el.innerHTML = '<style>#netSlow{position:fixed;right:max(8px,env(safe-area-inset-right,0px));top:max(8px,env(safe-area-inset-top,0px));z-index:8998;padding:4px 10px;border-radius:999px;background:rgba(6,10,22,.7);color:#ffd36b;font:800 12px Nunito,system-ui,sans-serif;pointer-events:none;opacity:.9}</style><span></span>'; document.body.appendChild(el); }
+      el.querySelector('span').textContent = (relay ? 'Red lenta · por relevo · ' : 'Red lenta · ') + Math.round(ms) + ' ms';
+    }
+    return { set, hide() { bad = 0; if (el) { el.remove(); el = null; } } };
+  })();
+  /* --- elegir: lo de este aparato --- */
+  function choose(li, id) {
+    if (!pickOn || okL[li] || gcfg) return; const it = roster(li).find(x => x.id === id); if (!it || it.lock) return;
+    if (P().unique && Wait.picking) { const st = pst || []; if (seats.some((s, i) => i !== mine[li] && ((st[i] && st[i][1] && st[i][0] === id) || (mine.indexOf(i) >= 0 && okL[mine.indexOf(i)] && sel[mine.indexOf(i)] === id)))) return; }
+    sel[li] = id; pickSend();
+  }
+  function confirm(li) { if (!pickOn || gcfg || !sel[li]) return; if (!okL[li] && P().unique && takenOther(li, sel[li])) return; okL[li] = !okL[li]; pickSend(); }
+  const takenOther = (li, id) => { const st = pst || []; return seats.some((s, i) => i !== mine[li] && ((st[i] && st[i][1] && st[i][0] === id) || (mine.indexOf(i) >= 0 && okL[mine.indexOf(i)] && sel[mine.indexOf(i)] === id))); };
+  function pickSend() {
+    if (role === 'host') { for (const x of myInfo()) { want[x.s] = x.m || {}; pk[x.s] = { id: sel[mine.indexOf(x.s)], ok: !!x.ok }; } hostPst(true); }
+    else send({ t: 'want', me: myInfo() }, true, 'host');
+    Wait.pickDraw();
+  }
+  // anfitrión: cómo va la elección, para todos (al cambiar algo, y una vez por segundo por si se perdió)
+  function hostPst(force) {
+    const now = performance.now(); pLeft = pDead ? Math.max(0, pDead - now) : -1;
+    pst = seats.map((s, i) => [pk[i] ? pk[i].id || '' : '', pk[i] && pk[i].ok ? 1 : 0, want[i] ? 1 : 0]);
+    const j = JSON.stringify(pst); if (force || j !== pSent || now - pSentAt > 1000) { pSent = j; pSentAt = now; let extra; try { extra = P().extra ? P().extra() : undefined; } catch (e) { /* nada */ } send({ t: 'pst', st: pst, left: Math.round(pLeft), x: extra }, true, '*'); }
+    Wait.pickDraw();
+  }
+  // teclas mientras se elige (J1: A D W S y E; J2: J L I K u O, o las flechas y Enter): que no le lleguen al juego de atrás
+  addEventListener('keydown', e => {
+    if (!Wait.picking || e.repeat && /^(e|o|enter| )$/i.test(e.key)) { if (Wait.picking) { e.preventDefault(); e.stopPropagation(); } return; }
+    const k = e.key.length === 1 ? e.key.toLowerCase() : e.key, K1 = { a: -1, d: 1, w: 'u', s: 'd', e: 'ok', f: 'ok', ' ': 'ok' }, K2 = { j: -1, l: 1, i: 'u', k: 'd', o: 'ok', ArrowLeft: -1, ArrowRight: 1, ArrowUp: 'u', ArrowDown: 'd', Enter: 'ok' };
+    let li = -1, a; if (k in K1) { li = 0; a = K1[k]; } else if (k in K2) { li = mine.length > 1 ? 1 : 0; a = K2[k]; }
+    e.stopPropagation(); if (li < 0) return; e.preventDefault(); const c = Wait.cols()[li]; if (!c || !c.L.length) return;
+    if (a === 'ok') { confirm(li); return; }
+    if (okL[li]) return;
+    const free = c.btns.filter(b => !b.disabled || b.dataset.id === sel[li]), cur = Math.max(0, c.btns.findIndex(b => b.dataset.id === sel[li]));
+    const row0 = c.btns[0].offsetTop, per = Math.max(1, c.btns.filter(b => b.offsetTop === row0).length), step = a === 'u' ? -per : a === 'd' ? per : a;
+    for (let n = cur + step, t = 0; t < c.btns.length; n += Math.sign(step), t++) { const i = (n + c.btns.length) % c.btns.length; if (free.includes(c.btns[i])) { choose(li, c.btns[i].dataset.id); break; } }
+  }, true);
+  function launch() {
+    if (!pend || !gateO) return; pend = false; clearTimeout(wtick); pAtLaunch = pDead ? Math.round(pDead - performance.now()) : -1;
+    let c = null; try { c = gateO.make(want, ev || {}); } catch (e) { post('error', { msg: 'make: ' + (e && e.message) }); }
+    if (!c) return; gcfg = Object.assign({ id: 1 }, c); Wait.hide(); send({ t: 'cfg', cfg: gcfg }, true, '*');
+    try { gateO.apply(gcfg); } catch (e) { post('error', { msg: 'apply: ' + (e && e.message) }); }
+  }
+  startSubs.push(o => {
+    if (!gateO) return; gcfg = null; want = {}; clearTimeout(wtick); clearTimeout(askT);
+    pickOn = !!(ev && ev.chars === 'pick' && P() && roster(0).length > 1); pk = {}; pDead = 0; pst = null; pLeft = -1; pSent = ''; okL = mine.map(() => false);
+    // de entrada queda marcado el de siempre (si está abierto); cada quien lo cambia y confirma
+    sel = mine.map((s, li) => { if (!pickOn) return undefined; const L = roster(li), cur = (() => { try { return (gateO.me(li) || {})[P().key]; } catch (e) { return undefined; } })(); const ok = id => L.some(x => x.id === id && !x.lock); return ok(cur) ? cur : (L.find(x => !x.lock) || {}).id; });
+    if (pickOn && P().unique) for (let k = 1; k < sel.length; k++) if (sel.slice(0, k).includes(sel[k])) sel[k] = (roster(k).find(x => !x.lock && !sel.includes(x.id)) || {}).id || sel[k];
+    if (o.role === 'host') {
+      pend = true; t0 = performance.now(); for (const x of myInfo()) { want[x.s] = x.m || {}; if (pickOn) pk[x.s] = { id: sel[mine.indexOf(x.s)], ok: false }; }
+      if (pickOn) Wait.pickShow();
+      const tick = () => { if (!pend || !on) return; const ready = Object.keys(want).map(Number), all = ready.length >= seats.length, now = performance.now(), el = now - t0;
+        if (pickOn) {
+          if (!pDead && (all || el > 25000)) pDead = now + PICK_MS;
+          const allOk = seats.every((s, i) => pk[i] && pk[i].ok); hostPst(false);
+          if ((all && allOk) || (pDead && now >= pDead)) { launch(); return; }
+          wtick = setTimeout(tick, 250); return;
+        }
+        Wait.list(ready, all ? '¡Todos listos!' : 'Esperando a que todos carguen el juego…', el > 5000); send({ t: 'wait', ready }, true, '*');
+        if (all || el > 25000) launch(); else wtick = setTimeout(tick, 250); };
+      tick();
+    } else {
+      if (pickOn) Wait.pickShow(); else Wait.list([], 'Esperando al anfitrión…', false);
+      const ask = () => { if (!gcfg && on && role === 'client') { send({ t: 'want', me: myInfo() }, true, 'host'); askT = setTimeout(ask, 1500); } }; ask();
+    }
+  });
+  msgSubs.push(d => {
+    if (!gateO || !d) return;
+    if (d.t === 'cfg' && role === 'client' && d.cfg && typeof d.cfg.id === 'number' && (!gcfg || d.cfg.id > gcfg.id)) { gcfg = d.cfg; snaps.length = 0; pt = null; Wait.hide(); try { gateO.apply(gcfg); } catch (e) { post('error', { msg: 'apply: ' + (e && e.message) }); } }
+    if (d.t === 'wait' && role === 'client' && !gcfg && Array.isArray(d.ready)) { if (pickOn) Wait.pickShow(); else Wait.list(d.ready, 'Esperando a que todos carguen el juego…', false); }
+    if (d.t === 'pst' && role === 'client' && !gcfg && pickOn && Array.isArray(d.st)) {
+      pst = d.st.slice(0, seats.length).map(x => (Array.isArray(x) ? [okId(x[0]), x[1] ? 1 : 0, x[2] ? 1 : 0] : ['', 0, 0])); pLeft = typeof d.left === 'number' ? d.left : -1;
+      // lo que el anfitrión le cuenta a la sala (por ejemplo, los personajes que presta): si cambia la lista, se vuelve a armar
+      try { if (d.x && P().lend && P().lend(d.x)) Wait.pickRe(); } catch (e) { /* nada */ }
+      // el anfitrión no aceptó el «listo» (otro ya tenía ese personaje): se vuelve a elegir
+      let back = false; mine.forEach((s, li) => { if (okL[li] && pst[s] && pst[s][2] && !pst[s][1] && pst[s][0] === sel[li] && P().unique && takenOther(li, sel[li])) { okL[li] = false; back = true; } });
+      Wait.pickShow(); Wait.pickDraw(); if (back) send({ t: 'want', me: myInfo() }, true, 'host');
+    }
+    if (d.t === 'want' && role === 'host') {
+      if (Array.isArray(d.me)) for (const x of d.me) { const s = +x.s; if (!(s >= 0 && s < seats.length) || mine.includes(s)) continue; const m = x.m && typeof x.m === 'object' ? x.m : {};
+        if (pickOn && pend) { const id = okId(m[P().key]), known = roster(0).some(q => q.id === id); let ok = !!x.ok && known;
+          if (ok && P().unique && seats.some((q, i) => i !== s && pk[i] && pk[i].ok && pk[i].id === id)) ok = false; // ya lo tiene otro: el primero que confirmó se lo queda
+          want[s] = m; pk[s] = { id: known ? id : '', ok }; hostPst(true); }
+        else if (!want[s]) want[s] = m; }
+      if (gcfg) send({ t: 'cfg', cfg: gcfg }, true, '*');
+    }
+  });
+  function again(f) { if (role !== 'host' || !gcfg || !gateO) return; const c = f ? f(gcfg) : gcfg; gcfg = Object.assign({}, c, { id: gcfg.id + 1 }); sticky.delete('res'); send({ t: 'cfg', cfg: gcfg }, true, '*'); try { gateO.apply(gcfg); } catch (e) { post('error', { msg: 'apply: ' + (e && e.message) }); } }
+  // textos e identificadores que llegan de otro aparato: solo lo simple
+  const okId = v => (typeof v === 'string' && v.length < 40 && /^[\w.-]*$/.test(v) ? v : '');
+  // partes «lentas» de la instantánea: solo viajan si cambiaron (y al menos una vez por segundo, por si se perdió una)
+  const slowLast = {};
+  function slow(k, v, ms = 1000) { if (v === undefined) return undefined; const j = JSON.stringify(v), now = performance.now(), L = slowLast[k]; if (L && L.j === j && now - L.t < ms) return undefined; slowLast[k] = { j, t: now }; return v; }
+  return {
+    gate(o) { gateO = o; }, again, get cfg() { return gcfg; }, okId, slow,
+    // (pruebas) cómo va la elección de personaje
+    get pickState() { return { on: pickOn, sel: sel.slice(), ok: okL.slice(), pk: JSON.parse(JSON.stringify(pk)), left: pLeft, pend, atLaunch: pAtLaunch }; },
+    notice(title, note) { if (on) Wait.msg(title, note); }, noticeOff() { Wait.hide(); },
+    get on() { return on; }, get role() { return role; }, get isHost() { return on && role === 'host'; }, get isClient() { return on && role === 'client'; },
+    get seats() { return seats; }, get mine() { return mine; }, get sid() { return sid; }, get ev() { return ev; },
+    // ¿este puesto se juega en este aparato? y con qué jugador local (0 o 1)
+    local(seat) { const k = mine.indexOf(seat); return k; },
+    // anfitrión: la entrada del puesto remoto (o neutra si dejó de llegar)
+    input(seat) { const r = remote[seat]; const g = G(); if (!r || performance.now() - r.at > 500) return g && g.neutral ? g.neutral() : null; return inputOf(seat); },
+    // el juego avisa eventos (golpes, sonidos, efectos) para los remotos
+    event(e) { if (on && role === 'host') { evQ.push(clean(e)); if (evQ.length > 200) evQ.splice(0, evQ.length - 200); } },
+    // remoto: las dos instantáneas alrededor del momento a dibujar y cuánto avanzar entre ellas (0..1)
+    sample() {
+      if (!snaps.length) return null;
+      // si el dibujo se salta instantáneas, lo «lento» que traían (solo viaja cuando cambia) pasa a la que sí se usa
+      const sk = G() && G().slowKeys; if (sk && snaps.length > 1) { for (let i = 1; i < snaps.length; i++) { const p = snaps[i - 1], c = snaps[i]; if (p._used) continue; for (const k of sk) if (p.d[k] !== undefined && c.d[k] === undefined) c.d[k] = p.d[k]; } } if (snaps.length === 1 || offset == null) { const s = snaps[snaps.length - 1]; return { a: s.d, b: s.d, k: 1 }; }
+      // reloj de dibujo: avanza con el tiempo real y se acerca a «ahora − colchón» cambiando un poco la velocidad (entre
+      // 0,75× y 1,1×) en vez de saltar: los saltos (sobre todo hacia atrás, cuando el colchón crece) se ven como tirones.
+      // Si no hay instantánea para ese momento, sigue un poquito más allá de la última con el mismo movimiento (hasta EX ms:
+      // con datos malos, un bache corto ya no congela a los demás) y después se queda quieto hasta que llegue la siguiente.
+      const nowF = performance.now(), target = nowF + offset - lagMs, last = snaps[snaps.length - 1].tm;
+      if (pt == null || Math.abs(target - pt) > 600) pt = target;
+      else { const dt = Math.min(100, Math.max(0, nowF - ptAt)), err = target - pt; pt += dt + Math.max(-0.25 * dt, Math.min(0.1 * dt, err * 0.1)); }
+      ptAt = nowF;
+      PS.fr++; if (PS.lastPT && pt < PS.lastPT - 1) PS.back++;
+      const EX = snaps.length > 1 ? Math.min(140, Math.max(50, gap * 2.5)) : 0;
+      if (pt > last + EX) { PS.hungry++; if (!PS.hRun) { PS.hRun = nowF; PS.hEp++; } PS.hMax = Math.max(PS.hMax, nowF - PS.hRun); pt = last + EX; } else PS.hRun = 0;
+      PS.lastPT = pt; const t = pt;
+      if (t > last && snaps.length > 1) { // adelantar: las dos últimas, k > 1 (cada juego lo usa como interpolación; tope 2)
+        PS.ext++; const a = snaps[snaps.length - 2], b = snaps[snaps.length - 1], span = b.tm - a.tm;
+        const k = span > 8 ? Math.min(2, 1 + (t - b.tm) / span) : 1; return { a: a.d, b: b.d, k, dt: span / 1000, ex: true };
+      }
+      for (let i = snaps.length - 1; i > 0; i--) { const a = snaps[i - 1], b = snaps[i]; if (a.tm <= t) { const k = b.tm > a.tm ? Math.min(1, Math.max(0, (t - a.tm) / (b.tm - a.tm))) : 1; return { a: a.d, b: b.d, k, dt: (b.tm - a.tm) / 1000 }; } }
+      return { a: snaps[0].d, b: snaps[0].d, k: 1 };
+    },
+    set lag(ms) { lagMs = ms; lagFixed = true; }, get lag() { return lagMs; },
+    get stats() { return Object.assign({ lag: Math.round(lagMs), jit: Math.round(jit), sz: PS.szN ? Math.round(PS.szSum / PS.szN) : 0 }, PS); }, statsReset: psReset,
+    // predicción del personaje propio (remoto): la instantánea más nueva (con su hora de llegada) y el ping al anfitrión
+    latest() { return snaps.length ? snaps[snaps.length - 1] : null; }, get rtt() { return rtt; },
+    // ¿predecir? (con ?nopred se apaga, para comparar)
+    get pred() { return on && role === 'client' && !noPred; },
+    send, onStart(f) { startSubs.push(f); }, onMsg(f) { msgSubs.push(f); },
+    // fin de la partida en línea (lo dice el anfitrión): resultado para todos
+    finish(res) { if (on && role === 'host') send({ t: 'fin', res }, true, '*'); },
+  };
 })();
 
 /* ===== 01-core.js ===== */
@@ -1381,7 +1810,7 @@ function emptyInput() { return { left: false, right: false, jump: false, stick: 
 /* ---------- identidad del juego (para cuando haga parte de una colección) ----------
    Todo lo guardado usa el prefijo «tya_». Si el juego corre dentro de otra página
    (un lanzador con varios juegos), avisa de lo importante con postMessage. */
-const GAME_META = { id: 'tira-y-afloja', name: 'Tira y Afloja', version: '0.28', storagePrefix: 'tya_', players: 2 };
+const GAME_META = { id: 'tira-y-afloja', name: 'Tira y Afloja', version: '0.29', storagePrefix: 'tya_', players: 2 };
 const Platform = {
   embedded: (() => { try { return window.parent && window.parent !== window; } catch (e) { return true; } })(),
   emit(event, data = {}) {
@@ -6483,7 +6912,31 @@ const Game = (() => {
   }
 
   /* ---------------- actualización ---------------- */
+  // en línea, remoto: no simula; aplica lo que manda el anfitrión y anima los cuerpos aquí
+  function clientUpdate(realDt) {
+    G.t += realDt;
+    NetGame.clientStep(realDt);
+    const [A, B] = G.players;
+    A.animate(realDt, G, B.alive ? B : null, G.t); B.animate(realDt, G, A.alive ? A : null, G.t);
+    G.pellets.forEach(pl => { pl.t = (pl.t || 0) + realDt; }); if (G.golden) G.golden.t = (G.golden.t || 0) + realDt;
+    FX.update(realDt); updateCamera(realDt);
+    if (G.rope.visible && G.state === 'play') { Sound.setTension(G.rope.strain, true); const reelP = G.players.find(p => p.pulling), reelR = G.players.find(p => p.releasing); Sound.setReel(reelP || reelR ? 1 : 0, !!reelP); } else Sound.silenceLoops();
+  }
+  // en línea: los dos de la sala con sus sabores y accesorios; nada de la máquina ni de ventajas
+  function startNet(c) {
+    G.net = true; G.daily = null; G.campBoss = null; Fiesta.force(null);
+    G.flavors = c.flavors.slice(); G.winsNeeded = c.wins || 3;
+    // campaña en línea: una sala (G.campStage) o el jefe de una zona
+    const st = c.mode === 'campana' && c.stage ? Campaign.stages().find(s => s.id === c.stage) : null;
+    if (st && st.type === 'boss') { G.campStage = st.id; G.jefeId = st.jefe; G.campBoss = st.zone; startMatch('jefe', false, (Jefes.BY[st.jefe] || Jefes.LIST[0]).arena, false); }
+    else if (st) { G.campStage = st.id; startMatch('campana', false, 'campana', false); }
+    else startMatch(c.mode, false, c.arena || 'random', !!c.fiesta); // Modo Fiesta: una sorpresa por ronda (la sortea el anfitrión)
+    const S = typeof NetPlay !== 'undefined' ? NetPlay.seats : [];
+    G.players.forEach((p, i) => { if (S[i] && S[i].name) p.name = String(S[i].name).slice(0, 14); if (c.accs && c.accs[i]) p.acc = c.accs[i]; });
+    G.handicap = [0, 0];
+  }
   function update(realDt) {
+    if (G.net && typeof NetPlay !== 'undefined' && NetPlay.isClient && G.state !== 'attract') return clientUpdate(realDt);
     G.t += realDt;
     if (G.state === 'replay') { G.stateT += realDt; stateLogic(realDt); FX.update(realDt); return; }
     G.stateT += realDt;
@@ -6598,6 +7051,7 @@ const Game = (() => {
     } else if (S === 'matchEnd') {
       if (G.quiet) { if (G.stateT > 1.5) startAttract(); }
       else if (G.stateT > 2.6 && G.onMatchEnd && !G.matchReported) {
+        if (G.net && typeof NetPlay !== 'undefined' && NetPlay.isHost) NetGame.results(results());
         G.matchReported = true;
         G.onMatchEnd(results());
       }
@@ -6686,6 +7140,9 @@ const Game = (() => {
     return {
       mode: G.mode, winner: G.lastWinner, wins: G.wins.slice(), points: G.points.slice(),
       stats: G.players.map(p => Object.assign({}, p.stats)), names: G.players.map(p => p.name), vsBot: G.vsBot,
+      // en línea: sala de la campaña (tiempo y envolturas de esta vez) y pelea con el jefe
+      cr: G.net && G.mode === 'campana' && Campaign.result ? { id: Campaign.result.id, t: Campaign.result.t, wrGot: (Campaign.state && Campaign.state.wr || []).map(w => !!w.got) } : undefined,
+      jr: G.net && G.mode === 'jefe' && Jefes.result ? Object.assign({}, Jefes.result) : undefined, stage: G.net ? G.campStage || undefined : undefined,
     };
   }
 
@@ -7459,8 +7916,13 @@ const Game = (() => {
     if (G.hintsT > 0 && !Touch.enabled) {
       const a = clamp(G.hintsT / 1.5, 0, 1);
       ctx.save(); ctx.globalAlpha = a;
-      drawHint(ctx, 28, H - 28, 0, ['A', 'D', 'mover'], ['W', 'saltar'], ['S', 'pegarse'], ['E', 'tirar'], ['Q', 'aflojar']);
-      if (!G.vsBot) drawHint(ctx, W - 28, H - 28, 1, ['J', 'L', 'mover'], ['I', 'saltar'], ['K', 'pegarse'], ['O', 'tirar'], ['U', 'aflojar']);
+      // en línea: cada aparato ve las teclas de SUS jugadores, del lado donde está su chicle
+      const K1 = [['A', 'D', 'mover'], ['W', 'saltar'], ['S', 'pegarse'], ['E', 'tirar'], ['Q', 'aflojar']], K2 = [['J', 'L', 'mover'], ['I', 'saltar'], ['K', 'pegarse'], ['O', 'tirar'], ['U', 'aflojar']];
+      if (G.net && typeof NetPlay !== 'undefined' && NetPlay.on) NetPlay.mine.forEach((seat, li) => drawHint(ctx, seat === 0 ? 28 : W - 28, H - 28, seat === 0 ? 0 : 1, ...(li === 0 ? K1 : K2)));
+      else {
+      drawHint(ctx, 28, H - 28, 0, ...K1);
+      if (!G.vsBot) drawHint(ctx, W - 28, H - 28, 1, ...K2);
+      }
       ctx.restore();
     }
   }
@@ -7513,7 +7975,7 @@ const Game = (() => {
   }
 
   return {
-    G, init, update, render, startMatch, startAttract, resetRound, setArena, randomArena,
+    G, init, update, render, startMatch, startNet, startAttract, resetRound, setArena, randomArena,
     chooseArena(id) {
       // el torneo sigue en la arena elegida
       setArena(id || randomArena(G.arenaId));
@@ -8578,7 +9040,7 @@ const Modes = (() => {
     get waterY() { return M.waterY; },
     fugaStatus, fugaPar, FUGA_LEVELS, get fugaResult() { return M.fugaResult; }, get fugaData() { return M.fugaData; },
     fugaUnlocked: n => n === 1 || !!M.fugaData.stars[n - 1],
-    get throne() { return M.throne; }, get ball() { return M.ball; }, get golden() { return M.golden; }, get goalT() { return M.goalT; },
+    get M() { return M; }, get throne() { return M.throne; }, get ball() { return M.ball; }, get golden() { return M.golden; }, get goalT() { return M.goalT; },
     isPoints: mode => mode !== 'caneca' && mode !== 'escalada' && mode !== 'fuga' && mode !== 'jefe' && mode !== 'campana',
     isRounds: mode => mode === 'caneca' || mode === 'escalada',
     dunkPoints: mode => cfg(mode).dunk || 0,
@@ -10334,6 +10796,7 @@ const Jefes = (() => {
   return {
     LIST, BY, data, setup, clear, update, post, onDunk, status, drawWorld, drawHUD, heart, centerLabel,
     get result() { return J && J.result; }, get state() { return J; },
+    netResult(r) { if (J && r && typeof r === 'object') J.result = Object.assign({}, r); },
     point() { return J && J.body ? J.impl.point() : null; },
     get def() { return J ? J.def : null; },
     unlocked: id => { const i = LIST.findIndex(d => d.id === id); return i <= 0 || !!data.wins[LIST[i - 1].id]; },
@@ -11237,6 +11700,19 @@ const Campaign = (() => {
     return undefined;
   }
 
+  // en línea: el aparato que no corre la partida guarda la sala con lo que mandó el anfitrión (tiempo y envolturas
+  // de esta vez) más sus propias envolturas de antes; queda como resultado para la pantalla
+  function netRecord(R) {
+    const room = BYID[R && R.id]; if (!room) return null;
+    const prevW = data.wr[room.id] || [], got = Array.isArray(R.wrGot) ? R.wrGot : [], n = Math.max(prevW.length, got.length, (room.wrappers || []).length || 0);
+    const wr = Array.from({ length: n }, (_, i) => !!(got[i] || prevW[i])); data.wr[room.id] = wr;
+    const t = +R.t || 0, par = room.par, stars = 1 + (t <= par ? 1 : 0) + (wr.length && wr.every(Boolean) ? 1 : 0), prevStars = data.stars[room.id] || 0;
+    data.stars[room.id] = Math.max(prevStars, stars); const newBest = !(data.best[room.id] <= t); if (newBest) data.best[room.id] = +t.toFixed(1); save();
+    const res = { id: room.id, type: 'room', t, par, stars, wrNow: got.filter(Boolean).length, wrTotal: wr.filter(Boolean).length, newBest, first: !prevStars };
+    if (S && S.room === room) S.result = res; else S = { room, t, fail: 0, win: t, wr: [], result: res };
+    Progress.on('campana', { stars: totalStars() });
+    return res;
+  }
   /* jefes de la campaña */
   function bossResult(zone, win, hearts) {
     const id = `jefe-${zone + 1}`;
@@ -11303,7 +11779,7 @@ const Campaign = (() => {
 
   return {
     ZONES, ROOMS, BYID, data, define, stages, stageIndex, unlocked, totalStars, tickHazards,
-    setup, update, post, onFall, status, bossResult, drawHUD, centerLabel,
+    setup, update, post, onFall, status, bossResult, netRecord, drawHUD, centerLabel,
     get state() { return S; }, get result() { return S && S.result; },
     roomOf: id => BYID[id],
   };
@@ -13077,7 +13553,8 @@ const Touch = (() => {
     groups = []; ptrs.clear();
     root = document.createElement('div'); root.id = 'touch'; root.className = 'touch ' + mode;
     root.classList.toggle('big', big);
-    const c0 = Game.G.players[0].col.base, c1 = Game.G.players[1].col.base;
+    const net = Game.G.net && typeof NetPlay !== 'undefined' && NetPlay.on, s0 = net && NetPlay.mine.length ? NetPlay.mine[0] : 0, s1 = net && NetPlay.mine.length > 1 ? NetPlay.mine[1] : 1;
+    const c0 = Game.G.players[s0].col.base, c1 = Game.G.players[s1].col.base;
     if (mode === 'single') {
       root.append(group('move left', 0, ['left', 'right'], c0));
       root.append(group('act right', 0, ['release', 'pull', 'stick', 'jump'], c0));
@@ -13177,7 +13654,7 @@ const UI = (() => {
     if (push && current && current !== name) stack.push(current);
     $$('.screen').forEach(s => { s.hidden = true; });
     current = name;
-    if (name) Touch.hide(); else { goFull(); Touch.show(vsBot ? 'single' : 'dual'); const tt = $('#toast'); if (tt) tt.hidden = true; }
+    if (name) Touch.hide(); else { goFull(); const net = Game.G.net && typeof NetPlay !== 'undefined' && NetPlay.on; if (net && !NetPlay.mine.length) Touch.hide(); else Touch.show(net ? (NetPlay.mine.length === 1 ? 'single' : 'dual') : vsBot ? 'single' : 'dual'); const tt = $('#toast'); if (tt) tt.hidden = true; }
     const el = screenEl(name);
     if (el) {
       el.hidden = false;
@@ -13314,6 +13791,8 @@ const UI = (() => {
     // GameHub: volver a la colección / seguir con el torneo
     hubhome() { Hub.exit(); },
     hubback() { Hub.exit(); },
+    netAgain() { if (typeof NetGame !== 'undefined') NetGame.again(); },
+    netNext() { if (typeof NetGame !== 'undefined' && netNext) NetGame.again(netNext); }, netPick() { if (typeof NetGame !== 'undefined') NetGame.again(null); },
     rematch() { stack = []; show(null, false); Game.restart(); },
     changemode() { if (Game.G.mode === 'campana' || Game.G.campBoss != null) { stack = ['title', 'modes']; fillCampaign(); show('campana', false); return; } vsBot = lastRes ? lastRes.vsBot : vsBot; Game.G.daily = null; Fiesta.force(null); stack = []; show('modes', false); stack = ['title']; },
     fullscreen() { FS.toggle(); },
@@ -13386,6 +13865,9 @@ const UI = (() => {
     else { Game.G.campBoss = null; startGame('campana', 'campana'); }
   }
   function fillCampaign() {
+    // en línea: el anfitrión elige la sala o el jefe para los dos; los demás esperan
+    const net = !!(netCamp && typeof NetPlay !== 'undefined' && NetPlay.isHost);
+    $('#camp-back').dataset.act = net ? 'hubhome' : 'back'; $('#camp-back').textContent = net ? 'Volver a la sala' : 'Atrás';
     const box = $('#camp-rows'); box.innerHTML = '';
     const st = Campaign.stages(), d = Campaign.data;
     let focusEl = null;
@@ -13406,7 +13888,7 @@ const UI = (() => {
         if (s.type === 'boss') { const J = Jefes.BY[s.jefe]; b.innerHTML = `<b>JEFE</b><span>${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</span><small>${J ? J.name.replace(/^(La|El) /, '') : s.jefe}</small>`; }
         else b.innerHTML = `<b>${s.id}</b><span>${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</span><small>${open ? (best ? best.toFixed(1).replace('.', ',') + ' s' : s.room.name) : '🔒'}</small>`;
         b.setAttribute('aria-label', s.type === 'boss' ? `Jefe de la zona ${zi + 1}` : `Sala ${s.id}: ${s.room.name}`);
-        b.addEventListener('click', () => { Sound.init(); Sound.play('select'); playStage(s); });
+        b.addEventListener('click', () => { Sound.init(); Sound.play('select'); if (net) NetGame.again(s.id); else playStage(s); });
         b.addEventListener('pointerenter', () => { if (!b.disabled && document.activeElement !== b) { b.focus({ preventScroll: true }); Sound.play('hover'); } });
         if (open && !stars && !focusEl) focusEl = b;
         row.append(b);
@@ -13504,6 +13986,10 @@ const UI = (() => {
 
   function showResults(res) {
     lastRes = res;
+    // en línea, en el aparato que no corre la partida: guardar la sala o el jefe con lo que mandó el anfitrión
+    const netC = Game.G.net && typeof NetPlay !== 'undefined' && NetPlay.on, mineN = netC ? NetPlay.mine.length : 0;
+    if (netC && NetPlay.isClient && res.cr && !res._rec) { res._rec = 1; if (mineN) Campaign.netRecord(res.cr); }
+    if (netC && NetPlay.isClient && res.jr && !res._rec) { res._rec = 1; Jefes.netResult(Object.assign({}, res.jr, mineN ? {} : { campDone: true })); }
     const fuga = res.mode === 'fuga', jefe = res.mode === 'jefe', jr = jefe ? (Jefes.result || {}) : null;
     const camp = res.mode === 'campana', cr = camp ? (Campaign.result || {}) : null, campBoss = jefe && Game.G.campBoss != null;
     let bossCamp = null;
@@ -13526,9 +14012,24 @@ const UI = (() => {
     // prueba de un torneo de la colección: se reporta el ganador y solo queda «Continuar torneo»
     const hubEv = !!Hub.ev && !res.vsBot;
     if (hubEv) { Hub.result(res.winner === 0 || res.winner === 1 ? res.winner : -1, { score: (res.mode === 'caneca' || res.mode === 'escalada' ? res.wins : res.points || res.wins).join(' – ') }); hubRestore(); Hub.release(); }
-    $('#btn-hub').hidden = !hubEv;
+    $('#btn-hub').hidden = !hubEv; $('#btn-hub').dataset.act = 'hubback'; $('#btn-hub').textContent = 'Continuar torneo ▸'; $('#btn-rematch').dataset.act = 'rematch';
     if (hubEv) { $('#btn-next').hidden = true; $('#btn-rematch').hidden = true; $('#s-results [data-act="changemode"]').hidden = true; $('#s-results [data-act="menu"]').hidden = true; }
     else { $('#btn-rematch').hidden = false; $('#s-results [data-act="changemode"]').hidden = false; $('#s-results [data-act="menu"]').hidden = false; }
+    // en línea: todos vuelven a la sala; el anfitrión lanza la revancha para los dos
+    if (Game.G.net && typeof NetPlay !== 'undefined' && NetPlay.on) {
+      $('#btn-hub').hidden = false; $('#btn-hub').textContent = 'Volver a la sala'; $('#btn-hub').dataset.act = 'hubhome';
+      $('#btn-next').hidden = true; $('#s-results [data-act="changemode"]').hidden = true; $('#s-results [data-act="menu"]').hidden = true;
+      const tourM = !!(NetPlay.ev && NetPlay.ev.tour); if (tourM) $('#btn-hub').textContent = 'Volver al torneo';
+      $('#btn-rematch').hidden = !NetPlay.isHost || tourM; $('#btn-rematch').textContent = 'Revancha (todos)'; $('#btn-rematch').dataset.act = 'netAgain';
+      // campaña en línea: el anfitrión sigue con la siguiente sala, repite o vuelve al mapa
+      if ((camp || campBoss) && !tourM) {
+        netNext = stNext && ((camp && cr.stars) || (campBoss && jr.win)) ? stNext.id : null;
+        $('#btn-next').hidden = !NetPlay.isHost || !netNext; $('#btn-next').dataset.act = 'netNext'; $('#btn-rematch').textContent = camp ? 'Repetir sala' : jr.win ? 'Pelear otra vez' : 'Reintentar';
+        $('#btn-netpick').hidden = !NetPlay.isHost;
+        if (!NetPlay.isHost) { ra.hidden = false; ra.textContent = 'El anfitrión elige qué sigue: la siguiente sala, repetir o volver al mapa.'; }
+      }
+      if (!NetPlay.isHost && !tourM && !(camp || campBoss)) { ra.hidden = false; ra.textContent = (ra.textContent && parts.length ? ra.textContent + ' · ' : '') + 'El anfitrión puede lanzar la revancha.'; }
+    } else { $('#btn-netpick').hidden = true; $('#btn-next').dataset.act = 'nextlevel'; }
     const P = Game.G.players;
     const t = $('#r-title');
     if (camp) {
@@ -13839,7 +14340,16 @@ const UI = (() => {
     show(null, false);
     Game.startMatch(ev.mode, false, ev.map && ev.map !== 'random' ? ev.map : 'random', !!(ev.opts && ev.opts.fiesta));
   }
-  return { init, drawModeArt, toast, get paused() { return paused; }, get current() { return current; }, show, pause, resume, hubPlay, vestBadge };
+  // en línea: arranca (o repite) la partida que mandó el anfitrión
+  function netStart(c) { vsBot = false; paused = false; stack = []; if (c.mode !== 'campana') netCamp = null; Game.G.net = true; Game.startNet(c); show(null, false); }
+  // en línea: campaña — el anfitrión elige en su mapa de la campaña (lo que él tiene abierto)
+  let netCamp = null, netNext = null;
+  function netCampPick(c) {
+    netCamp = c; paused = false; stack = [];
+    if (NetPlay.isHost) { fillCampaign(); show('campana', false); }
+    else { if (Game.G.state !== 'attract') Game.startAttract(); show(null, false); NetPlay.notice('El anfitrión elige la sala…', 'Campaña en línea: lo que ganen queda guardado también en tu aparato.'); }
+  }
+  return { init, drawModeArt, toast, get paused() { return paused; }, get current() { return current; }, show, pause, resume, hubPlay, vestBadge, netStart, netCampPick, showResults: r => showResults(r) };
 })();
 
 /* =========================================================================
@@ -13889,7 +14399,7 @@ const UI = (() => {
     const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
     last = now;
     Input.pollPads();
-    if (!UI.paused) Game.update(dt);
+    if (!UI.paused || Game.G.net) Game.update(dt);
     Game.render(ctx, cw, ch, dpr);
     requestAnimationFrame(frame);
   }
@@ -13995,6 +14505,241 @@ const Vestidor = (() => {
   };
 })();
 if (UI.vestBadge) UI.vestBadge();
+
+/* ===== 09c-net.js ===== */
+/* =========================================================================
+   TIRA Y AFLOJA EN LÍNEA — adaptador entre el duelo de chicle y NetPlay.
+   El hilo une a dos: en línea se juega de a 2 (cada uno en su aparato, o los
+   dos en uno) y los demás de la sala MIRAN la partida en vivo.
+   · Anfitrión: juega de verdad; manda 30 veces por segundo los dos chicles,
+     el hilo, el escenario (lo que se mueve), bolitas y el estado del modo; los
+     efectos y sonidos se copian tal cual (cada llamada a FX/Sound viaja).
+   · Remoto: no simula; aplica lo que llega (interpolado 100 ms atrás) y anima
+     los cuerpos de chicle él mismo (ojos, rebote, estela).
+   ========================================================================= */
+const NetGame = (() => {
+  const NEUTRAL = { left: false, right: false, jump: false, stick: false, pull: false, release: false };
+  const STS = ['countdown', 'play', 'roundEnd', 'matchEnd', 'replay', 'pick'];
+  const r1 = v => Math.round((+v || 0) * 10) / 10, r2 = v => Math.round((+v || 0) * 100) / 100, ri = v => Math.round(+v || 0);
+  const G = Game.G, on = () => !!G.net && NetPlay.on;
+  const _player = Input.player;
+
+  /* ---------- entradas ---------- */
+  Input.player = i => {
+    if (!(NetPlay.isHost && on())) return _player(i);
+    const li = NetPlay.local(i); if (li >= 0) return _player(li);
+    return NetPlay.input(i) || NEUTRAL;
+  };
+  // remoto: saltar y pegarse son toques cortos: se repiten ~120 ms (por si se pierde un paquete)
+  const hold = [];
+  function readLocal(li) {
+    const i = _player(li), now = performance.now(), H = hold[li] || (hold[li] = {});
+    for (const k of ['jump', 'stick']) if (i[k]) H[k] = now + 120;
+    return (lastIn[li] = { left: !!i.left, right: !!i.right, pull: !!i.pull, release: !!i.release, jump: !!i.jump || (H.jump || 0) > now, stick: !!i.stick || (H.stick || 0) > now });
+  }
+  const lastIn = [];
+
+  /* ---------- arranque ---------- */
+  // ¿este sabor ya es de este aparato? (los premios de la campaña y del Vestidor, solo si ya se ganaron)
+  function flavorOpen(id) { const F = FLAVORS[id]; if (!F) return false; if (F.camp && !((typeof Campaign !== 'undefined' && Campaign.data.rewards) || {})[F.camp]) return false; if (typeof Vestidor !== 'undefined' && Vestidor.V.BY[id] && !Vestidor.V.has(id)) return false; return true; }
+  NetPlay.gate({
+    me(li, id) { return { flavor: FLAVORS[id] && flavorOpen(id) ? id : G.flavors[li], acc: typeof Progress !== 'undefined' ? Progress.accOf(li) : 'ninguno' }; },
+    // elegir sabor antes de cada partida en línea (los premios de la campaña y del Vestidor, solo si ya se ganaron)
+    pick: { key: 'flavor', what: 'tu chicle', unique: true, list: () => Object.keys(FLAVORS).map(k => ({ id: k, name: FLAVORS[k].name, sub: FLAVORS[k].camp ? 'premio de la campaña' : typeof Vestidor !== 'undefined' && Vestidor.V.BY[k] ? 'del Vestidor' : 'sabor clásico', c1: FLAVORS[k].light, c2: FLAVORS[k].dark, lock: !flavorOpen(k) })),
+      art(cv, id) { const F = FLAVORS[id], x = cv.getContext('2d'), W = cv.width, u = W / 128; x.save(); x.scale(u, u);
+        const g = x.createRadialGradient(64, 50, 4, 64, 64, 70); g.addColorStop(0, '#fff6ea'); g.addColorStop(1, '#f2d9c0'); x.fillStyle = g; x.beginPath(); x.arc(64, 64, 64, 0, Math.PI * 2); x.fill();
+        x.fillStyle = 'rgba(60,30,20,.18)'; x.beginPath(); x.ellipse(64, 106, 34, 6, 0, 0, Math.PI * 2); x.fill();
+        const b = x.createRadialGradient(54, 52, 4, 64, 70, 44); b.addColorStop(0, F.light); b.addColorStop(0.55, F.base); b.addColorStop(1, F.dark); x.fillStyle = b; x.strokeStyle = F.deep; x.lineWidth = 3;
+        x.beginPath(); x.moveTo(64, 28); x.bezierCurveTo(96, 28, 102, 60, 100, 78); x.bezierCurveTo(98, 98, 82, 106, 64, 106); x.bezierCurveTo(46, 106, 30, 98, 28, 78); x.bezierCurveTo(26, 60, 32, 28, 64, 28); x.closePath(); x.fill(); x.stroke();
+        x.fillStyle = 'rgba(255,255,255,.55)'; x.beginPath(); x.ellipse(50, 46, 9, 5, -0.5, 0, Math.PI * 2); x.fill();
+        for (const ex of [52, 76]) { x.fillStyle = '#fff'; x.beginPath(); x.ellipse(ex, 70, 8, 9, 0, 0, Math.PI * 2); x.fill(); x.fillStyle = '#1a1020'; x.beginPath(); x.arc(ex + 1.5, 72, 4.5, 0, Math.PI * 2); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.arc(ex + 3, 70, 1.6, 0, Math.PI * 2); x.fill(); }
+        x.strokeStyle = F.deep; x.lineWidth = 2.5; x.lineCap = 'round'; x.beginPath(); x.arc(64, 86, 6, 0.15 * Math.PI, 0.85 * Math.PI); x.stroke();
+        x.fillStyle = F.hat || F.accent; x.beginPath(); x.ellipse(64, 30, 14, 5, 0, 0, Math.PI * 2); x.fill(); x.fillStyle = F.hatDark || F.deep; x.fillRect(62, 18, 4, 10);
+        x.restore(); } },
+    make(want, ev) {
+      const mode = ['caneca', 'chicles', 'rey', 'gol', 'escalada', 'campana'].includes(ev.mode) ? ev.mode : 'caneca';
+      const fl = [0, 1].map(i => { const w = want[i] || {}; return FLAVORS[w.flavor] ? w.flavor : ['fresa', 'menta'][i]; });
+      if (fl[0] === fl[1]) fl[1] = Object.keys(FLAVORS).find(k => k !== fl[0] && !FLAVORS[k].locked) || 'menta';
+      const arena = ARENA_DEFS[ev.map] ? ev.map : 'random';
+      // campaña en línea: primero el anfitrión elige la sala o el jefe (stage null) entre los que él tiene abiertos
+      return { mode, arena, flavors: fl, accs: [0, 1].map(i => NetPlay.okId((want[i] || {}).acc) || 'ninguno'), wins: Math.max(1, Math.min(5, ev.len || ev.rounds || 3)), fiesta: mode !== 'campana' && !!(ev.opts && ev.opts.fiesta), stage: mode === 'campana' ? null : undefined };
+    },
+    apply(c) { reset(); if (c.mode === 'campana' && !Campaign.stages().some(s => s.id === c.stage)) UI.netCampPick(c); else UI.netStart(c); },
+  });
+  function again(stage) { NetPlay.again(c => Object.assign({}, c, stage !== undefined ? { stage } : {})); }
+
+  /* ---------- efectos y sonidos: cada llamada del anfitrión se repite en los remotos ---------- */
+  const enc = (v, d = 0) => { if (v == null) return v; const t = typeof v; if (t === 'number') return r2(v); if (t === 'string' || t === 'boolean') return v; if (t === 'function' || d > 2) return undefined; if (Array.isArray(v)) return v.length > 40 ? undefined : v.map(x => enc(x, d + 1)); const o = {}; for (const k in v) { const e = enc(v[k], d + 1); if (e !== undefined) o[k] = e; } return o; };
+  const live = () => on() && NetPlay.isHost && G.state !== 'attract' && !G.quiet;
+  for (const f of ['shake', 'dust', 'gum', 'ring', 'stars', 'paper', 'confetti', 'sparkle', 'speedLines', 'callout', 'banner', 'clearBanners']) {
+    const orig = FX[f]; if (typeof orig !== 'function') continue;
+    FX[f] = function (...a) { if (live()) NetPlay.event({ type: '$fx', f, j: JSON.stringify(a.map(x => enc(x))) }); return orig.apply(FX, a); };
+  }
+  { const orig = Sound.play; Sound.play = function (n, ...a) { if (live()) NetPlay.event({ type: '$s', n: String(n), j: JSON.stringify(a.map(x => enc(x))) }); return orig.call(Sound, n, ...a); }; }
+  { const orig = Player.prototype.bump; Player.prototype.bump = function (...a) { if (live()) NetPlay.event({ type: '$b', id: this.id, j: JSON.stringify(a.map(x => enc(x))) }); return orig.apply(this, a); }; }
+
+  /* ---------- instantánea (anfitrión) ---------- */
+  const PF = ['x', 'y', 'vx', 'vy', 'r', 'mass', 'alive', 'stuck', 'onGround', 'stun', 'inv', 'facing', 'dunked', 'dunkT', 'dunkX', 'pulling', 'releasing', 'reeling', 'charge', 'chargeLvl', 'sticky', 'gripLoad', 'mood', 'stuckN', 'ropeDir', 'ropeT', 'slingT', 'whipT', 'diveT', 'moveDir', 'airJumps', 'hangT', 'jumping', 'anchor', 'pinned'];
+  // lo que cambia todo el tiempo (viaja siempre) y lo demás (solo cuando cambia: NetPlay.slow)
+  const GF = ['stateT', 'roundT', 'hintsT', 'slowT', 'timeScale'], GS = ['round', 'wins', 'points', 'suddenDeath', 'canControl', 'respawn', 'countdownLen', 'ropeCut', 'kickoff', 'cdMarks', 'lastWinner', 'lastLoser', 'winsNeeded', 'spawnCount'];
+  const ASTATIC = new Set(['id', 'def', 'L', 'solids', 'oneway', 'pegs', 'zones', 'hazards', 'movers', 'spawns', 'pelletSpots', 'goldenSpots', 'respawnSpots', 'cans', 'goals', 'variant', 'hazardY', 'ceilY', 'deskLeft', 'deskRight', 'deskY', 'canRim']);
+  function arenaSnap() {
+    const A = ARENA, o = { t: r2(A.t) }; if (A.movers.length) o.mv = A.movers.map(R => [r1(R.x), r1(R.y), r1(R.dx), r1(R.dy)]);
+    const x = {}; for (const k in A) { if (ASTATIC.has(k) || k === 't' || k === 'mods') continue; const v = A[k]; if (typeof v === 'function') continue; const e = enc(v); if (e !== undefined) x[k] = e; }
+    o.$s = { mods: enc(A.mods), zn: A.zones.map(Z => r2(Z.active)), x }; return o;
+  }
+  let arenaSlow = null;
+  // la estela del balón no viaja (llegaba como [null, null…] y el dibujo del remoto se caía): el remoto arma la suya
+  const noTrail = o => { if (o && o.ball) delete o.ball.trail; return o; };
+  function snap() {
+    if (!on() || G.state === 'attract' || !NetPlay.cfg || !G.rope) return null;
+    const g = {}; for (const k of GF) { const v = enc(G[k]); if (v !== undefined) g[k] = v; }
+    const g2 = {}; for (const k of GS) { const v = enc(G[k]); if (v !== undefined) g2[k] = v; }
+    // el hilo: el primer punto entero y los demás como diferencias (números cortos)
+    const R = G.rope, pts = []; let lx = 0, ly = 0; for (const p of R.pts) { const x = ri(p.x), y = ri(p.y); pts.push(x - lx, y - ly); lx = x; ly = y; }
+    return {
+      st: STS.indexOf(G.state), ar: G.arenaId, av: ARENA.variant || null, g, g2: NetPlay.slow('g2', g2),
+      p: G.players.map(p => PF.map(k => enc(p[k]))),
+      rp: { pts, len: r1(R.len), strain: r2(R.strain), tension: r1(R.tension), vis: R.visible ? 1 : 0, dA: [r2(R.dirA.x), r2(R.dirA.y)], dB: [r2(R.dirB.x), r2(R.dirB.y)], temp: r2(R.temp), snapFx: r2(R.snapFx), jitter: r2(R.jitter) },
+      pl: NetPlay.slow('pl', G.pellets.map(pl => { const o = enc(pl); delete o.t; return o; })), gd: NetPlay.slow('gd', G.golden ? (o => { delete o.t; return o; })(enc(G.golden)) : 0),
+      a: (() => { const o = arenaSnap(); arenaSlow = o.$s; delete o.$s; return o; })(), as: NetPlay.slow('as', arenaSlow), m: NetPlay.slow('m', noTrail(enc(Modes.M))), f: NetPlay.slow('f', enc(Fiesta.state), 500),
+      cam: G.cam.focus ? enc(G.cam.focus) : 0,
+      cp: G.mode === 'campana' ? campSnap() : undefined, jf: G.mode === 'jefe' ? jefeSnap() : undefined,
+    };
+  }
+  // campaña: lo que cambia de cada mecanismo (rejas, placas, palancas, poleas, ventiladores, carritos…) y el reloj de la sala
+  const OSKIP = new Set(['kind', 'id', 'link', 'dir', 'w', 'h', 'x0', 'y0', 'ay', 'by', 'cycle', 'latch', 'hold', 'color', 'label', 'r', 'len', 'amp', 'period', 'power']);
+  function objDyn(o) { const q = {}; for (const k in o) { if (OSKIP.has(k)) continue; const v = o[k], t = typeof v; if (t === 'number') q[k] = r1(v); else if (t === 'boolean') q[k] = v ? 1 : 0; else if (v && t === 'object' && !Array.isArray(v) && (k === 'a' || k === 'b')) q[k] = { x: r1(v.x), y: r1(v.y) }; } return q; }
+  const objLast = []; let objFullAt = 0;
+  function campSnap() {
+    const L = ARENA.L, S = Campaign.state, now = performance.now(), full = now - objFullAt > 1000; if (full) objFullAt = now;
+    const ob = []; if (L && L.objs) L.objs.forEach((o, i) => { const q = objDyn(o), j = JSON.stringify(q); if (full || objLast[i] !== j) { objLast[i] = j; ob.push([i, q]); } });
+    return { ob, s: S ? { t: r1(S.t), fail: r2(S.fail), win: r1(S.win), inDoor: S.inDoor | 0, cutT: r2(S.cutT || 0), tipT: r2(S.tipT || 0), falls: S.falls | 0, wr: (S.wr || []).map(w => (w.got ? 1 : 0)) } : null };
+  }
+  // jefe: su estado entero (sin la definición ni las funciones), cuerpo incluido
+  const JSKIP = new Set(['def', 'impl', 'result', 'lossBy']);
+  function jefeSnap() { const J = Jefes.state; if (!J) return null; const o = {}; for (const k in J) { if (JSKIP.has(k)) continue; const e = enc(J[k]); if (e !== undefined) o[k] = e; } return o; }
+
+  /* ---------- aplicar (remoto) ---------- */
+  const lerp = (a, b, k) => a + (b - a) * k;
+  function deepSet(dst, src) { for (const k in src) { const v = src[k]; if (v && typeof v === 'object' && !Array.isArray(v) && dst[k] && typeof dst[k] === 'object' && !Array.isArray(dst[k])) deepSet(dst[k], v); else dst[k] = v && typeof v === 'object' ? JSON.parse(JSON.stringify(v)) : v; } }
+  const LIN = new Set(['x', 'y', 'vx', 'vy', 'r', 'mass', 'dunkT', 'charge', 'sticky', 'gripLoad']);
+  function apply(A, B, k) {
+    if (!A || !B) return;
+    if (B.ar && (G.arenaId !== B.ar || (ARENA.variant || null) !== (B.av || null))) Game.setArena(B.ar, B.av || null);
+    G.state = STS[B.st] || 'play';
+    for (const key in B.g) G[key] = B.g[key];
+    if (B.g2) for (const key in B.g2) G[key] = B.g2[key];
+    G.players.forEach((p, i) => { const a = A.p[i], b = B.p[i]; if (!a || !b) return;
+      const far = Math.abs(a[0] - b[0]) > 300 || Math.abs(a[1] - b[1]) > 300;
+      PF.forEach((f, j) => { const v = b[j]; if (v && typeof v === 'object') { if (p[f] && typeof p[f] === 'object') Object.assign(p[f], v); else p[f] = v; } else p[f] = LIN.has(f) && !far && typeof a[j] === 'number' && typeof v === 'number' ? lerp(a[j], v, k) : v; });
+      p.r = Math.max(4, p.r || 20); });
+    const R = G.rope, ra = A.rp, rb = B.rp, abs = d => { if (d._abs) return d._abs; const o = []; let x = 0, y = 0; for (let q = 0; q < d.pts.length; q += 2) { x += d.pts[q]; y += d.pts[q + 1]; o.push(x, y); } return (d._abs = o); }, pa = abs(ra), pb = abs(rb);
+    if (R.pts.length * 2 === pb.length) R.pts.forEach((pt, q) => { const ax = pa[q * 2], ay = pa[q * 2 + 1], bx = pb[q * 2], by = pb[q * 2 + 1]; pt.px = pt.x; pt.py = pt.y; if (pa.length === pb.length && Math.abs(ax - bx) < 300) { pt.x = lerp(ax, bx, k); pt.y = lerp(ay, by, k); } else { pt.x = bx; pt.y = by; } });
+    R.len = rb.len; R.strain = rb.strain; R.tension = rb.tension; R.visible = !!rb.vis; R.dirA.x = rb.dA[0]; R.dirA.y = rb.dA[1]; R.dirB.x = rb.dB[0]; R.dirB.y = rb.dB[1]; R.temp = rb.temp; R.snapFx = rb.snapFx; R.jitter = rb.jitter;
+    if (B.pl) G.pellets = B.pl.map((o, i) => Object.assign({ t: (G.pellets[i] && G.pellets[i].t) || 0 }, o));
+    if (B.gd !== undefined) G.golden = B.gd ? Object.assign({ t: (G.golden && G.golden.t) || 0 }, B.gd) : null;
+    // escenario: lo que se mueve (muebles, ventiladores, el bus…) y su estado propio
+    const Ar = ARENA, D = B.a, DA = A.a; if (D) { Ar.t = D.t; if (D.mv) D.mv.forEach((v, i) => { const R2 = Ar.movers[i], va = DA && DA.mv && DA.mv[i]; if (R2) { const nr = va && Math.abs(va[0] - v[0]) < 200 && Math.abs(va[1] - v[1]) < 200; R2.x = nr ? lerp(va[0], v[0], k) : v[0]; R2.y = nr ? lerp(va[1], v[1], k) : v[1]; R2.dx = v[2]; R2.dy = v[3]; } }); }
+    const DS = B.as; if (DS) { if (DS.mods) deepSet(Ar.mods, DS.mods); if (DS.zn) DS.zn.forEach((v, i) => { if (Ar.zones[i]) Ar.zones[i].active = v; }); if (DS.x) deepSet(Ar, DS.x); }
+    if (B.m) deepSet(Modes.M, B.m);
+    { const ba = A.m && A.m.ball, bb = B.m && B.m.ball, MB = Modes.M.ball; if (MB && ba && bb && Math.abs(ba.x - bb.x) < 300 && Math.abs(ba.y - bb.y) < 300) { MB.x = lerp(ba.x, bb.x, k); MB.y = lerp(ba.y, bb.y, k); if (typeof ba.rot === 'number' && typeof bb.rot === 'number' && Math.abs(bb.rot - ba.rot) < 3) MB.rot = lerp(ba.rot, bb.rot, k); } // el balón, suave
+      // su estela, como la del anfitrión (rápido = deja rastro que se apaga en ~0,17 s)
+      if (MB) { const now = performance.now(), tr = MB._tr || (MB._tr = []); if (Math.hypot(MB.vx || 0, MB.vy || 0) > 900 && (!tr.length || now - tr[tr.length - 1].t > 16)) tr.push({ x: MB.x, y: MB.y, t: now }); while (tr.length && now - tr[0].t > 170) tr.shift(); MB.trail = tr.slice(-8).map(g => ({ x: g.x, y: g.y, a: 0.4 - (now - g.t) * 0.0024 })).filter(g => g.a > 0); } }
+    if (B.f) deepSet(Fiesta.state, B.f);
+    if (B.cp) { const L = ARENA.L, S = Campaign.state; if (L && L.objs) for (const [i, q] of B.cp.ob) if (L.objs[i]) { for (const k in q) { const v = q[k]; if (v && typeof v === 'object') { if (L.objs[i][k]) Object.assign(L.objs[i][k], v); } else L.objs[i][k] = typeof L.objs[i][k] === 'boolean' ? !!v : v; } }
+      if (B.cp.s && S) { const s = B.cp.s; S.t = s.t; S.fail = s.fail; S.win = s.win; S.inDoor = s.inDoor; S.cutT = s.cutT; S.tipT = s.tipT; S.falls = s.falls; (S.wr || []).forEach((w, i) => { w.got = !!s.wr[i]; }); } }
+    if (B.jf && Jefes.state) deepSet(Jefes.state, B.jf);
+    G.cam.focus = B.cam ? Object.assign({}, B.cam) : null;
+  }
+
+  /* ---------- predicción del chicle propio (remoto) ----------
+     Moverse, saltar y pegarse responden YA: una copia del jugador de este aparato corre aquí con la misma física
+     (Player.step, con el tirón del hilo que manda el anfitrión) y es la que se ve; el hilo se acomoda para seguir
+     pegado a ella. Al llegar una instantánea se compara con lo que se predijo para ese momento (hace «un ping») y se
+     corrige de a poquito; si allá pasó otra cosa (se despegó, cayó a la caneca, lo golpearon) se toma lo del anfitrión. */
+  const PDT = 1 / 120, ghosts = {}, PST = { hard: 0, soft: 0, err: 0 }, IXP = Object.fromEntries(PF.map((k, i) => [k, i]));
+  const SHOW = ['x', 'y', 'vx', 'vy', 'stuck', 'onGround', 'moveDir', 'charge', 'chargeLvl', 'jumping', 'diveT', 'airJumps', 'facing', 'pulling', 'releasing'];
+  function hardSet(q, row) { PF.forEach((f, j) => { const v = row[j]; q[f] = v && typeof v === 'object' ? JSON.parse(JSON.stringify(v)) : v; }); q.setMass && q.setMass(q.mass); }
+  function ghostOf(p, row) {
+    let g = ghosts[p.id]; if (g && g.p === p) return g;
+    const q = Object.assign(Object.create(Object.getPrototypeOf(p)), p); q.events = []; q.contacts = []; q.stats = Object.assign({}, p.stats); q.prevJump = false; q.prevStick = false;
+    PST.made = (PST.made || 0) + 1;
+    hardSet(q, row); return (ghosts[p.id] = { p, q, hist: [], lastN: 0, acc: 0 });
+  }
+  function histAt(H, t) {
+    if (!H.length) return null; if (t < H[0].t) return t > H[0].t - 250 ? H[0] : null; // un poco antes del comienzo: el primero
+    for (let i = H.length - 1; i >= 0; i--) if (H[i].t <= t) { const a = H[i], b = H[i + 1]; if (!b) return a; const k = (t - a.t) / Math.max(1e-6, b.t - a.t); return { x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k), vx: lerp(a.vx, b.vx, k), vy: lerp(a.vy, b.vy, k), stuck: a.stuck }; }
+    return null;
+  }
+  const rebase = (g, t) => { const q = g.q; g.hist = [{ t, x: q.x, y: q.y, vx: q.vx, vy: q.vy, stuck: q.stuck }]; };
+  function reconcile(g, row, tAt) {
+    const q = g.q, X = f => row[IXP[f]];
+    if (!X('alive') || X('dunked') || !q.alive) { hardSet(q, row); rebase(g, tAt); return; }
+    const h = histAt(g.hist, tAt); if (!h) { hardSet(q, row); rebase(g, tAt); PST.hard++; return; }
+    // pegado/despegado distinto justo en ese instante: si unos ms antes o después la copia estaba igual, es solo el momento
+    // exacto del toque (no se corrige esta vez); si no, de verdad pasó otra cosa allá
+    if (!!h.stuck !== !!X('stuck')) { if (g.hist.some(o => Math.abs(o.t - tAt) < 90 && !!o.stuck === !!X('stuck'))) return; hardSet(q, row); rebase(g, tAt); PST.hard++; return; }
+    const ex = X('x') - h.x, ey = X('y') - h.y, evx = X('vx') - h.vx, evy = X('vy') - h.vy; PST.soft++; PST.err = PST.err * 0.95 + Math.hypot(ex, ey) * 0.05;
+    if (Math.hypot(ex, ey) > 150) { hardSet(q, row); rebase(g, tAt); PST.hard++; return; }
+    const k = 0.3; q.x += ex * k; q.y += ey * k; q.vx += evx * k; q.vy += evy * k; if (q.stuck) { q.stuckX = q.x; q.stuckY = q.y; }
+    for (const o of g.hist) { o.x += ex * k; o.y += ey * k; o.vx += evx * k; o.vy += evy * k; }
+    // lo que decide el anfitrión: el cuerpo (tamaño del chicle), golpes, lo pegajoso
+    if (Math.abs((X('mass') || 0) - q.mass) > 0.02) q.setMass(X('mass')); if ((X('stun') || 0) > q.stun + 0.05) q.stun = X('stun');
+    for (const f of ['inv', 'sticky', 'slingT', 'whipT', 'anchor', 'pinned', 'hangT']) q[f] = X(f);
+  }
+  // cuadros muy lentos (el juego frena su reloj a 0,1 s por cuadro): la copia sigue el tiempo real para no quedarse atrás
+  const realDt = (g, dt) => { const now = performance.now(), real = g.lastT ? (now - g.lastT) / 1000 : dt; g.lastT = now; return real > 0.1 ? Math.min(0.25, real) : dt; };
+  function predict(dt) {
+    const Lt = NetPlay.latest(), D = Lt && Lt.d; if (!D || !D.p || !G.rope) return; const now = performance.now(), R = G.rope;
+    for (const seat of NetPlay.mine) {
+      const p = G.players[seat], row = D.p[seat]; if (!p || !row) continue;
+      const g = ghostOf(p, row), q = g.q;
+      if (Lt.n !== g.lastN) { g.lastN = Lt.n; reconcile(g, row, Lt.arr - NetPlay.rtt - 12); }
+      const inp = Object.assign({}, NEUTRAL, lastIn[NetPlay.mine.indexOf(seat)] || {});
+      const GP = Object.create(G); GP.rope = Object.assign(Object.create(Object.getPrototypeOf(R)), R); GP.players = G.players.slice(); GP.players[seat] = q;
+      g.acc += realDt(g, dt); let n = 0;
+      while (g.acc >= PDT && n < 32) {
+        const o = G.players[1 - seat], both = q.alive && o && o.alive && R.visible, d = seat === 0 ? R.dirA : R.dirB, T = both ? R.tension : 0, kk = (q.slingT > 0.62 ? 0 : 1);
+        q.step(PDT, inp, { x: d.x * T * kk, y: d.y * T * kk }, GP); q.events.length = 0; g.acc -= PDT; n++;
+      }
+      if (n >= 32) g.acc = 0;
+      g.hist.push({ t: now, x: q.x, y: q.y, vx: q.vx, vy: q.vy, stuck: q.stuck }); while (g.hist.length > 2 && now - g.hist[0].t > 3000) g.hist.shift();
+      if (!p.alive || !q.alive) continue;
+      // se dibuja la copia; el hilo se corre hacia ella (todo en la punta de este jugador, nada en la del otro)
+      const dx = q.x - p.x, dy = q.y - p.y;
+      for (const f of SHOW) p[f] = q[f] && typeof q[f] === 'object' ? Object.assign({}, q[f]) : q[f];
+      if (q.stuckN) p.stuckN = { x: q.stuckN.x, y: q.stuckN.y };
+      const P = R.pts, m = P.length - 1;
+      if (m > 0 && (dx || dy)) P.forEach((pt, i) => { const w0 = seat === 0 ? 1 - i / m : i / m, w = w0 * w0 * (3 - 2 * w0); pt.x += dx * w; pt.y += dy * w; if (pt.px != null) { pt.px += dx * w; pt.py += dy * w; } });
+    }
+  }
+
+  /* ---------- un cuadro del remoto ---------- */
+  let evQ = [], resQ = null, shownRes = false, prevState = null;
+  function clientStep(dt) {
+    const S = NetPlay.sample(); if (S) apply(S.a, S.b, S.k);
+    if (NetPlay.pred && dt > 0) predict(dt);
+    if (evQ.length) { const l = evQ; evQ = [];
+      for (const e of l) { try {
+        const a = e.j ? JSON.parse(e.j) : [];
+        if (e.type === '$fx' && FX[e.f]) FX[e.f](...a);
+        else if (e.type === '$s') Sound.play(e.n, ...a);
+        else if (e.type === '$b' && G.players[e.id]) G.players[e.id].bump(...a);
+      } catch (er) { /* nada */ } } }
+    if (G.state !== prevState) { if (G.state === 'countdown' || G.state === 'play') shownRes = false; prevState = G.state; }
+    if (G.state === 'matchEnd' && resQ && !shownRes && G.stateT > 2.4) { shownRes = true; const r = resQ; resQ = null; UI.showResults(r); }
+  }
+  NetPlay.onMsg(d => { if (d.t === 'res' && NetPlay.isClient && d.r) resQ = d.r; });
+  function reset() { for (const k in ghosts) delete ghosts[k]; evQ = []; resQ = null; shownRes = false; prevState = null; }
+
+  return {
+    seatsMax: 2, again, snap, apply, clientStep, readLocal, get pst() { return PST; }, slowKeys: ['g2', 'pl', 'gd', 'as', 'm', 'f'],
+    neutral: () => NEUTRAL,
+    event(e) { evQ.push(e); if (evQ.length > 400) evQ.splice(0, evQ.length - 400); },
+    results(r) { NetPlay.send({ t: 'res', r }, true, '*'); },
+  };
+})();
 
 </script>
 </body>

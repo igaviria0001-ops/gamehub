@@ -414,7 +414,7 @@ ${(TIPS[m.id] || []).map(t => '- ' + t).join('\n')}
 
 ## Atuendos
 
-${H.tabla(['Atuendo', 'Rareza', 'Cómo se gana'], vs.map(v => [v.name, H.rareza(v.rar), v.free ? 'Desde el inicio' : v.how]))}
+${H.tabla(['', 'Atuendo', 'Rareza', 'Cómo se gana'], vs.map(v => [H.mini('sortilegio', v.id), v.name, H.rareza(v.rar), v.free ? 'Desde el inicio' : v.how]))}
 
 Además, los [[vestidor|atuendos para cualquier mago]] le sirven.`,
       relacionados: ['magos', f ? fusSlug(f) : 'fusiones'],
@@ -597,11 +597,11 @@ ${H.tabla(['Criatura', 'Elemento', 'Débil a', 'Vida'], D.criaturas.filter(c => 
 
 ## Para cualquier mago
 
-${H.tabla(['Atuendo', 'Rareza', 'Cómo se gana'], D.vest.filter(v => !v.char).sort((a, b) => ['comun', 'raro', 'epico', 'legendario', 'mitico'].indexOf(a.rar) - ['comun', 'raro', 'epico', 'legendario', 'mitico'].indexOf(b.rar)).map(v => [v.name, H.rareza(v.rar), v.how]))}
+${H.tabla(['', 'Atuendo', 'Rareza', 'Cómo se gana'], D.vest.filter(v => !v.char).sort((a, b) => ['comun', 'raro', 'epico', 'legendario', 'mitico'].indexOf(a.rar) - ['comun', 'raro', 'epico', 'legendario', 'mitico'].indexOf(b.rar)).map(v => [H.mini('sortilegio', v.id), v.name, H.rareza(v.rar), v.how]))}
 
 ## De cada mago
 
-${H.tabla(['Mago', '2 duelos', '6 duelos'], D.magos.map(m => { const vs = vestOf(m.id); return [`[[${m.id}|${m.name}]]`, (vs[1] || {}).name || '—', (vs[2] || {}).name || '—']; }))}`,
+${H.tabla(['Mago', '2 duelos', '6 duelos'], D.magos.map(m => { const vs = vestOf(m.id); return [`[[${m.id}|${m.name}]]`, vs[1] ? `${H.mini('sortilegio', vs[1].id)} ${vs[1].name}` : '—', vs[2] ? `${H.mini('sortilegio', vs[2].id)} ${vs[2].name}` : '—']; }))}`,
   });
   A.push({
     id: 'logros', titulo: 'Logros de Sortilegio', grupo: 'Extras', tipo: 'Logros', orden: 2,

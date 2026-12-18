@@ -97,6 +97,8 @@ body.playing .sky, body.playing #app, body.playing #notify { display: none !impo
 .instbtn:hover { filter: brightness(1.1); }
 .iconbtn:hover { background: rgba(255,255,255,.12); }
 .iconbtn svg { width: 18px; height: 18px; }
+.wikibtn { width: 32px; height: 32px; text-decoration: none; color: inherit; font: 800 16px/1 Nunito, system-ui, sans-serif; opacity: .8; }
+.wikibtn:hover, .wikibtn:focus-visible { opacity: 1; }
 
 main { position: relative; flex: 1; min-height: 0; }
 .view { position: absolute; inset: 0; overflow: auto; overscroll-behavior: contain; padding: 4px var(--padR) max(18px, env(safe-area-inset-bottom)) var(--pad); scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.2) transparent; }
@@ -628,6 +630,7 @@ main { position: relative; flex: 1; min-height: 0; }
       <button data-go="ajustes"><span class="n-txt">Ajustes</span><span class="n-ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></span></button>
     </nav>
     <button class="instbtn" id="instbtn" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg><span>Instalar</span></button>
+    <a class="iconbtn wikibtn" id="wikibtn" href="wiki/?desde=gamehub#/gamehub" target="_blank" rel="noopener" aria-label="Wiki: ayuda, trucos y datos de los juegos" title="Wiki de GameHub">?</a>
     <button class="iconbtn" id="fsbtn" aria-label="Pantalla completa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
   </header>
   <main>
@@ -1898,7 +1901,7 @@ const Online = (() => {
     set(k, v) { try { localStorage.setItem(PRE + k, JSON.stringify(v)); } catch (e) { /* sin guardado */ } },
     del(k) { try { localStorage.removeItem(PRE + k); } catch (e) { /* nada */ } },
   };
-  const BUILD = {"v":"ea0d243a05","date":"2026-12-18"};
+  const BUILD = {"v":"85ed9254e4","date":"2026-12-18"};
   try { window.__ghBuild = BUILD; } catch (e) { /* nada */ } // la sala en línea compara versiones entre aparatos
   const SET = Object.assign({ sound: true, fsPlay: true }, Store.get('settings', {}));
   const saveSet = () => Store.set('settings', SET);
@@ -2185,6 +2188,9 @@ const Online = (() => {
         focusGame(); post({ cmd: 'fs', on: FS.on, can: FS.can });
         if (netCfg) post(Object.assign({ cmd: 'net' }, netCfg));
         if (tourEv) { const ev = tourEv, g = cur; post({ cmd: 'play', ev: { id: ev.id, game: g.id, mode: ev.mode, map: ev.map, rounds: ev.rounds, chars: ev.chars, opts: ev.opts, p1: tName(ev.j1), p2: tName(ev.j2), title: `Torneo · prueba ${ev.n} · ${tName(ev.j1)} (J1) contra ${tName(ev.j2)} (J2)` } }); }
+      } else if (m.event === 'wiki' && typeof m.url === 'string' && /^https?:/.test(m.url)) {
+        // el juego no pudo abrir la wiki (ventana bloqueada): se intenta desde aquí
+        if (!window.open(m.url, '_blank')) notify('La wiki está en el botón ? de la portada de GameHub.');
       } else if (m.event === 'fs') {
         // el juego pidió pantalla completa (o salir) desde sus opciones: la pone la colección
         (m.on ? FS.enter() : FS.exit()).then(ok => { post({ cmd: 'fs', on: FS.on, fail: !ok, help: ok ? '' : FS.help() }); focusGame(); });

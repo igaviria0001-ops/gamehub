@@ -173,7 +173,7 @@ Un giro rapidísimo (un tercio de segundo): mientras dura, **balas y misiles te 
 
 Caen cajas en paracaídas. Se recogen volando a través:
 
-${H.tabla(['Caja', 'Qué da'], Object.values(D.cajas).map(c => { const [a, ...b] = c.split(':'); return [a, b.join(':').trim() || ({ 'Reparación': 'Recupera parte del blindaje.', 'Escudo': 'Un escudo que aguanta golpes un rato.', 'Ráfaga doble': 'Dispara el doble un rato.', '+2 misiles': 'Dos misiles más.' }[a] || '')]; }))}
+${H.tabla(['Caja', 'Qué da'], Object.entries(D.cajas).map(([k, c]) => [c.split(/[:(]/)[0].trim(), ({ misiles: 'Dos misiles más.', reparar: 'Recupera parte del blindaje.', bengalas: 'Dos bengalas más (salen solas).', escudo: 'Un escudo que aguanta golpes un rato.', rafaga: 'Dispara el doble un rato.', cohete: '7 segundos de turbo sin fin y más empuje.' })[k] || c]))}
 
 ## Choques
 
@@ -209,7 +209,7 @@ ${H.tabla(['Piloto', 'Es', 'Blindaje', 'Velocidad', 'Ráfaga', 'Misil'], D.pilot
 
 ## Pinturas
 
-${H.tabla(['Pintura', 'Rareza', 'Cómo se gana'], vs.map(v => [v.name, H.rareza(v.rar), v.free ? 'Desde el inicio' : v.how]))}
+${H.tabla(['', 'Pintura', 'Rareza', 'Cómo se gana'], vs.map(v => [H.mini('ventolera', v.id), v.name, H.rareza(v.rar), v.free ? 'Desde el inicio' : v.how]))}
 
 Además le sirven las [[hangar|pinturas para cualquier piloto]].`,
     });
@@ -332,11 +332,11 @@ ${H.tabla(['Etapa', 'Modo', 'Qué pide'], D.etapas.map((s, i) => [`${i + 1}. ${s
 
 ## Pinturas para cualquier piloto
 
-${H.tabla(['Pintura', 'Rareza', 'Cómo se gana'], D.vest.filter(v => v.slot === 'paint' && !v.char).map(v => [v.name, H.rareza(v.rar), v.how]))}
+${H.tabla(['', 'Pintura', 'Rareza', 'Cómo se gana'], D.vest.filter(v => v.slot === 'paint' && !v.char).map(v => [H.mini('ventolera', v.id), v.name, H.rareza(v.rar), v.how]))}
 
 ## Estelas
 
-${H.tabla(['Estela', 'Rareza', 'Cómo se gana'], D.vest.filter(v => v.slot === 'trail').map(v => [v.name, H.rareza(v.rar), v.how || 'Desde el inicio']))}
+${H.tabla(['', 'Estela', 'Rareza', 'Cómo se gana'], D.vest.filter(v => v.slot === 'trail').map(v => [H.mini('ventolera', v.id), v.name, H.rareza(v.rar), v.how || 'Desde el inicio']))}
 
 Cada piloto tiene además dos pinturas propias y la **Dorada** ({{rareza:epico}}), que se gana entrando 5 veces en [[maniobras|Modo leyenda]].`,
   });

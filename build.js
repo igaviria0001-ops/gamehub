@@ -83,6 +83,7 @@ self.addEventListener('fetch', e => {
   const req = e.request; if (req.method !== 'GET') return;
   const url = new URL(req.url); if (url.origin !== location.origin || !url.pathname.startsWith(BASE.pathname)) return;
   if (url.pathname.endsWith('/version.json')) return;
+  if (url.pathname.startsWith(BASE.pathname + 'wiki/')) return; // la wiki tiene su propio sw.js
   let rel = url.pathname.slice(BASE.pathname.length); if (rel === '') rel = './';
   if (req.mode !== 'navigate' && FILES[rel]) { e.respondWith(guardado(rel).then(r => r || fetch(req, { cache: 'no-cache' }))); return; } // juegos e imágenes: la copia del aparato
   const net = req.mode === 'navigate' ? fetch(url.href, { cache: 'no-cache', credentials: 'same-origin' }) : fetch(req, { cache: 'no-cache' });

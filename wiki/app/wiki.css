@@ -27,7 +27,7 @@ kbd { font: 800 .82em Nunito, sans-serif; background: var(--tinta2); border: 1px
 /* ---------- barra de arriba ---------- */
 .barra { position: sticky; top: 0; z-index: 40; height: calc(var(--barra-h) + env(safe-area-inset-top)); padding: env(safe-area-inset-top) max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left)); display: flex; align-items: center; gap: 10px; background: color-mix(in srgb, var(--noche) 82%, transparent); backdrop-filter: blur(14px) saturate(1.3); -webkit-backdrop-filter: blur(14px) saturate(1.3); border-bottom: 1px solid var(--bruma); }
 .marca { display: flex; align-items: baseline; gap: 6px; text-decoration: none; flex: none; }
-.marca-g { font: 400 20px/1 Bungee, sans-serif; background: url(img/galaxia.jpg) 58% 46% / 300px auto; -webkit-background-clip: text; background-clip: text; color: transparent; filter: saturate(1.3) brightness(1.25); }
+.marca-g { font: 400 20px/1 Bungee, sans-serif; background: linear-gradient(100deg, #ff8fd0, rgba(255,143,208,.1) 45%, rgba(120,190,255,.3)), url(img/galaxia.jpg) 58% 46% / 300px auto; background-blend-mode: screen; -webkit-background-clip: text; background-clip: text; color: transparent; filter: saturate(1.3) brightness(1.25); }
 html[data-tema="dia"] .marca-g { filter: saturate(1.4) brightness(.8); }
 .marca-w { font: 800 15px/1 Nunito, sans-serif; color: var(--polvo); }
 .buscar-btn { flex: 1; min-width: 0; max-width: 560px; margin-left: auto; height: 40px; display: flex; align-items: center; gap: 9px; padding: 0 12px; background: var(--tinta); border: 1px solid var(--bruma); border-radius: 999px; cursor: text; color: var(--tenue); text-align: left; }
@@ -59,7 +59,7 @@ main { display: block; padding: 18px max(16px, env(safe-area-inset-right)) 48px 
 /* ---------- inicio ---------- */
 .ini { max-width: 1120px; margin: 0 auto; }
 .ini-hero { position: relative; padding: 26px 0 8px; }
-.ini-hero h1 { margin: 0; font: 400 clamp(40px, 11vw, 88px)/.92 Bungee, sans-serif; background: url(img/galaxia.jpg) 55% 50% / 140% auto; -webkit-background-clip: text; background-clip: text; color: transparent; filter: saturate(1.35) brightness(1.3) drop-shadow(0 6px 30px rgba(170, 90, 255, .25)); letter-spacing: -.01em; }
+.ini-hero h1 { margin: 0; font: 400 clamp(40px, 11vw, 88px)/.92 Bungee, sans-serif; background: linear-gradient(100deg, #ff8fd0 0%, rgba(255,143,208,.15) 38%, transparent 55%, rgba(120,190,255,.25) 100%), url(img/galaxia.jpg) 55% 50% / 140% auto; background-blend-mode: screen; -webkit-background-clip: text; background-clip: text; color: transparent; filter: saturate(1.35) brightness(1.3) drop-shadow(0 6px 30px rgba(170, 90, 255, .25)); letter-spacing: -.01em; }
 html[data-tema="dia"] .ini-hero h1 { filter: saturate(1.5) brightness(.75); }
 .ini-hero h1 small { display: block; font: 800 clamp(16px, 3.6vw, 24px)/1.2 Nunito, sans-serif; color: var(--polvo); -webkit-text-fill-color: var(--polvo); margin-top: 10px; letter-spacing: 0; filter: none; }
 .ini-busca { margin: 22px 0 6px; width: 100%; height: 58px; display: flex; align-items: center; gap: 12px; padding: 0 18px; border-radius: 999px; border: 1.5px solid var(--bruma); background: var(--tinta); color: var(--tenue); font-size: 17px; cursor: text; text-align: left; }
@@ -150,11 +150,13 @@ tbody tr:hover td { background: color-mix(in srgb, var(--jc) 6%, transparent); }
 td.c0 { font-weight: 800; }
 table.ord th { cursor: pointer; user-select: none; }
 table.ord th::after { content: ' ⇅'; color: var(--tenue); font-size: .8em; }
+table.ord th:empty::after { content: ''; }
 table.ord th[data-o="1"]::after { content: ' ↑'; color: var(--jc); }
 table.ord th[data-o="-1"]::after { content: ' ↓'; color: var(--jc); }
 table.compacta td, table.compacta th { padding: 6px 10px; }
 .medidor { display: inline-block; width: 86px; height: 8px; border-radius: 8px; background: var(--bruma); vertical-align: middle; overflow: hidden; }
 .medidor i { display: block; height: 100%; border-radius: 8px; background: var(--jc); }
+.mini { height: 58px; width: auto; max-width: 104px; border-radius: 8px; vertical-align: middle; cursor: zoom-in; background: var(--tinta2); }
 .rar { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 12.5px; font-weight: 800; color: var(--rc); border: 1px solid color-mix(in srgb, var(--rc) 55%, transparent); background: color-mix(in srgb, var(--rc) 12%, transparent); white-space: nowrap; }
 .chip { display: inline-block; padding: 0 8px; border-radius: 6px; font-size: .88em; font-weight: 800; background: color-mix(in srgb, var(--cc) 22%, transparent); color: color-mix(in srgb, var(--cc) 75%, var(--estrella)); white-space: nowrap; }
 .call { margin: 1.3em 0; padding: 12px 16px 2px; border-radius: var(--r-m); border: 1px solid color-mix(in srgb, var(--k) 40%, transparent); background: color-mix(in srgb, var(--k) 8%, var(--tinta)); }

@@ -49,6 +49,7 @@ const FS = (() => {
   if (!Hub.embedded) {
     const first = e => {
       if (tried) return;
+      if (e.target && e.target.closest && e.target.closest('.wiki-q')) return; // el «?» de la wiki abre otra pestaña: no pedir pantalla completa
       if (e.type === 'keydown' && (e.key === 'Escape' || e.key === 'F11' || e.metaKey || e.ctrlKey || e.altKey)) return;
       tried = true; removeEventListener('pointerup', first, true); removeEventListener('keydown', first, true); autoEnter();
     };

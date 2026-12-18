@@ -191,8 +191,8 @@ Llegar al nivel 3 en uno da **En forma**; diez aciertos seguidos, **Imparable**;
   A.push({ id: 'arenas', titulo: 'Arenas', grupo: 'Arenas', tipo: 'Lista', orden: 0, resumen: 'Las ocho arenas del colegio y lo que tiene cada una.', alias: ['arenas de tira y afloja', 'mapas de tira y afloja'], palabras: ['mapas', 'escenarios'],
     cuerpo: `${H.tabla(['Arena', 'Qué tiene'], D.arenas.map(a => [`[[${a.id}|${a.name}]]`, a.desc]))}\n\nLa **Torre del Reloj** es aparte: es la arena de la [[escalada-tramposa|Escalada tramposa]] y el final de la campaña. Jugar en las 8 da el logro **Turista**.` });
   D.arenas.forEach((a, i) => A.push({
-    id: a.id, titulo: a.name, grupo: 'Arenas', tipo: 'Arena', orden: i + 1, img: H.img(shots[a.id] || '') || img(`arena-${a.id}.webp`), resumen: a.desc, tarjeta: a.desc,
-    ficha: { titulo: a.name, img: H.img(shots[a.id] || '') || img(`arena-${a.id}.webp`), filas: [['Jefe aquí', D.jefes.filter(j => j.arena === a.id).map(j => `[[${slug(j.name)}|${j.name}]]`).join(', ') || '—']] },
+    id: a.id, titulo: a.name, grupo: 'Arenas', tipo: 'Arena', orden: i + 1, img: H.img(shots[a.id] || '') || img(`esc-${a.id}.webp`), resumen: a.desc, tarjeta: a.desc,
+    ficha: { titulo: a.name, img: H.img(shots[a.id] || '') || img(`esc-${a.id}.webp`), filas: [['Jefe aquí', D.jefes.filter(j => j.arena === a.id).map(j => `[[${slug(j.name)}|${j.name}]]`).join(', ') || '—']] },
     cuerpo: `${LUGAR[a.id] || a.desc}\n\n${a.id === 'gimnasio' ? 'Es la cancha del [[gol-de-canica|Gol de canica]].' : ''}`,
   }));
 
@@ -252,11 +252,11 @@ También se puede jugar en el **modo Jefes**, fuera de la campaña. Vencer a los
 
 ## Sabores
 
-${H.tabla(['Sabor', 'Rareza', 'Cómo se gana'], D.vest.filter(v => v.slot === 'flavor').map(v => [v.name, H.rareza(v.rar), v.how || 'Desde el inicio']))}
+${H.tabla(['', 'Sabor', 'Rareza', 'Cómo se gana'], D.vest.filter(v => v.slot === 'flavor').map(v => [H.mini('tira-y-afloja', v.id), v.name, H.rareza(v.rar), v.how || 'Desde el inicio']))}
 
 ## Accesorios
 
-${H.tabla(['Accesorio', 'Rareza', 'Cómo se gana'], D.vest.filter(v => v.slot === 'acc').map(v => [v.name, H.rareza(v.rar), v.how || 'Desde el inicio']))}`,
+${H.tabla(['', 'Accesorio', 'Rareza', 'Cómo se gana'], D.vest.filter(v => v.slot === 'acc').map(v => [H.mini('tira-y-afloja', v.id), v.name, H.rareza(v.rar), v.how || 'Desde el inicio']))}`,
   });
   A.push({ id: 'logros', titulo: 'Logros', grupo: 'Extras', tipo: 'Logros', orden: 2, resumen: `Los ${D.logros.length} logros de Tira y Afloja.`, alias: ['logros'], palabras: ['trofeos', 'jugadores y logros'],
     cuerpo: `Se ven en **Jugadores y logros**, donde también quedan los nombres y las estadísticas de cada jugador. Los logros abren accesorios: 3 dan los **Lentes**, 30 la **Corona** y 45 el sabor **Holográfico**.\n\n${H.tabla(['Logro', 'Qué pide'], D.logros.map(a => [a.name, a.desc]))}` });

@@ -58,3 +58,4 @@ Si el juego ganó algo nuevo que no sale de los datos (un modo, un jefe, una mec
 | Fecha | Qué |
 |---|---|
 | 18 dic 2026 | Investigación (Fandom: fichas portables, categorías, cajas de navegación; wiki.gg; buscadores con tolerancia a errores). Motor, contenido de los seis apartados (~270 artículos), buscador con prueba de 44 preguntas, imágenes, botón ? en GameHub y los cinco juegos. Rama `wiki`. |
+| 18 dic 2026 | Revisión final y publicación: el sw.js de GameHub ya no toca `docs/wiki/` (la wiki tiene el suyo y funciona sin internet), notas en CLAUDE.md y GUIA-EDITAR.md, todas las pruebas de GameHub pasan (sin conexión: estado idéntico en todos los juegos; la única diferencia de imagen es el botón ?). Unida a `main`. |

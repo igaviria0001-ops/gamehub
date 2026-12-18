@@ -115,6 +115,14 @@ En cada caso: **qué hacer**, **qué más hay que tocar** y **cómo probarlo**. 
 - Probar en PC, celular de lado y celular parado: nada cortado ni encimado.
 - Si el juego ganó algo nuevo que valga la pena contar, actualizar `desc` y `extras` de su ficha en el catálogo.
 
+### La wiki (`docs/wiki/`)
+- **Si cambia algo que la wiki cuenta** (un personaje, un mapa, un jefe, un modo, un control, un atuendo), actualizar también la wiki. Cómo, en [WIKI.md](WIKI.md):
+  - Los textos están en `wiki/contenido/<juego>.js` (un artículo por cosa).
+  - Los números que salen del juego (estadísticas, listas de atuendos) se vuelven a sacar con `node wiki/tools/extraer.js <juego>`.
+  - Las imágenes, con `node wiki/tools/imagenes.js <juego>`.
+  - Al final, `node wiki/build.js` (dice si quedó un enlace roto) y `node wiki/tools/prueba-buscador.js`.
+- **El botón «?»** de la pantalla de inicio de cada juego lleva a la wiki con `Hub.wiki()` (en `shared/hub-link.js`). En BABEL está dibujado en el lienzo (`09q-menus.js`). No moverlo al centro: tiene que estar ahí sin estorbar.
+
 ### Portada de GameHub y torneo
 - **Dónde está:** `app/app.js` (vistas, lanzador, torneo, ajustes, copia de seguridad), `app/torneo.js` (motor del torneo) y `app/app.css`.
 - **Lo guardado por la portada** (`gamehub_…`) sigue las mismas reglas que el progreso de los juegos.
@@ -352,8 +360,9 @@ Pruebas: sus pruebas de navegador no quedaron en el repositorio. Sin navegador h
    | Sortilegio | https://claude.ai/artifact/M65F6mgqGkHSsen7TpaDw8 | https://claude.ai/artifact/43yUYNNeWFqRKVRbc1X8BS |
    | VÉRTIGO | https://claude.ai/artifact/BhZX8m3rpkkRQHnXBqxF7U | https://claude.ai/artifact/4YT9c9uKJ41mKq8yhRZfd4 |
 
-5. **Bitácora:** agregar una fila en la bitácora del documento de diseño del juego, con la fecha, la versión y qué cambió.
-6. **Contarle a Ignacio** en dos o tres frases:
+5. **Wiki:** si el cambio afecta algo que la wiki cuenta, actualizarla en el mismo commit (ver §4, «La wiki»).
+6. **Bitácora:** agregar una fila en la bitácora del documento de diseño del juego, con la fecha, la versión y qué cambió.
+7. **Contarle a Ignacio** en dos o tres frases:
    - Qué cambió.
    - Qué debe probar, y dónde (PC o celular).
    - Antes de jugar en línea, **todos deben actualizar** (la app avisa «Hay una versión nueva»). Si se juntan versiones distintas, la partida en línea puede no cuadrar.

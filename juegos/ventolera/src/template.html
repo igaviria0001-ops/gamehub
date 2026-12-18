@@ -282,6 +282,9 @@ html.in-hub .fs-auto { display: none !important; }
 .hub-home { display: none; }
 html.in-hub .hub-home { display: inline-flex; align-items: center; gap: .35em; position: absolute; z-index: 30; top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); padding: .45em .95em; border-radius: 999px; border: 1.5px solid rgba(255,255,255,.5); background: rgba(10,14,34,.5); color: #fff; font: 700 15px/1 "Comfortaa", system-ui, sans-serif; cursor: pointer; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 html.in-hub .hub-home:hover, html.in-hub .hub-home:focus-visible { background: rgba(10,14,34,.8); border-color: #fff; outline: none; }
+/* el «?» de la wiki: chiquito, en la esquina de la portada; abre la wiki en otra pestaña */
+.wiki-q { position: absolute; z-index: 30; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.5); background: rgba(10,14,34,.45); color: #fff; font: 800 16px/1 "Comfortaa", system-ui, sans-serif; display: grid; place-items: center; cursor: pointer; opacity: .72; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.wiki-q:hover, .wiki-q:focus-visible { opacity: 1; border-color: #fff; outline: none; }
 #s-birds.hubpick .setup { display: none; }
 </style>
 </head>
@@ -311,6 +314,7 @@ html.in-hub .hub-home:hover, html.in-hub .hub-home:focus-visible { background: r
       </div>
       <div class="foot" id="ver"></div>
     </div>
+    <button class="wiki-q" onclick="Hub.wiki()" aria-label="Wiki: ayuda, trucos y datos del juego" title="Wiki: ayuda y trucos">?</button>
   </section>
 
   <section class="screen" id="s-birds" hidden>
