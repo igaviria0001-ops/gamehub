@@ -16,6 +16,7 @@ const MusicWa = (() => {
   const env = (A, g, t, a, v, d) => { g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, v), t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); };
   /* ---------- instrumentos ---------- */
   function koto(A, t, m, vol, dur = 1.1, press = 0) {
+    if (Orq.toca(A.out, 'koto', m, t, { v: Math.min(1, vol / 0.062), dur: Math.max(0.6, dur) })) return;
     const { ac, out, mtof } = A, f = mtof(m);
     for (const [type, det, k] of [['triangle', -4, 1], ['sawtooth', 5, 0.35]]) {
       const o = ac.createOscillator(); o.type = type; o.detune.value = det; o.frequency.setValueAtTime(f * (press ? 0.97 : 1.006), t); o.frequency.exponentialRampToValueAtTime(f, t + (press ? 0.18 : 0.04));
@@ -25,6 +26,7 @@ const MusicWa = (() => {
     nz(A, t, f * 3, 2, 0.02, vol * 0.4, 'bandpass');
   }
   function shamisen(A, t, m, vol, dur = 0.45) {
+    if (Orq.toca(A.out, 'shamisen', m, t, { v: Math.min(1, vol / 0.08), dur: Math.max(0.3, dur) })) return;
     const { ac, out, mtof } = A, f = mtof(m), o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f * 1.01, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.03);
     const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.setValueAtTime(f * 3.2, t); bp.Q.value = 1.6; bp.frequency.exponentialRampToValueAtTime(f * 1.4, t + dur);
     const g = ac.createGain(); env(A, g, t, 0.002, vol, dur); o.connect(bp); bp.connect(g); g.connect(out); o.start(t); o.stop(t + dur + 0.05);
@@ -32,6 +34,7 @@ const MusicWa = (() => {
     nz(A, t + 0.01, f * 6, 8, dur * 0.4, vol * 0.25, 'bandpass'); // zumbido (sawari)
   }
   function shaku(A, t, m, len, vol = 0.07) {
+    if (Orq.toca(A.out, 'shaku', m, t, { v: Math.min(1, vol / 0.072), dur: Math.max(0.25, len * A.E8 * 0.96), a: 0.07, r: 0.3 })) return;
     const { ac, out, mtof, E8 } = A, f = mtof(m), dur = Math.max(0.25, len * E8 * 0.96), o = ac.createOscillator(); o.type = 'sine';
     // entra un poco abajo y sube (meri → kari), vibrato que llega tarde
     o.frequency.setValueAtTime(f * 0.94, t); o.frequency.exponentialRampToValueAtTime(f, t + Math.min(0.22, dur * 0.4));
@@ -42,12 +45,14 @@ const MusicWa = (() => {
     nz(A, t, f * 1.5, 1.2, Math.min(0.35, dur), vol * 0.55, 'bandpass'); // el aire del soplo (muraiki)
   }
   function fue(A, t, m, len, vol = 0.055) {
+    if (Orq.toca(A.out, 'flauta', m + 12, t, { v: Math.min(1, vol / 0.055), dur: Math.max(0.12, len * A.E8 * 0.9), a: 0.02, r: 0.15 })) return;
     const { ac, out, mtof, E8 } = A, f = mtof(m + 12), dur = Math.max(0.12, len * E8 * 0.9), o = ac.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(f * 1.03, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.04);
     const vib = ac.createOscillator(); vib.frequency.value = 6.5; const vg = ac.createGain(); vg.gain.value = f * 0.009; vib.connect(vg); vg.connect(o.frequency);
     const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g); g.connect(out); o.start(t); o.stop(t + dur + 0.05); vib.start(t); vib.stop(t + dur + 0.05); nz(A, t, f, 2, 0.06, vol * 0.3, 'bandpass');
   }
   function taiko(A, t, vol, big = 1) {
+    if (Orq.toca(A.out, 'taiko', Math.round(36 - (big - 1) * 10), t, { v: Math.min(1, vol / 0.3) })) return;
     const { ac, out } = A, o = ac.createOscillator(); o.frequency.setValueAtTime(110 / big, t); o.frequency.exponentialRampToValueAtTime(44 / big, t + 0.35);
     const g = ac.createGain(); env(A, g, t, 0.004, vol, 0.7 * big); o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.8 * big);
     nz(A, t, 260 / big, 0.8, 0.25 * big, vol * 0.7, 'lowpass');
@@ -55,6 +60,7 @@ const MusicWa = (() => {
   const ka = (A, t, vol) => { nz(A, t, 3200, 2.5, 0.03, vol, 'bandpass'); nz(A, t, 900, 4, 0.05, vol * 0.4, 'bandpass'); };
   const hyoshigi = (A, t, vol) => { for (const k of [0, 0.012]) nz(A, t + k, 2300, 9, 0.04, vol, 'bandpass'); };
   function bell(A, t, m, vol, dur = 5) {
+    if (Orq.toca(A.out, 'campana', m - 12, t, { v: Math.min(1, vol / 0.05), dur: 2.4 })) return;
     const { ac, out, mtof } = A, f = mtof(m);
     for (const [r, a, d] of [[1, 1, 1], [2.76, 0.5, 0.6], [5.4, 0.25, 0.35], [8.93, 0.12, 0.2], [0.5, 0.35, 1.2]]) {
       const o = ac.createOscillator(); o.frequency.value = f * r; o.detune.value = (r * 7) % 5 - 2; const g = ac.createGain(); env(A, g, t, 0.005, vol * a, dur * d); o.connect(g); g.connect(out); o.start(t); o.stop(t + dur * d + 0.1);
@@ -73,13 +79,14 @@ const MusicWa = (() => {
   function waves(A, t, dur, vol) { const { ac, out, noise } = A, s = ac.createBufferSource(); s.buffer = noise; s.loop = true; const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 520; const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.45); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.connect(lp); lp.connect(g); g.connect(out); s.start(t); s.stop(t + dur + 0.05); }
   function nz(A, t, freq, q, dur, vol, type) { const { ac, out, noise } = A, s = ac.createBufferSource(); s.buffer = noise; const f = ac.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q; const g = ac.createGain(); g.gain.setValueAtTime(Math.max(0.0002, vol), t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.connect(f); f.connect(g); g.connect(out); s.start(t); s.stop(t + dur + 0.02); }
   // Mundo 2: arpa, coro «aah» y metales oscuros
-  function harp(A, t, m, vol) { const { ac, out, mtof } = A, o = ac.createOscillator(); o.type = 'triangle'; o.frequency.value = mtof(m); const g = ac.createGain(); env(A, g, t, 0.002, vol, 1.6); const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 5200; o.connect(lp); lp.connect(g); g.connect(out); o.start(t); o.stop(t + 1.7); }
+  function harp(A, t, m, vol) { if (Orq.toca(A.out, 'arpa', m, t, { v: Math.min(1, vol / 0.06) })) return; const { ac, out, mtof } = A, o = ac.createOscillator(); o.type = 'triangle'; o.frequency.value = mtof(m); const g = ac.createGain(); env(A, g, t, 0.002, vol, 1.6); const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 5200; o.connect(lp); lp.connect(g); g.connect(out); o.start(t); o.stop(t + 1.7); }
   function choir(A, t, ms, dur, vol, dark) {
+    if (Orq.has('coro')) { for (const m of ms) Orq.note(A.out, 'coro', m, t, { v: Math.min(1, vol / 0.026), dur, a: dur * 0.3, r: dur * 0.25 }); return; } Orq.want('coro');
     const { ac, out, mtof } = A, g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.3); g.gain.setValueAtTime(vol, t + dur * 0.75); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); g.connect(out);
     const F = dark ? [[500, 6], [850, 7]] : [[730, 7], [1090, 8]]; const fs = F.map(([fr, q]) => { const b = ac.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = fr; b.Q.value = q; b.connect(g); return b; });
     for (const m of ms) for (const det of [-7, 0, 7]) { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = mtof(m); o.detune.value = det; for (const b of fs) o.connect(b); o.start(t); o.stop(t + dur + 0.05); }
   }
-  function brass(A, t, m, dur, vol) { const { ac, out, mtof } = A; for (const det of [-6, 6]) { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = mtof(m); o.detune.value = det; const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(400, t); lp.frequency.exponentialRampToValueAtTime(1800, t + 0.12); lp.frequency.exponentialRampToValueAtTime(500, t + dur); const g = ac.createGain(); env(A, g, t, 0.03, vol, dur); o.connect(lp); lp.connect(g); g.connect(out); o.start(t); o.stop(t + dur + 0.05); } }
+  function brass(A, t, m, dur, vol) { if (Orq.toca(A.out, 'trompa', m, t, { v: Math.min(1, vol / 0.045), dur, a: 0.04, r: 0.3 })) return; const { ac, out, mtof } = A; for (const det of [-6, 6]) { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = mtof(m); o.detune.value = det; const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(400, t); lp.frequency.exponentialRampToValueAtTime(1800, t + 0.12); lp.frequency.exponentialRampToValueAtTime(500, t + dur); const g = ac.createGain(); env(A, g, t, 0.03, vol, dur); o.connect(lp); lp.connect(g); g.connect(out); o.start(t); o.stop(t + dur + 0.05); } }
 
   /* ---------- frases (grados de la escala de cinco: 0 = la tónica, 5 = la octava) ---------- */
   const MOT = {
@@ -100,6 +107,7 @@ const MusicWa = (() => {
       const sc = cfg.scale === 'yo' ? YO : cfg.scale === 'in' ? IN : sea === 'autumn' || sea === 'winter' ? IN : YO;
       const root = cfg.root + (sea === 'winter' ? 2 : sea === 'summer' ? -2 : 0), mot = MOT[cfg.mot], bd = BASSD[cfg.mot][b8];
       const lead = cfg.seasonal ? (sea === 'autumn' || sea === 'summer' ? 'shaku' : sea === 'winter' ? 'koto' : 'fue') : cfg.lead;
+      if (e === 0) Orq.epica(A.out, t, note(sc, root - 12, bd), [note(sc, root, bd), note(sc, root, bd + 2), note(sc, root, bd + 3)], L, A.E8 * 8, bar);
       // koto: arpegio del acorde de la barra (en invierno, en armónicos altos y más espaciado)
       const arp = [bd, bd + 2, bd + 4, bd + 5, bd + 4, bd + 2, bd + 5, bd + 7];
       if (sea === 'winter') { if (e % 4 === 0) koto(A, t, note(sc, root + 12, arp[e]), 0.035, 1.6); }

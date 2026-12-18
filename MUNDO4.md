@@ -238,3 +238,4 @@ Para que Ignacio pruebe en su celular **con su progreso** sin que les salga a lo
   (todos los niveles y escenarios en línea: se arma cada escena en el anfitrión y se comprueba que el invitado vea lo mismo).
   **Arreglo para todos los mundos**: una cinemática podía quedarse congelada si el primer cuadro llegaba con el reloj atrasado (`10l-film.js`).
   La versión de prueba (`docs/prueba/`) queda con **los diez niveles abiertos**, para probar cualquiera sin haber ganado los anteriores.
+- **18 dic 2026 · Sortilegio 4.1.** Medusa redibujada y con mejor animación (alas de plumas, brazos y manos con garras, cara, serpientes vivas, poses y cinemática) y **sonido épico en todo el juego**: orquesta grabada, voces habladas de verdad en griego para las 140 frases, gritos de los magos y momentos épicos. Todo explicado en [SONIDO.md](SONIDO.md).

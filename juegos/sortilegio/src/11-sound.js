@@ -4,7 +4,7 @@
    estallido del rayo), más fusiones, golpes, esquives, fuentes y rondas.
    ========================================================================= */
 const Sound = (() => {
-  let ac = null, master = null, sfx = null, noiseBuf = null, on = Store.get('sound', true), lastT = {};
+  let ac = null, master = null, sfx = null, noiseBuf = null, on = Store.get('sound', true), lastT = {}; const EPIC = {};
   function init() {
     if (ac) { if (ac.state === 'suspended') ac.resume().catch(() => {}); return; }
     try {
@@ -72,6 +72,7 @@ const Sound = (() => {
   function play(name, e = {}) {
     if (!ac || !on) return;
     const now = ac.currentTime; if (lastT[name] && now - lastT[name] < 0.03) return; lastT[name] = now;
+    if (EPIC[name]) { try { if (EPIC[name](e, ac, master) === 'solo') return; } catch (er) { /* sigue con el de siempre */ } } // capa de orquesta (11j-epico.js)
     switch (name) {
       case 'hurt': tone(220, 0.12, 0.12, 'triangle', 110); noise(1800, 1, 0.08, 0.1, 'bandpass'); break;
       case 'boom': tone(80, 0.6, 0.45, 'sine', 30); noise(800, 0.5, 0.7, 0.4, 'lowpass', 0.2); break;
@@ -167,5 +168,5 @@ const Sound = (() => {
       case 'fall': play('fall'); break; case 'counter': play('counter'); break; case 'ram': play('ram'); break; case 'rune': play('rune'); break; case 'runeSpawn': play('runeSpawn'); break; case 'shieldHit': play('shieldHit'); break; case 'arenaEvent': play('mist'); break; case 'statueShot': cast('earth', 1.4); break; case 'bushGone': play('bushGone'); break; case 'quake': play('boom'); break; case 'intro': play('vs'); break; case 'retarget': if (!G.attract) play('retarget'); break; case 'ray': play('ray', e); break; case 'blink': play('blink'); break; case 'mirage': play('mirage'); break; case 'decoyPop': play('decoyPop'); break; case 'wispGo': play('wispGo'); break; case 'bossWarn': play('bossWarn'); break; case 'bossExposed': play('bossExposed'); break;
     }
   }
-  return { init, play, onEvent, setOn, get on() { return on; }, get ac() { return ac; }, get master() { return master; } };
+  return { init, play, onEvent, setOn, EPIC, get on() { return on; }, get ac() { return ac; }, get master() { return master; } };
 })();

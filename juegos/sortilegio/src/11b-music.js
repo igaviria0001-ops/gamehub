@@ -20,7 +20,7 @@ const Music = (() => {
   // estilos que se agregan desde otros archivos (Mundo 2 y Mundo 3): cada uno trae su paso, su largo y su tempo
   const EXT = {}, listeners = [];
   const api = () => ({ ac, out, noise: noiseBuf, mtof, step, level, E8 });
-  function tom(t, f, vol) { const o = ac.createOscillator(); o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.55, t + 0.15); const g = ac.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2); o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.22); nz(t, f * 6, 1.5, 0.03, vol * 0.3, 'bandpass'); }
+  function tom(t, f, vol) { if (f <= 160 && Orq.toca(out, 'timbal', Math.round(69 + 12 * Math.log2(f / 440)) + 12, t, { v: Math.min(1, vol / 0.2) })) return; const o = ac.createOscillator(); o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.55, t + 0.15); const g = ac.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2); o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.22); nz(t, f * 6, 1.5, 0.03, vol * 0.3, 'bandpass'); }
   const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
   const CH = [[64, 67, 71, 76], [62, 66, 69, 74], [64, 67, 72, 76], [63, 66, 69, 71]];
   const BASS = [40, 38, 36, 35];
@@ -40,6 +40,7 @@ const Music = (() => {
     next = ac.currentTime + 0.1; timer = setInterval(tick, 25);
   }
   function pluck(t, m, vol, dur = 0.35, bright = 2600) {
+    { const k = bright <= 1000 ? 'bajo2' : bright >= 5000 ? 'marimba' : 'guitarra'; if (Orq.toca(out, k, m, t, { v: Math.min(1, vol / (k === 'bajo2' ? 0.12 : k === 'marimba' ? 0.06 : 0.05)), dur: Math.max(0.25, dur) })) return; }
     for (const det of [-6, 6]) {
       const o = ac.createOscillator(); o.type = 'triangle'; o.frequency.value = mtof(m); o.detune.value = det;
       const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(bright, t); f.frequency.exponentialRampToValueAtTime(500, t + dur);
@@ -48,12 +49,14 @@ const Music = (() => {
     }
   }
   function bombo(t, vol) {
+    if (Orq.toca(out, 'taiko', 31, t, { v: Math.min(1, vol / 0.32) })) { nz(t, 1800, 1, 0.05, vol * 0.2, 'bandpass'); return; }
     const o = ac.createOscillator(); o.frequency.setValueAtTime(95, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.25);
     const g = ac.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.4); o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.45);
     nz(t, 1800, 1, 0.05, vol * 0.25, 'bandpass');
   }
   function nz(t, freq, q, dur, vol, type) { const s = ac.createBufferSource(); s.buffer = noiseBuf; const f = ac.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q; const g = ac.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.connect(f); f.connect(g); g.connect(out); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.02); }
   function quena(t, m, len) {
+    if (Orq.toca(out, 'quena', m + 12, t, { v: 0.78, dur: Math.max(0.2, len * E8 * 0.95), a: 0.04, r: 0.2 })) return;
     const dur = len * E8 * 0.95, o = ac.createOscillator(); o.type = 'sine'; o.frequency.value = mtof(m + 12);
     const vib = ac.createOscillator(); vib.frequency.value = 5.5; const vg = ac.createGain(); vg.gain.setValueAtTime(0, t); vg.gain.linearRampToValueAtTime(mtof(m + 12) * 0.012, t + Math.min(dur, 0.4)); vib.connect(vg); vg.connect(o.frequency);
     const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.075, t + 0.04); g.gain.setValueAtTime(0.07, t + dur * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
@@ -65,10 +68,12 @@ const Music = (() => {
     level += Math.sign(want - level) * (want !== level ? 1 : 0); // cambia en el siguiente paso
     while (next < ac.currentTime + 0.12) {
       if (step % (EXT[sty] || STY[sty]).n === 0 && wantSty !== sty) { sty = wantSty; step = 0; }
-      const X = EXT[sty]; if (X) { E8 = X.e8; const k = X.step(api(), next, step, level) || 1; for (const f of listeners) f(next, step, sty, level); step++; next += E8 * k * (level >= 3 ? 0.94 : 1); continue; }
-      const S = STY[sty]; E8 = S.e8;
+      const X = EXT[sty]; if (padNodes) { const pv = X && X.noPad ? 0 : 0.05; if (padNodes.v !== pv) { padNodes.v = pv; padNodes.g.gain.setTargetAtTime(pv, ac.currentTime, 0.5); } } // la orquesta de verdad no lleva el colchón sintetizado
+      if (X) { E8 = X.e8; const k = X.step(api(), next, step, level) || 1; for (const f of listeners) f(next, step, sty, level); step++; next += E8 * k * (level >= 3 ? 0.94 : 1); continue; }
+      const S = STY[sty]; E8 = S.e8; if (padNodes) { const pv = Orq.has('cuerdas') ? 0 : 0.05; if (padNodes.v !== pv) { padNodes.v = pv; padNodes.g.gain.setTargetAtTime(pv, ac.currentTime, 0.5); } }
       const bar = Math.floor(step / S.n), e = step % S.n, ch = bar % 4, t = next, L = level, C = S.CH || CH, Bs = S.BASS || BASS, tr = S.tr || 0;
       if (sty === 'cumbia') {
+        if (e === 0) { if (L <= 1 && bar % 2 === 0 && Orq.has('cuerdas')) for (const q of C[ch].slice(0, 3)) Orq.note(out, 'cuerdas', q - 12, t, { dur: E8 * S.n * 2, v: 0.24, a: 0.5, r: 0.8 }); Orq.epica(out, t, Bs[ch], C[ch], L, E8 * S.n, bar); }
         // cumbia: acordes a contratiempo, bajo, bombo, llamador, guache y gaita
         if (e % 2 === 1) C[ch].forEach((m, k) => pluck(t + k * 0.008, m, (L === 0 ? 0.025 : 0.04), 0.16, 3000));
         if (L >= 1 && (e === 0 || e === 4 || e === 7)) pluck(t, Bs[ch] + (e === 4 ? 7 : e === 7 ? 12 : 0), 0.12, 0.35, 900);
@@ -86,6 +91,7 @@ const Music = (() => {
         // tiple: rasgueo con acentos de bambuco
         const acc = e === 2 || e === 5 ? 1.25 : 0.8; C[ch].forEach((m, k) => pluck(t + k * 0.012, m, (L === 0 ? 0.03 : 0.045) * acc, 0.3, L >= 2 ? 3400 : 2400));
       }
+      if (e === 0) { const Cc = S.CH || CH, Bb = S.BASS || BASS; if (L <= 1 && bar % 2 === 0 && Orq.has('cuerdas')) for (const q of Cc[ch].slice(0, 3)) Orq.note(out, 'cuerdas', q - 12, t, { dur: E8 * S.n * 2, v: 0.26, a: 0.5, r: 0.8 }); else if (L <= 1) Orq.want('cuerdas'); Orq.epica(out, t, Bb[ch] + (S.tr || 0), Cc[ch], L, E8 * S.n, bar); }
       // bajo
       if (L >= 1 && (e === 0 || e === 3)) pluck(t, Bs[ch] + (e === 3 ? 7 : 0), 0.12, 0.45, 900);
       if (L >= 1 && (e === 0 || e === 3)) bombo(t, e === 0 ? 0.32 : 0.2);
@@ -110,5 +116,5 @@ const Music = (() => {
   // cuando alguien habla, la música se hace a un lado (y vuelve sola)
   function vduck(d) { if (!out || !on || !ac) return; const t = ac.currentTime; out.gain.cancelScheduledValues(t); out.gain.setValueAtTime(out.gain.value, t); out.gain.setTargetAtTime(VOL * 0.42, t, 0.06); out.gain.setTargetAtTime(VOL, t + d, 0.35); }
   function duck(v) { if (out && out.lp) out.lp.frequency.setTargetAtTime(v ? 600 : 9000, ac.currentTime, 0.2); }
-  return { start, setLevel, setStyle, setOn, duck, vduck, addStyle, listen, get on() { return on; }, get style() { return sty; }, get now() { return ac ? ac.currentTime : 0; } };
+  return { start, setLevel, setStyle, setOn, duck, vduck, addStyle, listen, EXT, get on() { return on; }, get style() { return sty; }, get now() { return ac ? ac.currentTime : 0; } };
 })();

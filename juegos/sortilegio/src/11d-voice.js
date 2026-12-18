@@ -136,8 +136,19 @@ const Voice = (() => {
     if (vb) { const cv = ac.createConvolver(); cv.buffer = verb(ac); const wg = ac.createGain(); wg.gain.value = vb * 0.6; node.connect(cv); cv.connect(wg); wg.connect(dest); }
     return inp;
   }
+  /* voces HABLADAS de verdad (11h-voces-datos.js): si la frase tiene su grabación, suena esa (con la sala de su personaje) en vez de la sintetizada */
+  // se decodifica cuando hace falta (no todas de una vez: serían muchos megas en memoria) y se guardan las últimas
+  const cb = new Map(), CBMAX = 24;
+  function dec64(ac, s) { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new Promise((res, rej) => { try { const p = ac.decodeAudioData(u.buffer, res, rej); if (p && p.then) p.then(res, rej); } catch (er) { rej(er); } }); }
+  function clipBuf(ac, key, b64) { let e = cb.get(key); if (e && e.ac === ac) { cb.delete(key); cb.set(key, e); return e.p; } e = { ac, b: null }; e.p = dec64(ac, b64 || VOZ_DATOS[key][1]).then(b => (e.b = b)); cb.set(key, e); while (cb.size > CBMAX) cb.delete(cb.keys().next().value); return e.p; }
+  function preload(f) { const ac = ctx(); if (!ac || typeof VOZ_DATOS === 'undefined' || !f) return; for (const k in VOZ_DATOS) if (f(k)) clipBuf(ac, k).catch(() => {}); }
+  function clip(ac, key, P, t0, b64, rate) { const C = Object.assign({ echo: 0, verb: 0.3, g: 0.55 }, P.clip || {}), go = b => { const s = ac.createBufferSource(); s.buffer = b; if (rate) s.playbackRate.value = rate; s.connect(chain(ac, Object.assign({}, P, { rasp: 0, echo: C.echo, verb: C.verb, g: C.g }), out)); s.start(Math.max(ac.currentTime + 0.01, t0)); };
+    const e = cb.get(key); if (e && e.ac === ac && e.b) go(e.b); else clipBuf(ac, key, b64).then(go).catch(() => {}); }
   function say(who, text, o = {}) {
-    const P = Object.assign({}, VOICES[who] || VOICES.sumi, o.voice || {}), loud = /!/.test(text) || o.loud, ask = /\?/.test(text), syl = syllables(text);
+    const P = Object.assign({}, VOICES[who] || VOICES.sumi, o.voice || {}), key = who + '|' + text, rec = typeof VOZ_DATOS !== 'undefined' && VOZ_DATOS[key];
+    if (rec) { const dur = rec[0] + 0.2; if (o.sub !== false && P.name) { subs.push({ who, name: P.name, col: P.col, text, t: 0, life: Math.max(1.8, dur + 0.9) }); if (subs.length > 2) subs.splice(0, subs.length - 2); }
+      const ac = on ? ctx() : null; if (!ac) return dur; const t0 = ac.currentTime + (o.delay || 0) + 0.02; if (o.sub !== false && typeof Music !== 'undefined' && Music.vduck) Music.vduck(dur + (o.delay || 0) + 0.2); clip(ac, key, P, t0); return dur; }
+    const loud = /!/.test(text) || o.loud, ask = /\?/.test(text), syl = syllables(text);
     const dur = syl.reduce((s, x) => s + (x.pause || (x.gap ? 0.18 / P.rate : 1.05 / P.rate + (x.c ? 0.05 : 0))), 0) + 0.3;
     if (o.sub !== false && (VOICES[who] && VOICES[who].name)) subs.push({ who, name: VOICES[who].name, col: VOICES[who].col, text, t: 0, life: Math.max(1.8, dur + 0.9) });
     if (subs.length > 2) subs.splice(0, subs.length - 2);
@@ -157,8 +168,13 @@ const Voice = (() => {
   }
   // gritos cortos de los magos (sin subtítulo), con variaciones para que no se repitan
   const SHOUT = { fusion: ['¡Ha!', '¡Hai!', '¡Ya!', '¡Sei!'], gran: ['¡Haaaa-ya!', '¡Sortilegio!', '¡Ahora!'], hurt: ['¡Uh!', '¡Ah!', '¡Ugh!'], fall: ['¡Aaah...!', '¡Nooo...!'], win: ['¡Lo logré!', '¡Así se hace!', '¡Ja!'], dash: ['¡Hup!'] };
+  // registro de cada mago según su tono: grave, hombre, mujer, aguda (y un toque de tono propio para que no suenen iguales)
+  const REG = { MG: 96, MM: 140, FM: 190, FA: 245 }, reg = f0 => f0 < 118 ? 'MG' : f0 < 168 ? 'MM' : f0 < 215 ? 'FM' : 'FA';
   function shout(cid, kind) {
-    if (!on) return; const now = performance.now(); if (busy[cid] && now < busy[cid]) return; const L = SHOUT[kind]; if (!L) return;
+    if (!on) return; const now = performance.now(); if (busy[cid] && now < busy[cid]) return;
+    if (typeof VOZ_GRITOS !== 'undefined') { const P = VOICES[cid] || {}, f0 = P.f0 || 160, R = reg(f0), L = VOZ_GRITOS[R] && VOZ_GRITOS[R][kind]; if (!L || !L.length) return; const ac = ctx(); if (!ac) return; const i = (Math.random() * L.length) | 0, c = L[i], rate = clamp(Math.pow(f0 / REG[R], 0.4), 0.9, 1.12);
+      clip(ac, 'g|' + R + '|' + kind + '|' + i, Object.assign({}, P, { clip: { verb: 0.16, g: kind === 'hurt' || kind === 'dash' ? 0.32 : 0.42 } }), ac.currentTime + 0.01, c[1], rate); busy[cid] = now + Math.max(380, c[0] * 1000 / rate + 120); return; }
+    const L = SHOUT[kind]; if (!L) return;
     const txt = L[(Math.random() * L.length) | 0], d = say(cid, txt, { sub: false, loud: true }); busy[cid] = now + Math.max(350, d * 900);
   }
   function setOn(v) { on = !!v; Store.set('voice', on); if (out) out.gain.value = on ? vol * BOOST : 0; }
@@ -188,5 +204,5 @@ const Voice = (() => {
     return oc.startRendering().then(b => { const a = b.getChannelData(0); if (P.reverse) a.reverse(); return a; });
   }
   const clearSubs = () => { subs.length = 0; };
-  return { say, shout, setOn, setVol, drawSubs, syllables, render, clearSubs, get on() { return on; }, get vol() { return vol; }, subs };
+  return { say, shout, setOn, setVol, drawSubs, syllables, render, clearSubs, preload, get on() { return on; }, get vol() { return vol; }, subs };
 })();
