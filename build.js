@@ -61,20 +61,32 @@ const manifest = { id: './', name: 'GameHub', short_name: 'GameHub', description
 if (fs.existsSync(path.join(OUT, 'assets', 'shots', 'app-wide.jpg'))) manifest.screenshots = [{ src: 'assets/shots/app-wide.jpg', sizes: '1280x720', type: 'image/jpeg', form_factor: 'wide', label: 'La portada de GameHub' }, ...(fs.existsSync(path.join(OUT, 'assets', 'shots', 'app-narrow.jpg')) ? [{ src: 'assets/shots/app-narrow.jpg', sizes: '720x1280', type: 'image/jpeg', label: 'GameHub en el celular' }] : [])];
 fs.writeFileSync(path.join(OUT, 'manifest.webmanifest'), JSON.stringify(manifest, null, 2));
 const files = ['./', 'index.html', 'manifest.webmanifest', ...GAMES.map(([id]) => `games/${id}.html`), ...assetFiles];
+// huella de cada archivo: en cada versión nueva solo se descarga lo que cambió (lo demás se copia de la versión anterior que ya está en el aparato)
+const huellas = {}; for (const f of files) { const p = path.join(OUT, f === './' ? 'index.html' : f); huellas[f] = crypto.createHash('sha1').update(fs.readFileSync(p)).digest('hex').slice(0, 12); }
 fs.writeFileSync(path.join(OUT, 'sw.js'), `// GameHub · versión ${ver} (${today})
-// Funciona sin internet y, con conexión, siempre trae lo más nuevo (primero la red, luego la copia).
+// Funciona sin internet. Los juegos y las imágenes salen de la copia guardada en el aparato (se abren al instante, aunque los datos estén lentos);
+// la portada se pide primero a la red (máximo 4 s) para enterarse de las versiones nuevas. Al instalar una versión nueva solo se baja lo que cambió.
 // El progreso de los juegos NO vive aquí: está en el almacenamiento del navegador y ninguna versión lo toca.
-const CACHE = 'gamehub-${ver}', FILES = ${JSON.stringify(files)};
-self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())); });
+const CACHE = 'gamehub-${ver}', FILES = ${JSON.stringify(huellas)}, BASE = new URL(self.registration.scope);
+const llave = f => new URL(f + (f.includes('?') ? '&' : '?') + 'h=' + FILES[f], BASE).href;
+self.addEventListener('install', e => { e.waitUntil((async () => {
+  const c = await caches.open(CACHE), viejas = (await caches.keys()).filter(k => /^(gamehub|parche)-/.test(k) && k !== CACHE);
+  await Promise.all(Object.keys(FILES).map(async f => { const k = llave(f);
+    for (const v of viejas) { const r = await (await caches.open(v)).match(k); if (r) return c.put(k, r); } // igual que antes: se copia, no se baja
+    const r = await fetch(new Request(new URL(f, BASE).href, { cache: 'reload' })); if (!r.ok) throw new Error(f + ' ' + r.status); await c.put(k, r); }));
+  await self.skipWaiting(); })()); });
 // solo se borran copias viejas de GameHub (otras apps del mismo sitio no se tocan)
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => /^(gamehub|parche)-/.test(k) && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
+const guardado = f => caches.open(CACHE).then(c => c.match(llave(f)));
+const aTiempo = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('lento')), ms))]);
 self.addEventListener('fetch', e => {
   const req = e.request; if (req.method !== 'GET') return;
-  const url = new URL(req.url); if (url.origin !== location.origin || !url.pathname.startsWith(new URL(self.registration.scope).pathname)) return;
+  const url = new URL(req.url); if (url.origin !== location.origin || !url.pathname.startsWith(BASE.pathname)) return;
   if (url.pathname.endsWith('/version.json')) return;
+  let rel = url.pathname.slice(BASE.pathname.length); if (rel === '') rel = './';
+  if (req.mode !== 'navigate' && FILES[rel]) { e.respondWith(guardado(rel).then(r => r || fetch(req, { cache: 'no-cache' }))); return; } // juegos e imágenes: la copia del aparato
   const net = req.mode === 'navigate' ? fetch(url.href, { cache: 'no-cache', credentials: 'same-origin' }) : fetch(req, { cache: 'no-cache' });
-  e.respondWith(net.then(r => { if (r.ok && r.type === 'basic') { const c = r.clone(); caches.open(CACHE).then(k => k.put(req, c)); } return r; })
-    .catch(() => caches.match(req, { ignoreSearch: true }).then(r => r || (req.mode === 'navigate' ? caches.match('./') : Response.error()))));
+  e.respondWith(aTiempo(net, 4000).catch(() => guardado(rel === './' || req.mode === 'navigate' ? 'index.html' : rel).then(r => r || caches.match(req, { ignoreSearch: true })).then(r => r || (req.mode === 'navigate' ? guardado('./') : Response.error()))));
 });
 `);
 const kb = f => (fs.statSync(path.join(OUT, f)).size / 1024).toFixed(0) + ' KB';

@@ -270,10 +270,10 @@
       $('#ltitle').innerHTML = glogo(g);
       $('#ltip').textContent = net && net.tour ? `Torneo en línea · ${net.tour.title}${net.mine && net.mine.length ? '' : ' · tú miras en vivo'}` : ev ? `Prueba ${ev.n}: ${tName(ev.j1)} (J1) contra ${tName(ev.j2)} (J2) · ${modeName(ev)} en ${mapName(g, ev.map)}` : g.touch.startsWith('En el') && touch ? g.touch : `Para volver a GameHub, usa «⌂ GameHub» en la portada del juego.`;
       $('#lerr').hidden = true; $('#lbtns').hidden = true; $('.lbar').hidden = false;
-      clearTimeout(readyT); readyT = setTimeout(() => fail('El juego está tardando en arrancar.'), 25000);
-      frame.removeAttribute('srcdoc'); frame.src = 'about:blank';
-      try { const html = await load(g); if (cur !== g) return; frame.removeAttribute('src'); frame.srcdoc = html; }
-      catch (e) { if (cur !== g) return; frame.src = g.file; }
+      // el reloj de «está tardando» corre desde que el juego ya está en el aparato (bajarlo con datos lentos puede tomar más)
+      clearTimeout(readyT); frame.removeAttribute('srcdoc'); frame.src = 'about:blank'; const espera = () => { clearTimeout(readyT); readyT = setTimeout(() => fail('El juego está tardando en arrancar.'), 30000); };
+      try { const html = await load(g); if (cur !== g) return; espera(); frame.removeAttribute('src'); frame.srcdoc = html; }
+      catch (e) { if (cur !== g) return; espera(); frame.src = g.file; }
     }
     function fail(msg) { $('#lerr').textContent = msg; $('#lerr').hidden = false; $('#lbtns').hidden = false; $('.lbar').hidden = true; }
     function close() {
@@ -300,7 +300,7 @@
       if (!cur || e.source !== frame.contentWindow) return;
       const m = e.data; if (!m || m.hub !== 'gamehub') return;
       if (m.event === 'ready') {
-        clearTimeout(readyT); stage.classList.add('ready');
+        clearTimeout(readyT); stage.classList.add('ready'); $('#lerr').hidden = true; $('#lbtns').hidden = true; // si arrancó tarde, igual entra
         const vs = Store.get('versions', {}); vs[m.source] = m.version; Store.set('versions', vs);
         focusGame(); post({ cmd: 'fs', on: FS.on, can: FS.can });
         if (netCfg) post(Object.assign({ cmd: 'net' }, netCfg));
