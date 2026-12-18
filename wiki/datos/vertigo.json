@@ -1,0 +1,1387 @@
+{
+ "meta": {
+  "id": "vertigo",
+  "name": "VÉRTIGO",
+  "version": "1.2",
+  "storagePrefix": "vtg_"
+ },
+ "pilotos": [
+  {
+   "id": "cumbia",
+   "especial": {
+    "name": "CARNAVAL",
+    "col": "#ff3d6e",
+    "desc": "Turbo largo de comparsa: nadie te toca y empujas a quien se cruce."
+   },
+   "name": "Cumbia",
+   "from": "Colombia",
+   "car": "Marimonda",
+   "vel": 3,
+   "acc": 3,
+   "han": 3,
+   "wt": 3,
+   "color": "#ff3d6e",
+   "color2": "#ffd23d",
+   "accent": "#19c3ff"
+  },
+  {
+   "id": "salsa",
+   "especial": {
+    "name": "VUELTA",
+    "col": "#ff7a1a",
+    "desc": "Salto alto con turbo; las piruetas valen doble un rato."
+   },
+   "name": "Salsa",
+   "from": "Cuba",
+   "car": "La Sabrosura",
+   "vel": 3,
+   "acc": 4,
+   "han": 5,
+   "wt": 1,
+   "air": 4,
+   "color": "#ff7a1a",
+   "color2": "#fff3d6",
+   "accent": "#ff2a55"
+  },
+  {
+   "id": "taiko",
+   "especial": {
+    "name": "TAMBOR",
+    "col": "#e8202a",
+    "desc": "Golpe de tambor: una onda tumba a los de cerca y borra trampas."
+   },
+   "name": "Taiko",
+   "from": "Japón",
+   "car": "Oni",
+   "vel": 4,
+   "acc": 2,
+   "han": 3,
+   "wt": 4,
+   "color": "#1c1c24",
+   "color2": "#e8202a",
+   "accent": "#f2f2f2"
+  },
+  {
+   "id": "freestyle",
+   "especial": {
+    "name": "BATALLA",
+    "col": "#7a3cff",
+    "desc": "Estallido de sonido hacia adelante que hace girar a los de enfrente."
+   },
+   "name": "Freestyle",
+   "from": "Nueva York",
+   "car": "Boombox",
+   "vel": 5,
+   "acc": 3,
+   "han": 2,
+   "wt": 2,
+   "color": "#7a3cff",
+   "color2": "#ffe14a",
+   "accent": "#21e0ff"
+  },
+  {
+   "id": "country",
+   "especial": {
+    "name": "ESTAMPIDA",
+    "col": "#c88a3a",
+    "desc": "Embestida pesada: arrollas y nada te frena."
+   },
+   "name": "Country",
+   "from": "Texas",
+   "car": "Longhorn",
+   "vel": 3,
+   "acc": 2,
+   "han": 2,
+   "wt": 5,
+   "air": 2,
+   "water": 4,
+   "color": "#8a4a1e",
+   "color2": "#e8d2a6",
+   "accent": "#2c6cb0"
+  },
+  {
+   "id": "reggae",
+   "especial": {
+    "name": "MAREJADA",
+    "col": "#1aa34a",
+    "desc": "Ola que te impulsa y deja charcos resbalosos atrás."
+   },
+   "name": "Reggae",
+   "from": "Jamaica",
+   "car": "Irie",
+   "vel": 3,
+   "acc": 4,
+   "han": 4,
+   "wt": 2,
+   "water": 5,
+   "color": "#1aa34a",
+   "color2": "#ffd400",
+   "accent": "#e8202a"
+  },
+  {
+   "id": "flamenco",
+   "especial": {
+    "name": "VUELO ALTO",
+    "col": "#d4142a",
+    "desc": "Salta y planea con alas en cualquier parte, intocable."
+   },
+   "name": "Flamenco",
+   "from": "España",
+   "car": "Volante",
+   "vel": 4,
+   "acc": 3,
+   "han": 4,
+   "wt": 1,
+   "air": 5,
+   "color": "#d4142a",
+   "color2": "#1a1a1a",
+   "accent": "#ffcf3a"
+  },
+  {
+   "id": "samba",
+   "especial": {
+    "name": "PIES DE FUEGO",
+    "col": "#ffd400",
+    "desc": "Turbo con estela de fuego que hace girar a quien la pise."
+   },
+   "name": "Samba",
+   "from": "Brasil",
+   "car": "Carioca",
+   "vel": 4,
+   "acc": 5,
+   "han": 3,
+   "wt": 1,
+   "color": "#ffd400",
+   "color2": "#00a85a",
+   "accent": "#1a3cff"
+  }
+ ],
+ "objetos": [
+  {
+   "id": "rocket",
+   "name": "Cohete"
+  },
+  {
+   "id": "rocket3",
+   "name": "Tres cohetes"
+  },
+  {
+   "id": "wasp",
+   "name": "Avispa"
+  },
+  {
+   "id": "oil",
+   "name": "Aceite"
+  },
+  {
+   "id": "coco",
+   "name": "Cocos"
+  },
+  {
+   "id": "shield",
+   "name": "Escudo"
+  },
+  {
+   "id": "chile",
+   "name": "Chile picante"
+  },
+  {
+   "id": "magnet",
+   "name": "Imán"
+  },
+  {
+   "id": "fog",
+   "name": "Niebla"
+  },
+  {
+   "id": "emerald",
+   "name": "Esmeralda"
+  },
+  {
+   "id": "bolt",
+   "name": "Rayo"
+  }
+ ],
+ "pistas": [
+  {
+   "id": "guatape",
+   "name": "Guatapé",
+   "sub": "El Peñol y el embalse",
+   "country": "Colombia",
+   "laps": 3,
+   "zonas": [
+    "town",
+    "air",
+    "water",
+    "gap"
+   ],
+   "rings": 5,
+   "gems": 6
+  },
+  {
+   "id": "venecia",
+   "name": "Venecia",
+   "sub": "Canales al atardecer",
+   "country": "Italia",
+   "laps": 3,
+   "zonas": [
+    "town",
+    "air",
+    "water"
+   ],
+   "rings": 5,
+   "gems": 6
+  },
+  {
+   "id": "tokio",
+   "name": "Tokio",
+   "sub": "Neón de noche",
+   "country": "Japón",
+   "laps": 3,
+   "zonas": [
+    "town",
+    "elev",
+    "air",
+    "water"
+   ],
+   "rings": 5,
+   "gems": 6
+  },
+  {
+   "id": "halong",
+   "name": "Bahía de Ha Long",
+   "sub": "Islas de piedra y juncos",
+   "country": "Vietnam",
+   "laps": 3,
+   "zonas": [
+    "water",
+    "air"
+   ],
+   "rings": 5,
+   "gems": 5
+  },
+  {
+   "id": "canon",
+   "name": "Gran Cañón",
+   "sub": "El salto del borde",
+   "country": "Estados Unidos",
+   "laps": 3,
+   "zonas": [
+    "water",
+    "air"
+   ],
+   "rings": 5,
+   "gems": 5
+  },
+  {
+   "id": "islandia",
+   "name": "Islandia",
+   "sub": "Volcanes bajo la aurora",
+   "country": "Islandia",
+   "laps": 3,
+   "zonas": [
+    "ice",
+    "water",
+    "air"
+   ],
+   "rings": 5,
+   "gems": 6
+  },
+  {
+   "id": "amazonas",
+   "name": "Amazonas",
+   "sub": "El río de la selva",
+   "country": "Brasil",
+   "laps": 3,
+   "zonas": [
+    "town",
+    "air",
+    "water"
+   ],
+   "rings": 5,
+   "gems": 6
+  },
+  {
+   "id": "santorini",
+   "name": "Santorini",
+   "sub": "Casas blancas sobre la caldera",
+   "country": "Grecia",
+   "laps": 3,
+   "zonas": [
+    "town",
+    "air",
+    "water"
+   ],
+   "rings": 5,
+   "gems": 6
+  },
+  {
+   "id": "egipto",
+   "name": "Egipto",
+   "sub": "Pirámides y el Nilo",
+   "country": "Egipto",
+   "laps": 3,
+   "zonas": [
+    "water",
+    "town",
+    "air"
+   ],
+   "rings": 5,
+   "gems": 6
+  },
+  {
+   "id": "dorado",
+   "name": "El Dorado",
+   "sub": "La ciudad de oro y la laguna sagrada",
+   "country": "Colombia · leyenda muisca",
+   "laps": 3,
+   "zonas": [
+    "town",
+    "elev",
+    "water",
+    "air"
+   ],
+   "rings": 5,
+   "gems": 6
+  }
+ ],
+ "arenas": [
+  {
+   "id": "coliseo",
+   "name": "Coliseo de Roma",
+   "sub": "La arena de los gladiadores",
+   "country": "Italia"
+  },
+  {
+   "id": "uyuni",
+   "name": "Salar de Uyuni",
+   "sub": "El espejo del cielo",
+   "country": "Bolivia"
+  },
+  {
+   "id": "totumo",
+   "name": "Volcán del Totumo",
+   "sub": "Batalla en el lodo",
+   "country": "Colombia"
+  }
+ ],
+ "copas": [
+  {
+   "id": "esmeralda",
+   "name": "Copa Esmeralda",
+   "tracks": [
+    "guatape",
+    "venecia",
+    "tokio",
+    "halong",
+    "canon"
+   ]
+  },
+  {
+   "id": "dorada",
+   "name": "Copa Dorada",
+   "tracks": [
+    "islandia",
+    "amazonas",
+    "santorini",
+    "egipto",
+    "dorado"
+   ]
+  },
+  {
+   "id": "mundial",
+   "name": "Gran Copa",
+   "tracks": [
+    "guatape",
+    "venecia",
+    "tokio",
+    "halong",
+    "canon",
+    "islandia",
+    "amazonas",
+    "santorini",
+    "egipto",
+    "dorado"
+   ]
+  }
+ ],
+ "modos": {
+  "quick": "Carrera",
+  "gp": "Gran Premio",
+  "tt": "Contrarreloj",
+  "duel": "Duelo",
+  "elim": "Eliminación",
+  "battle": "Batalla",
+  "school": "Escuela",
+  "chase": "Persecución"
+ },
+ "lecciones": [
+  {
+   "id": "derrape",
+   "name": "Derrape",
+   "track": "guatape",
+   "goal": "3 turbos de derrape en las curvas",
+   "need": 3
+  },
+  {
+   "id": "piruetas",
+   "name": "Piruetas",
+   "track": "guatape",
+   "goal": "2 saltos con pirueta bien aterrizados",
+   "need": 2
+  },
+  {
+   "id": "lancha",
+   "name": "Lancha",
+   "track": "halong",
+   "goal": "3 piruetas saltando sobre las olas",
+   "need": 3
+  },
+  {
+   "id": "ala",
+   "name": "Ala",
+   "track": "guatape",
+   "goal": "pasa por 4 aros volando",
+   "need": 4
+  },
+  {
+   "id": "objetos",
+   "name": "Objetos",
+   "track": "tokio",
+   "goal": "golpea 3 rivales con cohetes",
+   "need": 3
+  },
+  {
+   "id": "especial",
+   "name": "Especial",
+   "track": "venecia",
+   "goal": "llena la barra Esmeralda y lanza tu especial",
+   "need": 1
+  },
+  {
+   "id": "examen",
+   "name": "Examen",
+   "track": "venecia",
+   "goal": "gana una vuelta contra la máquina",
+   "need": 1
+  }
+ ],
+ "jefes": [
+  {
+   "id": "tren",
+   "name": "El Tren de Oro",
+   "short": "TREN",
+   "track": "canon",
+   "hp": 86,
+   "laps": 2,
+   "intro": "Un tren cargado de oro huye por el cañón",
+   "how": "Dispárale y embístelo con turbo antes de que cruce la meta dos veces.",
+   "mini": false
+  },
+  {
+   "id": "galeon",
+   "name": "El Galeón de Vapor",
+   "short": "GALEÓN",
+   "track": "halong",
+   "hp": 112,
+   "laps": 2,
+   "intro": "Un galeón pirata a vapor escapa entre las islas",
+   "how": "Esquiva los círculos rojos: ahí caen las balas de cañón.",
+   "mini": false
+  },
+  {
+   "id": "condor",
+   "name": "El Cóndor de Hierro",
+   "short": "CÓNDOR",
+   "track": "guatape",
+   "hp": 112,
+   "laps": 2,
+   "intro": "Un cóndor mecánico sobrevuela el Peñol",
+   "how": "Vuela alto: los cohetes lo alcanzan. Cuando baje en picada, ¡embístelo!",
+   "mini": false
+  },
+  {
+   "id": "dragon",
+   "name": "El Dragón de Neón",
+   "short": "DRAGÓN",
+   "track": "tokio",
+   "hp": 84,
+   "laps": 1.5,
+   "intro": "Un dragón de luces de neón serpentea por las autopistas",
+   "how": "Zigzaguea: apúntale al cuerpo. Esquiva su fuego y las esferas que te persiguen.",
+   "mini": true
+  },
+  {
+   "id": "scarab",
+   "name": "El Escarabajo Dorado",
+   "short": "ESCARABAJO",
+   "track": "egipto",
+   "hp": 78,
+   "laps": 1.5,
+   "intro": "Un escarabajo de oro gigante corre entre las pirámides",
+   "how": "Esquiva sus bolas de arena y las arenas movedizas. Cuando se entierre y salga, ¡embístelo!",
+   "mini": true
+  },
+  {
+   "id": "golem",
+   "name": "El Gigante de Lava",
+   "short": "GIGANTE",
+   "track": "islandia",
+   "hp": 92,
+   "laps": 1.5,
+   "intro": "Un gigante de roca y lava despertó bajo el volcán",
+   "how": "Sal de los círculos rojos y esquiva las rocas. Cuando pisotee, ¡brinca con el derrape!",
+   "mini": true
+  }
+ ],
+ "paradas": [
+  {
+   "id": "guatape",
+   "name": "Guatapé",
+   "country": "Colombia",
+   "blurb": "Aquí empieza la vuelta al mundo: el Peñol, el embalse y el pueblo de zócalos."
+  },
+  {
+   "id": "totumo",
+   "name": "Volcán del Totumo",
+   "country": "Colombia",
+   "blurb": "Un volcán de lodo junto al mar Caribe. Aquí se pelea embarrado."
+  },
+  {
+   "id": "dorado",
+   "name": "El Dorado",
+   "country": "Colombia · leyenda muisca",
+   "blurb": "La ciudad de oro de la leyenda y la laguna sagrada de la balsa muisca."
+  },
+  {
+   "id": "amazonas",
+   "name": "Amazonas",
+   "country": "Brasil",
+   "blurb": "Túneles de selva, una cascada gigante y el río de los delfines rosados."
+  },
+  {
+   "id": "uyuni",
+   "name": "Salar de Uyuni",
+   "country": "Bolivia",
+   "blurb": "El espejo del cielo: un desierto de sal donde se pelea sin sombra."
+  },
+  {
+   "id": "canon",
+   "name": "Gran Cañón",
+   "country": "Estados Unidos",
+   "blurb": "Un tren cargado de oro huye por el borde del cañón. ¿Lo alcanzas?"
+  },
+  {
+   "id": "tokio",
+   "name": "Tokio",
+   "country": "Japón",
+   "blurb": "Neón de noche, autopistas elevadas y la bahía del puente Arcoíris."
+  },
+  {
+   "id": "halong",
+   "name": "Bahía de Ha Long",
+   "country": "Vietnam",
+   "blurb": "Islas de piedra entre la bruma… y un galeón pirata a vapor."
+  },
+  {
+   "id": "egipto",
+   "name": "Egipto",
+   "country": "Egipto",
+   "blurb": "Pirámides, el templo de Karnak y el Nilo. Ojo con la tormenta de arena."
+  },
+  {
+   "id": "santorini",
+   "name": "Santorini",
+   "country": "Grecia",
+   "blurb": "Casas blancas y cúpulas azules colgadas sobre la caldera."
+  },
+  {
+   "id": "coliseo",
+   "name": "Coliseo de Roma",
+   "country": "Italia",
+   "blurb": "La arena de los gladiadores. El público quiere batalla."
+  },
+  {
+   "id": "venecia",
+   "name": "Venecia",
+   "country": "Italia",
+   "blurb": "Calles de piedra, el Gran Canal y el carnaval."
+  },
+  {
+   "id": "islandia",
+   "name": "Islandia",
+   "country": "Islandia",
+   "blurb": "Hielo, volcanes y géiseres bajo la aurora boreal."
+  }
+ ],
+ "retos": [
+  {
+   "id": "w1",
+   "stop": "guatape",
+   "kind": "race",
+   "name": "Primera vuelta",
+   "goal": "termina en el podio; aquí cada esmeralda vale doble",
+   "track": "guatape"
+  },
+  {
+   "id": "w2",
+   "stop": "guatape",
+   "kind": "goal",
+   "name": "Rey del derrape",
+   "goal": "haz 4 turbos de derrape antes de terminar 2 vueltas",
+   "track": "guatape"
+  },
+  {
+   "id": "w3",
+   "stop": "totumo",
+   "kind": "battle",
+   "name": "Guerra de lodo",
+   "goal": "gana la batalla en el lodo (3 corazones)",
+   "track": "totumo"
+  },
+  {
+   "id": "n4",
+   "stop": "dorado",
+   "kind": "collect",
+   "name": "Ofrendas de oro",
+   "goal": "recoge 22 tunjos de oro en 2 vueltas (de a dos: 32 entre los dos)",
+   "track": "dorado"
+  },
+  {
+   "id": "w5",
+   "stop": "dorado",
+   "kind": "goal",
+   "name": "Aros del sol",
+   "goal": "pasa por 4 aros volando en 2 vueltas",
+   "track": "dorado"
+  },
+  {
+   "id": "n6",
+   "stop": "amazonas",
+   "kind": "logs",
+   "name": "Río de troncos",
+   "goal": "cruza el río en 2 vueltas sin chocar con los troncos",
+   "track": "amazonas"
+  },
+  {
+   "id": "w7",
+   "stop": "amazonas",
+   "kind": "race",
+   "name": "Selva sin cajas",
+   "goal": "termina en el podio sin objetos (2 vueltas)",
+   "track": "amazonas"
+  },
+  {
+   "id": "w8",
+   "stop": "uyuni",
+   "kind": "battle",
+   "name": "Muerte súbita",
+   "goal": "queda en pie con un solo corazón (3 rivales)",
+   "track": "uyuni"
+  },
+  {
+   "id": "w9",
+   "stop": "canon",
+   "kind": "goal",
+   "name": "Salto del cañón",
+   "goal": "aterriza 3 piruetas antes de terminar 2 vueltas",
+   "track": "canon"
+  },
+  {
+   "id": "w10",
+   "stop": "canon",
+   "kind": "boss",
+   "name": "El Tren de Oro",
+   "goal": "detén al Tren de Oro antes de 2 vueltas",
+   "track": "canon",
+   "boss": "tren"
+  },
+  {
+   "id": "n11",
+   "stop": "tokio",
+   "kind": "boss",
+   "name": "El Dragón de Neón",
+   "goal": "atrapa al dragón antes de que dé vuelta y media",
+   "track": "tokio",
+   "boss": "dragon"
+  },
+  {
+   "id": "w12",
+   "stop": "tokio",
+   "kind": "goal",
+   "name": "Cohetes en Shibuya",
+   "goal": "golpea 3 rivales con objetos en 2 vueltas",
+   "track": "tokio"
+  },
+  {
+   "id": "w13",
+   "stop": "halong",
+   "kind": "goal",
+   "name": "Olas de jade",
+   "goal": "aterriza 4 piruetas en el agua en 2 vueltas",
+   "track": "halong"
+  },
+  {
+   "id": "w14",
+   "stop": "halong",
+   "kind": "boss",
+   "name": "El Galeón de Vapor",
+   "goal": "hunde el galeón antes de 2 vueltas",
+   "track": "halong",
+   "boss": "galeon"
+  },
+  {
+   "id": "n15",
+   "stop": "egipto",
+   "kind": "escape",
+   "name": "Tormenta de arena",
+   "goal": "huye de la tormenta 2 vueltas sin que te alcance",
+   "track": "egipto"
+  },
+  {
+   "id": "n16",
+   "stop": "egipto",
+   "kind": "boss",
+   "name": "El Escarabajo Dorado",
+   "goal": "detén al escarabajo antes de que dé vuelta y media",
+   "track": "egipto",
+   "boss": "scarab"
+  },
+  {
+   "id": "w17",
+   "stop": "santorini",
+   "kind": "clean",
+   "name": "Curvas del acantilado",
+   "goal": "termina 2 vueltas sin chocar con las paredes",
+   "track": "santorini"
+  },
+  {
+   "id": "n18",
+   "stop": "santorini",
+   "kind": "rival",
+   "name": "Duelo en el acantilado",
+   "goal": "gánale al Campeón del Egeo (2 vueltas)",
+   "track": "santorini"
+  },
+  {
+   "id": "w19",
+   "stop": "coliseo",
+   "kind": "battle",
+   "name": "Gladiadores",
+   "goal": "gana la batalla contra los gladiadores",
+   "track": "coliseo"
+  },
+  {
+   "id": "n20",
+   "stop": "venecia",
+   "kind": "collect",
+   "name": "Máscaras del carnaval",
+   "goal": "rompe 24 máscaras en 2 vueltas: pásales por encima o dispárales (de a dos: 36)",
+   "track": "venecia"
+  },
+  {
+   "id": "w21",
+   "stop": "venecia",
+   "kind": "goal",
+   "name": "Especial en el Gran Canal",
+   "goal": "llena la barra y lanza tu especial antes de terminar 2 vueltas",
+   "track": "venecia"
+  },
+  {
+   "id": "n22",
+   "stop": "islandia",
+   "kind": "geysers",
+   "name": "La tierra tiembla",
+   "goal": "vuela con 9 géiseres en 2 vueltas (de a dos: 14 entre los dos)",
+   "track": "islandia"
+  },
+  {
+   "id": "n23",
+   "stop": "islandia",
+   "kind": "boss",
+   "name": "El Gigante de Lava",
+   "goal": "detén al gigante antes de que dé vuelta y media",
+   "track": "islandia",
+   "boss": "golem"
+  },
+  {
+   "id": "w24",
+   "stop": "guatape",
+   "kind": "boss",
+   "name": "El Cóndor de Hierro",
+   "goal": "derriba al Cóndor de Hierro: el jefe final",
+   "track": "guatape",
+   "boss": "condor"
+  }
+ ],
+ "tipos": {
+  "race": "Carrera",
+  "goal": "Reto",
+  "tt": "Contrarreloj",
+  "battle": "Batalla",
+  "elim": "Eliminación",
+  "clean": "Precisión",
+  "boss": "Jefe",
+  "mini": "Minijefe",
+  "collect": "Recolección",
+  "logs": "Obstáculos",
+  "escape": "Huida",
+  "geysers": "Reto",
+  "rival": "Duelo"
+ },
+ "vest": [
+  {
+   "id": "cumbia.0",
+   "slot": "paint",
+   "rar": "comun",
+   "name": "De fábrica",
+   "desc": "La pintura de siempre de Cumbia.",
+   "char": "cumbia",
+   "free": true
+  },
+  {
+   "id": "cumbia.1",
+   "slot": "paint",
+   "rar": "comun",
+   "name": "Edición inversa",
+   "how": "Gana 2 carreras con Cumbia.",
+   "desc": "Los colores de Cumbia al revés.",
+   "char": "cumbia",
+   "free": false
+  },
+  {
+   "id": "cumbia.2",
+   "slot": "paint",
+   "rar": "raro",
+   "name": "Fibra de carbono",
+   "how": "Gana 6 carreras con Cumbia.",
+   "desc": "Carbono a la vista con los colores de Cumbia.",
+   "char": "cumbia",
+   "free": false
+  },
+  {
+   "id": "salsa.0",
+   "slot": "paint",
+   "rar": "comun",
+   "name": "De fábrica",
+   "desc": "La pintura de siempre de Salsa.",
+   "char": "salsa",
+   "free": true
+  },
+  {
+   "id": "salsa.1",
+   "slot": "paint",
+   "rar": "comun",
+   "name": "Edición inversa",
+   "how": "Gana 2 carreras con Salsa.",
+   "desc": "Los colores de Salsa al revés.",
+   "char": "salsa",
+   "free": false
+  },
+  {
+   "id": "salsa.2",
+   "slot": "paint",
+   "rar": "raro",
+   "name": "Fibra de carbono",
+   "how": "Gana 6 carreras con Salsa.",
+   "desc": "Carbono a la vista con los colores de Salsa.",
+   "char": "salsa",
+   "free": false
+  },
+  {
+   "id": "taiko.0",
+   "slot": "paint",
+   "rar": "comun",
+   "name": "De fábrica",
+   "desc": "La pintura de siempre de Taiko.",
+   "char": "taiko",
+   "free": true
+  },
+  {
+   "id": "taiko.1",
+   "slot": "paint",
+   "rar": "comun",
+   "name": "Edición inversa",
+   "how": "Gana 2 carreras con Taiko.",
+   "desc": "Los colores de Taiko al revés.",
+   "char": "taiko",
+   "free": false
+  },
+  {
+   "id": "taiko.2",
+   "slot": "paint",
+   "rar": "raro",
+   "name": "Fibra de carbono",
+   "how": "Gana 6 carreras con Taiko.",
+   "desc": "Carbono a la vista con los colores de Taiko.",
+   "char": "taiko",
+   "free": false
+  },
+  {
+   "id": "freestyle.0",
+   "slot": "paint",
+   "rar": "comun",
+   "name": "De fábrica",
+   "desc": "La pintura de siempre de Freestyle.",
+   "char": "freestyle",
+   "free": true
+  },
+  {
+   "id": "freestyle.1",
+   "slot": "paint",
+   "rar": "comun",
+   "name": "Edición inversa",
+   "how": "Gana 2 carreras con Freestyle.",
+   "desc": "Los colores de Freestyle al revés.",
+   "char": "freestyle",
+   "free": false
+  },
+  {
+   "id": "freestyle.2",
+   "slot": "paint",
+   "rar": "raro",
+   "name": "Fibra de carbono",
+   "how": "Gana 6 carreras con Freestyle.",
+   "desc": "Carbono a la vista con los colores de Freestyle.",
+   "char": "freestyle",
+   "free": false
+  },
+  {
+   "id": "country.0",
+   "slot": "paint",
+   "rar": "comun",
+   "name": "De fábrica",
+   "desc": "La pintura de siempre de Country.",
+   "char": "country",
+   "free": true
+  },
+  {
+   "id": "country.1",
+   "slot": "paint",
+   "rar": "comun",
+   "name": "Edición inversa",
+   "how": "Gana 2 carreras con Country.",
+   "desc": "Los colores de Country al revés.",
+   "char": "country",
+   "free": false
+  },
+  {
+   "id": "country.2",
+   "slot": "paint",
+   "rar": "raro",
+   "name": "Fibra de carbono",
+   "how": "Gana 6 carreras con Country.",
+   "desc": "Carbono a la vista con los colores de Country.",
+   "char": "country",
+   "free": false
+  },
+  {
+   "id": "reggae.0",
+   "slot": "paint",
+   "rar": "comun",
+   "name": "De fábrica",
+   "desc": "La pintura de siempre de Reggae.",
+   "char": "reggae",
+   "free": true
+  },
+  {
+   "id": "reggae.1",
+   "slot": "paint",
+   "rar": "comun",
+   "name": "Edición inversa",
+   "how": "Gana 2 carreras con Reggae.",
+   "desc": "Los colores de Reggae al revés.",
+   "char": "reggae",
+   "free": false
+  },
+  {
+   "id": "reggae.2",
+   "slot": "paint",
+   "rar": "raro",
+   "name": "Fibra de carbono",
+   "how": "Gana 6 carreras con Reggae.",
+   "desc": "Carbono a la vista con los colores de Reggae.",
+   "char": "reggae",
+   "free": false
+  },
+  {
+   "id": "flamenco.0",
+   "slot": "paint",
+   "rar": "comun",
+   "name": "De fábrica",
+   "desc": "La pintura de siempre de Flamenco.",
+   "char": "flamenco",
+   "free": true
+  },
+  {
+   "id": "flamenco.1",
+   "slot": "paint",
+   "rar": "comun",
+   "name": "Edición inversa",
+   "how": "Gana 2 carreras con Flamenco.",
+   "desc": "Los colores de Flamenco al revés.",
+   "char": "flamenco",
+   "free": false
+  },
+  {
+   "id": "flamenco.2",
+   "slot": "paint",
+   "rar": "raro",
+   "name": "Fibra de carbono",
+   "how": "Gana 6 carreras con Flamenco.",
+   "desc": "Carbono a la vista con los colores de Flamenco.",
+   "char": "flamenco",
+   "free": false
+  },
+  {
+   "id": "samba.0",
+   "slot": "paint",
+   "rar": "comun",
+   "name": "De fábrica",
+   "desc": "La pintura de siempre de Samba.",
+   "char": "samba",
+   "free": true
+  },
+  {
+   "id": "samba.1",
+   "slot": "paint",
+   "rar": "comun",
+   "name": "Edición inversa",
+   "how": "Gana 2 carreras con Samba.",
+   "desc": "Los colores de Samba al revés.",
+   "char": "samba",
+   "free": false
+  },
+  {
+   "id": "samba.2",
+   "slot": "paint",
+   "rar": "raro",
+   "name": "Fibra de carbono",
+   "how": "Gana 6 carreras con Samba.",
+   "desc": "Carbono a la vista con los colores de Samba.",
+   "char": "samba",
+   "free": false
+  },
+  {
+   "id": "u.jaguar",
+   "slot": "paint",
+   "rar": "raro",
+   "name": "Piel de jaguar",
+   "how": "Gana 5 carreras.",
+   "desc": "Piel de jaguar en toda la carrocería. Para cualquier bólido.",
+   "free": false
+  },
+  {
+   "id": "u.caiman",
+   "slot": "paint",
+   "rar": "raro",
+   "name": "Escamas de caimán",
+   "how": "Consigue medalla en las 7 lecciones de la Escuela.",
+   "desc": "Escamas de caimán que brillan con la luz.",
+   "free": false
+  },
+  {
+   "id": "u.llamarada",
+   "slot": "paint",
+   "rar": "epico",
+   "name": "Llamarada",
+   "how": "Vence a El Tren de Oro en la Vuelta al mundo.",
+   "desc": "Llamas de carreras que salen de la nariz y brillan de noche.",
+   "free": false
+  },
+  {
+   "id": "u.tormenta",
+   "slot": "paint",
+   "rar": "epico",
+   "name": "Tormenta eléctrica",
+   "how": "Vence a El Dragón de Neón en la Vuelta al mundo.",
+   "desc": "Nubes de tormenta por toda la carrocería.",
+   "free": false
+  },
+  {
+   "id": "u.aurora",
+   "slot": "paint",
+   "rar": "epico",
+   "name": "Aurora boreal",
+   "how": "Consigue 24 estrellas en la Vuelta al mundo.",
+   "desc": "Una aurora boreal que brilla en la oscuridad.",
+   "free": false
+  },
+  {
+   "id": "u.cristal",
+   "slot": "paint",
+   "rar": "epico",
+   "name": "Hielo tallado",
+   "how": "Gana oro en 4 lecciones de la Escuela.",
+   "desc": "Hielo tallado en facetas, con brillo de vidrio.",
+   "free": false
+  },
+  {
+   "id": "u.magma",
+   "slot": "paint",
+   "rar": "legendario",
+   "name": "Magma",
+   "how": "Vence a El Gigante de Lava en la Vuelta al mundo.",
+   "desc": "Roca de volcán con grietas de magma que laten y alumbran.",
+   "free": false
+  },
+  {
+   "id": "u.oro",
+   "slot": "paint",
+   "rar": "legendario",
+   "name": "Filigrana de oro",
+   "how": "Gana la Copa Dorada.",
+   "desc": "Filigrana de oro macizo: metal de verdad que refleja todo.",
+   "free": false
+  },
+  {
+   "id": "u.fatuo",
+   "slot": "paint",
+   "rar": "legendario",
+   "name": "Fuego fatuo",
+   "how": "Consigue 12 estrellas en Persecución.",
+   "desc": "Llamas azules de la nariz a la cola que brillan de noche.",
+   "free": false
+  },
+  {
+   "id": "u.galaxia",
+   "slot": "paint",
+   "rar": "mitico",
+   "name": "Galaxia",
+   "how": "Derriba a El Cóndor de Hierro, el jefe final de la Vuelta al mundo.",
+   "desc": "Una galaxia entera en la carrocería, que brilla de noche.",
+   "free": false
+  },
+  {
+   "id": "u.agujero",
+   "slot": "paint",
+   "rar": "mitico",
+   "name": "Agujero negro",
+   "how": "Gana la Gran Copa (todas las pistas).",
+   "desc": "Negro de agujero negro con su disco de luz que late.",
+   "free": false
+  },
+  {
+   "id": "u.holo",
+   "slot": "paint",
+   "rar": "mitico",
+   "name": "Holográfica",
+   "how": "Consigue 60 estrellas en la Vuelta al mundo.",
+   "desc": "Holográfica: cambia de color todo el tiempo.",
+   "free": false
+  },
+  {
+   "id": "n.piloto",
+   "slot": "neon",
+   "rar": "comun",
+   "name": "Del piloto",
+   "how": "",
+   "desc": "El neón del color de tu piloto.",
+   "free": true
+  },
+  {
+   "id": "n.cian",
+   "slot": "neon",
+   "rar": "raro",
+   "name": "Cian",
+   "how": "Corre 5 carreras.",
+   "desc": "Luz cian bajo el chasis y en las ruedas.",
+   "free": false
+  },
+  {
+   "id": "n.rosa",
+   "slot": "neon",
+   "rar": "raro",
+   "name": "Rosa",
+   "how": "Gana 3 carreras.",
+   "desc": "Luz rosa eléctrica.",
+   "free": false
+  },
+  {
+   "id": "n.verde",
+   "slot": "neon",
+   "rar": "epico",
+   "name": "Esmeralda",
+   "how": "Consigue 10 estrellas en la Vuelta al mundo.",
+   "desc": "El verde de la Copa Esmeralda, más fuerte.",
+   "free": false
+  },
+  {
+   "id": "n.violeta",
+   "slot": "neon",
+   "rar": "epico",
+   "name": "Violeta",
+   "how": "Vence a 2 jefes en Persecución.",
+   "desc": "Luz violeta intensa.",
+   "free": false
+  },
+  {
+   "id": "n.oro",
+   "slot": "neon",
+   "rar": "legendario",
+   "name": "Oro",
+   "how": "Gana la Copa Esmeralda.",
+   "desc": "Luz dorada de campeón.",
+   "free": false
+  },
+  {
+   "id": "n.fuego",
+   "slot": "neon",
+   "rar": "legendario",
+   "name": "Fuego",
+   "how": "Vence a El Galeón de Vapor en la Vuelta al mundo.",
+   "desc": "Neón que titila como una llama.",
+   "free": false
+  },
+  {
+   "id": "n.arcoiris",
+   "slot": "neon",
+   "rar": "mitico",
+   "name": "Arcoíris",
+   "how": "Gana oro en las 7 lecciones de la Escuela.",
+   "desc": "Pasa por todos los colores sin parar.",
+   "free": false
+  },
+  {
+   "id": "t.azul",
+   "slot": "turbo",
+   "rar": "comun",
+   "name": "Azul de fábrica",
+   "how": "",
+   "desc": "La llama azul de siempre.",
+   "free": true
+  },
+  {
+   "id": "t.fuego",
+   "slot": "turbo",
+   "rar": "raro",
+   "name": "Fuego",
+   "how": "Gana 10 carreras.",
+   "desc": "Llama naranja de motor de verdad.",
+   "free": false
+  },
+  {
+   "id": "t.verde",
+   "slot": "turbo",
+   "rar": "raro",
+   "name": "Plasma verde",
+   "how": "Corre 15 carreras.",
+   "desc": "Llama verde de plasma.",
+   "free": false
+  },
+  {
+   "id": "t.rosa",
+   "slot": "turbo",
+   "rar": "epico",
+   "name": "Rosa",
+   "how": "Consigue 36 estrellas en la Vuelta al mundo.",
+   "desc": "Llama rosa encendida.",
+   "free": false
+  },
+  {
+   "id": "t.violeta",
+   "slot": "turbo",
+   "rar": "epico",
+   "name": "Violeta",
+   "how": "Vence a 4 jefes en Persecución.",
+   "desc": "Llama violeta con estela de luz.",
+   "free": false
+  },
+  {
+   "id": "t.oro",
+   "slot": "turbo",
+   "rar": "legendario",
+   "name": "Oro",
+   "how": "Vence a El Escarabajo Dorado en la Vuelta al mundo.",
+   "desc": "Llama dorada que deja una lluvia de chispas de oro.",
+   "free": false
+  },
+  {
+   "id": "t.arcoiris",
+   "slot": "turbo",
+   "rar": "mitico",
+   "name": "Arcoíris",
+   "how": "Consigue las 3 estrellas contra los 6 jefes de Persecución.",
+   "desc": "Llama de arcoíris y una estela de todos los colores.",
+   "free": false
+  },
+  {
+   "id": "t.cometa",
+   "slot": "turbo",
+   "rar": "mitico",
+   "name": "Cometa",
+   "how": "Consigue las 72 estrellas de la Vuelta al mundo.",
+   "desc": "Llama blanca y una cola de estrellas como un cometa.",
+   "free": false
+  }
+ ],
+ "teclas": [
+  {
+   "up": [
+    "KeyW"
+   ],
+   "down": [
+    "KeyS"
+   ],
+   "left": [
+    "KeyA"
+   ],
+   "right": [
+    "KeyD"
+   ],
+   "drift": [
+    "KeyF",
+    "KeyC"
+   ],
+   "item": [
+    "KeyG",
+    "KeyV"
+   ],
+   "turbo": [
+    "KeyH",
+    "Space"
+   ]
+  },
+  {
+   "up": [
+    "ArrowUp",
+    "Numpad8"
+   ],
+   "down": [
+    "ArrowDown",
+    "Numpad5"
+   ],
+   "left": [
+    "ArrowLeft",
+    "Numpad4"
+   ],
+   "right": [
+    "ArrowRight",
+    "Numpad6"
+   ],
+   "drift": [
+    "KeyK",
+    "Numpad1"
+   ],
+   "item": [
+    "KeyL",
+    "Numpad2"
+   ],
+   "turbo": [
+    "Semicolon",
+    "Numpad3",
+    "Quote"
+   ]
+  }
+ ],
+ "accion": {
+  "left": "Girar a la izquierda",
+  "right": "Girar a la derecha",
+  "up": "Arriba (con el ala: picada)",
+  "down": "Abajo (frenar; con el ala: subir)",
+  "drift": "Derrape · piruetas",
+  "item": "Objeto · especial",
+  "turbo": "Turbo"
+ },
+ "comoSeJuega": "ControlesVolver\n    \n      En el celular, de lado. En 2 jugadores cada uno es dueño de su mitad de la pantalla (el J2 en espejo).\n      Palanca: pon el dedo en cualquier parte libre de tu mitad y muévelo: a los lados giras. Con el ala: arriba = picada (más rápido), abajo = subir. Abajo en el piso = frenar.\n      DERRAPE (el botón grande): sostenlo en las curvas mientras giras; en el aire tócalo para hacer piruetas. TURBO gasta un cuarto de la barra Esmeralda (la ves alrededor del botón). OBJETO usa lo que salga de las cajas; con la barra llena lanza la especial de tu piloto.\n    \n    \n    Las teclas se cambian en Opciones → Teclas.\n    Se acelera solo. Sostén el derrape en las curvas: la chispa pasa de azul a naranja y a esmeralda, y al soltar sale un turbo. En las rampas, toca el derrape con una dirección para hacer piruetas; si aterrizas derecho ganas turbo y barra. La barra Esmeralda también se llena con las esmeraldas de la pista.\n    El bólido se transforma solo: en el embalse es lancha (resbala más y las olas grandes son rampas para piruetas) y tras la rampa grande saca el ala: en picada vas más rápido, subiendo frenas; cada aro da turbo y barra.\n    Vuelta al mundo (botón dorado de la portada): 24 retos por 13 paradas, de a uno o de a dos; cada reto da hasta 3 estrellas y una estrella abre la parada siguiente. Persecución: juntos contra un jefe gigante que huye; los cohetes lo persiguen solos, embístelo con turbo, esquiva lo que suelta (los círculos rojos marcan dónde caen las balas) y recoge su botín.\n    Las cajas de cristal dan un objeto (mejores cuanto más atrás vas): cohetes, avispa, aceite, cocos, escudo, chile, imán, niebla, esmeralda y rayo. Con S/↓ el cohete sale hacia atrás. Brincar con el derrape justo a tiempo esquiva la avispa. Si no tienes objeto y la barra está llena, el botón de objeto lanza la especial de tu piloto."
+}

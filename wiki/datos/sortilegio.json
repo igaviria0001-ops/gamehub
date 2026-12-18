@@ -1,0 +1,2525 @@
+{
+ "meta": {
+  "id": "sortilegio",
+  "name": "Sortilegio",
+  "version": "4.1",
+  "storagePrefix": "srt_",
+  "players": 2
+ },
+ "elementos": [
+  {
+   "id": "fire",
+   "name": "Fuego",
+   "c": "#ff9a3c",
+   "c2": "#d8401c"
+  },
+  {
+   "id": "water",
+   "name": "Agua",
+   "c": "#4cc4ff",
+   "c2": "#1a5fc8"
+  },
+  {
+   "id": "wind",
+   "name": "Viento",
+   "c": "#a6f7d6",
+   "c2": "#3cb994"
+  },
+  {
+   "id": "earth",
+   "name": "Tierra",
+   "c": "#d39a58",
+   "c2": "#7d5228"
+  },
+  {
+   "id": "plant",
+   "name": "Planta",
+   "c": "#7ee05a",
+   "c2": "#2a8a3c"
+  },
+  {
+   "id": "bolt",
+   "name": "Rayo",
+   "c": "#d9b0ff",
+   "c2": "#7b4dff"
+  },
+  {
+   "id": "light",
+   "name": "Luz",
+   "c": "#ffe48a",
+   "c2": "#e8a42a"
+  },
+  {
+   "id": "shadow",
+   "name": "Sombra",
+   "c": "#c443a6",
+   "c2": "#2a0a32"
+  }
+ ],
+ "hechizos": {
+  "fire": [
+   {
+    "name": "Brasa",
+    "kind": "proj",
+    "cd": 0.55,
+    "dmg": 7,
+    "burn": 2.4,
+    "boom": null
+   },
+   {
+    "name": "Llamarada",
+    "kind": "proj",
+    "cd": 1.9,
+    "dmg": 8,
+    "burn": 2.4,
+    "boom": {
+     "r": 78,
+     "dmg": 12
+    }
+   }
+  ],
+  "water": [
+   {
+    "name": "Chorro",
+    "kind": "proj",
+    "cd": 0.5,
+    "dmg": 6,
+    "boom": null
+   },
+   {
+    "name": "Ola",
+    "kind": "wave",
+    "cd": 2,
+    "dmg": 10,
+    "boom": null
+   }
+  ],
+  "wind": [
+   {
+    "name": "Ráfaga",
+    "kind": "proj",
+    "cd": 0.6,
+    "dmg": 7,
+    "boom": null
+   },
+   {
+    "name": "Remolino",
+    "kind": "vortex",
+    "cd": 2,
+    "boom": null
+   }
+  ],
+  "earth": [
+   {
+    "name": "Piedra",
+    "kind": "proj",
+    "cd": 0.8,
+    "dmg": 13,
+    "boom": null
+   },
+   {
+    "name": "Muro",
+    "kind": "wall",
+    "cd": 2.4,
+    "boom": null
+   }
+  ],
+  "plant": [
+   {
+    "name": "Semilla",
+    "kind": "lob",
+    "cd": 1.1,
+    "dmg": 6,
+    "boom": null
+   },
+   {
+    "name": "Enredadera",
+    "kind": "vine",
+    "cd": 2,
+    "boom": null
+   }
+  ],
+  "bolt": [
+   {
+    "name": "Chispa",
+    "kind": "zap",
+    "cd": 0.7,
+    "dmg": 7,
+    "boom": null
+   },
+   {
+    "name": "Relámpago",
+    "kind": "strike",
+    "cd": 2,
+    "dmg": 18,
+    "boom": null
+   }
+  ],
+  "light": [
+   {
+    "name": "Destello",
+    "kind": "proj",
+    "cd": 0.55,
+    "dmg": 5,
+    "boom": null
+   },
+   {
+    "name": "Rayo de sol",
+    "kind": "sunray",
+    "cd": 2.4,
+    "dmg": 13,
+    "boom": null
+   }
+  ],
+  "shadow": [
+   {
+    "name": "Zarpa",
+    "kind": "proj",
+    "cd": 0.72,
+    "dmg": 5.8,
+    "boom": null
+   },
+   {
+    "name": "Paso de sombra",
+    "kind": "blink",
+    "cd": 3.6,
+    "dmg": 9,
+    "boom": null
+   }
+  ]
+ },
+ "fusiones": [
+  {
+   "id": "fire+water",
+   "name": "Vapor",
+   "kind": "cloud",
+   "cd": 4,
+   "dps": 6,
+   "tip": "Nube que escalda al rival, esconde a quien esté adentro y apaga el fuego."
+  },
+  {
+   "id": "fire+wind",
+   "name": "Torbellino de fuego",
+   "kind": "firenado",
+   "cd": 4.5,
+   "dps": 23,
+   "tip": "Persigue despacio y quema todo a su paso."
+  },
+  {
+   "id": "fire+earth",
+   "name": "Magma",
+   "kind": "meteor",
+   "cd": 4.5,
+   "dmg": 20,
+   "tip": "Un meteoro de lava cae en arco, rompe muros y se parte: tres fragmentos más llueven alrededor."
+  },
+  {
+   "id": "fire+plant",
+   "name": "Vainas de fuego",
+   "kind": "mines",
+   "cd": 4,
+   "dmg": 15,
+   "tip": "Tres vainas de fuego: si el rival pasa cerca, saltan hacia él y estallan."
+  },
+  {
+   "id": "fire+bolt",
+   "name": "Plasma",
+   "kind": "beam",
+   "cd": 4.5,
+   "dmg": 22,
+   "tip": "Rayo recto que rompe muros. Apunta bien."
+  },
+  {
+   "id": "water+wind",
+   "name": "Ventisca",
+   "kind": "frost",
+   "cd": 4,
+   "dmg": 10,
+   "tip": "Congela al mojado y vuelve hielo los charcos."
+  },
+  {
+   "id": "water+earth",
+   "name": "Alud de lodo",
+   "kind": "mudslide",
+   "cd": 4,
+   "dmg": 15,
+   "tip": "Una avalancha de barro avanza y arrastra: tumba, empuja, moja, deshace proyectiles y deja lodo que frena y no deja esquivar."
+  },
+  {
+   "id": "water+plant",
+   "name": "Flor de vida",
+   "kind": "bloom",
+   "cd": 5,
+   "tip": "Un loto gigante: cura a los tuyos y les quita quemaduras, maleficios y enredos; al rival lo frena y lo quema con polen, cada latido lo empuja afuera y al cerrarse lo enreda."
+  },
+  {
+   "id": "water+bolt",
+   "name": "Tormenta",
+   "kind": "storm",
+   "cd": 4.5,
+   "dmg": 6.5,
+   "tip": "Nube que moja y suelta rayos."
+  },
+  {
+   "id": "wind+earth",
+   "name": "Tormenta de arena",
+   "kind": "sandstorm",
+   "cd": 5,
+   "dps": 2,
+   "tip": "Un torbellino de arena y piedras te envuelve: las piedras golpean, las balas se deshacen y adentro nadie te puede fijar (pero el tiro sí sale hacia la tormenta)."
+  },
+  {
+   "id": "wind+plant",
+   "name": "Pétalos",
+   "kind": "petals",
+   "cd": 4,
+   "dmg": 3.2,
+   "tip": "Enjambre que busca al rival."
+  },
+  {
+   "id": "wind+bolt",
+   "name": "Bola de rayo",
+   "kind": "proj",
+   "cd": 4,
+   "dmg": 15,
+   "tip": "Una bola de relámpago que rebota hasta tres veces y suelta rayos a quien pase cerca."
+  },
+  {
+   "id": "earth+plant",
+   "name": "Raíces",
+   "kind": "roots",
+   "cd": 4,
+   "dmg": 15,
+   "tip": "Tres raíces corren por el suelo y revientan hacia arriba: la que toque primero, inmoviliza."
+  },
+  {
+   "id": "earth+bolt",
+   "name": "Torres de rayo",
+   "kind": "tesla",
+   "cd": 5,
+   "dmg": 10,
+   "tip": "Dos torres de piedra unidas por un rayo: cruzarlo electrocuta, las torres le disparan al que se acerque y la corriente pasa al agua."
+  },
+  {
+   "id": "plant+bolt",
+   "name": "Flor eléctrica",
+   "kind": "turret",
+   "cd": 5,
+   "dmg": 5,
+   "tip": "Torreta que dispara chispas."
+  },
+  {
+   "id": "fire+light",
+   "name": "Supernova",
+   "kind": "nova",
+   "cd": 5,
+   "dmg": 17,
+   "tip": "Lanzas un sol pequeño sobre el rival: lo atrae hacia el centro y estalla quemando, empujando y encandilando; deja un anillo de fuego."
+  },
+  {
+   "id": "water+light",
+   "name": "Prisma",
+   "kind": "prism",
+   "cd": 4,
+   "dmg": 9,
+   "tip": "Tres rayos de arcoíris; al mojado le pegan más."
+  },
+  {
+   "id": "wind+light",
+   "name": "Cometa",
+   "kind": "comet",
+   "cd": 4.5,
+   "dmg": 15,
+   "tip": "Sales disparado como un cometa: atraviesas al rival (daño y lo encandila), cortas lo que te lanzan y estallas al llegar. Sirve para atacar o para huir."
+  },
+  {
+   "id": "earth+light",
+   "name": "Jaula de cristal",
+   "kind": "crystal",
+   "cd": 5,
+   "dps": 4.5,
+   "tip": "Un anillo de luz persigue al rival y la jaula brota a su alrededor: adentro la luz quema y al final estalla hacia adentro."
+  },
+  {
+   "id": "plant+light",
+   "name": "Girasol",
+   "kind": "sunflower",
+   "cd": 5,
+   "dmg": 7,
+   "tip": "Dispara rayos de sol y cura a quien esté a su lado."
+  },
+  {
+   "id": "bolt+light",
+   "name": "Juicio",
+   "kind": "judgment",
+   "cd": 4.5,
+   "dmg": 26,
+   "tip": "Marca al rival y le cae una columna de luz. ¡Hay que salir a tiempo!"
+  },
+  {
+   "id": "light+shadow",
+   "name": "Media luna",
+   "kind": "crescent",
+   "cd": 4.5,
+   "tip": "Lanzas una media luna que vuela en curva y vuelve a tus manos: a la ida es de luz (encandila y destapa al escondido) y a la vuelta de sombra (maleficio). Corta los proyectiles que toca."
+  },
+  {
+   "id": "fire+shadow",
+   "name": "Fuegos fatuos",
+   "kind": "wisps",
+   "cd": 4.5,
+   "dmg": 8,
+   "tip": "Cinco llamas te rodean y se lanzan sobre quien se acerque."
+  },
+  {
+   "id": "water+shadow",
+   "name": "Marea negra",
+   "kind": "bog",
+   "cd": 4.5,
+   "dps": 7.5,
+   "tip": "Charco oscuro que frena, hace daño y te devuelve vida."
+  },
+  {
+   "id": "wind+shadow",
+   "name": "Cuervos",
+   "kind": "crows",
+   "cd": 4,
+   "dmg": 5,
+   "tip": "Una bandada de cinco cuervos que persigue, ciega y deja maleficio."
+  },
+  {
+   "id": "earth+shadow",
+   "name": "Fosa",
+   "kind": "maw",
+   "cd": 5,
+   "tip": "Una sombra con manos corre a los pies del rival; si lo agarra, la tierra se lo traga (no se mueve ni lo pueden tocar) y lo escupe con daño y maleficio. ¡Esquiva para soltarte!"
+  },
+  {
+   "id": "plant+shadow",
+   "name": "Zarzal",
+   "kind": "thorns",
+   "cd": 4.5,
+   "dmg": 13,
+   "tip": "Una hilera de espinas negras brota del suelo en línea recta hacia el rival: al que alcanza lo hiere, lo enreda y le deja maleficio. La hilera se queda un rato y cruzarla pincha y enreda."
+  },
+  {
+   "id": "bolt+shadow",
+   "name": "Rayo negro",
+   "kind": "blackbolt",
+   "cd": 4,
+   "dmg": 15,
+   "tip": "Rayo que maldice, salta a otro rival y lo silencia un instante."
+  }
+ ],
+ "magos": [
+  {
+   "id": "candela",
+   "lock": null,
+   "name": "Candela",
+   "title": "llanera de fuego",
+   "hands": [
+    "fire",
+    "wind"
+   ],
+   "hp": 168,
+   "speed": 1.09,
+   "trait": "AVIVAR: si alguien está ardiendo, su viento le aviva la llama (más daño y vuelve a arder); al esquivar deja fuego."
+  },
+  {
+   "id": "yuma",
+   "lock": null,
+   "name": "Yuma",
+   "title": "aprendiz del Mohán",
+   "hands": [
+    "water",
+    "bolt"
+   ],
+   "hp": 114,
+   "speed": 1.05,
+   "trait": "Más rápido en agua y barro; su agua electrificada no lo toca."
+  },
+  {
+   "id": "frailejon",
+   "lock": null,
+   "name": "Frailejón",
+   "title": "guardián del páramo",
+   "hands": [
+    "earth",
+    "plant"
+   ],
+   "hp": 172,
+   "speed": 0.95,
+   "trait": "Casi no lo empujan; quieto sobre hierba se cura; sus plantas pegan 40 % más."
+  },
+  {
+   "id": "purace",
+   "lock": null,
+   "name": "Puracé",
+   "title": "hija del volcán",
+   "hands": [
+    "fire",
+    "earth"
+   ],
+   "hp": 136,
+   "speed": 0.92,
+   "trait": "Recibe 25 % menos daño por fuego y lava."
+  },
+  {
+   "id": "iguaque",
+   "lock": null,
+   "name": "Iguaque",
+   "title": "sacerdotisa de la laguna",
+   "hands": [
+    "water",
+    "plant"
+   ],
+   "hp": 134,
+   "speed": 1,
+   "trait": "Cura 50 % más; con poca vida se regenera."
+  },
+  {
+   "id": "catatumbo",
+   "lock": null,
+   "name": "Catatumbo",
+   "title": "relámpago errante",
+   "hands": [
+    "wind",
+    "bolt"
+   ],
+   "hp": 144,
+   "speed": 1.15,
+   "trait": "Sus rayos pegan 35 % más; esquiva más seguido y al esquivar a través del rival lo electrocuta."
+  },
+  {
+   "id": "cocuy",
+   "lock": null,
+   "name": "Cocuy",
+   "title": "ermitaño del nevado",
+   "hands": [
+    "water",
+    "wind"
+   ],
+   "hp": 148,
+   "speed": 1,
+   "trait": "Congela 40 % más tiempo, no resbala en el hielo y el frío no lo frena."
+  },
+  {
+   "id": "tatacoa",
+   "lock": null,
+   "name": "Tatacoa",
+   "title": "caminante del desierto",
+   "hands": [
+    "wind",
+    "earth"
+   ],
+   "hp": 144,
+   "speed": 0.98,
+   "trait": "Su tormenta lo cura (si otro mago le pega, se corta un momento); sus muros aguantan más."
+  },
+  {
+   "id": "galeras",
+   "lock": null,
+   "name": "Galeras",
+   "title": "forjador de tormentas",
+   "hands": [
+    "fire",
+    "bolt"
+   ],
+   "hp": 146,
+   "speed": 1.06,
+   "trait": "Carga los hechizos 30 % más rápido y camina mientras prepara el Plasma."
+  },
+  {
+   "id": "zuhe",
+   "lock": "c10",
+   "name": "Zuhé",
+   "title": "hijo del sol",
+   "hands": [
+    "light",
+    "fire"
+   ],
+   "hp": 124,
+   "speed": 1.02,
+   "trait": "Encandila 40 % más tiempo y cada golpe de luz lo cura; lo rodea un halo de sol."
+  },
+  {
+   "id": "chia",
+   "lock": "c10",
+   "name": "Chía",
+   "title": "señora de la luna",
+   "hands": [
+    "light",
+    "shadow"
+   ],
+   "hp": 132,
+   "speed": 1.08,
+   "trait": "Sus maleficios duran más y pegan más fuerte; escondida o en la oscuridad se regenera."
+  },
+  {
+   "id": "mapale",
+   "lock": "c10",
+   "name": "Mapalé",
+   "title": "danzante de la noche",
+   "hands": [
+    "shadow",
+    "wind"
+   ],
+   "hp": 132,
+   "speed": 1.2,
+   "trait": "Tiene tres esquives y al esquivar se vuelve sombra un instante (no se le puede apuntar)."
+  },
+  {
+   "id": "tota",
+   "lock": "c10",
+   "name": "Tota",
+   "title": "bruja del lago hondo",
+   "hands": [
+    "shadow",
+    "water"
+   ],
+   "hp": 136,
+   "speed": 0.94,
+   "trait": "Roba vida con cada golpe de sombra y nada rápido en el agua."
+  },
+  {
+   "id": "fuji",
+   "lock": "c18",
+   "name": "Fuji",
+   "title": "monje del monte sagrado",
+   "hands": [
+    "fire",
+    "water"
+   ],
+   "hp": 140,
+   "speed": 1,
+   "trait": "EQUILIBRIO: si alterna fuego y agua, cada hechizo pega 15 % más; dentro de su Vapor se cura."
+  },
+  {
+   "id": "yoshino",
+   "lock": "c18",
+   "name": "Yoshino",
+   "title": "guardiana de los cerezos",
+   "hands": [
+    "plant",
+    "wind"
+   ],
+   "hp": 114,
+   "speed": 1.1,
+   "trait": "PÉTALOS AL VIENTO: su enjambre lleva 4 pétalos más y corre más rápido sobre hierba y hojarasca."
+  },
+  {
+   "id": "tenaro",
+   "lock": "c26",
+   "name": "Ténaro",
+   "title": "guardián de la puerta",
+   "hands": [
+    "earth",
+    "shadow"
+   ],
+   "hp": 145,
+   "speed": 0.95,
+   "trait": "PESO DE TUMBA: si el rival lleva su maleficio, la Piedra lo hunde en el suelo medio segundo."
+  },
+  {
+   "id": "icaria",
+   "lock": "c26",
+   "name": "Icaria",
+   "title": "la que voló hacia el sol",
+   "hands": [
+    "wind",
+    "light"
+   ],
+   "hp": 126,
+   "speed": 1.12,
+   "trait": "ALAS DE CERA: después del Cometa vuela 2,5 segundos: corre más y pasa sobre agua, lava y vacío (si la queman, las pierde). Su luz atraviesa las tormentas de arena."
+  }
+ ],
+ "escenarios": [
+  {
+   "id": "paramo",
+   "name": "Páramo de Iguaque",
+   "sub": "La laguna sagrada, entre frailejones",
+   "event": "mist",
+   "theme": "paramo"
+  },
+  {
+   "id": "rio",
+   "name": "Río Magdalena",
+   "sub": "Selva, corriente y tormenta",
+   "event": "storm",
+   "theme": "rio"
+  },
+  {
+   "id": "volcan",
+   "name": "Volcán Puracé",
+   "sub": "Lava, azufre y erupciones",
+   "event": "eruption",
+   "theme": "volcan"
+  },
+  {
+   "id": "ciudad",
+   "name": "Ciudad Perdida",
+   "sub": "Terrazas de Teyuna y sus guardianes",
+   "event": "guardians",
+   "theme": "ciudad"
+  },
+  {
+   "id": "cano",
+   "name": "Caño Cristales",
+   "sub": "El río de cinco colores y su creciente",
+   "event": "flood",
+   "theme": "cano"
+  },
+  {
+   "id": "miyajima",
+   "name": "Itsukushima",
+   "sub": "El gran torii en el mar y su marea",
+   "event": "tide",
+   "theme": "miyajima"
+  },
+  {
+   "id": "arashiyama",
+   "name": "Arashiyama",
+   "sub": "Bosque de bambú: en verano arde",
+   "event": "mist",
+   "theme": "arashiyama"
+  },
+  {
+   "id": "fushimi",
+   "name": "Fushimi Inari",
+   "sub": "Mil toriis y zorros de piedra, de noche",
+   "event": "guardians",
+   "theme": "fushimi"
+  },
+  {
+   "id": "shirakawa",
+   "name": "Shirakawa-go",
+   "sub": "Aldea nevada de techos de paja",
+   "event": "mist",
+   "theme": "shirakawa"
+  },
+  {
+   "id": "islas",
+   "name": "Islas del cielo",
+   "sub": "Puentes de luz sobre el vacío, y la tormenta",
+   "event": "storm",
+   "theme": "cielo"
+  },
+  {
+   "id": "templo",
+   "name": "Templo del sol",
+   "sub": "Patio dorado; los guardianes despiertan",
+   "event": "guardians",
+   "theme": "cielo"
+  },
+  {
+   "id": "coliseo",
+   "name": "Coliseo de ceniza",
+   "sub": "Fosos de lava y lluvia de rocas ardientes",
+   "event": "eruption",
+   "theme": "infierno"
+  },
+  {
+   "id": "huesos",
+   "name": "Puente de huesos",
+   "sub": "Un puente sobre el abismo y sus plataformas",
+   "event": "mist",
+   "theme": "infierno"
+  },
+  {
+   "id": "delos",
+   "name": "Delos",
+   "sub": "Mármol sobre el mar: el ánfora se raja",
+   "event": "raja",
+   "theme": "delos"
+  },
+  {
+   "id": "argo",
+   "name": "La cubierta de la Argo",
+   "sub": "Olas que barren: al pie del mástil no mueven",
+   "event": "olas",
+   "theme": "argo"
+  },
+  {
+   "id": "corfu",
+   "name": "El templo de Medusa",
+   "sub": "Su escudo todavía mira: las columnas tapan",
+   "event": "mirada",
+   "theme": "corfuD"
+  },
+  {
+   "id": "olimpia",
+   "name": "El hipódromo",
+   "sub": "Dos cuadrigas que no frenan por nadie",
+   "event": "carros",
+   "theme": "olimpiaD"
+  },
+  {
+   "id": "troya",
+   "name": "Las calles de Troya",
+   "sub": "Medianoche entre casas, y llueven flechas",
+   "event": "flechas",
+   "theme": "troyaD"
+  },
+  {
+   "id": "reloj",
+   "name": "El reloj del cielo",
+   "sub": "Las manecillas barren todo el piso",
+   "event": "manecillas",
+   "theme": "relojD"
+  }
+ ],
+ "modos": {
+  "duel": {
+   "name": "Duelo",
+   "short": "Al mejor de 5 rondas: tumba al otro mago",
+   "icon": "duel"
+  },
+  "tejo": {
+   "name": "Tejo encantado",
+   "short": "Mete el tejo en el bocín del rival a punta de hechizos",
+   "icon": "tejo"
+  },
+  "hunt": {
+   "name": "Cacería de espantos",
+   "short": "Cada espanto cae solo con su contrario: cambia de manos",
+   "icon": "hunt"
+  },
+  "altar": {
+   "name": "El Altar",
+   "short": "Suma quien esté solo dentro del círculo sagrado",
+   "icon": "altar"
+  },
+  "sumo": {
+   "name": "Sumo mágico",
+   "short": "Saca al otro del dohyō a punta de empujones mágicos",
+   "icon": "altar"
+  },
+  "copa": {
+   "name": "Copa del Páramo",
+   "short": "Cinco pruebas al azar",
+   "icon": "copa"
+  },
+  "free": {
+   "name": "Práctica libre",
+   "short": "Prueba hechizos sin presión",
+   "icon": "free"
+  },
+  "school": {
+   "name": "Escuela de magia",
+   "short": "Lecciones cortas",
+   "icon": "school"
+  }
+ },
+ "modoOrden": [
+  "duel",
+  "tejo",
+  "hunt",
+  "altar",
+  "sumo",
+  "copa"
+ ],
+ "presagios": {
+  "luna": {
+   "name": "Luna llena",
+   "text": "El Embrujo se llena el doble"
+  },
+  "aguacero": {
+   "name": "Aguacero",
+   "text": "Todo está mojado: los rayos pegan más"
+  },
+  "eclipse": {
+   "name": "Eclipse",
+   "text": "Casi oscuro: solo alumbran los hechizos"
+  },
+  "viento": {
+   "name": "Viento de páramo",
+   "text": "Todo se desliza hacia un lado"
+  },
+  "hojarasca": {
+   "name": "Hojarasca",
+   "text": "El suelo seco arde con nada"
+  }
+ },
+ "criaturas": [
+  {
+   "id": "llamita",
+   "name": "Llamita",
+   "hp": 16,
+   "weak": "water",
+   "el": "fire",
+   "desc": ""
+  },
+  {
+   "id": "gota",
+   "name": "Gota",
+   "hp": 16,
+   "weak": "bolt",
+   "el": "water",
+   "desc": ""
+  },
+  {
+   "id": "remolino",
+   "name": "Ventarrón",
+   "hp": 16,
+   "weak": "earth",
+   "el": "wind",
+   "desc": ""
+  },
+  {
+   "id": "piedrita",
+   "name": "Piedrita",
+   "hp": 18,
+   "weak": "plant",
+   "el": "earth",
+   "desc": ""
+  },
+  {
+   "id": "matojo",
+   "name": "Matojo",
+   "hp": 16,
+   "weak": "fire",
+   "el": "plant",
+   "desc": ""
+  },
+  {
+   "id": "chispita",
+   "name": "Chispita",
+   "hp": 16,
+   "weak": "wind",
+   "el": "bolt",
+   "desc": ""
+  },
+  {
+   "id": "dorado",
+   "name": "Tunjo dorado",
+   "hp": 44,
+   "weak": null,
+   "el": "fire",
+   "desc": ""
+  },
+  {
+   "id": "bruma",
+   "name": "Espanto de bruma",
+   "hp": 22,
+   "weak": null,
+   "el": "wind",
+   "desc": ""
+  },
+  {
+   "id": "murcielago",
+   "name": "Murciélago",
+   "hp": 14,
+   "weak": null,
+   "el": "wind",
+   "desc": ""
+  },
+  {
+   "id": "golem",
+   "name": "Gólem de piedra",
+   "hp": 70,
+   "weak": "plant",
+   "el": "earth",
+   "desc": ""
+  },
+  {
+   "id": "caiman",
+   "name": "Caimán de niebla",
+   "hp": 40,
+   "weak": "bolt",
+   "el": "water",
+   "desc": ""
+  },
+  {
+   "id": "centella",
+   "name": "Centella",
+   "hp": 16,
+   "weak": "shadow",
+   "el": "light",
+   "desc": ""
+  },
+  {
+   "id": "arpia",
+   "name": "Arpía",
+   "hp": 34,
+   "weak": null,
+   "el": "wind",
+   "desc": ""
+  },
+  {
+   "id": "nimbo",
+   "name": "Nimbo",
+   "hp": 42,
+   "weak": "earth",
+   "el": "bolt",
+   "desc": ""
+  },
+  {
+   "id": "diablillo",
+   "name": "Diablillo",
+   "hp": 22,
+   "weak": "water",
+   "el": "fire",
+   "desc": ""
+  },
+  {
+   "id": "calavera",
+   "name": "Calavera",
+   "hp": 28,
+   "weak": "light",
+   "el": "shadow",
+   "desc": ""
+  },
+  {
+   "id": "sombra",
+   "name": "Sombra del Hades",
+   "hp": 38,
+   "weak": "light",
+   "el": "shadow",
+   "desc": ""
+  },
+  {
+   "id": "cerbero",
+   "name": "Cerbero",
+   "hp": 230,
+   "weak": null,
+   "el": "fire",
+   "desc": ""
+  },
+  {
+   "id": "magma",
+   "name": "Criatura de magma",
+   "hp": 36,
+   "weak": "water",
+   "el": "fire",
+   "desc": ""
+  },
+  {
+   "id": "kappa",
+   "name": "Kappa",
+   "hp": 30,
+   "weak": "bolt",
+   "el": "water",
+   "desc": ""
+  },
+  {
+   "id": "tengu",
+   "name": "Tengu cuervo",
+   "hp": 26,
+   "weak": "earth",
+   "el": "wind",
+   "desc": ""
+  },
+  {
+   "id": "kasa",
+   "name": "Kasa-obake",
+   "hp": 30,
+   "weak": "fire",
+   "el": "plant",
+   "desc": ""
+  },
+  {
+   "id": "oni",
+   "name": "Oni del trueno",
+   "hp": 95,
+   "weak": "wind",
+   "el": "bolt",
+   "desc": ""
+  },
+  {
+   "id": "yoroi",
+   "name": "Armadura samurái",
+   "hp": 72,
+   "weak": "plant",
+   "el": "earth",
+   "desc": ""
+  },
+  {
+   "id": "chochin",
+   "name": "Farol embrujado",
+   "hp": 18,
+   "weak": "water",
+   "el": "fire",
+   "desc": ""
+  },
+  {
+   "id": "yukiko",
+   "name": "Criatura de nieve",
+   "hp": 20,
+   "weak": "fire",
+   "el": "water",
+   "desc": ""
+  },
+  {
+   "id": "yukionna",
+   "name": "Yuki-onna",
+   "hp": 320,
+   "weak": "fire",
+   "el": "water",
+   "desc": ""
+  },
+  {
+   "id": "tinta",
+   "name": "Copia de tinta",
+   "hp": 55,
+   "weak": "light",
+   "el": "shadow",
+   "desc": ""
+  },
+  {
+   "id": "hoplita",
+   "name": "Hoplita de barro",
+   "hp": 32,
+   "weak": null,
+   "el": "earth",
+   "desc": ""
+  },
+  {
+   "id": "arquero",
+   "name": "Arquero de barro",
+   "hp": 18,
+   "weak": null,
+   "el": "fire",
+   "desc": ""
+  },
+  {
+   "id": "polemarca",
+   "name": "Polemarca",
+   "hp": 230,
+   "weak": null,
+   "el": "earth",
+   "desc": ""
+  },
+  {
+   "id": "minotauro",
+   "name": "El Minotauro",
+   "hp": 330,
+   "weak": null,
+   "el": "earth",
+   "desc": ""
+  },
+  {
+   "id": "sirena",
+   "name": "Sirena",
+   "hp": 34,
+   "weak": "earth",
+   "el": "wind",
+   "desc": ""
+  },
+  {
+   "id": "anima",
+   "name": "Ánima",
+   "hp": 30,
+   "weak": "light",
+   "el": "shadow",
+   "desc": ""
+  },
+  {
+   "id": "centinela",
+   "name": "Centinela de bronce",
+   "hp": 78,
+   "weak": "water",
+   "el": "bolt",
+   "desc": ""
+  },
+  {
+   "id": "ciclope",
+   "name": "Cíclope herrero",
+   "hp": 430,
+   "weak": "water",
+   "el": "fire",
+   "desc": ""
+  },
+  {
+   "id": "estatua",
+   "name": "Estatua despierta",
+   "hp": 46,
+   "weak": null,
+   "el": "earth",
+   "desc": ""
+  },
+  {
+   "id": "auriga",
+   "name": "Auriga",
+   "hp": 60,
+   "weak": null,
+   "el": "earth",
+   "desc": ""
+  },
+  {
+   "id": "campeon",
+   "name": "Campeón de Olimpia",
+   "hp": 160,
+   "weak": null,
+   "el": "earth",
+   "desc": ""
+  },
+  {
+   "id": "guardia",
+   "name": "Guardia de Troya",
+   "hp": 40,
+   "weak": null,
+   "el": "earth",
+   "desc": ""
+  }
+ ],
+ "niveles": [
+  {
+   "id": "c1",
+   "world": 1,
+   "name": "El despertar",
+   "place": "Páramo de Iguaque",
+   "kind": "Ingenio y lucha",
+   "text": "Los braseros del páramo se apagaron. Beban fuego de la fuente y enciendan los tres.",
+   "hint": "Sostén una mano sobre la fuente de fuego para beberla.",
+   "goal": null
+  },
+  {
+   "id": "c2",
+   "world": 1,
+   "name": "La laguna helada",
+   "place": "Laguna de Iguaque",
+   "kind": "Ingenio",
+   "text": "Para cruzar: congelen el agua (agua + viento, o crucen sus hechizos), hagan crecer el puente de enredadera en la tierra fértil mojada y abran la puerta pisando las dos placas.",
+   "hint": "La ventisca vuelve hielo el agua por unos segundos: ¡crucen rápido!",
+   "goal": null
+  },
+  {
+   "id": "c3",
+   "world": 1,
+   "name": "Bosque de niebla",
+   "place": "Bosque de niebla",
+   "kind": "Lucha",
+   "text": "Protejan el farol del Tunjo durante cuatro oleadas de espantos de la Bruma.",
+   "goal": null
+  },
+  {
+   "id": "c4",
+   "world": 1,
+   "name": "La Madremonte",
+   "place": "Selva del Magdalena",
+   "kind": "Jefe",
+   "text": "La Madremonte está atrapada por la Bruma. Quémenle la armadura de lianas y péguenle al corazón (el rayo duele más).",
+   "goal": null
+  },
+  {
+   "id": "c5",
+   "world": 1,
+   "name": "Las compuertas",
+   "place": "Río Magdalena",
+   "kind": "Ingenio",
+   "text": "Bajen el puente: carguen los dos tótems de rayo casi al tiempo (sirve electrificar el agua que los toca). Luego quemen la barrera de espinas.",
+   "goal": null
+  },
+  {
+   "id": "c6",
+   "world": 1,
+   "name": "El río de cinco colores",
+   "place": "Caño Cristales",
+   "kind": "Lucha e ingenio",
+   "text": "Lleven la canoa del Tunjo río abajo: avanza si hay alguien cerca. Rompan las rocas que tapan el río y defiéndanla de los murciélagos.",
+   "goal": null
+  },
+  {
+   "id": "c7",
+   "world": 1,
+   "name": "El Mohán",
+   "place": "Río Magdalena",
+   "kind": "Jefe",
+   "text": "El Mohán se esconde en el agua: así casi no le duele nada. Congélenlo (agua + viento) y ahí sí, ¡con todo!",
+   "goal": null
+  },
+  {
+   "id": "c8",
+   "world": 1,
+   "name": "El templo de las estatuas",
+   "place": "San Agustín",
+   "kind": "Ingenio",
+   "text": "Cada sello pide una fusión exacta. Traigan los elementos de las fuentes y crúcenlos sobre el sello (o fúndanlos con las dos manos). Cuidado con los guardianes.",
+   "goal": null
+  },
+  {
+   "id": "c9",
+   "world": 1,
+   "name": "Corazón de fuego",
+   "place": "Volcán Puracé",
+   "kind": "Lucha",
+   "text": "Suban al cráter antes de que el volcán se desborde. El agua y el hielo vuelven piedra la lava por unos segundos.",
+   "goal": null
+  },
+  {
+   "id": "c10",
+   "world": 1,
+   "name": "Tragaluz",
+   "place": "Laguna de Guatavita",
+   "kind": "Jefe final",
+   "text": "Tragaluz se come la luz. Enciendan los cuatro braseros para quitarle la niebla y tumbarlo. Él los apaga con su aliento: ¡vuelvan a prenderlos!",
+   "goal": null
+  },
+  {
+   "id": "c11",
+   "world": 2,
+   "name": "La escalera de nubes",
+   "place": "Islas del cielo",
+   "kind": "Ingenio y lucha",
+   "text": "La sombra de Tragaluz huyó al cielo. Beban LUZ de la fuente y alumbren los dos prismas casi al tiempo: se tenderá un puente de luz entre las islas.",
+   "hint": "La Luz atraviesa y encandila; a las centellas las tumba la Sombra.",
+   "goal": null
+  },
+  {
+   "id": "c12",
+   "world": 2,
+   "name": "El jardín colgante",
+   "place": "Islas del cielo",
+   "kind": "Lucha",
+   "text": "Protejan el Árbol de Luz durante cinco oleadas. Cuando sople la ráfaga, caminen contra el viento: ¡no se dejen llevar al vacío!",
+   "goal": null
+  },
+  {
+   "id": "c13",
+   "world": 2,
+   "name": "Los sellos del alba",
+   "place": "Templo del sol",
+   "kind": "Ingenio",
+   "text": "Tres sellos de luz. Cada uno pide una fusión con LUZ: traigan los elementos de las fuentes y fúndanlos (o crucen sus hechizos) sobre el sello.",
+   "hint": "Prisma = agua + luz · Jaula de cristal = tierra + luz · Cometa = viento + luz.",
+   "goal": null
+  },
+  {
+   "id": "c14",
+   "world": 2,
+   "name": "El Cóndor de Oro",
+   "place": "La cumbre del cielo",
+   "kind": "Jefe",
+   "text": "El guardián del cielo fue cegado por la sombra. En el aire casi no le duele nada: encandílenlo con LUZ (tres golpes) para que caiga, o esperen a que aterrice tras su picada.",
+   "goal": null
+  },
+  {
+   "id": "c15",
+   "world": 2,
+   "name": "La boca del infierno",
+   "place": "El Reino de Abajo",
+   "kind": "Lucha e ingenio",
+   "text": "La sombra bajó al abismo. Los obeliscos oscuros crían diablillos: solo la LUZ los rompe. Cuando la lava crezca, aléjense del río.",
+   "hint": "Los diablillos caen con agua. La lava crecida dura poco: esperen lejos del río.",
+   "goal": null
+  },
+  {
+   "id": "c16",
+   "world": 2,
+   "name": "El puente de huesos",
+   "place": "El Reino de Abajo",
+   "kind": "Lucha e ingenio",
+   "text": "Lleven el Ánima hasta el otro lado: avanza si hay alguien cerca. Rompan las murallas de hueso y cuídenla de calaveras y sombras (la LUZ las deshace). ¡Ojo con las fosas!",
+   "goal": null
+  },
+  {
+   "id": "c17",
+   "world": 2,
+   "name": "El coliseo de ceniza",
+   "place": "El Reino de Abajo",
+   "kind": "Lucha",
+   "text": "Cinco oleadas en el coliseo. Caen rocas ardientes del techo (miren los círculos) y al final sale Cerbero: esquiven su embestida.",
+   "goal": null
+  },
+  {
+   "id": "c18",
+   "world": 2,
+   "name": "Buziraco",
+   "place": "El trono del abismo",
+   "kind": "Jefe final",
+   "text": "Buziraco, señor del abismo, se tragó la sombra de Tragaluz. Su coraza de sombra solo se rompe con LUZ. Rota la coraza: ¡con todo! Esquiven las fosas y la lluvia de fuego.",
+   "goal": null
+  },
+  {
+   "id": "c19",
+   "world": 3,
+   "name": "El torii en el mar",
+   "place": "Itsukushima",
+   "kind": "Ingenio",
+   "text": "Cada torii cambia la estación de su panel: golpeen un PILAR con planta (primavera), fuego (verano), viento (otoño) o agua (invierno).",
+   "hint": "Si el mar se derrite, la corriente vuelve: crúcenlo mientras sea invierno.",
+   "goal": null
+  },
+  {
+   "id": "c20",
+   "world": 3,
+   "name": "El bosque de bambú",
+   "place": "Arashiyama",
+   "kind": "Laberinto y lucha",
+   "text": "El bambú es pared. En VERANO arde; en OTOÑO las ráfagas lo acuestan unos segundos; un hechizo de VIENTO también lo dobla un ratito. Crucen el bosque.",
+   "hint": "Un hechizo de viento que atraviesa el bambú lo dobla dos segundos: ¡pasen detrás de él!",
+   "goal": null
+  },
+  {
+   "id": "c21",
+   "world": 3,
+   "name": "La Kitsune",
+   "place": "Fushimi Inari",
+   "kind": "Jefe",
+   "text": "La Kitsune de nueve colas sirve ahora al Borrón. Engaña: se esfuma y se multiplica. Las ilusiones NO tienen sombra, y la LUZ las deshace. En invierno, su fuego de zorro se debilita.",
+   "goal": null
+  },
+  {
+   "id": "c22",
+   "world": 3,
+   "name": "El castillo de la garza blanca",
+   "place": "Himeji",
+   "kind": "Ingenio y lucha",
+   "text": "Crucen el foso (congélenlo, o quemen la cuerda del puente), reparen la escalera borrada con enredadera de primavera y pongan cada torii del patio en la estación que pide su tablilla.",
+   "hint": "Las armaduras cargan en línea recta: háganse a un lado. La planta las agrieta.",
+   "goal": null
+  },
+  {
+   "id": "c23",
+   "world": 3,
+   "name": "La aldea nevada",
+   "place": "Shirakawa-go",
+   "kind": "Defensa",
+   "text": "Noche de ventisca. Mantengan encendidos los faroles de las tres casas hasta el amanecer (3 minutos): las criaturas de nieve los apagan. Lejos del fuego se congelan.",
+   "hint": "Cerca de un farol encendido, del fuego o de tu compañero, el frío baja.",
+   "goal": null
+  },
+  {
+   "id": "c24",
+   "world": 3,
+   "name": "Raijin y Fujin",
+   "place": "Sobre el monte Fuji",
+   "kind": "Jefe",
+   "text": "Los dioses del trueno y del viento atacan al compás del tambor: cuando Fujin infla su saco, salgan de la franja del viento. Juntos se protegen: SEPÁRENLOS. Si cae uno, se levanta a los 14 s… a menos que el otro caiga también.",
+   "goal": null
+  },
+  {
+   "id": "c25",
+   "world": 3,
+   "name": "La noche del festival",
+   "place": "Kioto",
+   "kind": "Persecución",
+   "text": "¡El Borrón inunda Kioto de tinta! Corran hacia el santuario: quemen los puestos de papel, hagan girar el molinete y crucen el río. Lo que el muro toca, desaparece.",
+   "hint": "El muro va más rápido si se adelantan mucho, y más lento si van justos: no se separen.",
+   "goal": null
+  },
+  {
+   "id": "c26",
+   "world": 3,
+   "name": "Orochi y el Borrón",
+   "place": "Río Hi, Izumo",
+   "kind": "Jefe final",
+   "text": "Yamata no Orochi: ocho cabezas, cada una de un elemento y débil a su contrario. Empujen las tinajas de sake hacia ellas: se emborrachan y reciben el doble. Y cuando caigan las ocho… cuidado con la cola.",
+   "goal": null
+  },
+  {
+   "id": "c27",
+   "world": 4,
+   "name": "El ánfora rota",
+   "place": "Delos, al amanecer",
+   "kind": "Ingenio y lucha",
+   "text": "El hilo de oro los une. Pásenlo por los enemigos: corta, frena y les rompe el escudo. En las columnas, uno a cada lado y a jalar: caen y quedan de puente. Un hechizo cargado tiñe el hilo con su elemento.",
+   "hint": "El hilo rompe los escudos de barro: rodeen al hoplita, uno a cada lado.",
+   "goal": null
+  },
+  {
+   "id": "c28",
+   "world": 4,
+   "name": "El laberinto",
+   "place": "Cnosos, bajo el palacio",
+   "kind": "Persecución",
+   "text": "Enciendan los tres cuernos dejando el hilo sobre ellos, uno a cada lado. El Minotauro los caza: no peleen de frente. Que embista y se estrelle contra una columna roja, o que tropiece con el hilo. En el piso, pásenle el hilo tres veces.",
+   "hint": "Pónganse detrás de una columna roja: él embiste en línea recta.",
+   "goal": null
+  },
+  {
+   "id": "c29",
+   "world": 4,
+   "name": "Talos",
+   "place": "Puerto de Creta, al mediodía",
+   "kind": "Jefe",
+   "text": "Un gigante de bronce cuida la isla. De pie casi nada le duele: pásenle el hilo TRES veces por las piernas y cae. En el piso, péguenle al clavo del talón. Si se pone al rojo, el agua lo enfría.",
+   "hint": "Crucen el hilo entre los dos por sus piernas: uno de cada lado, y vuelta.",
+   "goal": null
+  },
+  {
+   "id": "c30",
+   "world": 4,
+   "name": "La nave Argo",
+   "place": "Mar abierto, en la tormenta",
+   "kind": "Defensa",
+   "text": "Defiendan el mástil. Cuando venga una ola o cante una sirena, pónganse uno a cada lado del mástil: el hilo los amarra y nada los mueve. Al final, amarrados, jalen hacia la popa para izar la vela.",
+   "hint": "Las olas también se llevan a los enemigos: aguanten amarrados.",
+   "goal": null
+  },
+  {
+   "id": "c31",
+   "world": 4,
+   "name": "El hipódromo",
+   "place": "Olimpia, en la tarde",
+   "kind": "Carrera",
+   "text": "Tres vueltas. Cada uno maneja su carro: apunten hacia dónde quieren ir. Pásenles el hilo a los rivales: a la segunda vuelcan (los campeones de oro, a la quinta). Gana el equipo cuando los dos cruzan la meta.",
+   "hint": "Vayan uno por dentro y otro por fuera: todo lo que pase entre los dos se cae.",
+   "goal": null
+  },
+  {
+   "id": "c32",
+   "world": 4,
+   "name": "Medusa",
+   "place": "Templo en ruinas, Corfú",
+   "kind": "Jefe",
+   "text": "Su mirada vuelve mármol: escóndanse detrás de las columnas. Pasen el hilo por un escudo de bronce y quedará colgado entre los dos: pónganlo frente a ella cuando mire y la de piedra será Medusa.",
+   "hint": "Si tu compañero queda de mármol, acércate o pásale el hilo para liberarlo.",
+   "goal": null
+  },
+  {
+   "id": "c33",
+   "world": 4,
+   "name": "El caballo de Troya",
+   "place": "Troya, a medianoche",
+   "kind": "Sigilo y asalto",
+   "text": "Bajen del caballo sin que los vean. El cono de luz es lo que ve cada guardia: si el hilo tenso lo toca, cae dormido. Consigan la moneda de Caronte, giren los dos tornos del portón y entren con el ejército.",
+   "hint": "Si los ven, no pierden: peleen y sigan. Las casas tapan la luz.",
+   "goal": null
+  },
+  {
+   "id": "c34",
+   "world": 4,
+   "name": "No mires atrás",
+   "place": "A orillas del Aqueronte",
+   "kind": "Escolta",
+   "text": "Lleven a Eurídice hasta la luz. Camina sobre el hilo, en la mitad de los dos: avancen juntos, uno arriba y otro abajo. Si alguno se devuelve mientras ella camina, se desvanece hasta el último farol.",
+   "hint": "Pueden subir, bajar o quedarse quietos: lo único prohibido es devolverse.",
+   "goal": null
+  },
+  {
+   "id": "c35",
+   "world": 4,
+   "name": "La escalera del Olimpo",
+   "place": "Sobre las nubes",
+   "kind": "Batalla subiendo",
+   "text": "Suban terraza por terraza. Pasen el hilo por encima de un altar y el dios responde: Poseidón barre, Atenea protege, Hefesto enciende el hilo y Zeus lanza rayos. Cada altar descansa 14 segundos.",
+   "hint": "El mejor momento para un altar es cuando más enemigos hay.",
+   "goal": null
+  },
+  {
+   "id": "c36",
+   "world": 4,
+   "name": "Cronos",
+   "place": "El reloj del cielo",
+   "kind": "Jefe final",
+   "text": "Tres partes, con punto de control. Cada corte de la hoz deja un eco que se repite a los 2,5 segundos. Si corta el hilo, júntense. Después: llévenle el ónfalo a la boca. Al final, amárrenlo con tres vueltas.",
+   "hint": "El eco cae exactamente en el mismo sitio: basta con no quedarse ahí.",
+   "goal": null
+  }
+ ],
+ "jefeDe": {
+  "c10": [
+   "Tragaluz",
+   10,
+   1
+  ],
+  "c18": [
+   "Buziraco",
+   18,
+   2
+  ],
+  "c26": [
+   "Orochi y el Borrón",
+   26,
+   3
+  ]
+ },
+ "logros": [
+  {
+   "id": "fusion1",
+   "name": "Primera fusión",
+   "text": "Funde las dos manos por primera vez."
+  },
+  {
+   "id": "fusion15",
+   "name": "Grimorio completo",
+   "text": "Descubre las 28 fusiones."
+  },
+  {
+   "id": "gran",
+   "name": "Gran Sortilegio",
+   "text": "Llena el Embrujo y suelta un Gran Sortilegio."
+  },
+  {
+   "id": "electro",
+   "name": "Corto circuito",
+   "text": "Electrocuta a un rival mojado."
+  },
+  {
+   "id": "congelado",
+   "name": "Hielo de páramo",
+   "text": "Congela a un rival mojado."
+  },
+  {
+   "id": "rebote",
+   "name": "Devuélvelo",
+   "text": "Rebota un hechizo con viento y que pegue."
+  },
+  {
+   "id": "incendio",
+   "name": "Incendio",
+   "text": "Prende un incendio grande."
+  },
+  {
+   "id": "pelo",
+   "name": "Por un pelo",
+   "text": "Esquiva 10 hechizos rozándolos."
+  },
+  {
+   "id": "absorb",
+   "name": "Bebedor de fuentes",
+   "text": "Bebe 20 elementos de las fuentes."
+  },
+  {
+   "id": "perfect",
+   "name": "Intocable",
+   "text": "Gana una ronda de duelo sin recibir daño."
+  },
+  {
+   "id": "hard",
+   "name": "Más que la máquina",
+   "text": "Gánale un duelo a la máquina en Maestro, sin ventaja."
+  },
+  {
+   "id": "tejo",
+   "name": "¡Mecha!",
+   "text": "Mete un tejo en el bocín del rival."
+  },
+  {
+   "id": "hunt",
+   "name": "Cazador de espantos",
+   "text": "Haz 20 puntos en una Cacería."
+  },
+  {
+   "id": "copa",
+   "name": "Campeón del Páramo",
+   "text": "Gana una Copa del Páramo."
+  },
+  {
+   "id": "camp1",
+   "name": "La Travesía empieza",
+   "text": "Supera el primer nivel de la campaña."
+  },
+  {
+   "id": "campAll",
+   "name": "El páramo vuelve a brillar",
+   "text": "Derrota a Tragaluz."
+  },
+  {
+   "id": "campW2",
+   "name": "Señor de la luz y la sombra",
+   "text": "Derrota a Buziraco en el Mundo 2."
+  },
+  {
+   "id": "campW3",
+   "name": "El pergamino se cierra",
+   "text": "Derrota a Orochi y al Borrón en el Mundo 3."
+  },
+  {
+   "id": "campW4",
+   "name": "El hilo, entero",
+   "text": "Derrota a Cronos en el Mundo 4."
+  },
+  {
+   "id": "w4carro",
+   "name": "Corona de olivo",
+   "text": "Gana la carrera del hipódromo (nivel 31)."
+  },
+  {
+   "id": "w4sigilo",
+   "name": "Como sombras",
+   "text": "Abre el portón de Troya sin que suene el cuerno ni una vez."
+  },
+  {
+   "id": "w4stars",
+   "name": "Ánfora perfecta",
+   "text": "Consigue las 30 estrellas del Mundo 4."
+  },
+  {
+   "id": "w3seals",
+   "name": "Ocho sellos",
+   "text": "Encuentra los 8 sellos escondidos del Mundo 3."
+  },
+  {
+   "id": "sumo",
+   "name": "Yokozuna",
+   "text": "Gana un Sumo mágico 3 a 0."
+  },
+  {
+   "id": "starsAll",
+   "name": "Constelación completa",
+   "text": "Consigue todas las estrellas de la campaña."
+  },
+  {
+   "id": "stars30",
+   "name": "Treinta estrellas",
+   "text": "Consigue las 30 estrellas de la campaña."
+  },
+  {
+   "id": "all6",
+   "name": "Todos los caminos",
+   "text": "Gana al menos un duelo con cada mago."
+  },
+  {
+   "id": "school",
+   "name": "Aprendiz",
+   "text": "Termina la Escuela de magia."
+  }
+ ],
+ "maquina": [
+  "Aprendiz",
+  "Fácil",
+  "Normal",
+  "Difícil",
+  "Maestro"
+ ],
+ "estaciones": {
+  "spring": {
+   "name": "Primavera",
+   "text": ""
+  },
+  "summer": {
+   "name": "Verano",
+   "text": ""
+  },
+  "autumn": {
+   "name": "Otoño",
+   "text": ""
+  },
+  "winter": {
+   "name": "Invierno",
+   "text": ""
+  }
+ },
+ "combos": {
+  "electrocutado": "¡Electrocutado!",
+  "congelado": "¡Congelado!",
+  "rompehielo": "¡Rompehielo!",
+  "rebote": "¡Rebote!",
+  "incendio": "¡Incendio!",
+  "atrapado": "¡Atrapado!",
+  "porunpelo": "¡Por un pelo!",
+  "vapor": "¡Vaporazo!",
+  "alagua": "¡Al agua!",
+  "alvacio": "¡Al vacío!",
+  "sinescape": "¡Sin escape!",
+  "doblegolpe": "¡Doble golpe!",
+  "torbellino": "¡Torbellino!",
+  "alalava": "¡A la lava!",
+  "choque": "¡Choque!",
+  "enterrado": "¡Enterrado!",
+  "contraconjuro": "¡CONTRACONJURO!",
+  "embestida": "¡Embestida!"
+ },
+ "escuela": [
+  {
+   "t": "Muévete y toca una mano para lanzar su hechizo rápido. Pégale al espantapájaros.",
+   "txt": ""
+  },
+  {
+   "t": "Ahora SOSTÉN una mano hasta que se llene el círculo de runas y suéltala: hechizo cargado.",
+   "txt": ""
+  },
+  {
+   "t": "Aprieta LAS DOS MANOS a la vez (o sostén una y aprieta la otra): ¡fusión!",
+   "txt": ""
+  },
+  {
+   "t": "Ve a la fuente de RAYO (el altar violeta, arriba) y sostén la MANO DERECHA encima para beberlo.",
+   "txt": ""
+  },
+  {
+   "t": "Moja al espantapájaros con agua y luego pégale con rayo: ¡Electrocutado!",
+   "txt": ""
+  },
+  {
+   "t": "La torreta te dispara: ESQUIVA justo cuando el hechizo llegue (que pase rozando) 2 veces.",
+   "txt": ""
+  },
+  {
+   "t": "Las combinaciones llenan el Embrujo. Llénalo y funde las manos: ¡Gran Sortilegio!",
+   "txt": ""
+  }
+ ],
+ "vest": [
+  {
+   "id": "candela.0",
+   "slot": "skin",
+   "rar": "comun",
+   "name": "Llanera",
+   "desc": "El atuendo de siempre de Candela.",
+   "char": "candela",
+   "free": true
+  },
+  {
+   "id": "candela.1",
+   "slot": "skin",
+   "rar": "comun",
+   "name": "Brasa negra",
+   "how": "Gana 2 duelos con Candela.",
+   "desc": "De Candela: por sus primeros duelos ganados.",
+   "char": "candela",
+   "free": false
+  },
+  {
+   "id": "candela.2",
+   "slot": "skin",
+   "rar": "raro",
+   "name": "Sol de los venados",
+   "how": "Gana 6 duelos con Candela.",
+   "desc": "De Candela: solo para quien lo domina.",
+   "char": "candela",
+   "free": false
+  },
+  {
+   "id": "yuma.0",
+   "slot": "skin",
+   "rar": "comun",
+   "name": "Aprendiz",
+   "desc": "El atuendo de siempre de Yuma.",
+   "char": "yuma",
+   "free": true
+  },
+  {
+   "id": "yuma.1",
+   "slot": "skin",
+   "rar": "comun",
+   "name": "Manto del Mohán",
+   "how": "Gana 2 duelos con Yuma.",
+   "desc": "De Yuma: por sus primeros duelos ganados.",
+   "char": "yuma",
+   "free": false
+  },
+  {
+   "id": "yuma.2",
+   "slot": "skin",
+   "rar": "raro",
+   "name": "Aguacero",
+   "how": "Gana 6 duelos con Yuma.",
+   "desc": "De Yuma: solo para quien lo domina.",
+   "char": "yuma",
+   "free": false
+  },
+  {
+   "id": "frailejon.0",
+   "slot": "skin",
+   "rar": "comun",
+   "name": "Pajonal",
+   "desc": "El atuendo de siempre de Frailejón.",
+   "char": "frailejon",
+   "free": true
+  },
+  {
+   "id": "frailejon.1",
+   "slot": "skin",
+   "rar": "comun",
+   "name": "Escarcha",
+   "how": "Gana 2 duelos con Frailejón.",
+   "desc": "De Frailejón: por sus primeros duelos ganados.",
+   "char": "frailejon",
+   "free": false
+  },
+  {
+   "id": "frailejon.2",
+   "slot": "skin",
+   "rar": "raro",
+   "name": "Otoño",
+   "how": "Gana 6 duelos con Frailejón.",
+   "desc": "De Frailejón: solo para quien lo domina.",
+   "char": "frailejon",
+   "free": false
+  },
+  {
+   "id": "purace.0",
+   "slot": "skin",
+   "rar": "comun",
+   "name": "Ceniza",
+   "desc": "El atuendo de siempre de Puracé.",
+   "char": "purace",
+   "free": true
+  },
+  {
+   "id": "purace.1",
+   "slot": "skin",
+   "rar": "comun",
+   "name": "Azufre",
+   "how": "Gana 2 duelos con Puracé.",
+   "desc": "De Puracé: por sus primeros duelos ganados.",
+   "char": "purace",
+   "free": false
+  },
+  {
+   "id": "purace.2",
+   "slot": "skin",
+   "rar": "raro",
+   "name": "Obsidiana real",
+   "how": "Gana 6 duelos con Puracé.",
+   "desc": "De Puracé: solo para quien lo domina.",
+   "char": "purace",
+   "free": false
+  },
+  {
+   "id": "iguaque.0",
+   "slot": "skin",
+   "rar": "comun",
+   "name": "Laguna",
+   "desc": "El atuendo de siempre de Iguaque.",
+   "char": "iguaque",
+   "free": true
+  },
+  {
+   "id": "iguaque.1",
+   "slot": "skin",
+   "rar": "comun",
+   "name": "Bachué",
+   "how": "Gana 2 duelos con Iguaque.",
+   "desc": "De Iguaque: por sus primeros duelos ganados.",
+   "char": "iguaque",
+   "free": false
+  },
+  {
+   "id": "iguaque.2",
+   "slot": "skin",
+   "rar": "raro",
+   "name": "Laguna nocturna",
+   "how": "Gana 6 duelos con Iguaque.",
+   "desc": "De Iguaque: solo para quien lo domina.",
+   "char": "iguaque",
+   "free": false
+  },
+  {
+   "id": "catatumbo.0",
+   "slot": "skin",
+   "rar": "comun",
+   "name": "Errante",
+   "desc": "El atuendo de siempre de Catatumbo.",
+   "char": "catatumbo",
+   "free": true
+  },
+  {
+   "id": "catatumbo.1",
+   "slot": "skin",
+   "rar": "comun",
+   "name": "Relámpago blanco",
+   "how": "Gana 2 duelos con Catatumbo.",
+   "desc": "De Catatumbo: por sus primeros duelos ganados.",
+   "char": "catatumbo",
+   "free": false
+  },
+  {
+   "id": "catatumbo.2",
+   "slot": "skin",
+   "rar": "raro",
+   "name": "Tormenta roja",
+   "how": "Gana 6 duelos con Catatumbo.",
+   "desc": "De Catatumbo: solo para quien lo domina.",
+   "char": "catatumbo",
+   "free": false
+  },
+  {
+   "id": "cocuy.0",
+   "slot": "skin",
+   "rar": "comun",
+   "name": "Nevado",
+   "desc": "El atuendo de siempre de Cocuy.",
+   "char": "cocuy",
+   "free": true
+  },
+  {
+   "id": "cocuy.1",
+   "slot": "skin",
+   "rar": "comun",
+   "name": "Glaciar azul",
+   "how": "Gana 2 duelos con Cocuy.",
+   "desc": "De Cocuy: por sus primeros duelos ganados.",
+   "char": "cocuy",
+   "free": false
+  },
+  {
+   "id": "cocuy.2",
+   "slot": "skin",
+   "rar": "raro",
+   "name": "Aurora",
+   "how": "Gana 6 duelos con Cocuy.",
+   "desc": "De Cocuy: solo para quien lo domina.",
+   "char": "cocuy",
+   "free": false
+  },
+  {
+   "id": "tatacoa.0",
+   "slot": "skin",
+   "rar": "comun",
+   "name": "Desierto rojo",
+   "desc": "El atuendo de siempre de Tatacoa.",
+   "char": "tatacoa",
+   "free": true
+  },
+  {
+   "id": "tatacoa.1",
+   "slot": "skin",
+   "rar": "comun",
+   "name": "Desierto gris",
+   "how": "Gana 2 duelos con Tatacoa.",
+   "desc": "De Tatacoa: por sus primeros duelos ganados.",
+   "char": "tatacoa",
+   "free": false
+  },
+  {
+   "id": "tatacoa.2",
+   "slot": "skin",
+   "rar": "raro",
+   "name": "Noche de estrellas",
+   "how": "Gana 6 duelos con Tatacoa.",
+   "desc": "De Tatacoa: solo para quien lo domina.",
+   "char": "tatacoa",
+   "free": false
+  },
+  {
+   "id": "galeras.0",
+   "slot": "skin",
+   "rar": "comun",
+   "name": "Fragua",
+   "desc": "El atuendo de siempre de Galeras.",
+   "char": "galeras",
+   "free": true
+  },
+  {
+   "id": "galeras.1",
+   "slot": "skin",
+   "rar": "comun",
+   "name": "Ceniza viva",
+   "how": "Gana 2 duelos con Galeras.",
+   "desc": "De Galeras: por sus primeros duelos ganados.",
+   "char": "galeras",
+   "free": false
+  },
+  {
+   "id": "galeras.2",
+   "slot": "skin",
+   "rar": "raro",
+   "name": "Tormenta blanca",
+   "how": "Gana 6 duelos con Galeras.",
+   "desc": "De Galeras: solo para quien lo domina.",
+   "char": "galeras",
+   "free": false
+  },
+  {
+   "id": "zuhe.0",
+   "slot": "skin",
+   "rar": "comun",
+   "name": "Hijo del sol",
+   "desc": "El atuendo de siempre de Zuhé.",
+   "char": "zuhe",
+   "free": true
+  },
+  {
+   "id": "zuhe.1",
+   "slot": "skin",
+   "rar": "comun",
+   "name": "Ocaso",
+   "how": "Gana 2 duelos con Zuhé.",
+   "desc": "De Zuhé: por sus primeros duelos ganados.",
+   "char": "zuhe",
+   "free": false
+  },
+  {
+   "id": "zuhe.2",
+   "slot": "skin",
+   "rar": "raro",
+   "name": "Mediodía",
+   "how": "Gana 6 duelos con Zuhé.",
+   "desc": "De Zuhé: solo para quien lo domina.",
+   "char": "zuhe",
+   "free": false
+  },
+  {
+   "id": "chia.0",
+   "slot": "skin",
+   "rar": "comun",
+   "name": "Luna llena",
+   "desc": "El atuendo de siempre de Chía.",
+   "char": "chia",
+   "free": true
+  },
+  {
+   "id": "chia.1",
+   "slot": "skin",
+   "rar": "comun",
+   "name": "Luna nueva",
+   "how": "Gana 2 duelos con Chía.",
+   "desc": "De Chía: por sus primeros duelos ganados.",
+   "char": "chia",
+   "free": false
+  },
+  {
+   "id": "chia.2",
+   "slot": "skin",
+   "rar": "raro",
+   "name": "Luna de sangre",
+   "how": "Gana 6 duelos con Chía.",
+   "desc": "De Chía: solo para quien lo domina.",
+   "char": "chia",
+   "free": false
+  },
+  {
+   "id": "mapale.0",
+   "slot": "skin",
+   "rar": "comun",
+   "name": "Danzante",
+   "desc": "El atuendo de siempre de Mapalé.",
+   "char": "mapale",
+   "free": true
+  },
+  {
+   "id": "mapale.1",
+   "slot": "skin",
+   "rar": "comun",
+   "name": "Guacamaya",
+   "how": "Gana 2 duelos con Mapalé.",
+   "desc": "De Mapalé: por sus primeros duelos ganados.",
+   "char": "mapale",
+   "free": false
+  },
+  {
+   "id": "mapale.2",
+   "slot": "skin",
+   "rar": "raro",
+   "name": "Ceniza",
+   "how": "Gana 6 duelos con Mapalé.",
+   "desc": "De Mapalé: solo para quien lo domina.",
+   "char": "mapale",
+   "free": false
+  },
+  {
+   "id": "tota.0",
+   "slot": "skin",
+   "rar": "comun",
+   "name": "Lago hondo",
+   "desc": "El atuendo de siempre de Tota.",
+   "char": "tota",
+   "free": true
+  },
+  {
+   "id": "tota.1",
+   "slot": "skin",
+   "rar": "comun",
+   "name": "Totora",
+   "how": "Gana 2 duelos con Tota.",
+   "desc": "De Tota: por sus primeros duelos ganados.",
+   "char": "tota",
+   "free": false
+  },
+  {
+   "id": "tota.2",
+   "slot": "skin",
+   "rar": "raro",
+   "name": "Escarcha del páramo",
+   "how": "Gana 6 duelos con Tota.",
+   "desc": "De Tota: solo para quien lo domina.",
+   "char": "tota",
+   "free": false
+  },
+  {
+   "id": "fuji.0",
+   "slot": "skin",
+   "rar": "comun",
+   "name": "Monte sagrado",
+   "desc": "El atuendo de siempre de Fuji.",
+   "char": "fuji",
+   "free": true
+  },
+  {
+   "id": "fuji.1",
+   "slot": "skin",
+   "rar": "comun",
+   "name": "Ola de Kanagawa",
+   "how": "Gana 2 duelos con Fuji.",
+   "desc": "De Fuji: por sus primeros duelos ganados.",
+   "char": "fuji",
+   "free": false
+  },
+  {
+   "id": "fuji.2",
+   "slot": "skin",
+   "rar": "raro",
+   "name": "Sol naciente",
+   "how": "Gana 6 duelos con Fuji.",
+   "desc": "De Fuji: solo para quien lo domina.",
+   "char": "fuji",
+   "free": false
+  },
+  {
+   "id": "yoshino.0",
+   "slot": "skin",
+   "rar": "comun",
+   "name": "Cerezo",
+   "desc": "El atuendo de siempre de Yoshino.",
+   "char": "yoshino",
+   "free": true
+  },
+  {
+   "id": "yoshino.1",
+   "slot": "skin",
+   "rar": "comun",
+   "name": "Arce de otoño",
+   "how": "Gana 2 duelos con Yoshino.",
+   "desc": "De Yoshino: por sus primeros duelos ganados.",
+   "char": "yoshino",
+   "free": false
+  },
+  {
+   "id": "yoshino.2",
+   "slot": "skin",
+   "rar": "raro",
+   "name": "Ciruelo de invierno",
+   "how": "Gana 6 duelos con Yoshino.",
+   "desc": "De Yoshino: solo para quien lo domina.",
+   "char": "yoshino",
+   "free": false
+  },
+  {
+   "id": "tenaro.0",
+   "slot": "skin",
+   "rar": "comun",
+   "name": "Guardián de la puerta",
+   "desc": "El atuendo de siempre de Ténaro.",
+   "char": "tenaro",
+   "free": true
+  },
+  {
+   "id": "tenaro.1",
+   "slot": "skin",
+   "rar": "comun",
+   "name": "Mármol fúnebre",
+   "how": "Gana 2 duelos con Ténaro.",
+   "desc": "De Ténaro: por sus primeros duelos ganados.",
+   "char": "tenaro",
+   "free": false
+  },
+  {
+   "id": "tenaro.2",
+   "slot": "skin",
+   "rar": "raro",
+   "name": "Aguas de Estigia",
+   "how": "Gana 6 duelos con Ténaro.",
+   "desc": "De Ténaro: solo para quien lo domina.",
+   "char": "tenaro",
+   "free": false
+  },
+  {
+   "id": "icaria.0",
+   "slot": "skin",
+   "rar": "comun",
+   "name": "Alas de cera",
+   "desc": "El atuendo de siempre de Icaria.",
+   "char": "icaria",
+   "free": true
+  },
+  {
+   "id": "icaria.1",
+   "slot": "skin",
+   "rar": "comun",
+   "name": "Golondrina",
+   "how": "Gana 2 duelos con Icaria.",
+   "desc": "De Icaria: por sus primeros duelos ganados.",
+   "char": "icaria",
+   "free": false
+  },
+  {
+   "id": "icaria.2",
+   "slot": "skin",
+   "rar": "raro",
+   "name": "Ocaso de Creta",
+   "how": "Gana 6 duelos con Icaria.",
+   "desc": "De Icaria: solo para quien lo domina.",
+   "char": "icaria",
+   "free": false
+  },
+  {
+   "id": "u.jaguar",
+   "slot": "skin",
+   "rar": "raro",
+   "name": "Manto de jaguar",
+   "how": "Gana 5 duelos con cualquier mago.",
+   "desc": "Capa de piel de jaguar con broches de oro. Para cualquier mago.",
+   "free": false
+  },
+  {
+   "id": "u.caiman",
+   "slot": "skin",
+   "rar": "raro",
+   "name": "Escamas de caimán",
+   "how": "Termina la Escuela de magia.",
+   "desc": "Túnica de escamas de caimán que brillan al moverse.",
+   "free": false
+  },
+  {
+   "id": "u.runico",
+   "slot": "skin",
+   "rar": "epico",
+   "name": "Vestidura rúnica",
+   "how": "Descubre 14 fusiones en el grimorio.",
+   "desc": "Las runas del grimorio, bordadas en luz violeta que late.",
+   "free": false
+  },
+  {
+   "id": "u.cristal",
+   "slot": "skin",
+   "rar": "epico",
+   "name": "Manto de cristal",
+   "how": "Vence a la Madremonte (campaña, nivel 4).",
+   "desc": "Capa de cristal tallado que destella.",
+   "free": false
+  },
+  {
+   "id": "u.aurora",
+   "slot": "skin",
+   "rar": "epico",
+   "name": "Aurora del páramo",
+   "how": "Vence al Mohán (campaña, nivel 7).",
+   "desc": "Una aurora que se mueve por toda la túnica.",
+   "free": false
+  },
+  {
+   "id": "u.tormenta",
+   "slot": "skin",
+   "rar": "epico",
+   "name": "Ojo de la tormenta",
+   "how": "Gana una Copa del Páramo.",
+   "desc": "Nubes de tormenta con relámpagos, y rayos que lo rodean.",
+   "free": false
+  },
+  {
+   "id": "u.lava",
+   "slot": "skin",
+   "rar": "legendario",
+   "name": "Manto de magma",
+   "how": "Vence a Tragaluz, el jefe final del Mundo 1.",
+   "desc": "Roca de volcán con grietas de magma vivo. Aura de brasas y estela de fuego.",
+   "free": false
+  },
+  {
+   "id": "u.oro",
+   "slot": "skin",
+   "rar": "legendario",
+   "name": "Hilo de oro",
+   "how": "Vence al Cóndor de Oro (Mundo 2).",
+   "desc": "Filigrana de oro que brilla, con corona de rayos de sol y halo.",
+   "free": false
+  },
+  {
+   "id": "u.fatuo",
+   "slot": "skin",
+   "rar": "legendario",
+   "name": "Fuego fatuo",
+   "how": "Gánale un duelo a la máquina en Maestro (sin ventaja).",
+   "desc": "Llamas azules que suben por la túnica. Aura de fuego fatuo y estela de escarcha.",
+   "free": false
+  },
+  {
+   "id": "u.dragon",
+   "slot": "skin",
+   "rar": "legendario",
+   "name": "Piel de dragón",
+   "how": "Completa el grimorio: las 28 fusiones.",
+   "desc": "Escamas de jade y oro, y un dragón espíritu que lo rodea.",
+   "free": false
+  },
+  {
+   "id": "u.galaxia",
+   "slot": "skin",
+   "rar": "mitico",
+   "name": "Manto galáctico",
+   "how": "Consigue 30 estrellas en la campaña.",
+   "desc": "Una galaxia entera en la túnica y la capa. Aura de galaxia con planetas y estela de cometa.",
+   "free": false
+  },
+  {
+   "id": "u.abismo",
+   "slot": "skin",
+   "rar": "mitico",
+   "name": "Abismo",
+   "how": "Vence a Buziraco, el jefe final del Mundo 2.",
+   "desc": "Negro de agujero negro, con su disco de luz girando detrás y estela de sombra.",
+   "free": false
+  },
+  {
+   "id": "u.prisma",
+   "slot": "skin",
+   "rar": "mitico",
+   "name": "Prisma",
+   "how": "Consigue todas las estrellas de la campaña (los tres mundos).",
+   "desc": "Tela holográfica que cambia de color, cristales de arcoíris y estela de arcoíris.",
+   "free": false
+  },
+  {
+   "id": "u.yokozuna",
+   "slot": "skin",
+   "rar": "raro",
+   "name": "Yokozuna",
+   "how": "Gana un Sumo mágico 3 a 0.",
+   "desc": "Blanco de ceremonia con hilo de oro y una capa de olas seigaiha.",
+   "free": false
+  },
+  {
+   "id": "u.kitsune",
+   "slot": "skin",
+   "rar": "epico",
+   "name": "Kitsune de nueve colas",
+   "how": "Vence a la Kitsune (Mundo 3).",
+   "desc": "Piel de zorra blanca con marcas rojas, fuegos de zorro por dentro y nueve colas que se abren detrás.",
+   "free": false
+  },
+  {
+   "id": "u.raijin",
+   "slot": "skin",
+   "rar": "legendario",
+   "name": "Tambores del trueno",
+   "how": "Vence a Raijin y Fujin (Mundo 3).",
+   "desc": "Nubes y tomoe de oro que cruzan relámpagos. Un anillo de tambores del trueno y estela de viento.",
+   "free": false
+  },
+  {
+   "id": "u.sumi",
+   "slot": "skin",
+   "rar": "mitico",
+   "name": "Tinta viva",
+   "how": "Vence a Orochi y al Borrón, el final del Mundo 3.",
+   "desc": "Tinta viva sobre papel de arroz que corre y gotea. Detrás se pinta solo un ensō, y al caminar deja una pincelada.",
+   "free": false
+  },
+  {
+   "id": "u.talos",
+   "slot": "skin",
+   "rar": "epico",
+   "name": "Bronce de Talos",
+   "how": "Vence a Talos (Mundo 4).",
+   "desc": "Placas de bronce remachadas con su pátina, y la vena de icor que late. Dos aros de bronce que giran.",
+   "free": false
+  },
+  {
+   "id": "u.medusa",
+   "slot": "skin",
+   "rar": "legendario",
+   "name": "Mirada de Medusa",
+   "how": "Vence a Medusa (Mundo 4).",
+   "desc": "Escamas verdes y oro. Nueve serpientes se abren detrás y voltean a mirar; al correr deja mármol.",
+   "free": false
+  },
+  {
+   "id": "u.anfora",
+   "slot": "skin",
+   "rar": "legendario",
+   "name": "Ánfora viva",
+   "how": "Vence a Cronos, el final del Mundo 4.",
+   "desc": "Cerámica de figuras negras que CORREN alrededor de la túnica, y cascos que se rompen y se vuelven a pegar con oro.",
+   "free": false
+  },
+  {
+   "id": "u.icaro",
+   "slot": "skin",
+   "rar": "legendario",
+   "name": "Alas de Ícaro",
+   "how": "Sube la escalera del Olimpo (nivel 35) con 3 estrellas.",
+   "desc": "Plumas y cera que gotea. Dos alas enormes con el sol detrás y estela de plumas.",
+   "free": false
+  },
+  {
+   "id": "u.hilo",
+   "slot": "skin",
+   "rar": "mitico",
+   "name": "Hilo del Destino",
+   "how": "Consigue las 30 estrellas del Mundo 4.",
+   "desc": "Un cielo de constelaciones que una aguja va cosiendo con hilo de oro. Tres husos lo rodean y, al caminar, deja el hilo.",
+   "free": false
+  },
+  {
+   "id": "u.estaciones",
+   "slot": "skin",
+   "rar": "mitico",
+   "name": "Cuatro estaciones",
+   "how": "Encuentra los 8 sellos escondidos del Mundo 3.",
+   "desc": "La tela pasa por primavera, verano, otoño e invierno, y lo que vuela a su alrededor cambia con ella.",
+   "free": false
+  }
+ ],
+ "teclas": [
+  {
+   "up": [
+    "KeyW"
+   ],
+   "down": [
+    "KeyS"
+   ],
+   "left": [
+    "KeyA"
+   ],
+   "right": [
+    "KeyD"
+   ],
+   "h0": [
+    "KeyF",
+    "KeyC"
+   ],
+   "h1": [
+    "KeyG",
+    "KeyV"
+   ],
+   "dash": [
+    "KeyH",
+    "Space"
+   ],
+   "fuse": [
+    "KeyT",
+    "KeyB"
+   ]
+  },
+  {
+   "up": [
+    "ArrowUp",
+    "Numpad8"
+   ],
+   "down": [
+    "ArrowDown",
+    "Numpad5"
+   ],
+   "left": [
+    "ArrowLeft",
+    "Numpad4"
+   ],
+   "right": [
+    "ArrowRight",
+    "Numpad6"
+   ],
+   "h0": [
+    "KeyK",
+    "Numpad1"
+   ],
+   "h1": [
+    "KeyL",
+    "Numpad2"
+   ],
+   "dash": [
+    "Semicolon",
+    "Numpad3"
+   ],
+   "fuse": [
+    "KeyO",
+    "Numpad0"
+   ]
+  }
+ ],
+ "accion": {
+  "up": "Arriba",
+  "down": "Abajo",
+  "left": "Izquierda",
+  "right": "Derecha",
+  "h0": "Mano izquierda",
+  "h1": "Mano derecha",
+  "fuse": "Fusión (las dos manos)",
+  "dash": "Esquivar"
+ },
+ "comoSeJuega": "Cómo se juegaVolver\n    \n      \n        Cada mago lleva un elemento en cada mano. Gana quien tumbe al otro.\n        Tocar una mano lanza rápido · sostener carga un hechizo más grande · las dos manos juntas funden los elementos (en el teclado también hay una tecla de fusión: T para J1, O para J2; se pueden cambiar en Opciones).\n        Sobre una fuente mágica, sostén una mano para beber su elemento (sirve 3 veces). Esquivar (2 cargas) te hace intocable un instante; si algo pasa rozando, ganas Embrujo.\n        Puntería: el hechizo va a quien tengas al frente (la retícula lo marca). Con varios enemigos, camina un instante hacia el que quieres: quieto ya no te volteas solo. Mientras cargas, señala a otro con la palanca y el objetivo cambia. En el celular, toca al enemigo para marcarlo. Justo después de esquivar, tu hechizo carga el doble de rápido.\n        Luz y Sombra (fuentes doradas y moradas en cada escenario): la Luz es rapidísima, atraviesa y encandila (el rival apunta mal un momento); la Sombra deja maleficio (su siguiente golpe duele 35 % más) y su hechizo cargado es el Paso de sombra, que te lleva detrás del rival. Algunas fusiones silencian: no se puede lanzar un instante.\n        Duelo más vivo: esquiva un proyectil en el último instante y lo devuelves (¡Contraconjuro!) · esquiva a través del rival para una Embestida · golpes seguidos suben tu Racha (más daño) · en el centro aparecen runas: prisa, escudo, embrujo y vida.\n        Las combinaciones (rayo al mojado, ventisca al mojado, rebotar con viento, incendios…) llenan el Embrujo: lleno, tu siguiente fusión es un Gran Sortilegio: te elevas un instante sin que nada te toque, la fusión sale mucho más fuerte y grande, una onda empuja a los enemigos cercanos y deshace sus hechizos, y quedas con un escudo dorado.\n        Modos: Duelo · Tejo encantado (mete el tejo en el bocín del rival empujándolo con hechizos) · Cacería de espantos (cada espanto cae con su contrario: mira el ícono sobre su cabeza) · El Altar · Sumo mágico (casi no hay daño pero los empujones son enormes: saca 3 veces al otro del dohyō) · Copa del Páramo. Campaña en equipo: Mundo 1 (10 niveles); al vencer a Tragaluz, el Mundo 2: Cielo e Infierno (8 niveles, islas flotantes, puentes de luz y dos jefes); al vencer a Buziraco, el Mundo 3: El Pergamino de las Estaciones (8 niveles pintados en tinta por el Japón); y al vencer al Borrón, el Mundo 4: El Hilo del Destino (10 niveles por los mitos griegos). Si los hechizos de los dos se cruzan, hacen Resonancia.\n        Estaciones (Mundo 3): cada parte del pergamino vive en una estación, y los toriis la cambian con el elemento que les lances: planta = primavera (las plantas crecen y duran más), fuego = verano (la hierba se seca, el fuego corre el doble y los charcos se secan), viento = otoño (hojarasca que arde y vuela con el viento), agua = invierno (el agua se congela, la nieve frena y el fuego casi no prende). El elemento de la estación pega un 20 % más. Un torii manchado por el Borrón solo acepta luz. Cada nivel esconde un sello rojo: hay 8.\n        El hilo de oro (Mundo 4): los dos magos van unidos por un hilo. Tenso frena y corta lo que toca, rompe escudos, se engancha a columnas, tornos y escudos de bronce (enganchado, jalen los dos hacia el mismo lado) y les hace nudos a los gigantes. Con un hechizo cargado se tiñe de ese elemento y corta más. Si se alejan mucho, se adelgaza y desaparece hasta que se acerquen.\n        17 magos: los seis de siempre, tres de elementos clásicos (Cocuy agua+viento, Tatacoa viento+tierra, Galeras fuego+rayo), cuatro de Luz y Sombra (Zuhé, Chía, Mapalé y Tota) y dos del Japón: Fuji (fuego+agua; alternar sus manos le da Equilibrio y su Vapor lo cura) y Yoshino (planta+viento; sus pétalos salen de a más y corre más rápido sobre pasto y hojas); y dos de Grecia: Ténaro (tierra+sombra; su piedra hunde a quien tiene maleficio) e Icaria (luz+viento; le salen alas después del Cometa). Están libres nueve desde el principio; los demás se ganan al vencer al jefe final de cada mundo.\n        Atuendos: gana 2 y 6 duelos con un mago para desbloquear sus otros dos atuendos (se cambian en «Elige a tus magos» con W y ↑). Los atuendos de todos los magos se ganan con logros, jefes y estrellas (los del Mundo 3, entre ellos, con la Kitsune, Raijin y Fujin, el Borrón, el Sumo y los 8 sellos; los del Mundo 4, con Talos, Medusa, Cronos, la escalera del Olimpo y las 30 estrellas). 19 escenarios, cada uno con su evento: los 5 del páramo (neblina, tormenta, erupción, guardianes, la creciente de Caño Cristales), 4 del cielo y el infierno, 4 del Japón que cambian de estación solos o con sus toriis, y 6 de Grecia (mármol que cae en Delos, olas en la Argo, la mirada de Medusa, cuadrigas en el hipódromo, flechas en Troya y las manecillas del reloj del cielo).\n        \n      \n      Las 28 fusiones"
+}

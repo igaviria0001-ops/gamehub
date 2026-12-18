@@ -1,0 +1,826 @@
+{
+ "meta": {
+  "id": "babel",
+  "name": "BABEL",
+  "version": "1.1.2",
+  "storagePrefix": "bab_"
+ },
+ "oficios": {
+  "guard": "Guardián",
+  "arch": "Arquera",
+  "alch": "Alquimista",
+  "dancer": "Danzante"
+ },
+ "patronos": {
+  "sol": {
+   "name": "Sol",
+   "de": "del Sol",
+   "col": "#ffc24a",
+   "st": "quemado",
+   "w": "quemaduras"
+  },
+  "marea": {
+   "name": "Marea",
+   "de": "de la Marea",
+   "col": "#45c4ea",
+   "st": "mojado",
+   "w": "agua que moja y empuja"
+  },
+  "tormenta": {
+   "name": "Tormenta",
+   "de": "de la Tormenta",
+   "col": "#a8d8ff",
+   "st": "electrizado",
+   "w": "rayos que saltan"
+  },
+  "raiz": {
+   "name": "Raíz",
+   "de": "de la Raíz",
+   "col": "#7ccf5a",
+   "st": "enredado",
+   "w": "raíces que atrapan"
+  },
+  "escarcha": {
+   "name": "Escarcha",
+   "de": "de la Escarcha",
+   "col": "#c4f2ff",
+   "st": "congelado",
+   "w": "escarcha que frena"
+  },
+  "eco": {
+   "name": "Eco",
+   "de": "del Eco",
+   "col": "#f28ad8",
+   "st": "resonante",
+   "w": "eco que repite el golpe"
+  },
+  "sombra": {
+   "name": "Sombra",
+   "de": "de la Sombra",
+   "col": "#a274e8",
+   "st": "maldito",
+   "w": "una maldición"
+  }
+ },
+ "espacios": [
+  "ataque",
+  "especial",
+  "esquive",
+  "pareja",
+  "pasivo"
+ ],
+ "duo": [
+  {
+   "id": "tempestad",
+   "a": "tormenta",
+   "b": "marea",
+   "name": "Tempestad",
+   "desc": "Los rayos encadenan a todos los mojados y pegan +50 %."
+  },
+  {
+   "id": "glaciar",
+   "a": "escarcha",
+   "b": "marea",
+   "name": "Glaciar",
+   "desc": "La escarcha congela del todo a los mojados y los empuja hacia tu compañero."
+  },
+  {
+   "id": "bosque",
+   "a": "sol",
+   "b": "raiz",
+   "name": "Bosque ardiente",
+   "desc": "Las raíces arden con el fuego y estallan en llamas."
+  },
+  {
+   "id": "eclipse",
+   "a": "sol",
+   "b": "sombra",
+   "name": "Eclipse",
+   "desc": "Contra los quemados, tu compañero siempre pega crítico."
+  },
+  {
+   "id": "vapor",
+   "a": "sol",
+   "b": "marea",
+   "name": "Vapor",
+   "desc": "Quemar a un mojado lo envuelve en vapor: quema a los de al lado y los deja ciegos."
+  },
+  {
+   "id": "granizo",
+   "a": "tormenta",
+   "b": "escarcha",
+   "name": "Granizo",
+   "desc": "Un rayo sobre un congelado lo revienta en granizo que congela a los de cerca."
+  },
+  {
+   "id": "pararrayos",
+   "a": "tormenta",
+   "b": "raiz",
+   "name": "Pararrayos",
+   "desc": "Las criaturas enredadas atraen rayos del cielo."
+  },
+  {
+   "id": "retumbo",
+   "a": "tormenta",
+   "b": "eco",
+   "name": "Retumbo",
+   "desc": "El rayo sobre un resonante vuelve a saltar en cadena, más fuerte."
+  },
+  {
+   "id": "manglar",
+   "a": "marea",
+   "b": "raiz",
+   "name": "Manglar",
+   "desc": "Enredar a un mojado lo atrapa el doble y os cura a los dos."
+  },
+  {
+   "id": "noche",
+   "a": "escarcha",
+   "b": "sombra",
+   "name": "Noche polar",
+   "desc": "Los malditos congelados no se descongelan y todo golpe es crítico."
+  },
+  {
+   "id": "lamento",
+   "a": "eco",
+   "b": "sombra",
+   "name": "Lamento",
+   "desc": "Golpear a un maldito que resuena contagia la maldición a los de al lado."
+  },
+  {
+   "id": "campana",
+   "a": "sol",
+   "b": "eco",
+   "name": "Campana del Sol",
+   "desc": "El eco de un golpe sobre un quemado estalla en un anillo de fuego."
+  }
+ ],
+ "talentos": {
+  "guard": [
+   {
+    "n": "Muralla",
+    "u": "de daño recibido"
+   },
+   {
+    "n": "Lanza",
+    "u": "de daño"
+   }
+  ],
+  "arch": [
+   {
+    "n": "Ojo de halcón",
+    "u": "de daño crítico"
+   },
+   {
+    "n": "Viento",
+    "u": "de velocidad"
+   }
+  ],
+  "alch": [
+   {
+    "n": "Alquimia",
+    "u": "de rapidez del especial"
+   },
+   {
+    "n": "Veneno",
+    "u": "de daño"
+   }
+  ],
+  "dancer": [
+   {
+    "n": "Danza",
+    "u": "de esquive (dura más y vuelve antes)"
+   },
+   {
+    "n": "Filo",
+    "u": "de daño"
+   }
+  ]
+ },
+ "maxNivel": 10,
+ "armas": {
+  "guard": [
+   "Lanza",
+   "Tridente",
+   "Alabarda",
+   "Guadaña"
+  ],
+  "arch": [
+   "Arco",
+   "Arco largo",
+   "Ballesta",
+   "Arco escita"
+  ],
+  "alch": [
+   "Frascos",
+   "Incensario",
+   "Cerbatana",
+   "Ánforas"
+  ],
+  "dancer": [
+   "Espadas",
+   "Chakrams",
+   "Abanicos",
+   "Urumi"
+  ]
+ },
+ "armasComo": {
+  "guard": [
+   "Estocada larga y recta",
+   "Pega más ancho; el golpe fuerte arrastra y frena",
+   "Lenta y pesada; el golpe fuerte parte el piso",
+   "Barre a los lados y atrás; cada muerte te cura"
+  ],
+  "arch": [
+   "Rápido; si cargas, atraviesa",
+   "Más lento y más fuerte; cada flecha atraviesa a uno",
+   "Virotes que empujan; recarga cada tres; no carga",
+   "Tres flechas en abanico (cargado, cinco)"
+  ],
+  "alch": [
+   "Frascos de veneno en arco",
+   "De cerca: deja humo que frena y ciega",
+   "Dardos rápidos que envenenan",
+   "Ánforas lentas: golpe y charco grandes"
+  ],
+  "dancer": [
+   "Combos rápidos; el fuerte, en círculo",
+   "Aros que van y vuelven (el fuerte lanza dos)",
+   "Ráfagas que empujan; el fuerte, en círculo",
+   "Hoja látigo de gran alcance; el fuerte, en círculo"
+  ]
+ },
+ "rasgos": {
+  "babilonia": {
+   "n": "Fuego de Ishtar",
+   "t": "1 de cada 8 golpes quema"
+  },
+  "egipto": {
+   "n": "Arena del desierto",
+   "t": "Al rodar, ciegas a los de al lado"
+  },
+  "angkor": {
+   "n": "Raíz de la selva",
+   "t": "1 de cada 8 golpes enreda"
+  },
+  "andes": {
+   "n": "Viento de la puna",
+   "t": "La rodada llega 15 % más lejos"
+  },
+  "norte": {
+   "n": "Escarcha del norte",
+   "t": "1 de cada 8 golpes congela"
+  },
+  "persia": {
+   "n": "Luz del jardín",
+   "t": "+12 % de daño en los críticos"
+  },
+  "cima": {
+   "n": "Estrellas de la Cima",
+   "t": "+6 % de daño, −4 % de daño recibido"
+  }
+ },
+ "piezas": [
+  "weapon",
+  "head",
+  "chest",
+  "cape",
+  "hands",
+  "feet",
+  "amulet"
+ ],
+ "rarezas": [
+  {
+   "n": "Común",
+   "c": "#b4c3d8",
+   "c2": "#6f819c"
+  },
+  {
+   "n": "Rara",
+   "c": "#53b0ff",
+   "c2": "#1e62d6"
+  },
+  {
+   "n": "Épica",
+   "c": "#c574ff",
+   "c2": "#7a2ad8"
+  },
+  {
+   "n": "Legendaria",
+   "c": "#ffc53d",
+   "c2": "#e2780f"
+  },
+  {
+   "n": "Mítica",
+   "c": "#ff6fd8",
+   "c2": "#5a8dff"
+  }
+ ],
+ "juegos": {
+  "lamassu": {
+   "n": "del Lamassu",
+   "bono": "+15 % de daño",
+   "names": {
+    "head": "Yelmo coronado",
+    "chest": "Coraza de bronce alado",
+    "cape": "Capa de alas de bronce",
+    "hands": "Brazales del toro",
+    "feet": "Botas de pezuña",
+    "amulet": "Sello de Lagash"
+   }
+  },
+  "esfinge": {
+   "n": "de la Esfinge",
+   "bono": "Los críticos curan un poco",
+   "names": {
+    "head": "Tocado de la Esfinge",
+    "chest": "Pechera de la Esfinge",
+    "cape": "Manto de arena",
+    "hands": "Garras de la Esfinge",
+    "feet": "Sandalias del desierto",
+    "amulet": "Ojo de Horus"
+   }
+  },
+  "naga": {
+   "n": "de la Naga",
+   "bono": "+20 % de daño a los jefes",
+   "names": {
+    "head": "Capucha de cobra",
+    "chest": "Escamas de jade",
+    "cape": "Capa de escamas",
+    "hands": "Brazales de la Naga",
+    "feet": "Botas de la serpiente",
+    "amulet": "Perla del cenote"
+   }
+  },
+  "amaru": {
+   "n": "del Amaru",
+   "bono": "Cada cinco golpes, uno quema o congela",
+   "names": {
+    "head": "Corona de plumas del Amaru",
+    "chest": "Escamas de fuego",
+    "cape": "Manto de escamas de hielo",
+    "hands": "Garras del Amaru",
+    "feet": "Botas de la quebrada",
+    "amulet": "Escama del arcoíris"
+   }
+  },
+  "lobo": {
+   "n": "del Gran Lobo",
+   "bono": "Junto al compañero recibes 15 % menos daño",
+   "names": {
+    "head": "Yelmo de colmillos",
+    "chest": "Piel de invierno",
+    "cape": "Capa de la ventisca",
+    "hands": "Garras de Fenrir",
+    "feet": "Botas de la nieve honda",
+    "amulet": "Colmillo de Fenrir"
+   }
+  },
+  "simurgh": {
+   "n": "de la Simurgh",
+   "bono": "Tus críticos pegan 25 % más",
+   "names": {
+    "head": "Corona de plumas de fuego",
+    "chest": "Peto de plumas de cristal",
+    "cape": "Capa de la Simurgh",
+    "hands": "Guantes de garra de león",
+    "feet": "Botas del jardín",
+    "amulet": "Pluma de la Simurgh"
+   }
+  },
+  "arquitecto": {
+   "n": "del Arquitecto",
+   "bono": "+10 % de daño y −10 % de daño recibido",
+   "names": {
+    "head": "Gorro de Gudea",
+    "chest": "Manto de diorita",
+    "cape": "Capa del plano",
+    "hands": "Guantes del constructor",
+    "feet": "Sandalias de la Cima",
+    "amulet": "Piedra angular"
+   }
+  },
+  "jardines": {
+   "n": "de los jardines",
+   "bono": "+8 % de velocidad",
+   "names": {}
+  },
+  "nilo": {
+   "n": "del Nilo",
+   "bono": "−10 % de daño recibido",
+   "names": {}
+  },
+  "selva": {
+   "n": "de la selva",
+   "bono": "Se recupera vida poco a poco",
+   "names": {}
+  },
+  "puna": {
+   "n": "de la puna",
+   "bono": "La rodada llega 12 % más lejos",
+   "names": {}
+  },
+  "fiordo": {
+   "n": "del fiordo",
+   "bono": "+15 % de daño a los congelados y mojados",
+   "names": {}
+  },
+  "paraiso": {
+   "n": "del paraíso",
+   "bono": "Tus críticos pegan 10 % más",
+   "names": {}
+  },
+  "astral": {
+   "n": "astral",
+   "bono": "+5 % de daño y −5 % de daño recibido",
+   "names": {}
+  }
+ },
+ "juegoMundo": {
+  "babilonia": "jardines",
+  "egipto": "nilo",
+  "angkor": "selva",
+  "andes": "puna",
+  "norte": "fiordo",
+  "persia": "paraiso",
+  "cima": "astral"
+ },
+ "mascotas": {
+  "lamassu": {
+   "n": "Lamassu cachorro",
+   "d": "Vuela a tu lado y a veces distrae a la criatura que te iba a golpear",
+   "where": "La cisterna bajo los jardines (Babilonia)",
+   "world": "babilonia",
+   "place": "sotano",
+   "fly": 15,
+   "col": "#ffd890"
+  },
+  "escarabajo": {
+   "n": "Escarabajo dorado",
+   "d": "Va a buscar el oro que cae y lo trae antes: +1 de oro por moneda",
+   "where": "Una sala secreta de Egipto",
+   "world": "egipto",
+   "place": "secret",
+   "fly": 12,
+   "col": "#ffd24a"
+  },
+  "mono": {
+   "n": "Monito del templo",
+   "d": "Chilla y señala la trampa que está por dispararse",
+   "where": "El cenote turquesa (Angkor)",
+   "world": "angkor",
+   "place": "sotano",
+   "fly": 0,
+   "col": "#c8a070"
+  },
+  "condor": {
+   "n": "Pichón de cóndor",
+   "d": "Encuentra las grietas de las salas secretas",
+   "where": "Premio de la sala de reto (los Andes)",
+   "world": "andes",
+   "place": "reto",
+   "fly": 10,
+   "col": "#e8e0d0"
+  },
+  "cuervo": {
+   "n": "Cuervo de las runas",
+   "d": "Avisa con flechas de las criaturas que no se ven",
+   "where": "La cueva de hielo (el Norte)",
+   "world": "norte",
+   "place": "sotano",
+   "fly": 16,
+   "col": "#7ff0ff"
+  },
+  "pavo": {
+   "n": "Pavo real de cristal",
+   "d": "Cada tanto abre la cola y para un golpe",
+   "where": "Una sala secreta de Persia",
+   "world": "persia",
+   "place": "secret",
+   "fly": 0,
+   "col": "#7fe8d8"
+  }
+ },
+ "maldiciones": [
+  {
+   "id": "veloces",
+   "n": "Criaturas veloces",
+   "d": "Las criaturas corren un 25 % más",
+   "col": "#ff8a4a"
+  },
+  {
+   "id": "papel",
+   "n": "Piel de papel",
+   "d": "Reciben un 25 % más de daño",
+   "col": "#ff4a6a"
+  },
+  {
+   "id": "sed",
+   "n": "Sed",
+   "d": "Toda curación cura la mitad",
+   "col": "#6ab8ff"
+  },
+  {
+   "id": "tinieblas",
+   "n": "Tinieblas",
+   "d": "Las salas son más oscuras",
+   "col": "#a070ff"
+  }
+ ],
+ "pociones": [
+  {
+   "id": "raices",
+   "n": "Té de raíces",
+   "d": "Te curas poco a poco todo el piso",
+   "col": "#7ccf5a"
+  },
+  {
+   "id": "loto",
+   "n": "Agua de loto azul",
+   "d": "+15 % de daño todo el piso",
+   "col": "#5a8aff"
+  },
+  {
+   "id": "laterita",
+   "n": "Polvo de laterita",
+   "d": "−15 % de daño recibido todo el piso",
+   "col": "#e0703a"
+  },
+  {
+   "id": "jengibre",
+   "n": "Jengibre del monje",
+   "d": "+12 % de velocidad y esquive más seguido",
+   "col": "#ffc840"
+  }
+ ],
+ "habitantes": {
+  "tejedora": {
+   "world": "andes",
+   "lugar": "EL TELAR",
+   "corto": "LA TEJEDORA",
+   "col": "#ff9a6a"
+  },
+  "maestra": {
+   "world": "persia",
+   "lugar": "EL PATIO DE ARMAS",
+   "corto": "LA MAESTRA DE ARMAS",
+   "col": "#7fe0d8"
+  },
+  "cuidadora": {
+   "world": "norte",
+   "lugar": "EL CORRAL",
+   "corto": "LA CUIDADORA DE BESTIAS",
+   "col": "#9ff6ff"
+  },
+  "monje": {
+   "world": "angkor",
+   "lugar": "EL HUERTO DE LAS POCIONES",
+   "corto": "EL MONJE JARDINERO",
+   "col": "#9fe87a"
+  }
+ },
+ "tintes": [
+  {
+   "id": "natural",
+   "n": "Sin teñir",
+   "d": "Los colores de siempre del oficio"
+  },
+  {
+   "id": "cochinilla",
+   "n": "Cochinilla",
+   "d": "Rojo carmín: un insecto que vive en los cactus de los Andes",
+   "base": 1
+  },
+  {
+   "id": "anil",
+   "n": "Añil",
+   "d": "Azul profundo, de las hojas de una planta",
+   "base": 1
+  },
+  {
+   "id": "chilca",
+   "n": "Chilca",
+   "d": "Verde de un arbusto de la puna",
+   "base": 1
+  },
+  {
+   "id": "qolle",
+   "n": "Q'olle",
+   "d": "Amarillo de una flor de las montañas",
+   "base": 1
+  },
+  {
+   "id": "babilonia",
+   "n": "Azul de Babilonia",
+   "d": "Lapislázuli molido, como la puerta de Ishtar",
+   "boss": "lamassu"
+  },
+  {
+   "id": "egipcio",
+   "n": "Azul egipcio",
+   "d": "El primer color fabricado por personas",
+   "boss": "esfinge"
+  },
+  {
+   "id": "jade",
+   "n": "Seda de jade",
+   "d": "El verde de los templos de Angkor",
+   "boss": "naga"
+  },
+  {
+   "id": "amaru",
+   "n": "Fuego del Amaru",
+   "d": "El rojo naranja de la serpiente de dos cabezas",
+   "boss": "amaru"
+  },
+  {
+   "id": "aurora",
+   "n": "Aurora",
+   "d": "Verde y violeta, como el cielo del norte",
+   "boss": "lobo"
+  },
+  {
+   "id": "azafran",
+   "n": "Azafrán",
+   "d": "El oro naranja de los jardines de Persia",
+   "boss": "simurgh"
+  },
+  {
+   "id": "noche",
+   "n": "Noche de la Cima",
+   "d": "El azul de las estrellas más altas",
+   "boss": "arquitecto"
+  },
+  {
+   "id": "purpura",
+   "n": "Púrpura de Tiro",
+   "d": "El tinte más caro del mundo antiguo",
+   "how": "La Viajera de las Mil Puertas, a veces, cuando la suerte sale bien"
+  },
+  {
+   "id": "oro",
+   "n": "Hilo de oro",
+   "d": "Para los que llegaron a la cima de la torre",
+   "how": "Completar la torre"
+  }
+ ],
+ "tejidos": [
+  {
+   "id": "liso",
+   "n": "Liso",
+   "d": "Sin dibujo: solo el color del jugador"
+  },
+  {
+   "id": "tocapu",
+   "n": "Tocapus",
+   "d": "Cuadritos con signos, como en las túnicas de los incas",
+   "base": 1
+  },
+  {
+   "id": "escalonado",
+   "n": "Escalonado",
+   "d": "Las gradas de las montañas, en zigzag",
+   "base": 1
+  },
+  {
+   "id": "roseta",
+   "n": "Rosetas de Ishtar",
+   "d": "Las flores de los muros de Babilonia",
+   "boss": "lamassu"
+  },
+  {
+   "id": "ondas",
+   "n": "Ondas del Nilo",
+   "d": "El río que da la vida",
+   "boss": "esfinge"
+  },
+  {
+   "id": "loto",
+   "n": "Lotos",
+   "d": "Los estanques de Angkor",
+   "boss": "naga"
+  },
+  {
+   "id": "chakana",
+   "n": "Chakana",
+   "d": "La cruz andina de las tres gradas",
+   "boss": "amaru"
+  },
+  {
+   "id": "nudos",
+   "n": "Nudos del norte",
+   "d": "Lazos sin fin, como en las iglesias de madera",
+   "boss": "lobo"
+  },
+  {
+   "id": "girih",
+   "n": "Estrellas de girih",
+   "d": "La geometría de los azulejos persas",
+   "boss": "simurgh"
+  },
+  {
+   "id": "estrellas",
+   "n": "Cielo de la Cima",
+   "d": "Estrellas sobre la capa",
+   "boss": "arquitecto"
+  }
+ ],
+ "subidas": {
+  "tornos": {
+   "title": "LOS TORNOS",
+   "tip": "SI SE TRABA UN TORNO: LOS DOS + PAREJA",
+   "col": "#9fe8ff",
+   "T": 40
+  },
+  "cascotes": {
+   "title": "LLUVIA DE PIEDRAS",
+   "tip": "SOMBRA ROJA: PIEDRA · SOMBRA DORADA: GEMA",
+   "col": "#ffd767",
+   "T": 40
+  },
+  "luces": {
+   "title": "LAS LUCES",
+   "tip": "ATRAPEN LAS LUCES: EL FAROL HACE SUBIR LA PLATAFORMA",
+   "col": "#ffe9a8",
+   "T": 34
+  },
+  "cornisas": {
+   "title": "LAS CORNISAS",
+   "tip": "BUSQUEN EL HUECO… O RUEDEN JUSTO A TIEMPO",
+   "col": "#ffb070",
+   "T": 40
+  },
+  "pasajero": {
+   "title": "EL PASAJERO",
+   "tip": "QUE NO LE PEGUEN: SI LLEGA BIEN, LES DA ALGO",
+   "col": "#c8ffb0",
+   "T": 40
+  },
+  "ladrones": {
+   "title": "LOS LADRONES",
+   "tip": "¡SE LLEVAN LOS SACOS! UN GOLPE Y LOS SUELTAN",
+   "col": "#ffd767",
+   "T": 40
+  }
+ },
+ "bravas": {
+  "doble": {
+   "n": "FURIOSA",
+   "col": "#ff5a3a",
+   "t": "PEGA DOS VECES SEGUIDAS"
+  },
+  "acorazada": {
+   "n": "ACORAZADA",
+   "col": "#ffc850",
+   "t": "SOLO LE DUELE POR LA ESPALDA"
+  },
+  "volatil": {
+   "n": "ARDIENTE",
+   "col": "#ff9a2a",
+   "t": "AL CAER, ESTALLA"
+  },
+  "guia": {
+   "n": "GUÍA",
+   "col": "#8ad8ff",
+   "t": "PROTEGE A LAS DEMÁS: PRIMERO ELLA"
+  }
+ },
+ "arenas": [
+  {
+   "id": "zurkhaneh",
+   "n": "La Zurkhaneh",
+   "w": "persia"
+  },
+  {
+   "id": "ishtar",
+   "n": "La Puerta de Ishtar",
+   "w": "babilonia"
+  },
+  {
+   "id": "karnak",
+   "n": "Karnak",
+   "w": "egipto"
+  },
+  {
+   "id": "taprohm",
+   "n": "Ta Prohm",
+   "w": "angkor"
+  },
+  {
+   "id": "sacsay",
+   "n": "Sacsayhuamán",
+   "w": "andes"
+  },
+  {
+   "id": "urnes",
+   "n": "La iglesia de Urnes",
+   "w": "norte"
+  },
+  {
+   "id": "cima",
+   "n": "La Cima",
+   "w": "cima"
+  }
+ ]
+}

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="es" data-tema="noche">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wiki de GameHub</title>
+<meta name="description" content="Todo sobre los juegos de GameHub: personajes, mapas, modos, jefes, atuendos, trucos y solución de problemas.">
+<meta name="theme-color" content="#0d0a1f">
+<meta property="og:title" content="Wiki de GameHub">
+<meta property="og:description" content="Personajes, mapas, jefes, trucos y respuestas de los cinco juegos de GameHub.">
+<meta property="og:image" content="https://igaviria0001-ops.github.io/gamehub/docs/assets/enlace.jpg">
+<link rel="icon" href="img/icono.png">
+<script>try { const t = localStorage.getItem('ghwiki-tema'); if (t) document.documentElement.dataset.tema = t; } catch (e) { /* nada */ }</script>
+<style>
+/*__FONTS__*/
+/*__CSS__*/
+</style>
+</head>
+<body>
+<a class="saltar" href="#contenido">Ir al contenido</a>
+<header class="barra">
+  <a class="marca" href="#/" aria-label="Inicio de la wiki"><span class="marca-g">GameHub</span><span class="marca-w">wiki</span></a>
+  <button class="buscar-btn" id="abrirBuscar" aria-label="Buscar en la wiki"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><span>Buscar un mago, un jefe, un truco…</span><kbd class="atajo">/</kbd></button>
+  <button class="icono" id="tema" aria-label="Cambiar entre fondo oscuro y claro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg></button>
+</header>
+<div class="marco">
+  <nav class="riel" id="riel" aria-label="Juegos"></nav>
+  <main id="contenido" tabindex="-1"><div class="cargando">Abriendo la wiki…</div></main>
+</div>
+<footer class="pie">
+  <p>Wiki hecha para los jugadores de GameHub. Los datos salen del código de cada juego, así que siempre están al día.</p>
+  <p><a href="../">Abrir GameHub</a></p>
+</footer>
+<div class="buscador" id="buscador" hidden role="dialog" aria-modal="true" aria-label="Buscar">
+  <div class="bq">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
+    <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Busca lo que sea: «bengalas», «cómo gano a Medusa»…" aria-label="Buscar">
+    <button class="cerrar" id="cerrarBuscar" aria-label="Cerrar">Cerrar</button>
+  </div>
+  <div class="filtros" id="filtros" role="group" aria-label="Filtrar por juego"></div>
+  <div class="res" id="res" role="listbox"></div>
+</div>
+<div class="vista" id="vista" hidden></div>
+<div class="caja" id="caja" hidden role="dialog" aria-modal="true" aria-label="Imagen ampliada"></div>
+<div class="aviso" id="aviso" role="status" aria-live="polite"></div>
+<script>
+/*__JS__*/
+</script>
+</body>
+</html>

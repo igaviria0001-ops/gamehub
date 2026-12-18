@@ -1,0 +1,996 @@
+{
+ "meta": {
+  "id": "ventolera",
+  "name": "Ventolera",
+  "version": "3.6",
+  "storagePrefix": "vto_",
+  "players": 2
+ },
+ "pilotos": [
+  {
+   "id": "guacamaya",
+   "name": "Guacamaya",
+   "hp": 400,
+   "body": 5.5,
+   "aero": 1950,
+   "cruise": 545,
+   "mass": 1,
+   "r": 22,
+   "size": 1.3,
+   "gun": {
+    "rate": 12,
+    "heat": 0.06,
+    "dmg": 6,
+    "barrels": 1
+   },
+   "missile": {
+    "dmg": 55,
+    "turn": 3.1
+   }
+  },
+  {
+   "id": "colibri",
+   "name": "Colibrí",
+   "hp": 280,
+   "body": 6.2,
+   "aero": 2150,
+   "cruise": 600,
+   "mass": 0.6,
+   "r": 19,
+   "size": 1.05,
+   "gun": {
+    "rate": 13,
+    "heat": 0.058,
+    "dmg": 5,
+    "barrels": 1
+   },
+   "missile": {
+    "dmg": 50,
+    "turn": 3.1
+   }
+  },
+  {
+   "id": "tucan",
+   "name": "Tucán",
+   "hp": 410,
+   "body": 4.7,
+   "aero": 1800,
+   "cruise": 520,
+   "mass": 1.15,
+   "r": 24,
+   "size": 1.35,
+   "gun": {
+    "rate": 8.5,
+    "heat": 0.085,
+    "dmg": 6,
+    "barrels": 2
+   },
+   "missile": {
+    "dmg": 58,
+    "turn": 3.1
+   }
+  },
+  {
+   "id": "condor",
+   "name": "Cóndor",
+   "hp": 540,
+   "body": 4.7,
+   "aero": 1780,
+   "cruise": 510,
+   "mass": 1.6,
+   "r": 25,
+   "size": 1.65,
+   "glide": true,
+   "gun": {
+    "rate": 10,
+    "heat": 0.055,
+    "dmg": 8,
+    "barrels": 1
+   },
+   "missile": {
+    "dmg": 80,
+    "turn": 3.4
+   }
+  }
+ ],
+ "escenarios": [
+  {
+   "id": "cocora",
+   "name": "Valle de Cocora",
+   "time": "Amanecer",
+   "w": 2800,
+   "h": 2000
+  },
+  {
+   "id": "medellin",
+   "name": "Medellín de noche",
+   "time": "Noche",
+   "w": 3800,
+   "h": 2300
+  },
+  {
+   "id": "bogota",
+   "name": "Bogotá en tormenta",
+   "time": "Noche de lluvia y rayos",
+   "w": 3800,
+   "h": 2300
+  },
+  {
+   "id": "cartagena",
+   "name": "Cartagena al atardecer",
+   "time": "Atardecer con galeón pirata",
+   "w": 3800,
+   "h": 2300
+  },
+  {
+   "id": "capadocia",
+   "name": "Capadocia",
+   "time": "Amanecer con globos",
+   "w": 3600,
+   "h": 2250
+  }
+ ],
+ "modos": {
+  "duel": {
+   "name": "Duelo",
+   "sub": "al mejor de 5 rondas"
+  },
+  "targets": {
+   "name": "Blancos",
+   "sub": "revienta más que el otro"
+  },
+  "case": {
+   "name": "Maletín",
+   "sub": "quien lo lleva suma"
+  },
+  "race": {
+   "name": "Carrera",
+   "sub": "aros en orden, a 3 vueltas"
+  },
+  "relay": {
+   "name": "Relevos",
+   "sub": "cada aro es de un piloto: pásenlos en orden"
+  },
+  "escort": {
+   "name": "Entrega",
+   "sub": "lleven el maletín a la zona de entrega"
+  },
+  "waves": {
+   "name": "Oleadas",
+   "sub": "drones de ataque en tandas"
+  },
+  "copa": {
+   "name": "Copa",
+   "sub": "5 pruebas al azar seguidas (duelo, carrera, blancos, maletín) en escenarios distintos; gana quien sume más"
+  },
+  "boss": {
+   "name": "Jefe en pareja",
+   "sub": "los dos juntos contra un dirigible armado"
+  }
+ },
+ "modoOrden": [
+  "duel",
+  "targets",
+  "case",
+  "race",
+  "copa",
+  "boss"
+ ],
+ "logros": [
+  {
+   "id": "derribo",
+   "name": "Primer derribo",
+   "desc": "Derriba a un rival."
+  },
+  {
+   "id": "tonel",
+   "name": "Tonel perfecto",
+   "desc": "Esquiva un misil con un tonel."
+  },
+  {
+   "id": "cobra",
+   "name": "Cobra",
+   "desc": "Frena en seco con una cobra."
+  },
+  {
+   "id": "leyenda",
+   "name": "Modo leyenda",
+   "desc": "Llena la Adrenalina."
+  },
+  {
+   "id": "leyenda5",
+   "name": "Leyenda viva",
+   "desc": "Entra 5 veces en Modo leyenda. Desbloquea la pintura dorada."
+  },
+  {
+   "id": "combo5",
+   "name": "Cadena de cinco",
+   "desc": "Encadena 5 maniobras distintas (×5)."
+  },
+  {
+   "id": "metro",
+   "name": "Bajo el metro",
+   "desc": "Vuela por debajo del viaducto en Medellín."
+  },
+  {
+   "id": "callejon",
+   "name": "Callejero",
+   "desc": "Pasa entre dos torres por debajo de sus azoteas."
+  },
+  {
+   "id": "sonico",
+   "name": "Bum sónico",
+   "desc": "Rompe la barrera del sonido."
+  },
+  {
+   "id": "avion",
+   "name": "Por encima del avión",
+   "desc": "Atraviesa el avión con un tonel en Bogotá."
+  },
+  {
+   "id": "rayo",
+   "name": "Pararrayos",
+   "desc": "Que te caiga un rayo… y seguir volando."
+  },
+  {
+   "id": "vigia",
+   "name": "Vigía",
+   "desc": "Pósate en la cofa del galeón pirata en Cartagena."
+  },
+  {
+   "id": "artillero",
+   "name": "Contra la artillería",
+   "desc": "Revienta en el aire una bala de cañón a punta de ráfaga."
+  },
+  {
+   "id": "globos",
+   "name": "Cazador de globos",
+   "desc": "Revienta 50 blancos en total."
+  },
+  {
+   "id": "maletin",
+   "name": "El del maletín",
+   "desc": "Gana una partida de Maletín."
+  },
+  {
+   "id": "carrera",
+   "name": "Primero en la meta",
+   "desc": "Gana una Carrera."
+  },
+  {
+   "id": "copa",
+   "name": "Campeón de la Copa",
+   "desc": "Gana una Copa de 5 pruebas."
+  },
+  {
+   "id": "trav2",
+   "name": "De a dos",
+   "desc": "Terminen la Travesía para dos."
+  },
+  {
+   "id": "jefe",
+   "name": "Dirigible abajo",
+   "desc": "Derrota a La Sombra."
+  },
+  {
+   "id": "dificil",
+   "name": "Mejor que la máquina",
+   "desc": "Gana un duelo contra la máquina en difícil."
+  },
+  {
+   "id": "escuela",
+   "name": "Piloto graduado",
+   "desc": "Termina la Escuela de vuelo."
+  },
+  {
+   "id": "travesia",
+   "name": "De punta a punta",
+   "desc": "Gana el Duelo final de la Travesía."
+  },
+  {
+   "id": "estrellas",
+   "name": "Cielo lleno de estrellas",
+   "desc": "Saca las 30 estrellas de la Travesía."
+  }
+ ],
+ "etapas": [
+  {
+   "id": "cocora1",
+   "arena": "cocora",
+   "mode": "duel",
+   "level": 0,
+   "name": "Primer duelo",
+   "text": "Amanece en el valle. Gánale a la máquina en fácil, al mejor de 3.",
+   "duo": {
+    "name": "Primer vuelo juntos",
+    "mode": "targets",
+    "text": "Revienten globos y drones entre los dos: 45 puntos en 90 s (65 y 85 dan más estrellas). Aquí no se dispara al compañero."
+   }
+  },
+  {
+   "id": "cocora2",
+   "arena": "cocora",
+   "mode": "targets",
+   "level": 0,
+   "name": "Globos entre palmas",
+   "text": "Revienta más globos y drones que la máquina. El dorado vale 5.",
+   "duo": {
+    "name": "Relevos entre palmas",
+    "mode": "relay",
+    "text": "Relevos: cada aro tiene el color de un piloto y van alternados. Pásenlos en orden, cada uno los suyos: 2 vueltas en 2:20. Mientras uno pasa el suyo, el otro ya va por el siguiente."
+   }
+  },
+  {
+   "id": "med1",
+   "arena": "medellin",
+   "mode": "race",
+   "level": 1,
+   "name": "Carrera nocturna",
+   "text": "Tres vueltas rozando las azoteas de Medellín.",
+   "duo": {
+    "name": "El maletín del metro",
+    "mode": "escort",
+    "text": "Lleven el maletín al helipuerto de la torre: 4 entregas en 2:30 (6 y 8 dan más estrellas). Los drones persiguen al que lo carga y, si le pegan, se le cae. Uno carga y el otro escolta."
+   }
+  },
+  {
+   "id": "med2",
+   "arena": "medellin",
+   "mode": "case",
+   "level": 1,
+   "name": "El maletín del metro",
+   "text": "Agarra el maletín y que no te lo quiten: embestir roba.",
+   "duo": {
+    "name": "Relevos nocturnos",
+    "mode": "relay",
+    "text": "Relevos por las azoteas de Medellín: cada uno sus aros, en orden, 2 vueltas en 2:40."
+   }
+  },
+  {
+   "id": "bog1",
+   "arena": "bogota",
+   "mode": "duel",
+   "level": 1,
+   "name": "Duelo en la tormenta",
+   "text": "Rayos, avión y ráfagas de viento. Al mejor de 3.",
+   "duo": {
+    "name": "Drones en la tormenta",
+    "mode": "waves",
+    "text": "Tres oleadas de drones de ataque entre rayos, avión y ráfagas. 5 vidas entre los dos: cúbranse la espalda."
+   }
+  },
+  {
+   "id": "bog2",
+   "arena": "bogota",
+   "mode": "race",
+   "level": 1,
+   "name": "Subida a Monserrate",
+   "text": "De azotea en azotea hasta la iglesia del cerro.",
+   "duo": {
+    "name": "Entrega en Monserrate",
+    "mode": "escort",
+    "text": "Suban el maletín hasta la iglesia de Monserrate: 4 entregas en 2:50 (6 y 8 dan más estrellas), con drones y tormenta."
+   }
+  },
+  {
+   "id": "car1",
+   "arena": "cartagena",
+   "mode": "targets",
+   "level": 2,
+   "name": "Blancos en la bahía",
+   "text": "Entre cañonazos del galeón. La máquina va en difícil.",
+   "duo": {
+    "name": "Blancos en la bahía",
+    "mode": "targets",
+    "text": "Entre cañonazos del galeón: 50 puntos entre los dos (75 y 100 dan más estrellas)."
+   }
+  },
+  {
+   "id": "car2",
+   "arena": "cartagena",
+   "mode": "race",
+   "level": 2,
+   "name": "Bajo los arcos",
+   "text": "Por debajo de la Torre del Reloj y de la catedral, a toda.",
+   "duo": {
+    "name": "Relevos bajo los arcos",
+    "mode": "relay",
+    "text": "Relevos por Cartagena, por debajo de la Torre del Reloj y de la catedral: 2 vueltas en 3:20."
+   }
+  },
+  {
+   "id": "car3",
+   "arena": "cartagena",
+   "mode": "boss",
+   "level": 2,
+   "name": "La Sombra en Cartagena",
+   "text": "Con la máquina de compañera, tumben el dirigible.",
+   "duo": {
+    "name": "Piratas del aire",
+    "mode": "waves",
+    "text": "Oleadas de drones piratas mientras el galeón y el castillo disparan cañonazos. 5 vidas entre los dos."
+   }
+  },
+  {
+   "id": "final",
+   "arena": "medellin",
+   "mode": "duel",
+   "level": 2,
+   "name": "Duelo final",
+   "text": "La máquina en difícil, al mejor de 5. Aquí se gana la Travesía.",
+   "duo": {
+    "name": "Desafío final: La Sombra",
+    "mode": "boss",
+    "text": "La Sombra vuelve más blindada y con drones desde el comienzo, sobre Medellín. Todo lo aprendido, juntos."
+   }
+  }
+ ],
+ "trucos": {
+  "derrape": {
+   "name": "¡Derrape!",
+   "pts": 0.13
+  },
+  "espaldas": {
+   "name": "¡Tiro de espaldas!",
+   "pts": 0.3
+  },
+  "cobra": {
+   "name": "¡Cobra!",
+   "pts": 0.2
+  },
+  "rizo": {
+   "name": "¡Rizo!",
+   "pts": 0.13
+  },
+  "martillo": {
+   "name": "¡Martillo!",
+   "pts": 0.2
+  },
+  "rasante": {
+   "name": "¡Rasante!",
+   "pts": 0.11
+  },
+  "limite": {
+   "name": "¡Al límite!",
+   "pts": 0.12
+  },
+  "pelo": {
+   "name": "¡Por un pelo!",
+   "pts": 0.22
+  },
+  "rebufo": {
+   "name": "¡Rebufo!",
+   "pts": 0.09
+  },
+  "flotar": {
+   "name": "¡Cohete!",
+   "pts": 0.1
+  },
+  "misil": {
+   "name": "¡Misil derribado!",
+   "pts": 0.2
+  },
+  "tonel": {
+   "name": "¡Tonel!",
+   "pts": 0.12
+  },
+  "metro": {
+   "name": "¡Bajo el metro!",
+   "pts": 0.24
+  },
+  "callejon": {
+   "name": "¡Por el callejón!",
+   "pts": 0.2
+  },
+  "cabina": {
+   "name": "¡Entre cabinas!",
+   "pts": 0.16
+  },
+  "sonico": {
+   "name": "¡Bum sónico!",
+   "pts": 0.14
+  },
+  "torre": {
+   "name": "¡Bajo la torre!",
+   "pts": 0.18
+  },
+  "artillero": {
+   "name": "¡Bala de cañón al aire!",
+   "pts": 0.24
+  },
+  "vigia": {
+   "name": "¡Vigía!",
+   "pts": 0.18
+  },
+  "abordaje": {
+   "name": "¡Abordaje!",
+   "pts": 0.12
+  },
+  "reloj": {
+   "name": "¡Bajo el reloj!",
+   "pts": 0.2
+  }
+ },
+ "cajas": {
+  "misiles": "+2 misiles",
+  "reparar": "Reparación",
+  "bengalas": "+2 bengalas (salen solas)",
+  "escudo": "Escudo",
+  "rafaga": "Ráfaga doble",
+  "cohete": "Cohete: turbo sin fin"
+ },
+ "pinturas": [
+  {
+   "id": "jaguar",
+   "name": "Piel de jaguar"
+  },
+  {
+   "id": "caiman",
+   "name": "Escamas de caimán"
+  },
+  {
+   "id": "llamarada",
+   "name": "Llamarada"
+  },
+  {
+   "id": "tormenta",
+   "name": "Tormenta eléctrica"
+  },
+  {
+   "id": "aurora",
+   "name": "Aurora boreal"
+  },
+  {
+   "id": "cristal",
+   "name": "Hielo tallado"
+  },
+  {
+   "id": "magma",
+   "name": "Magma"
+  },
+  {
+   "id": "oro",
+   "name": "Filigrana de oro"
+  },
+  {
+   "id": "fatuo",
+   "name": "Fuego fatuo"
+  },
+  {
+   "id": "galaxia",
+   "name": "Galaxia"
+  },
+  {
+   "id": "agujero",
+   "name": "Agujero negro"
+  },
+  {
+   "id": "holo",
+   "name": "Holográfica"
+  }
+ ],
+ "vest": [
+  {
+   "id": "guacamaya.0",
+   "slot": "paint",
+   "rar": "comun",
+   "name": "Roja",
+   "desc": "La pintura de siempre de Guacamaya.",
+   "char": "guacamaya",
+   "free": true
+  },
+  {
+   "id": "guacamaya.1",
+   "slot": "paint",
+   "rar": "comun",
+   "name": "Azul y amarilla",
+   "desc": "La otra pintura de Guacamaya.",
+   "char": "guacamaya",
+   "free": true
+  },
+  {
+   "id": "guacamaya.2",
+   "slot": "paint",
+   "rar": "epico",
+   "name": "Dorada",
+   "how": "Entra 5 veces en Modo leyenda.",
+   "desc": "Guacamaya de oro: para las leyendas vivas.",
+   "char": "guacamaya",
+   "free": false
+  },
+  {
+   "id": "colibri.0",
+   "slot": "paint",
+   "rar": "comun",
+   "name": "Esmeralda",
+   "desc": "La pintura de siempre de Colibrí.",
+   "char": "colibri",
+   "free": true
+  },
+  {
+   "id": "colibri.1",
+   "slot": "paint",
+   "rar": "comun",
+   "name": "Violeta",
+   "desc": "La otra pintura de Colibrí.",
+   "char": "colibri",
+   "free": true
+  },
+  {
+   "id": "colibri.2",
+   "slot": "paint",
+   "rar": "epico",
+   "name": "Dorada",
+   "how": "Entra 5 veces en Modo leyenda.",
+   "desc": "Colibrí de oro: para las leyendas vivas.",
+   "char": "colibri",
+   "free": false
+  },
+  {
+   "id": "tucan.0",
+   "slot": "paint",
+   "rar": "comun",
+   "name": "Pico iris",
+   "desc": "La pintura de siempre de Tucán.",
+   "char": "tucan",
+   "free": true
+  },
+  {
+   "id": "tucan.1",
+   "slot": "paint",
+   "rar": "comun",
+   "name": "Pico castaño",
+   "desc": "La otra pintura de Tucán.",
+   "char": "tucan",
+   "free": true
+  },
+  {
+   "id": "tucan.2",
+   "slot": "paint",
+   "rar": "epico",
+   "name": "Dorada",
+   "how": "Entra 5 veces en Modo leyenda.",
+   "desc": "Tucán de oro: para las leyendas vivas.",
+   "char": "tucan",
+   "free": false
+  },
+  {
+   "id": "condor.0",
+   "slot": "paint",
+   "rar": "comun",
+   "name": "Andino",
+   "desc": "La pintura de siempre de Cóndor.",
+   "char": "condor",
+   "free": true
+  },
+  {
+   "id": "condor.1",
+   "slot": "paint",
+   "rar": "comun",
+   "name": "Joven",
+   "desc": "La otra pintura de Cóndor.",
+   "char": "condor",
+   "free": true
+  },
+  {
+   "id": "condor.2",
+   "slot": "paint",
+   "rar": "epico",
+   "name": "Dorada",
+   "how": "Entra 5 veces en Modo leyenda.",
+   "desc": "Cóndor de oro: para las leyendas vivas.",
+   "char": "condor",
+   "free": false
+  },
+  {
+   "id": "u.jaguar",
+   "slot": "paint",
+   "rar": "raro",
+   "name": "Piel de jaguar",
+   "how": "Derriba 20 rivales.",
+   "desc": "Piel de jaguar de punta a punta del ala. Para cualquier piloto.",
+   "free": false
+  },
+  {
+   "id": "u.caiman",
+   "slot": "paint",
+   "rar": "raro",
+   "name": "Escamas de caimán",
+   "how": "Termina la Escuela de vuelo.",
+   "desc": "Escamas de caimán que destellan cuando el ala gira.",
+   "free": false
+  },
+  {
+   "id": "u.llamarada",
+   "slot": "paint",
+   "rar": "epico",
+   "name": "Llamarada",
+   "how": "Rompe la barrera del sonido.",
+   "desc": "Llamas de carreras que salen de la nariz y se mueven con el viento.",
+   "free": false
+  },
+  {
+   "id": "u.tormenta",
+   "slot": "paint",
+   "rar": "epico",
+   "name": "Tormenta eléctrica",
+   "how": "Que te caiga un rayo… y seguir volando.",
+   "desc": "Nubes de tormenta en el ala, con relámpagos que la cruzan.",
+   "free": false
+  },
+  {
+   "id": "u.aurora",
+   "slot": "paint",
+   "rar": "epico",
+   "name": "Aurora boreal",
+   "how": "Gana una partida de Maletín y una Carrera.",
+   "desc": "Una aurora boreal ondulando sobre el ala de noche.",
+   "free": false
+  },
+  {
+   "id": "u.cristal",
+   "slot": "paint",
+   "rar": "epico",
+   "name": "Hielo tallado",
+   "how": "Revienta 50 blancos en total.",
+   "desc": "Hielo tallado en facetas que destellan.",
+   "free": false
+  },
+  {
+   "id": "u.magma",
+   "slot": "paint",
+   "rar": "legendario",
+   "name": "Magma",
+   "how": "Derrota a La Sombra (modo Jefe).",
+   "desc": "Roca de volcán con grietas de magma vivo y los bordes al rojo.",
+   "free": false
+  },
+  {
+   "id": "u.oro",
+   "slot": "paint",
+   "rar": "legendario",
+   "name": "Filigrana de oro",
+   "how": "Gana una Copa de 5 pruebas.",
+   "desc": "Filigrana de oro que brilla, con los bordes encendidos. La de los campeones.",
+   "free": false
+  },
+  {
+   "id": "u.fatuo",
+   "slot": "paint",
+   "rar": "legendario",
+   "name": "Fuego fatuo",
+   "how": "Gánale un duelo a la máquina en difícil.",
+   "desc": "Llamas azules de la nariz a la cola y bordes de luz fría.",
+   "free": false
+  },
+  {
+   "id": "u.galaxia",
+   "slot": "paint",
+   "rar": "mitico",
+   "name": "Galaxia",
+   "how": "Gana el Duelo final de la Travesía.",
+   "desc": "Una galaxia entera moviéndose dentro del ala, con bordes de luz rosada.",
+   "free": false
+  },
+  {
+   "id": "u.agujero",
+   "slot": "paint",
+   "rar": "mitico",
+   "name": "Agujero negro",
+   "how": "Terminen la Travesía para dos.",
+   "desc": "Negro de agujero negro con su disco de luz girando, y bordes violeta.",
+   "free": false
+  },
+  {
+   "id": "u.holo",
+   "slot": "paint",
+   "rar": "mitico",
+   "name": "Holográfica",
+   "how": "Saca las 30 estrellas de la Travesía.",
+   "desc": "Holográfica: cambia de color con la luz y los bordes pasan por todo el arcoíris.",
+   "free": false
+  },
+  {
+   "id": "t.ninguna",
+   "slot": "trail",
+   "rar": "comun",
+   "name": "Solo vapor",
+   "how": "",
+   "desc": "La estela de siempre: vapor blanco y la línea de tu color.",
+   "free": true
+  },
+  {
+   "id": "t.chispas",
+   "slot": "trail",
+   "rar": "raro",
+   "name": "Chispas",
+   "how": "Juega 10 partidas.",
+   "desc": "Las toberas sueltan chispas doradas.",
+   "free": false
+  },
+  {
+   "id": "t.neon",
+   "slot": "trail",
+   "rar": "raro",
+   "name": "Neón",
+   "how": "Haz 100 maniobras.",
+   "desc": "Una cinta de neón del color de tu casco.",
+   "free": false
+  },
+  {
+   "id": "t.fuego",
+   "slot": "trail",
+   "rar": "epico",
+   "name": "Estela de fuego",
+   "how": "Derriba 50 rivales.",
+   "desc": "Fuego vivo detrás de las turbinas.",
+   "free": false
+  },
+  {
+   "id": "t.hielo",
+   "slot": "trail",
+   "rar": "epico",
+   "name": "Escarcha",
+   "how": "Encadena 5 maniobras distintas.",
+   "desc": "Luz helada y copos de nieve que se quedan en el aire.",
+   "free": false
+  },
+  {
+   "id": "t.sombra",
+   "slot": "trail",
+   "rar": "epico",
+   "name": "Sombra",
+   "how": "Revienta una bala de cañón en el aire.",
+   "desc": "Humo negro con destellos violeta.",
+   "free": false
+  },
+  {
+   "id": "t.rayo",
+   "slot": "trail",
+   "rar": "legendario",
+   "name": "Relámpago",
+   "how": "Atraviesa el avión con un tonel en Bogotá.",
+   "desc": "Un relámpago que te sigue a todas partes.",
+   "free": false
+  },
+  {
+   "id": "t.arcoiris",
+   "slot": "trail",
+   "rar": "legendario",
+   "name": "Arcoíris",
+   "how": "Entra 15 veces en Modo leyenda.",
+   "desc": "Seis cintas de colores, de punta a punta del cielo.",
+   "free": false
+  },
+  {
+   "id": "t.cometa",
+   "slot": "trail",
+   "rar": "mitico",
+   "name": "Cometa",
+   "how": "Junta 20 estrellas en la Travesía.",
+   "desc": "Cabeza de luz y cola de estrellas, como un cometa.",
+   "free": false
+  },
+  {
+   "id": "t.galaxia",
+   "slot": "trail",
+   "rar": "mitico",
+   "name": "Polvo de galaxia",
+   "how": "Consigue 18 logros.",
+   "desc": "Nebulosas rosadas y azules con estrellas que titilan.",
+   "free": false
+  }
+ ],
+ "teclas": [
+  {
+   "up": [
+    "KeyW"
+   ],
+   "down": [
+    "KeyS"
+   ],
+   "left": [
+    "KeyA"
+   ],
+   "right": [
+    "KeyD"
+   ],
+   "fire": [
+    "Space",
+    "KeyF"
+   ],
+   "boost": [
+    "ShiftLeft",
+    "KeyQ"
+   ],
+   "missile": [
+    "KeyE",
+    "KeyR"
+   ],
+   "roll": [
+    "KeyC",
+    "KeyV"
+   ]
+  },
+  {
+   "up": [
+    "KeyI",
+    "ArrowUp",
+    "Numpad8"
+   ],
+   "down": [
+    "KeyK",
+    "ArrowDown",
+    "Numpad5",
+    "Numpad2"
+   ],
+   "left": [
+    "KeyJ",
+    "ArrowLeft",
+    "Numpad4"
+   ],
+   "right": [
+    "KeyL",
+    "ArrowRight",
+    "Numpad6"
+   ],
+   "fire": [
+    "Semicolon",
+    "Numpad0",
+    "ControlRight"
+   ],
+   "boost": [
+    "AltRight",
+    "KeyO",
+    "NumpadEnter"
+   ],
+   "missile": [
+    "KeyU",
+    "Enter",
+    "NumpadAdd"
+   ],
+   "roll": [
+    "KeyH",
+    "KeyN",
+    "NumpadDecimal"
+   ]
+  }
+ ],
+ "accion": {
+  "up": "Arriba",
+  "down": "Abajo",
+  "left": "Izquierda",
+  "right": "Derecha",
+  "fire": "Disparar",
+  "boost": "Turbo",
+  "missile": "Misil",
+  "roll": "Tonel"
+ },
+ "phys": {
+  "gTan": 420,
+  "gFall": 760,
+  "stall": 170,
+  "maxS": 1400,
+  "thrust": 330,
+  "boostThrust": 1250,
+  "draftThrust": 260,
+  "sideDrag": 1.9,
+  "fuelUse": 0.24,
+  "fuelBack": 0.3,
+  "rollImpulse": 430,
+  "rollTime": 0.36,
+  "rollCd": 1,
+  "rollFuel": 0.12,
+  "sonic": 1000,
+  "skimImpact": 300,
+  "perchImpact": 260,
+  "perchSpeed": 440,
+  "crashStun": 0.55,
+  "crashDmg": 15,
+  "regenWait": 5,
+  "regenRate": 0.025,
+  "regenCap": 0.7,
+  "trailLife": 1.6
+ },
+ "comoSeJuega": "Cómo se juegaVolver\n      \n        Apunta y el ala gira hacia allá, pero la inercia sigue: derrapa, vuela de espaldas o frena en seco con una cobra.Picar acelera, subir frena.\n        Turbo: empuja hacia donde apuntas: sube en vertical como cohete (aunque vengas cayendo) o sal disparado. Volar rasante lo recarga.Tonel: esquive rápido; balas y misiles te atraviesan.\n        Ráfaga: mantén disparar (se recalienta).Misil: mantén al rival en la mira hasta fijarlo. Esquívalo con un tonel a tiempo o contra las palmas y edificios.Bengalas (estrellitas junto a tus misiles; empiezas cada ronda con 1 y las cajas naranjas dan 2 más): salen solas, disparadas hacia el misil, cuando uno fijado viene a pegarte, y casi siempre lo engañan. No hay que oprimir nada.\n        Maniobras distintas (derrape, cobra, rizo, martillo, rasante, por un pelo…) llenan la Adrenalina; repetir la misma vale menos.Llena: MODO LEYENDA.\n        Cajas del cielo: misiles, bengalas, reparación, escudo, ráfaga doble y cohete (turbo sin fin).Modos («Preparar partida»): Duelo, Blancos, Maletín, Carrera, Copa y Jefe. Y la Travesía, de uno o de dos.En Capadocia, la tela de los globos rebota (y encima te puedes posar y viajar), y las columnas de aire tibio te suben gratis.\n        Se cambian en Opciones → Teclas.\n        Palanca: pon el dedo en tu lado y arrastra para apuntar.Tonel: toca dos veces y arrastra."
+}

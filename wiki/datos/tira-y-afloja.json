@@ -1,0 +1,1731 @@
+{
+ "meta": {
+  "id": "tira-y-afloja",
+  "name": "Tira y Afloja",
+  "version": "0.29",
+  "storagePrefix": "tya_",
+  "players": 2
+ },
+ "sabores": [
+  {
+   "id": "fresa",
+   "name": "Fresa",
+   "base": "#ff5c9d",
+   "pattern": "seeds",
+   "hat": "crown"
+  },
+  {
+   "id": "menta",
+   "name": "Menta",
+   "base": "#27d3b2",
+   "pattern": "stripes",
+   "hat": "leaves"
+  },
+  {
+   "id": "uva",
+   "name": "Uva",
+   "base": "#9b5de5",
+   "pattern": "grapes",
+   "hat": "stem"
+  },
+  {
+   "id": "limon",
+   "name": "Limón",
+   "base": "#c4df2f",
+   "pattern": "zest",
+   "hat": "leaf"
+  },
+  {
+   "id": "mango",
+   "name": "Mango",
+   "base": "#ffa21f",
+   "pattern": "blush",
+   "hat": "stem"
+  },
+  {
+   "id": "mora",
+   "name": "Mora",
+   "base": "#4a6fe6",
+   "pattern": "bumps",
+   "hat": "crown"
+  },
+  {
+   "id": "algodon",
+   "name": "Algodón",
+   "base": "#ff9ed8",
+   "pattern": "fluff",
+   "hat": "stick"
+  },
+  {
+   "id": "cola",
+   "name": "Cola",
+   "base": "#8a4a26",
+   "pattern": "fizz",
+   "hat": "cap"
+  },
+  {
+   "id": "oro",
+   "name": "Oro",
+   "base": "#f2c230",
+   "pattern": "shine",
+   "hat": "star"
+  },
+  {
+   "id": "kiwi",
+   "name": "Kiwi escamado",
+   "base": "#7ac23a",
+   "pattern": "none",
+   "hat": "stem"
+  },
+  {
+   "id": "maracuya",
+   "name": "Maracuyá atigrado",
+   "base": "#f2b62a",
+   "pattern": "none",
+   "hat": "leaf"
+  },
+  {
+   "id": "mora_runa",
+   "name": "Mora rúnica",
+   "base": "#5a2a9a",
+   "pattern": "none",
+   "hat": "crown"
+  },
+  {
+   "id": "menta_polar",
+   "name": "Menta polar",
+   "base": "#9fe6ff",
+   "pattern": "none",
+   "hat": "leaf"
+  },
+  {
+   "id": "boreal",
+   "name": "Arándano boreal",
+   "base": "#1e3a5a",
+   "pattern": "none",
+   "hat": "stem"
+  },
+  {
+   "id": "uva_electrica",
+   "name": "Uva eléctrica",
+   "base": "#3a3a6a",
+   "pattern": "none",
+   "hat": "star"
+  },
+  {
+   "id": "chile",
+   "name": "Chile de lava",
+   "base": "#c8321a",
+   "pattern": "none",
+   "hat": "stem"
+  },
+  {
+   "id": "fatuo",
+   "name": "Fuego fatuo",
+   "base": "#1a4aa0",
+   "pattern": "none",
+   "hat": "star"
+  },
+  {
+   "id": "dragon",
+   "name": "Fruta del dragón",
+   "base": "#1f9a7a",
+   "pattern": "none",
+   "hat": "crown"
+  },
+  {
+   "id": "galaxia",
+   "name": "Chicle galáctico",
+   "base": "#2a1a5a",
+   "pattern": "none",
+   "hat": "star"
+  },
+  {
+   "id": "agujero",
+   "name": "Agujero negro",
+   "base": "#14081e",
+   "pattern": "none",
+   "hat": "star"
+  },
+  {
+   "id": "holo",
+   "name": "Holográfico",
+   "base": "#d8dcec",
+   "pattern": "none",
+   "hat": "star"
+  }
+ ],
+ "arenas": [
+  {
+   "id": "pupitre",
+   "name": "El Pupitre",
+   "desc": "El clásico: libros, borrador y una regla en lo alto."
+  },
+  {
+   "id": "gimnasio",
+   "name": "El Gimnasio",
+   "desc": "Colchonetas que te lanzan alto, anillas que se mecen y un aro que sirve de polea."
+  },
+  {
+   "id": "laboratorio",
+   "name": "El Laboratorio",
+   "desc": "Ventiladores por turnos, un mechero que calienta el hilo y una balanza que se inclina."
+  },
+  {
+   "id": "cafeteria",
+   "name": "La Cafetería",
+   "desc": "Plancha caliente, neveras que congelan el hilo y bandas que te arrastran."
+  },
+  {
+   "id": "arte",
+   "name": "El Salón de Arte",
+   "desc": "Unas tijeras gigantes cortan el hilo un rato, la témpera resbala y el pegante frena."
+  },
+  {
+   "id": "biblioteca",
+   "name": "La Biblioteca",
+   "desc": "Estanterías altísimas, una escalera rodante y libros que caen del techo."
+  },
+  {
+   "id": "bus",
+   "name": "El Bus Escolar",
+   "desc": "El semáforo avisa en amarillo: luego viene el frenazo o el arrancón."
+  },
+  {
+   "id": "profe",
+   "name": "El Escritorio del Profe",
+   "desc": "Una regla catapulta, grapadoras que muerden cerca del borde y café hirviendo."
+  }
+ ],
+ "jefes": [
+  {
+   "id": "aspiradora",
+   "name": "La Aspiradora",
+   "arena": "pupitre",
+   "hp": 8,
+   "desc": "Un robot que barre el pupitre. Cuando aspira, pégate al piso o ponte pesado. Cuando se recalienta, cáele encima o embístela."
+  },
+  {
+   "id": "sacapuntas",
+   "name": "El Sacapuntas eléctrico",
+   "arena": "arte",
+   "hp": 8,
+   "desc": "Escupe virutas y se lanza sobre uno de ustedes: miren la sombra. Si muerde el hilo se lo come. Atascado en la mesa, ¡denle duro!"
+  },
+  {
+   "id": "aseador",
+   "name": "El Aseador",
+   "arena": "gimnasio",
+   "hp": 8,
+   "desc": "Su trapeadora barre el piso de lado a lado: sáltenla o péguense al piso. Cuando descansa, golpéenla. Ojo: deja el piso mojado."
+  },
+  {
+   "id": "fotocopiadora",
+   "name": "La Fotocopiadora",
+   "arena": "biblioteca",
+   "hp": 10,
+   "desc": "Lanza aviones de papel a tres alturas (bajo: salten · medio: péguense · alto: quietos) e imprime copias que empujan. Atascada, ¡denle!"
+  },
+  {
+   "id": "microondas",
+   "name": "El Microondas",
+   "arena": "cafeteria",
+   "hp": 10,
+   "desc": "Calienta pedazos del mesón (naranja = va a quemar) y suelta palomitas que revientan. Cuando hace «¡DING!» abre la puerta: ¡a pegarle!"
+  },
+  {
+   "id": "reloj",
+   "name": "El Reloj de la torre",
+   "arena": "campana",
+   "hp": 14,
+   "desc": "El jefe final: manecillas que giran, péndulo, campanadas que empujan al vacío y engranajes que caen. Cuando sale el cucú, ¡ese es el punto débil!"
+  }
+ ],
+ "zonas": [
+  {
+   "id": "salon",
+   "name": "El Salón",
+   "boss": "aspiradora",
+   "reward": {
+    "type": "acc",
+    "id": "birrete",
+    "name": "Birrete"
+   }
+  },
+  {
+   "id": "arte",
+   "name": "Salón de Arte",
+   "boss": "sacapuntas",
+   "reward": {
+    "type": "flavor",
+    "id": "algodon",
+    "name": "sabor Algodón de azúcar"
+   }
+  },
+  {
+   "id": "gimnasio",
+   "name": "El Gimnasio",
+   "boss": "aseador",
+   "reward": {
+    "type": "acc",
+    "id": "vincha",
+    "name": "Vincha deportiva"
+   }
+  },
+  {
+   "id": "biblioteca",
+   "name": "La Biblioteca",
+   "boss": "fotocopiadora",
+   "reward": {
+    "type": "flavor",
+    "id": "cola",
+    "name": "sabor Cola"
+   }
+  },
+  {
+   "id": "cafeteria",
+   "name": "La Cafetería",
+   "boss": "microondas",
+   "reward": {
+    "type": "acc",
+    "id": "chef",
+    "name": "Gorro de chef"
+   }
+  },
+  {
+   "id": "torre",
+   "name": "La Torre del Reloj",
+   "boss": "reloj",
+   "reward": {
+    "type": "flavor",
+    "id": "oro",
+    "name": "sabor Chicle de oro"
+   }
+  }
+ ],
+ "salas": [
+  {
+   "id": "1-1",
+   "zone": 0,
+   "name": "Primer día",
+   "tip": "Los dos tienen que entrar por la puerta. Mantén saltar para subir más.",
+   "par": 9
+  },
+  {
+   "id": "1-2",
+   "zone": 0,
+   "name": "La placa",
+   "tip": "La placa pide peso 4,5: tiren del hilo para engordar y párense encima.",
+   "par": 9
+  },
+  {
+   "id": "1-3",
+   "zone": 0,
+   "name": "Puente de papel",
+   "tip": "El papel solo aguanta a los livianos (máx 2,2): aflojen el hilo para pesar menos.",
+   "par": 15
+  },
+  {
+   "id": "1-4",
+   "zone": 0,
+   "name": "Pasarelas flojas",
+   "tip": "Las tablas se caen al rato. El que cruza primero puede anclarse (pegarse) y jalar al otro.",
+   "par": 20
+  },
+  {
+   "id": "1-5",
+   "zone": 0,
+   "name": "Recreo",
+   "tip": "El ascensor sube al que esté en el otro lado si este lado pesa más. Tirar = pesar más.",
+   "par": 15
+  },
+  {
+   "id": "2-1",
+   "zone": 1,
+   "name": "Témpera y secador",
+   "tip": "El secador empuja más a los livianos: crucen con peso. La témpera resbala.",
+   "par": 11
+  },
+  {
+   "id": "2-2",
+   "zone": 1,
+   "name": "Caballetes",
+   "tip": "Los caballetes van al mismo ritmo: súbanse cuando lleguen. Caer fuerte sobre la palanca abre la reja.",
+   "par": 20
+  },
+  {
+   "id": "2-3",
+   "zone": 1,
+   "name": "Papel picado",
+   "tip": "Primero pesados para la placa (4,5); después livianos para el papel (máx 2).",
+   "par": 22
+  },
+  {
+   "id": "2-4",
+   "zone": 1,
+   "name": "Tijeras locas",
+   "tip": "Las tijeras cortan el hilo si pasa cerca. La corriente del ventilador sube a los livianos.",
+   "par": 13
+  },
+  {
+   "id": "2-5",
+   "zone": 1,
+   "name": "La exposición",
+   "tip": "Crucen livianos por el papel. Para subir, uno se queda pesado en el ascensor de la izquierda.",
+   "par": 20
+  },
+  {
+   "id": "3-1",
+   "zone": 2,
+   "name": "Colchonetas",
+   "tip": "La cama elástica te lanza alto. Salta justo al caer en ella para subir aún más.",
+   "par": 10
+  },
+  {
+   "id": "3-2",
+   "zone": 2,
+   "name": "La cinta",
+   "tip": "Las cintas te devuelven hacia las tachuelas: livianos se corre más rápido. La placa pide peso 4,5.",
+   "par": 16
+  },
+  {
+   "id": "3-3",
+   "zone": 2,
+   "name": "Las anillas",
+   "tip": "Aprieta «pegarse» cerca de una anilla para agarrarte. Desde ahí, salta a la siguiente.",
+   "par": 16
+  },
+  {
+   "id": "3-4",
+   "zone": 2,
+   "name": "Muro de escalada",
+   "tip": "Livianos rebotan más alto en la cama elástica (o salta justo al caer). Las tablas se caen al rato.",
+   "par": 18
+  },
+  {
+   "id": "3-5",
+   "zone": 2,
+   "name": "Circuito",
+   "tip": "La cinta te lleva al vacío: aprovecha el impulso para saltar a la anilla. Después, cama elástica a la torre.",
+   "par": 17
+  },
+  {
+   "id": "4-1",
+   "zone": 3,
+   "name": "Silencio, por favor",
+   "tip": "Cuando la bibliotecaria mira, nada de caer fuerte: súbanse sin hacer ruido y bajen cuando cierre los ojos.",
+   "par": 16
+  },
+  {
+   "id": "4-2",
+   "zone": 3,
+   "name": "El carrito",
+   "tip": "Para empujar el carrito hay que pesar 3,6 o más (tira del hilo). Déjenlo sobre la placa para que la reja quede abierta.",
+   "par": 13
+  },
+  {
+   "id": "4-3",
+   "zone": 3,
+   "name": "Montacargas",
+   "tip": "El carrito pesa 6: súbanlo a la plataforma izquierda y la derecha sube con quien pese menos.",
+   "par": 18
+  },
+  {
+   "id": "4-4",
+   "zone": 3,
+   "name": "Estantería alta",
+   "tip": "Las repisas viejas se caen. Si caen mientras la bibliotecaria mira… ¡SHHH! Suban cuando cierre los ojos.",
+   "par": 26
+  },
+  {
+   "id": "4-5",
+   "zone": 3,
+   "name": "Sección prohibida",
+   "tip": "El carrito llena el hueco (que no se oiga: espera a que no mire). Para el último salto, mejor livianos.",
+   "par": 22
+  },
+  {
+   "id": "5-1",
+   "zone": 4,
+   "name": "La fila",
+   "tip": "La cinta de la fila los devuelve. El jugo derramado resbala: frena antes de la sopa.",
+   "par": 12
+  },
+  {
+   "id": "5-2",
+   "zone": 4,
+   "name": "Sopa caliente",
+   "tip": "Las ollas echan vapor por ratos: métanse cuando sube y los lleva arriba. El calor estira el hilo.",
+   "par": 15
+  },
+  {
+   "id": "5-3",
+   "zone": 4,
+   "name": "El congelador",
+   "tip": "El hielo no frena: pegarse sirve de freno. Salten antes del borde; el frío deja el hilo tieso.",
+   "par": 15
+  },
+  {
+   "id": "5-4",
+   "zone": 4,
+   "name": "Bandejas",
+   "tip": "Las bandejas van al ritmo del vapor: desde la segunda, salten a la olla cuando eche vapor y los sube.",
+   "par": 14
+  },
+  {
+   "id": "5-5",
+   "zone": 4,
+   "name": "Hora del almuerzo",
+   "tip": "El carrito de la comida mantiene la placa. La reja abierta deja pasar al vapor que los sube a la salida.",
+   "par": 18
+  },
+  {
+   "id": "6-1",
+   "zone": 5,
+   "name": "Engranajes",
+   "tip": "Súbanse a las ruedas que giran y pasen de una a otra. Arriba a la derecha está la salida.",
+   "par": 16
+  },
+  {
+   "id": "6-2",
+   "zone": 5,
+   "name": "El péndulo",
+   "tip": "El péndulo tumba a quien golpee, salvo que esté pegado. Crucen cuando los dos péndulos se alejen; si viene, ¡péguense!",
+   "par": 18
+  },
+  {
+   "id": "6-3",
+   "zone": 5,
+   "name": "Manecillas",
+   "tip": "Las manecillas giran: súbanse (o péguense) y déjense llevar hasta arriba. Pegado no te resbalas.",
+   "par": 22
+  },
+  {
+   "id": "6-4",
+   "zone": 5,
+   "name": "Campanario",
+   "tip": "Cada tanto la campana suena y empuja a todos lejos: ¡péguense cuando tiemble! Las anillas sirven para cruzar.",
+   "par": 15
+  },
+  {
+   "id": "6-5",
+   "zone": 5,
+   "name": "La cima",
+   "tip": "La prueba final: engranaje, péndulo, manecilla y campana. Péguense a tiempo y salgan juntos por arriba.",
+   "par": 32
+  }
+ ],
+ "logros": [
+  {
+   "id": "alumno",
+   "name": "Alumno aplicado",
+   "desc": "Termina el tutorial",
+   "secret": false
+  },
+  {
+   "id": "primera_caneca",
+   "name": "¡A la caneca!",
+   "desc": "Echa a tu rival a la caneca",
+   "secret": false
+  },
+  {
+   "id": "tirachinas",
+   "name": "Tirachinas",
+   "desc": "Acierta un tirachinas",
+   "secret": false
+  },
+  {
+   "id": "latigazo",
+   "name": "Latigazo",
+   "desc": "Haz un latigazo",
+   "secret": false
+  },
+  {
+   "id": "aplaston",
+   "name": "Aplastón",
+   "desc": "Cae en picada sobre el otro",
+   "secret": false
+  },
+  {
+   "id": "catapulta",
+   "name": "Catapulta",
+   "desc": "Sal volando con la regla del profe",
+   "secret": false
+  },
+  {
+   "id": "salvada",
+   "name": "¡Salvada!",
+   "desc": "Vuelve al pupitre después de quedar colgando",
+   "secret": false
+  },
+  {
+   "id": "doble_salto",
+   "name": "Escupitajo",
+   "desc": "Haz un salto doble",
+   "secret": false
+  },
+  {
+   "id": "pegajoso",
+   "name": "Pegajoso",
+   "desc": "Pégate 10 veces en una partida",
+   "secret": false
+  },
+  {
+   "id": "tijeretazo",
+   "name": "Sin hilo",
+   "desc": "Echa al otro a la caneca con el hilo cortado",
+   "secret": false
+  },
+  {
+   "id": "muerte_subita",
+   "name": "Al timbre",
+   "desc": "Gana una ronda después del timbre",
+   "secret": false
+  },
+  {
+   "id": "peso_pluma",
+   "name": "Peso pluma",
+   "desc": "Gana una ronda pesando menos de 1,6",
+   "secret": false
+  },
+  {
+   "id": "peso_pesado",
+   "name": "Peso pesado",
+   "desc": "Gana una ronda pesando 7 o más",
+   "secret": false
+  },
+  {
+   "id": "perfecto",
+   "name": "Impecable",
+   "desc": "Gana una partida sin perder ni una ronda",
+   "secret": false
+  },
+  {
+   "id": "remontada",
+   "name": "Remontada",
+   "desc": "Gana una partida yendo perdiendo por 2 rondas",
+   "secret": false
+  },
+  {
+   "id": "gana_caneca",
+   "name": "Campeón del pupitre",
+   "desc": "Gana una partida de ¡A la caneca!",
+   "secret": false
+  },
+  {
+   "id": "goloso",
+   "name": "Goloso",
+   "desc": "Recoge 25 chicles en una partida",
+   "secret": false
+  },
+  {
+   "id": "dorado",
+   "name": "Buscador de oro",
+   "desc": "Recoge 5 chicles dorados en una partida",
+   "secret": false
+  },
+  {
+   "id": "gana_chicles",
+   "name": "Bolsillos llenos",
+   "desc": "Gana Atrapa chicles",
+   "secret": false
+  },
+  {
+   "id": "gana_rey",
+   "name": "Rey del salón",
+   "desc": "Gana Rey del borrador",
+   "secret": false
+  },
+  {
+   "id": "rey_absoluto",
+   "name": "Rey absoluto",
+   "desc": "Gana Rey del borrador con el otro por debajo de 5",
+   "secret": false
+  },
+  {
+   "id": "gol",
+   "name": "¡Gol!",
+   "desc": "Mete un gol",
+   "secret": false
+  },
+  {
+   "id": "canonazo",
+   "name": "Cañonazo",
+   "desc": "Mete un gol con tirachinas",
+   "secret": false
+  },
+  {
+   "id": "hat_trick",
+   "name": "Triplete",
+   "desc": "Mete 3 goles en una partida",
+   "secret": false
+  },
+  {
+   "id": "arquero",
+   "name": "Arco en cero",
+   "desc": "Gana Gol de canica sin recibir goles",
+   "secret": false
+  },
+  {
+   "id": "gol_de_oro",
+   "name": "Gol de oro",
+   "desc": "Gana una partida con gol de oro",
+   "secret": false
+  },
+  {
+   "id": "campanero",
+   "name": "Campanero",
+   "desc": "Toca la campana de la torre",
+   "secret": false
+  },
+  {
+   "id": "escalador_veloz",
+   "name": "Ardilla",
+   "desc": "Toca la campana en menos de 15 segundos",
+   "secret": false
+  },
+  {
+   "id": "gana_escalada",
+   "name": "Cima",
+   "desc": "Gana Escalada tramposa",
+   "secret": false
+  },
+  {
+   "id": "fiestero",
+   "name": "Fiestero",
+   "desc": "Juega una partida con la Fiesta encendida",
+   "secret": false
+  },
+  {
+   "id": "todas_sorpresas",
+   "name": "Lo vi todo",
+   "desc": "Ve las 8 sorpresas de la Fiesta",
+   "secret": false
+  },
+  {
+   "id": "turista",
+   "name": "Turista",
+   "desc": "Juega en las 8 arenas",
+   "secret": false
+  },
+  {
+   "id": "nocturno",
+   "name": "Búho",
+   "desc": "Gana una partida de noche",
+   "secret": false
+  },
+  {
+   "id": "vence_novato",
+   "name": "Calentando",
+   "desc": "Gánale a la máquina Novato",
+   "secret": false
+  },
+  {
+   "id": "vence_masticador",
+   "name": "Masticado",
+   "desc": "Gánale a la máquina Masticador",
+   "secret": false
+  },
+  {
+   "id": "vence_leyenda",
+   "name": "Leyenda",
+   "desc": "Gánale a la máquina Leyenda",
+   "secret": false
+  },
+  {
+   "id": "campeon_torneo",
+   "name": "Campeón del torneo",
+   "desc": "Gana un torneo",
+   "secret": false
+  },
+  {
+   "id": "maraton",
+   "name": "Maratón",
+   "desc": "Juega 10 partidas",
+   "secret": false
+  },
+  {
+   "id": "reto_diario",
+   "name": "Reto cumplido",
+   "desc": "Supera un reto del día",
+   "secret": false
+  },
+  {
+   "id": "constante",
+   "name": "Constante",
+   "desc": "Supera el reto del día 3 días seguidos",
+   "secret": false
+  },
+  {
+   "id": "retador",
+   "name": "Retador",
+   "desc": "Supera un reto de técnica",
+   "secret": false
+  },
+  {
+   "id": "medallista",
+   "name": "Medallista",
+   "desc": "Gana oro en 6 retos de técnica",
+   "secret": false
+  },
+  {
+   "id": "maestro",
+   "name": "Maestro del chicle",
+   "desc": "Supera los 12 retos de técnica",
+   "secret": false
+  },
+  {
+   "id": "entrenado",
+   "name": "En forma",
+   "desc": "Llega al nivel 3 en un ejercicio de entrenamiento",
+   "secret": false
+  },
+  {
+   "id": "racha10",
+   "name": "Imparable",
+   "desc": "Haz 10 aciertos seguidos en un ejercicio de entrenamiento",
+   "secret": false
+  },
+  {
+   "id": "atleta",
+   "name": "Atleta del chicle",
+   "desc": "Llega al nivel 3 en los 10 ejercicios de entrenamiento",
+   "secret": false
+  },
+  {
+   "id": "desenchufada",
+   "name": "Desenchufada",
+   "desc": "Derrota a la Aspiradora",
+   "secret": false
+  },
+  {
+   "id": "sin_punta",
+   "name": "Sin punta",
+   "desc": "Derrota al Sacapuntas eléctrico",
+   "secret": false
+  },
+  {
+   "id": "piso_limpio",
+   "name": "Piso limpio",
+   "desc": "Derrota al Aseador",
+   "secret": false
+  },
+  {
+   "id": "atasco",
+   "name": "Atasco de papel",
+   "desc": "Derrota a la Fotocopiadora",
+   "secret": false
+  },
+  {
+   "id": "ding",
+   "name": "¡Ding!",
+   "desc": "Derrota al Microondas",
+   "secret": false
+  },
+  {
+   "id": "medianoche",
+   "name": "Medianoche",
+   "desc": "Derrota al Reloj de la torre",
+   "secret": false
+  },
+  {
+   "id": "primer_dia",
+   "name": "Primer día",
+   "desc": "Sal de la primera sala de la campaña",
+   "secret": false
+  },
+  {
+   "id": "zona_superada",
+   "name": "Zona superada",
+   "desc": "Derrota al jefe de una zona en la campaña",
+   "secret": false
+  },
+  {
+   "id": "fugados",
+   "name": "¡Nos fugamos!",
+   "desc": "Termina la campaña (vence al Reloj en la torre)",
+   "secret": false
+  },
+  {
+   "id": "coleccion",
+   "name": "Coleccionista",
+   "desc": "Junta 50 estrellas en la campaña",
+   "secret": false
+  },
+  {
+   "id": "perfeccion",
+   "name": "Perfeccionistas",
+   "desc": "Junta 100 estrellas en la campaña",
+   "secret": false
+  }
+ ],
+ "accesorios": [
+  {
+   "id": "ninguno",
+   "name": "Sin accesorio",
+   "need": 0,
+   "how": ""
+  },
+  {
+   "id": "lentes",
+   "name": "Lentes",
+   "need": 3,
+   "how": ""
+  },
+  {
+   "id": "gorra",
+   "name": "Gorra",
+   "need": 7,
+   "how": ""
+  },
+  {
+   "id": "mono",
+   "name": "Moño",
+   "need": 12,
+   "how": ""
+  },
+  {
+   "id": "audifonos",
+   "name": "Audífonos",
+   "need": 17,
+   "how": ""
+  },
+  {
+   "id": "bigote",
+   "name": "Bigote",
+   "need": 23,
+   "how": ""
+  },
+  {
+   "id": "corona",
+   "name": "Corona",
+   "need": 30,
+   "how": ""
+  },
+  {
+   "id": "birrete",
+   "name": "Birrete (campaña)",
+   "need": 1000000000,
+   "how": ""
+  },
+  {
+   "id": "vincha",
+   "name": "Vincha deportiva (campaña)",
+   "need": 1000000000,
+   "how": ""
+  },
+  {
+   "id": "chef",
+   "name": "Gorro de chef (campaña)",
+   "need": 1000000000,
+   "how": ""
+  },
+  {
+   "id": "cuernos",
+   "name": "Cuernitos",
+   "need": 1000000000,
+   "how": ""
+  },
+  {
+   "id": "aureola",
+   "name": "Aureola",
+   "need": 1000000000,
+   "how": ""
+  },
+  {
+   "id": "corona_fuego",
+   "name": "Corona de fuego",
+   "need": 1000000000,
+   "how": ""
+  },
+  {
+   "id": "orbita",
+   "name": "Órbita de planetas",
+   "need": 1000000000,
+   "how": ""
+  }
+ ],
+ "retos": [
+  {
+   "id": "saltos",
+   "title": "Primeros saltos",
+   "skill": "Salto",
+   "goal": "Toca las 5 estrellas. Si mantienes saltar, subes más.",
+   "arena": "pupitre",
+   "gold": 8,
+   "silver": 13
+  },
+  {
+   "id": "alto",
+   "title": "Alto vuelo",
+   "skill": "Aflojar",
+   "goal": "Lejos y muy alto: afloja el hilo. Te da más hilo para llegar lejos y, al pesar menos, saltas más. ¡Ojo con las canecas!",
+   "arena": "pupitre",
+   "gold": 10,
+   "silver": 16
+  },
+  {
+   "id": "doble",
+   "title": "Salto doble",
+   "skill": "Salto doble",
+   "goal": "Estas estrellas solo cuentan en el aire después del salto doble: salta otra vez sin tocar el piso.",
+   "arena": "pupitre",
+   "gold": 8,
+   "silver": 13
+  },
+  {
+   "id": "embestida",
+   "title": "Embestida",
+   "skill": "Embestir",
+   "goal": "Choca 3 veces contra el muñeco. Hace falta carrerita: tocarlo despacio no cuenta.",
+   "arena": "gimnasio",
+   "gold": 4,
+   "silver": 7
+  },
+  {
+   "id": "tirachinas",
+   "title": "Tirachinas",
+   "skill": "Tirachinas",
+   "goal": "Pégate, tira hasta estirar el hilo y suelta pegarse: sales disparado hacia el muñeco. Pasa volando por las estrellas.",
+   "arena": "pupitre",
+   "gold": 14,
+   "silver": 24
+  },
+  {
+   "id": "picada",
+   "title": "Picada y aplastón",
+   "skill": "Picada",
+   "goal": "En el aire, mantén pegarse para caer en picada. Toca las estrellas en picada y cáele encima al muñeco.",
+   "arena": "pupitre",
+   "gold": 10,
+   "silver": 16
+  },
+  {
+   "id": "pared",
+   "title": "Pared pegajosa",
+   "skill": "Pegarse",
+   "goal": "Bájate del pupitre y pégate a su costado (aprieta pegarse junto a la pared). Desde ahí, salta para volver arriba.",
+   "arena": "pupitre",
+   "gold": 9,
+   "silver": 15
+  },
+  {
+   "id": "filo",
+   "title": "¡Al filo!",
+   "skill": "Salvarse",
+   "goal": "Empiezas colgando sobre la caneca: tira del hilo para volver al pupitre. Después, sube al estante.",
+   "arena": "pupitre",
+   "gold": 4.5,
+   "silver": 8
+  },
+  {
+   "id": "caneca",
+   "title": "¡A la caneca!",
+   "skill": "Ganar",
+   "goal": "Echa al muñeco a una caneca: embístelo, úsalo de tirachinas, aprovecha el frenazo del bus o cuélgate del borde y tira.",
+   "arena": "bus",
+   "gold": 6,
+   "silver": 11
+  },
+  {
+   "id": "rebotes",
+   "title": "Rebotes",
+   "skill": "Colchonetas",
+   "goal": "Usa las colchonetas: si saltas justo al caer en ellas, rebotas más alto.",
+   "arena": "gimnasio",
+   "gold": 11,
+   "silver": 18
+  },
+  {
+   "id": "contrarreloj",
+   "title": "Contrarreloj",
+   "skill": "Ruta",
+   "goal": "Las estrellas aparecen de a una. Busca la ruta más rápida.",
+   "arena": "pupitre",
+   "gold": 15,
+   "silver": 22
+  },
+  {
+   "id": "final",
+   "title": "Gran final",
+   "skill": "Todo",
+   "goal": "Un poco de todo, en orden: salto, tirachinas, salto doble, pared y picada. Al final, aplasta al muñeco.",
+   "arena": "pupitre",
+   "gold": 18,
+   "silver": 28
+  }
+ ],
+ "entreno": [
+  {
+   "id": "tiro",
+   "title": "Tiro al blanco",
+   "skill": "Tirachinas",
+   "tips": [
+    "Párate en la marca amarilla, pégate y tira hasta que salgan las tres flechas. Suelta: atraviesa el blanco volando.",
+    "Ya sin marca: busca tú desde dónde disparar para pasar por el blanco.",
+    "Blancos más chicos y más corridos: elige bien la distancia y espera la carga completa."
+   ]
+  },
+  {
+   "id": "combo",
+   "title": "Combo aéreo",
+   "skill": "Salto doble + picada",
+   "tips": [
+    "Sin tocar el piso: salta, salto doble por la estrella celeste y luego picada (pegarse en el aire) por la rosada.",
+    "Más arriba y más lejos. Si tocas el piso entre las dos, vuelve a empezar.",
+    "Estrellas chiquitas: el salto doble y la picada tienen que ser exactos."
+   ]
+  },
+  {
+   "id": "aplaston",
+   "title": "Aplastón móvil",
+   "skill": "Picada",
+   "tips": [
+    "El muñeco camina. Salta por encima y mantén pegarse en el aire: picada. ¡Cáele encima!",
+    "Ahora camina más rápido. Calcula dónde va a estar.",
+    "Rápido y a saltos. Usa las barras para caer desde más alto."
+   ]
+  },
+  {
+   "id": "tirachinazo",
+   "title": "Tirachinazo",
+   "skill": "Tirachinas + embestida",
+   "tips": [
+    "Pégate con el hilo tenso, espera las flechas y suéltate: si sales disparado contra el muñeco, es un tirachinazo.",
+    "Ahora el muñeco se mueve: dispárale cuando el hilo apunte hacia él.",
+    "Se mueve más rápido. Tensa el hilo tirando antes de pegarte."
+   ]
+  },
+  {
+   "id": "salvada",
+   "title": "Salvada al filo",
+   "skill": "Salvarse",
+   "tips": [
+    "Cuelgas sobre la caneca: mantén tirar. El hilo te sube por el borde del pupitre.",
+    "Más hondo y más pesado. No sueltes tirar hasta estar arriba.",
+    "Llegas balanceándote y bien abajo: tira sin parar, ¡rápido!"
+   ]
+  },
+  {
+   "id": "defensa",
+   "title": "Aguanta firme",
+   "skill": "Defensa",
+   "tips": [
+    "Te va a embestir junto al borde: pegarse no sirve contra un choque. Sáltalo por encima justo a tiempo… o corre hacia él y choca de frente.",
+    "Ahora a veces salta y te cae en picada: aléjate de abajo. Si te tumba, tira del hilo para salvarte.",
+    "Más pesado y a veces amaga. Tira para pesar más (te empujan menos) y no te dejes engañar."
+   ]
+  },
+  {
+   "id": "remate",
+   "title": "Remate al filo",
+   "skill": "Aflojar",
+   "tips": [
+    "El muñeco cuelga del borde y trata de subir. Mantén aflojar: le das hilo y se cae.",
+    "Tira más seguido. Aflójale y acércate al borde, sin caerte tú.",
+    "Ahora tira sin parar y empiezas más lejos: aflójale y corre hacia el borde, sin caerte tú."
+   ]
+  },
+  {
+   "id": "latigo",
+   "title": "Latigazo",
+   "skill": "Pegarse + tirar",
+   "tips": [
+    "El muñeco va a salir volando. Justo antes, pégate y mantén tirar: cuando el hilo se tense, ¡latigazo!",
+    "No sabes cuándo sale: verás un «!» un momento antes. Si te pegas muy pronto, el chicle se seca.",
+    "Sin aviso y para cualquier lado: reacciona apenas despegue."
+   ]
+  },
+  {
+   "id": "clavado",
+   "title": "Contrarreloj",
+   "skill": "Ganar rápido",
+   "tips": [
+    "Echa al muñeco a una caneca lo más rápido que puedas: embestidas, tirachinas, aplastones…",
+    "Más pesado: se defiende pegándose y tira cuando cuelga.",
+    "Pesado y terco: se pega cuando vas rápido y casi siempre se trata de salvar."
+   ]
+  },
+  {
+   "id": "subita",
+   "title": "Muerte súbita",
+   "skill": "Bajo presión",
+   "tips": [
+    "Una ronda contra la máquina con el timbre ya sonando: el hilo se encoge y el piso empuja a las canecas.",
+    "Máquina Masticador y el piso empuja más fuerte. Pegarse aguanta el empujón.",
+    "Contra la Leyenda, con el empujón al máximo. ¡Suerte!"
+   ]
+  }
+ ],
+ "fiesta": [
+  {
+   "id": "luna",
+   "name": "GRAVEDAD LUNAR",
+   "sub": "Saltos altísimos y caídas lentas"
+  },
+  {
+   "id": "caliente",
+   "name": "CHICLE DERRETIDO",
+   "sub": "El hilo está caliente y estira como loco"
+  },
+  {
+   "id": "congelado",
+   "name": "CHICLE CONGELADO",
+   "sub": "El hilo está tieso: empuja y no cede"
+  },
+  {
+   "id": "jabon",
+   "name": "PISO ENJABONADO",
+   "sub": "Todo resbala: frena con tiempo"
+  },
+  {
+   "id": "gigantes",
+   "name": "GIGANTES",
+   "sub": "Pesados, fuertes y con el hilo cortico"
+  },
+  {
+   "id": "pulgas",
+   "name": "PULGAS",
+   "sub": "Livianitos, saltarines y con hilo largo"
+  },
+  {
+   "id": "tijeras",
+   "name": "TIJERAS LOCAS",
+   "sub": "El hilo se corta a ratos",
+   "not": [
+    "arte"
+   ]
+  },
+  {
+   "id": "ventarron",
+   "name": "VENTARRÓN",
+   "sub": "Ráfagas de lado a lado: ¡pégate!",
+   "not": [
+    "bus",
+    "laboratorio",
+    "torre"
+   ]
+  }
+ ],
+ "modos": {
+  "chicles": {
+   "time": 75,
+   "dunk": 5,
+   "title": "¡ATRAPA CHICLES!"
+  },
+  "rey": {
+   "time": 100,
+   "goal": 20,
+   "dunk": 3,
+   "title": "¡REY DEL BORRADOR!",
+   "sub": "primero a 20"
+  },
+  "gol": {
+   "time": 150,
+   "goal": 5,
+   "dunk": 0,
+   "title": "¡GOL DE CANICA!",
+   "sub": "primero a 5"
+  },
+  "escalada": {
+   "rounds": true,
+   "title": "¡A LA CAMPANA!",
+   "sub": "toca la campana"
+  },
+  "fuga": {
+   "coop": true,
+   "title": "¡A ESCAPAR!",
+   "sub": "suban los dos"
+  },
+  "jefe": {
+   "coop": true,
+   "title": "¡A PELEAR!",
+   "sub": "contra el jefe"
+  },
+  "campana": {
+   "coop": true,
+   "title": "¡A ESCAPAR!",
+   "sub": "salgan los dos"
+  }
+ },
+ "fugaNiveles": 12,
+ "tutorial": [
+  {
+   "title": "Muévete",
+   "goal": "Camina de un lado a otro.",
+   "keys": [
+    "A · D",
+    "J · L"
+   ],
+   "tkeys": "◀ ▶"
+  },
+  {
+   "title": "Salta",
+   "goal": "Salta dos veces. Si mantienes la tecla, saltas más alto.",
+   "keys": [
+    "W",
+    "I"
+   ],
+   "tkeys": "▲"
+  },
+  {
+   "title": "Tira del hilo",
+   "goal": "El chicle del hilo pasa a tu cuerpo: creces y pesas más. Llega a peso 4,5.",
+   "keys": [
+    "mantén E",
+    "mantén O"
+   ],
+   "tkeys": "mantén +"
+  },
+  {
+   "title": "Afloja el hilo",
+   "goal": "Te achicas, corres más rápido y saltas más alto. Baja a peso 1,8.",
+   "keys": [
+    "mantén Q",
+    "mantén U"
+   ],
+   "tkeys": "mantén −"
+  },
+  {
+   "title": "Salto liviano",
+   "goal": "Siendo liviano saltas mucho más alto: súbete a la regla amarilla.",
+   "keys": [
+    "W",
+    "I"
+   ],
+   "tkeys": "▲"
+  },
+  {
+   "title": "Pégate",
+   "goal": "Pégate al piso o a una pared un segundo. El anillo blanco muestra cuánto falta para que el chicle se seque.",
+   "keys": [
+    "mantén S",
+    "mantén K"
+   ],
+   "tkeys": "mantén ●"
+  },
+  {
+   "title": "Tirachinas",
+   "goal": "Pégate y tira hasta estirar el hilo. Luego suelta la tecla de pegarte: ¡sales disparado!",
+   "keys": [
+    "S + E, suelta S",
+    "K + O, suelta K"
+   ],
+   "tkeys": "● y +, suelta ●"
+  },
+  {
+   "title": "Embestida",
+   "goal": "Choca contra el otro con más impulso que él (corriendo, saltando o con el tirachinas) y lo aturdes.",
+   "keys": [
+    "A · D",
+    "J · L"
+   ],
+   "tkeys": "◀ ▶"
+  },
+  {
+   "title": "¡Listos!",
+   "goal": "Para ganar, echa al otro a la caneca. Si alguien cuelga del borde: tirar lo sube y aflojar lo deja caer.",
+   "keys": [
+    "",
+    ""
+   ]
+  }
+ ],
+ "vest": [
+  {
+   "id": "fresa",
+   "slot": "flavor",
+   "rar": "comun",
+   "name": "Fresa",
+   "how": "",
+   "desc": "Un sabor de siempre.",
+   "free": true
+  },
+  {
+   "id": "menta",
+   "slot": "flavor",
+   "rar": "comun",
+   "name": "Menta",
+   "how": "",
+   "desc": "Un sabor de siempre.",
+   "free": true
+  },
+  {
+   "id": "uva",
+   "slot": "flavor",
+   "rar": "comun",
+   "name": "Uva",
+   "how": "",
+   "desc": "Un sabor de siempre.",
+   "free": true
+  },
+  {
+   "id": "limon",
+   "slot": "flavor",
+   "rar": "comun",
+   "name": "Limón",
+   "how": "",
+   "desc": "Un sabor de siempre.",
+   "free": true
+  },
+  {
+   "id": "mango",
+   "slot": "flavor",
+   "rar": "comun",
+   "name": "Mango",
+   "how": "",
+   "desc": "Un sabor de siempre.",
+   "free": true
+  },
+  {
+   "id": "mora",
+   "slot": "flavor",
+   "rar": "comun",
+   "name": "Mora",
+   "how": "",
+   "desc": "Un sabor de siempre.",
+   "free": true
+  },
+  {
+   "id": "kiwi",
+   "slot": "flavor",
+   "rar": "raro",
+   "name": "Kiwi escamado",
+   "how": "Vence a la Aspiradora en la campaña.",
+   "desc": "Escamas verdes que brillan cuando se mueve.",
+   "free": false
+  },
+  {
+   "id": "maracuya",
+   "slot": "flavor",
+   "rar": "raro",
+   "name": "Maracuyá atigrado",
+   "how": "Gana 10 partidas.",
+   "desc": "Piel de tigre con manchas de jaguar.",
+   "free": false
+  },
+  {
+   "id": "algodon",
+   "slot": "flavor",
+   "rar": "raro",
+   "name": "Algodón",
+   "how": "Vence al Sacapuntas eléctrico en la campaña.",
+   "desc": "Premio de la zona de Arte.",
+   "free": false
+  },
+  {
+   "id": "cola",
+   "slot": "flavor",
+   "rar": "raro",
+   "name": "Cola",
+   "how": "Vence a la Fotocopiadora en la campaña.",
+   "desc": "Premio de la Biblioteca.",
+   "free": false
+  },
+  {
+   "id": "mora_runa",
+   "slot": "flavor",
+   "rar": "epico",
+   "name": "Mora rúnica",
+   "how": "Vence al Sacapuntas eléctrico en la campaña.",
+   "desc": "Runas que laten con luz violeta.",
+   "free": false
+  },
+  {
+   "id": "menta_polar",
+   "slot": "flavor",
+   "rar": "epico",
+   "name": "Menta polar",
+   "how": "Vence al Aseador en la campaña.",
+   "desc": "Cristal de hielo tallado que destella.",
+   "free": false
+  },
+  {
+   "id": "boreal",
+   "slot": "flavor",
+   "rar": "epico",
+   "name": "Arándano boreal",
+   "how": "Vence a la Fotocopiadora en la campaña.",
+   "desc": "Una aurora boreal moviéndose adentro.",
+   "free": false
+  },
+  {
+   "id": "uva_electrica",
+   "slot": "flavor",
+   "rar": "epico",
+   "name": "Uva eléctrica",
+   "how": "Vence a 3 jefes en el modo Jefes.",
+   "desc": "Nubes de tormenta con relámpagos, y rayos alrededor.",
+   "free": false
+  },
+  {
+   "id": "oro",
+   "slot": "flavor",
+   "rar": "epico",
+   "name": "Oro",
+   "how": "Vence al Reloj de la torre en la campaña.",
+   "desc": "El premio de la Torre del Reloj.",
+   "free": false
+  },
+  {
+   "id": "chile",
+   "slot": "flavor",
+   "rar": "legendario",
+   "name": "Chile de lava",
+   "how": "Vence al Microondas en la campaña.",
+   "desc": "Roca de lava con grietas vivas, aura de brasas y estela de fuego.",
+   "free": false
+  },
+  {
+   "id": "fatuo",
+   "slot": "flavor",
+   "rar": "legendario",
+   "name": "Fuego fatuo",
+   "how": "Consigue 30 logros (cualquier jugador).",
+   "desc": "Llamas azules por dentro, aura de fuego fatuo y estela de escarcha.",
+   "free": false
+  },
+  {
+   "id": "dragon",
+   "slot": "flavor",
+   "rar": "legendario",
+   "name": "Fruta del dragón",
+   "how": "Vence a los 6 jefes en el modo Jefes.",
+   "desc": "Escamas de jade y un dragón espíritu que lo rodea.",
+   "free": false
+  },
+  {
+   "id": "galaxia",
+   "slot": "flavor",
+   "rar": "mitico",
+   "name": "Chicle galáctico",
+   "how": "Vence al Reloj de la torre (el final) en la campaña.",
+   "desc": "Una galaxia entera adentro, aura con planetas y estela de cometa.",
+   "free": false
+  },
+  {
+   "id": "agujero",
+   "slot": "flavor",
+   "rar": "mitico",
+   "name": "Agujero negro",
+   "how": "Junta 100 estrellas en la campaña.",
+   "desc": "Negro de agujero negro con su disco de luz girando y estela de sombra.",
+   "free": false
+  },
+  {
+   "id": "holo",
+   "slot": "flavor",
+   "rar": "mitico",
+   "name": "Holográfico",
+   "how": "Consigue 45 logros (cualquier jugador).",
+   "desc": "Holográfico que cambia de color, cristales de arcoíris y estela de arcoíris.",
+   "free": false
+  },
+  {
+   "id": "acc.ninguno",
+   "slot": "acc",
+   "rar": "comun",
+   "name": "Sin accesorio",
+   "how": "",
+   "desc": "Sin nada en la cabeza.",
+   "free": true
+  },
+  {
+   "id": "acc.lentes",
+   "slot": "acc",
+   "rar": "comun",
+   "name": "Lentes",
+   "how": "Consigue 3 logros (cualquier jugador).",
+   "desc": "Consigue 3 logros (cualquier jugador).",
+   "free": false
+  },
+  {
+   "id": "acc.gorra",
+   "slot": "acc",
+   "rar": "comun",
+   "name": "Gorra",
+   "how": "Consigue 7 logros (cualquier jugador).",
+   "desc": "Consigue 7 logros (cualquier jugador).",
+   "free": false
+  },
+  {
+   "id": "acc.mono",
+   "slot": "acc",
+   "rar": "comun",
+   "name": "Moño",
+   "how": "Consigue 12 logros (cualquier jugador).",
+   "desc": "Consigue 12 logros (cualquier jugador).",
+   "free": false
+  },
+  {
+   "id": "acc.audifonos",
+   "slot": "acc",
+   "rar": "raro",
+   "name": "Audífonos",
+   "how": "Consigue 17 logros (cualquier jugador).",
+   "desc": "Consigue 17 logros (cualquier jugador).",
+   "free": false
+  },
+  {
+   "id": "acc.bigote",
+   "slot": "acc",
+   "rar": "raro",
+   "name": "Bigote",
+   "how": "Consigue 23 logros (cualquier jugador).",
+   "desc": "Consigue 23 logros (cualquier jugador).",
+   "free": false
+  },
+  {
+   "id": "acc.corona",
+   "slot": "acc",
+   "rar": "epico",
+   "name": "Corona",
+   "how": "Consigue 30 logros (cualquier jugador).",
+   "desc": "Consigue 30 logros (cualquier jugador).",
+   "free": false
+  },
+  {
+   "id": "acc.birrete",
+   "slot": "acc",
+   "rar": "raro",
+   "name": "Birrete",
+   "how": "Vence a la Aspiradora en la campaña.",
+   "desc": "Vence a la Aspiradora en la campaña.",
+   "free": false
+  },
+  {
+   "id": "acc.vincha",
+   "slot": "acc",
+   "rar": "raro",
+   "name": "Vincha deportiva",
+   "how": "Vence al Aseador en la campaña.",
+   "desc": "Vence al Aseador en la campaña.",
+   "free": false
+  },
+  {
+   "id": "acc.chef",
+   "slot": "acc",
+   "rar": "raro",
+   "name": "Gorro de chef",
+   "how": "Vence al Microondas en la campaña.",
+   "desc": "Vence al Microondas en la campaña.",
+   "free": false
+  },
+  {
+   "id": "acc.cuernos",
+   "slot": "acc",
+   "rar": "raro",
+   "name": "Cuernitos",
+   "how": "Gana 25 partidas.",
+   "desc": "Cuernitos de diablillo.",
+   "free": false
+  },
+  {
+   "id": "acc.aureola",
+   "slot": "acc",
+   "rar": "epico",
+   "name": "Aureola",
+   "how": "Gana medalla de oro en 5 retos de técnica.",
+   "desc": "Aureola de luz que flota.",
+   "free": false
+  },
+  {
+   "id": "acc.corona_fuego",
+   "slot": "acc",
+   "rar": "legendario",
+   "name": "Corona de fuego",
+   "how": "Vence al Reloj en el modo Jefes.",
+   "desc": "Corona de llamas vivas.",
+   "free": false
+  },
+  {
+   "id": "acc.orbita",
+   "slot": "acc",
+   "rar": "mitico",
+   "name": "Órbita de planetas",
+   "how": "Gana 100 partidas.",
+   "desc": "Tres planetas que le dan la vuelta a la cabeza.",
+   "free": false
+  }
+ ],
+ "teclas": [
+  {
+   "left": [
+    "KeyA"
+   ],
+   "right": [
+    "KeyD"
+   ],
+   "jump": [
+    "KeyW"
+   ],
+   "stick": [
+    "KeyS"
+   ],
+   "pull": [
+    "KeyE"
+   ],
+   "release": [
+    "KeyQ"
+   ]
+  },
+  {
+   "left": [
+    "KeyJ",
+    "Numpad4"
+   ],
+   "right": [
+    "KeyL",
+    "Numpad6"
+   ],
+   "jump": [
+    "KeyI",
+    "Numpad8"
+   ],
+   "stick": [
+    "KeyK",
+    "Numpad5"
+   ],
+   "pull": [
+    "KeyO",
+    "Numpad9"
+   ],
+   "release": [
+    "KeyU",
+    "Numpad7"
+   ]
+  }
+ ],
+ "phys": {
+  "g": 2200,
+  "vmax": 480,
+  "accG": 4400,
+  "accA": 3000,
+  "fric": 2100,
+  "fricStun": 600,
+  "jumpV": 1010,
+  "coyote": 0.1,
+  "buffer": 0.13,
+  "grip": 2.25,
+  "drain": 0.35714285714285715,
+  "recharge": 0.5263157894736842,
+  "stickMin": 0.3,
+  "pullRate": 1.45,
+  "releaseRate": 1.9,
+  "minBody": 1,
+  "maxBody": 9.5,
+  "unit": 100,
+  "minRope": 0.6,
+  "maxRope": 8,
+  "ramSpeed": 440,
+  "ramRatio": 1.2,
+  "stun": 0.6,
+  "maxV": 3200,
+  "ropeBodies": 1.3,
+  "stickReach": 20,
+  "slingReady": 0.35,
+  "airJumpCost": 0.3,
+  "airJumpF": 0.8
+ },
+ "comoSeJuega": "Cómo jugar\n        \n          \n            Fresa (jugador 1)\n            \n              QaflojarWsaltarEtirar\n              AizquierdaSpegarseDderecha\n            \n          \n          \n            Menta (jugador 2)\n            \n              UaflojarIsaltarOtirar\n              JizquierdaKpegarseLderecha\n            \n            También sirve el teclado numérico: 7 8 9 / 4 5 6.\n          \n          \n            +Tirar recoge hilo dentro de ti: creces, pesas más, empujas más fuerte y es difícil arrastrarte.\n            −Aflojar suelta hilo: te achicas, corres más rápido y saltas hasta el triple de alto.\n            SPegarse (mantener) te ancla al piso, a una pared o al techo. El chicle se seca en unos segundos: mira el anillo.\n            !Embestida: corre hacia el otro y choca con más impulso: lo tumbas. Tirachinas: pégate con el hilo tenso, espera las tres flechas y suéltate.\n            ↑Salto doble: salta otra vez en el aire; escupes un poquito de chicle al hilo.\n            ↓En el aire, «pegarse» agarra la pared o el techo cercano; si no hay nada, haces una picada. Cae encima del otro: ¡aplastón!\n          \n        \n        Mandos: A saltar · B pegarse · gatillo derecho tirar · gatillo izquierdo aflojar · Esc o Start para pausar\n        \n          Tutorial en pareja\n          Tutorial solo\n          Retos de técnica\n          Entrenamiento avanzado\n          Entendido"
+}
