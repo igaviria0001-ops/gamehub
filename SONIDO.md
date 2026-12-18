@@ -27,3 +27,6 @@
 ## Pendiente / ideas
 - Lo que Ignacio diga al escucharlo (Claude no puede oír: todo se midió con análisis). Perillas fáciles: `MIX` (volumen y sala por instrumento) y la ganancia general de la música en `bus()` de `11g-orquesta.js`; `PERFIL` en `tools/voces.py`.
 - Los Mundos 1 y 2 no tienen frases habladas (no las tenían antes). Rugidos propios por jefe: idea para después.
+
+## Bitácora
+- **18 dic 2026, 10:40 · música entrecortada (arreglado).** Ignacio notó que a veces la música se entrecortaba. Causa medida (`/tmp/diag.js`, celular lento simulado): la música se agendaba solo 0,12 s adelante y cualquier cuadro lento del juego la dejaba atrás (141 de 557 notas tarde contra Medusa); además cada frase y cada grito creaba su propia reverberación. Arreglo: agenda 0,35 s adelante y, si el juego se traba más, salta lo perdido; instrumentos preparados al elegir el tema y decodificados en pedacitos de ~5 ms; una sola sala y un solo eco para todas las voces; tope de notas contado por la hora en que termina cada nota. Resultado: 0–6 notas tarde (antes 141) aun con cuadros de 1 s, y ~50–65 notas a la vez (tope 128).
