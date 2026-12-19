@@ -20,6 +20,7 @@ run vtgModos env VIEW=$V node test/netvtgmodos.js
 run babel node test/netbabel.js
 run babelMovil env MOB=1 node test/netbabel.js
 run torneo node test/nettour.js
+run torneoTodos node test/nettour-todos.js
 run elegir node test/netelige.js
 run elegirVtg env VIEW=640x360 G=vertigo node test/netelige.js
 run elegirTyA env G=tira-y-afloja node test/netelige.js

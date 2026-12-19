@@ -338,7 +338,7 @@ mark { background: color-mix(in srgb, var(--jc, var(--gh)) 30%, transparent); co
 <script>
 /* Wiki de GameHub — página de una sola hoja: inicio, portada de cada juego, artículos, buscador y vistas previas. */
 (() => {
-  const VER = '81c2013618';
+  const VER = 'c96df29d7b';
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const main = $('#contenido'), riel = $('#riel');

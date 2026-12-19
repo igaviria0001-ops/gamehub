@@ -335,6 +335,10 @@ main { position: relative; flex: 1; min-height: 0; }
 .pl .av { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font: 400 15px/1 var(--display); color: #120c20; flex: none; }
 .pl b { font-size: 17px; font-weight: 900; }
 .pl small { display: block; font-size: 11.5px; color: var(--mute); font-weight: 800; }
+.vs.vsn { gap: 8px; margin-bottom: 10px; }
+.vs.vsn .pl { padding: 6px 12px 6px 6px; }
+.vs.vsn .pl .av { width: 32px; height: 32px; font-size: 13px; }
+.vs.vsn .pl b { font-size: 15px; }
 .vs .x { font: 400 22px/1 var(--display); background: var(--cosmic); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .evkeys { font-size: 12.5px; color: rgba(255,255,255,.75); line-height: 1.5; }
 .evkeys b { color: #fff; }
@@ -802,6 +806,9 @@ const LEN_IDX = { corta: 0, normal: 1, larga: 2 };
    · rey: rey de la pista — el que gana se queda; el primero en llegar a X victorias gana.
    Cada cruce se juega en «pruebas»: una partida de un juego, en un modo y un escenario.
    La prueba se sortea justo antes de jugarla, según el banco de juegos y las reglas.
+   De a varios (torneo en línea con 3 o más): cada prueba la juegan todos los que quepan en el
+   juego (o los que diga la regla «jugadores por prueba»). Los cruces pasan a ser grupos: fechas
+   de la liga, grupos de la eliminatoria (pasa la mitad de arriba) y el rey contra la fila.
    ========================================================================= */
 const Torneo = (() => {
   const rnd = n => Math.floor(Math.random() * n);
@@ -818,8 +825,19 @@ const Torneo = (() => {
       matches: [], events: [], cur: null, done: false, champion: null, podium: [], last: { game: null, map: {}, mode: {} },
       stats: {}, king: null, queue: [], kingWins: {},
     };
-    const ids = shuffle(T.players.map(p => p.id)), R = T.rules;
+    if (cfg.online) T.online = true;
+    const ids = shuffle(T.players.map(p => p.id)), R = T.rules, G = T.group = groupSize(T);
     if (T.format === 'serie') T.matches.push(match(T, ids[0], ids[1], R.bestOf, 'Serie'));
+    else if (G && T.format === 'liga') {
+      // fechas de a G: si no caben todos, descansan por turnos (cada uno descansa las mismas veces)
+      const n = ids.length, sit = n - G;
+      for (let leg = 0; leg < R.legs; leg++) for (let r = 0; r < n; r++) {
+        const k = leg * n + r, out = new Set(); for (let j = 0; j < sit; j++) out.add((r * sit + j) % n);
+        let ps = ids.filter((_, i) => !out.has(i)); const rot = k % ps.length; ps = ps.slice(rot).concat(ps.slice(0, rot));
+        T.matches.push(match(T, ps[0], ps[1], R.bestOf, 'Fecha ' + (k + 1), { round: k, ps }));
+      }
+      if (R.final) T.matches.push(match(T, null, null, R.final, 'Final', { final: true, fsize: Math.max(2, Math.min(G, n - 1)) }));
+    } else if (G && T.format === 'elim') heats(T, ids, 0);
     else if (T.format === 'liga') {
       const L = ids.slice(); if (L.length % 2) L.push(null);
       const n = L.length, rounds = [];
@@ -851,10 +869,49 @@ const Torneo = (() => {
       resolve(T);
     } else if (T.format === 'rey') {
       T.queue = ids.slice(1); T.king = ids[0]; T.players.forEach(p => { T.kingWins[p.id] = 0; });
-      T.matches.push(match(T, T.king, T.queue[0], 1, 'Desafío 1', { rey: true }));
+      T.matches.push(G ? reyMatch(T, 1) : match(T, T.king, T.queue[0], 1, 'Desafío 1', { rey: true }));
     }
     T.players.forEach(p => { T.stats[p.id] = { w: 0, l: 0, d: 0, pts: 0, played: 0, mw: 0, ml: 0, md: 0, games: {} }; });
     return T;
+  }
+  // ---------- de a varios ----------
+  // cuántos caben en un juego y modo en línea (local siempre son 2)
+  function seatsFor(g, mode) { const N = g && g.net; if (!N) return 2; let s = N.seats || 2; const x = (N.extra || []).find(e => e.id === mode); if (x && x.seats) s = x.seats; if (N.max && N.max[mode]) s = Math.min(s, N.max[mode]); return s; }
+  function poolMax(T) { let s = 2; for (const g of GAMES) { const P = T.pool[g.id]; if (P && P.on) for (const M of g.modes) if (P.modes[M.id]) s = Math.max(s, seatsFor(g, M.id)); } return s; }
+  // jugadores por prueba: 0 = duelos (como siempre: local, serie, 2 jugadores o la regla «de a dos»)
+  function groupSize(T) {
+    const n = T.players.length; if (!T.online || T.format === 'serie' || n < 3) return 0;
+    const s = T.rules.size == null ? 'max' : String(T.rules.size), cap = s === 'max' ? poolMax(T) : +s || 2;
+    return cap >= 3 ? Math.min(cap, n) : 0;
+  }
+  // puntos de la liga según el puesto: 1.º gana, último pierde, los del medio en escalera (empate total = empate)
+  const posPts = (T, pos, size, tiedAll) => { const R = T.rules; return tiedAll ? R.ptsD : pos === 0 ? R.ptsW : pos >= size - 1 ? R.ptsL : Math.max(R.ptsL, Math.min(R.ptsW - 1, size - 1 - pos)); };
+  // ordena por puestos; los que empatan quedan juntos en el mismo grupo
+  function groupsBy(ids, key) {
+    const s = ids.slice().sort((a, b) => { const A = key(a), B = key(b); for (let i = 0; i < A.length; i++) if (A[i] !== B[i]) return B[i] - A[i]; return 0; });
+    const out = []; for (const id of s) { const L = out[out.length - 1]; if (L && key(L[0]).join() === key(id).join()) L.push(id); else out.push([id]); } return out;
+  }
+  // eliminatoria de a varios: grupos de hasta G; pasa la mitad de arriba de cada grupo; cuando quedan G o menos, la final
+  function heats(T, ids, round) {
+    const G = T.group, R = T.rules, n = ids.length;
+    if (n <= G) { T.matches.push(match(T, ids[0], ids[1], R.finalBestOf || R.bestOf, 'Final', { round, ps: ids.slice() })); return; }
+    const h = Math.ceil(n / G), size = Math.floor(n / h), extra = n % h; let i = 0;
+    for (let k = 0; k < h; k++) { const sz = size + (k < extra ? 1 : 0), ps = ids.slice(i, i + sz); i += sz;
+      T.matches.push(match(T, ps[0], ps[1], R.bestOf, `Ronda ${round + 1} · grupo ${'ABCDEFGH'[k]}`, { round, ps, heat: true, adv: Math.ceil(sz / 2) })); }
+  }
+  // rey de la pista de a varios: el rey contra los primeros de la fila
+  function reyMatch(T, k) { const ps = [T.king].concat(T.queue.slice(0, T.group - 1)); return match(T, ps[0], ps[1], 1, 'Desafío ' + k, { rey: true, ps }); }
+  // quiénes juegan esta prueba: todos los del grupo que quepan en el juego; si no caben, juegan los que menos han jugado
+  function seat(T, ev, m, g, mode) {
+    const cap = Math.min(seatsFor(g, mode), m.ps.length), idx = m.events.indexOf(ev.id), k = idx >= 0 ? idx : m.events.length;
+    let ps = m.ps.slice();
+    if (cap < ps.length) {
+      if (m.rey) ps = ps.slice(0, cap);
+      else { const pl = id => (m.played && m.played[id]) || 0, r = {}; ps.forEach(id => { r[id] = Math.random(); });
+        const keep = ps.slice().sort((a, b) => pl(a) - pl(b) || T.stats[a].played - T.stats[b].played || r[a] - r[b]).slice(0, cap); ps = ps.filter(id => keep.includes(id)); }
+    }
+    if (!m.rey) { const rot = k % ps.length; ps = ps.slice(rot).concat(ps.slice(0, rot)); }
+    ev.ps = ps; ev.j1 = ps[0]; ev.j2 = ps[1]; ev.wait = m.ps.filter(id => !ps.includes(id));
   }
   function roundName(r, total) { const left = total - r; return left === 1 ? 'Final' : left === 2 ? 'Semifinal' : left === 3 ? 'Cuartos de final' : left === 4 ? 'Octavos de final' : 'Ronda ' + (r + 1); }
   // id de cruce sin repetir (las llaves se arman de a varios antes de guardarse: el número solo no bastaba y, muy de vez en
@@ -865,6 +922,19 @@ const Torneo = (() => {
   // llena los cruces que dependen de otros (eliminatoria y final de la liga)
   function resolve(T) {
     const byId = id => T.matches.find(m => m.id === id);
+    if (T.group) {
+      const fin = T.matches.find(m => m.final);
+      if (T.format === 'liga' && fin && !fin.ps && T.matches.filter(x => !x.final).every(x => x.done)) { const ps = standings(T).map(r => r.id).slice(0, fin.fsize || 2); fin.ps = ps; fin.a = ps[0]; fin.b = ps[1]; }
+      if (T.format === 'elim') {
+        const last = Math.max(...T.matches.map(m => m.round)), cur = T.matches.filter(m => m.round === last);
+        if (cur.length && cur.every(m => m.done) && !cur.some(m => m.stage === 'Final')) {
+          const lists = cur.map(m => m.order.flat().slice(0, m.adv)), adv = [];
+          for (let i = 0; lists.some(l => l[i]); i++) lists.forEach(l => { if (l[i]) adv.push(l[i]); });
+          heats(T, adv, last + 1);
+        }
+      }
+      return;
+    }
     for (const m of T.matches) {
       if (m.from && (!m.a || !m.b)) { const A = byId(m.from[0]), B = byId(m.from[1]); if (A.done && !m.a) m.a = A.winner; if (B.done && !m.b) m.b = B.winner; }
       if (m.fromL && (!m.a || !m.b)) { const A = byId(m.fromL[0]), B = byId(m.fromL[1]); if (A.done && !m.a) m.a = A.a === A.winner ? A.b : A.a; if (B.done && !m.b) m.b = B.a === B.winner ? B.b : B.a; }
@@ -900,12 +970,13 @@ const Torneo = (() => {
       if ((R.order === 'pierde' || R.order === 'turnos') && games.length > 1) {
         ev.status = 'choose'; ev.chooser = chooser(T, m); T.events.push(ev); m.events.push(ev.id); T.cur = ev.id; return ev;
       }
-      g = chooseGame(T, games);
+      g = chooseGame(T, games, m);
     }
     fill(T, ev, g); T.events.push(ev); m.events.push(ev.id); T.cur = ev.id;
     return ev;
   }
   function chooser(T, m) {
+    if (m.ps) { if (T.rules.order === 'turnos') return m.ps[m.events.length % m.ps.length]; const sc = id => (m.wins[id] || 0) * 1000 + (T.stats[id].pts || 0), lo = Math.min(...m.ps.map(sc)); return pick(m.ps.filter(id => sc(id) === lo)); }
     if (T.rules.order === 'turnos') return m.events.length % 2 === 0 ? m.a : m.b;
     const wa = m.wins[m.a] || 0, wb = m.wins[m.b] || 0;
     if (wa !== wb) return wa < wb ? m.a : m.b;
@@ -915,10 +986,12 @@ const Torneo = (() => {
     if (sa.pts !== sb.pts) return sa.pts < sb.pts ? m.a : m.b;
     return Math.random() < 0.5 ? m.a : m.b;
   }
-  function chooseGame(T, games) {
+  function chooseGame(T, games, m) {
     const R = T.rules, last = T.last.game;
     if (R.order === 'rotar') { const order = GAMES.filter(g => games.includes(g)), i = order.findIndex(g => g.id === last); return order[(i + 1) % order.length]; }
     let pool = games; if (R.noRepeat && games.length > 1 && last) pool = games.filter(g => g.id !== last);
+    // de a varios: casi siempre un juego donde quepan todos; los de menos puestos salen de vez en cuando
+    if (m && m.ps && m.ps.length > 2) { const fit = pool.filter(g => enabledModes(T, g).some(M => seatsFor(g, M.id) >= m.ps.length)); if (fit.length && fit.length < pool.length && Math.random() < 0.8) pool = fit; }
     return pick(pool);
   }
   function enabledModes(T, g) { const P = T.pool[g.id]; return g.modes.filter(m => P.modes[m.id] && enabledMaps(T, g, m.id).length); }
@@ -927,6 +1000,8 @@ const Torneo = (() => {
   function fill(T, ev, g) {
     const P = T.pool[g.id], R = T.rules, modes = enabledModes(T, g);
     let mpool = modes; const lm = T.last.mode[g.id]; if (modes.length > 1 && lm) mpool = modes.filter(m => m.id !== lm);
+    const mt = T.matches.find(x => x.id === ev.match);
+    if (mt && mt.ps && mt.ps.length > 2) { const fit = mpool.filter(x => seatsFor(g, x.id) >= mt.ps.length); if (fit.length && fit.length < mpool.length && Math.random() < 0.85) mpool = fit; }
     const M = pick(mpool);
     const maps = enabledMaps(T, g, M.id); let pool = maps; const lmap = T.last.map[g.id];
     if (R.noRepeatMap && maps.length > 1 && lmap) pool = maps.filter(([id]) => id !== lmap);
@@ -934,6 +1009,7 @@ const Torneo = (() => {
     ev.game = g.id; ev.mode = M.id; ev.map = map; ev.status = 'ready';
     ev.rounds = M.len ? M.len[LEN_IDX[P.len || 'normal']] : null;
     ev.opts = Object.assign({}, P.opts || {});
+    if (mt && mt.ps) seat(T, ev, mt, g, M.id);
   }
   // otra vez el sorteo (mismo cruce, misma prueba)
   function reroll(T, sameGame) {
@@ -947,9 +1023,11 @@ const Torneo = (() => {
 
   // ---------- resultado de una prueba ----------
   // w = id del jugador que ganó, o 'draw'
-  function record(T, evId, w, info) {
+  // order (de a varios) = puestos: [[id del 1.º], [los que empataron 2.º…], …]
+  function record(T, evId, w, info, order) {
     const ev = T.events.find(e => e.id === evId); if (!ev || ev.status === 'done') return null;
     const m = T.matches.find(x => x.id === ev.match);
+    if (ev.ps && m.ps) return recordGroup(T, ev, m, w, info, order);
     ev.status = 'done'; ev.winner = w; ev.at = Date.now(); ev.info = info || null;
     T.last.game = ev.game; T.last.map[ev.game] = ev.map; T.last.mode[ev.game] = ev.mode;
     const sa = T.stats[m.a], sb = T.stats[m.b];
@@ -991,8 +1069,56 @@ const Torneo = (() => {
     resolve(T);
     if (T.format === 'liga' && T.matches.every(x => x.done)) { const fin = T.matches.find(x => x.final); return finish(T, fin ? fin.winner : standings(T)[0].id, fin); }
   }
+  function recordGroup(T, ev, m, w, info, order) {
+    const ps = ev.ps;
+    if (!Array.isArray(order) || !order.length) order = w && w !== 'draw' && ps.includes(w) ? [[w], ps.filter(id => id !== w)] : [ps.slice()];
+    const seen = new Set(); order = order.map(l => (Array.isArray(l) ? l : [l]).filter(id => ps.includes(id) && !seen.has(id) && seen.add(id))).filter(l => l.length);
+    const rest = ps.filter(id => !seen.has(id)); if (rest.length) order.push(rest);
+    w = order[0].length === 1 ? order[0][0] : 'draw';
+    ev.status = 'done'; ev.winner = w; ev.order = order; ev.at = Date.now(); ev.info = info || null;
+    T.last.game = ev.game; T.last.map[ev.game] = ev.map; T.last.mode[ev.game] = ev.mode;
+    m.played = m.played || {}; m.mp = m.mp || {};
+    let pos = 0;
+    order.forEach(l => { l.forEach(id => { const s = T.stats[id]; s.played++; s.games[ev.game] = s.games[ev.game] || { w: 0, p: 0 }; s.games[ev.game].p++;
+      m.played[id] = (m.played[id] || 0) + 1; m.mp[id] = (m.mp[id] || 0) + (ps.length - 1 - pos);
+      if (w === 'draw' && pos === 0) s.d++; else if (id === w) { s.w++; s.games[ev.game].w++; } else s.l++; }); pos += l.length; });
+    if (w === 'draw') m.draws++; else m.wins[w] = (m.wins[w] || 0) + 1;
+    T.cur = null;
+    settleGroup(T, m, ev, w);
+    return ev;
+  }
+  function settleGroup(T, m, ev, w) {
+    const R = T.rules;
+    if (T.format === 'rey') {
+      const king = T.king, ord = ev.order.flat(), nk = w !== 'draw' ? w : king;
+      if (w !== 'draw') T.kingWins[w] = (T.kingWins[w] || 0) + 1;
+      m.done = true; m.winner = w === 'draw' ? null : w; m.order = ev.order;
+      // los que jugaron y no quedaron de rey van al final de la fila, en el orden en que terminaron
+      T.queue = T.queue.filter(id => !ord.includes(id)).concat(ord.filter(id => id !== nk));
+      if (nk === king) T.stats[king].streak = (T.stats[king].streak || 0) + (w === 'draw' ? 0 : 1); else { T.stats[king].streak = 0; T.stats[nk].streak = 1; }
+      T.king = nk; T.players.forEach(p => { T.stats[p.id].pts = T.kingWins[p.id] || 0; });
+      const champ = T.players.find(p => (T.kingWins[p.id] || 0) >= R.kingGoal);
+      if (champ) return finish(T, champ.id);
+      T.matches.push(reyMatch(T, T.matches.length + 1));
+      return;
+    }
+    // el grupo se decide cuando alguien llega a las victorias que pide (o en la liga de una prueba, a la primera),
+    // pero solo cuando ya jugaron todos los del grupo (si un juego era de menos puestos, falta el que esperó)
+    const played = m.events.length, all = m.ps.every(id => m.played[id]), top = Math.max(0, ...m.ps.map(id => m.wins[id] || 0));
+    const ok = top >= need(m.bestOf) || played >= m.bestOf + 2 || T.format === 'liga' && !m.final && m.bestOf === 1;
+    if (!(all && ok) && played < m.bestOf + 5) return;
+    m.order = groupsBy(m.ps, id => [m.wins[id] || 0, m.mp[id] || 0]);
+    m.done = true; m.winner = m.order[0].length === 1 ? m.order[0][0] : null;
+    const tied = m.order.length === 1; let pos = 0;
+    m.order.forEach(l => { l.forEach(id => { const s = T.stats[id]; if (pos === 0 && !m.winner) s.md++; else if (id === m.winner) s.mw++; else s.ml++;
+      if (T.format === 'liga' && !m.final) s.pts += posPts(T, pos, m.ps.length, tied); }); pos += l.length; });
+    if (T.format === 'elim' && m.stage === 'Final') return finish(T, m.winner || m.order[0][0], m);
+    resolve(T);
+    if (T.format === 'liga' && T.matches.every(x => x.done)) { const fin = T.matches.find(x => x.final); return finish(T, fin ? fin.winner || fin.order[0][0] : standings(T)[0].id, fin); }
+  }
   function finish(T, champId, finalMatch) {
     T.done = true; T.champion = champId; T.cur = null; T.ended = Date.now();
+    if (T.group && T.format !== 'rey') { const fo = finalMatch && finalMatch.order ? finalMatch.order.flat() : [], st = standings(T).map(r => r.id); T.podium = fo.concat(st.filter(id => !fo.includes(id))).slice(0, 3); if (T.podium[0] !== champId) T.podium = [champId].concat(T.podium.filter(id => id !== champId)).slice(0, 3); return; }
     if (T.format === 'liga') { const st = standings(T).map(r => r.id); if (finalMatch && finalMatch.winner) { const ru = finalMatch.a === champId ? finalMatch.b : finalMatch.a; T.podium = [champId, ru].concat(st.filter(id => id !== champId && id !== ru)).slice(0, 3); } else T.podium = st.slice(0, 3); }
     else if (T.format === 'elim') { const fm = finalMatch || T.matches.find(m => m.stage === 'Final'), third = T.matches.find(m => m.third); T.podium = [champId, fm ? (fm.a === champId ? fm.b : fm.a) : null, third && third.done ? third.winner : null].filter(Boolean); }
     else if (T.format === 'rey') T.podium = standings(T).map(r => r.id).slice(0, 3);
@@ -1000,6 +1126,7 @@ const Torneo = (() => {
   }
   // un resultado manual se puede corregir mientras sea el último que se anotó
   function undo(T) {
+    if (T.group) return false;
     const done = T.events.filter(e => e.status === 'done'); if (!done.length || T.format === 'rey' || T.format === 'elim') return false;
     const ev = done[done.length - 1], m = T.matches.find(x => x.id === ev.match);
     if (m.done || T.done) return false;
@@ -1015,7 +1142,7 @@ const Torneo = (() => {
     else total = T.matches.reduce((a, m) => a + (m.bye ? 0 : m.done ? m.events.filter(id => (T.events.find(e => e.id === id) || {}).status === 'done').length : Math.max(m.events.length, need(m.bestOf) + (m.bestOf > 1 ? 1 : 0))), 0);
     return { played, total: Math.max(total, played) };
   }
-  return { create, nextMatch, makeEvent, curEvent, reroll, chooseFor, record, standings, progress, undo, need, enabledModes, enabledMaps, shuffle };
+  return { create, nextMatch, makeEvent, curEvent, reroll, chooseFor, record, standings, progress, undo, need, enabledModes, enabledMaps, shuffle, seatsFor, groupSize };
 })();
 
 /* ===== net.js ===== */
@@ -1796,6 +1923,14 @@ const Online = (() => {
     if (!Net.alive || !Net.isHost) return 'Para jugar el torneo en línea, primero crea la sala (En línea).';
     const g = GAMES().find(x => x.id === ev.game); if (!g || !g.net) return 'Ese juego todavía no va en línea.';
     const ps = players(Net.room), byName = id => { const p = T.players.find(x => x.id === id); return p && ps.find(q => q.name.trim().toLowerCase() === p.name.trim().toLowerCase()); };
+    if (ev.ps) { // de a varios: juegan todos los de la prueba
+      const cap = GAMEHUB.Torneo.seatsFor(g, ev.mode); if (ev.ps.length > cap) { ev.wait = (ev.wait || []).concat(ev.ps.slice(cap)); ev.ps = ev.ps.slice(0, cap); ev.j1 = ev.ps[0]; ev.j2 = ev.ps[1]; GAMEHUB.Tour.save(); }
+      const list = ev.ps.map(byName), miss = ev.ps.filter((id, i) => !list[i]), nm = id => (T.players.find(x => x.id === id) || {}).name;
+      if (miss.length) return `Falta en la sala: ${miss.map(nm).join(', ')}.`;
+      const names = ev.ps.map(nm), title = `Prueba ${ev.n}: ${names.length > 2 ? names.slice(0, -1).join(', ') + ' y ' + names[names.length - 1] : names.join(' contra ')}`;
+      startGame(g, { mode: ev.mode, map: ev.map, rounds: ev.rounds || 3, len: ev.rounds || 0, tour: true, chars: ev.chars || T.rules.chars || 'pick', opts: ev.opts }, list, { id: ev.id, n: ev.n, j1: ev.j1, j2: ev.j2, title });
+      return '';
+    }
     const a = byName(ev.j1), b = byName(ev.j2); if (!a || !b) return `Falta en la sala: ${[!a && ev.j1, !b && ev.j2].filter(Boolean).map(id => (T.players.find(x => x.id === id) || {}).name).join(' y ')}.`;
     const nm = id => (T.players.find(x => x.id === id) || {}).name;
     startGame(g, { mode: ev.mode, map: ev.map, rounds: ev.rounds || 3, len: ev.rounds || 0, tour: true, chars: ev.chars || T.rules.chars || 'pick', opts: ev.opts }, [a, b], { id: ev.id, n: ev.n, j1: ev.j1, j2: ev.j2, title: `Prueba ${ev.n}: ${nm(ev.j1)} contra ${nm(ev.j2)}` });
@@ -1901,7 +2036,7 @@ const Online = (() => {
     set(k, v) { try { localStorage.setItem(PRE + k, JSON.stringify(v)); } catch (e) { /* sin guardado */ } },
     del(k) { try { localStorage.removeItem(PRE + k); } catch (e) { /* nada */ } },
   };
-  const BUILD = {"v":"85ed9254e4","date":"2026-12-18"};
+  const BUILD = {"v":"9cf41cdb9e","date":"2026-12-19"};
   try { window.__ghBuild = BUILD; } catch (e) { /* nada */ } // la sala en línea compara versiones entre aparatos
   const SET = Object.assign({ sound: true, fsPlay: true }, Store.get('settings', {}));
   const saveSet = () => Store.set('settings', SET);
@@ -2207,6 +2342,10 @@ const Online = (() => {
         if (netCfg.tour && netCfg.role === 'host' && m.d && m.d.t === 'res' && m.d.r && !resultGot) {
           resultGot = true; const r = m.d.r, ev = netCfg.tour, w = r.winner === 0 ? ev.j1 : r.winner === 1 ? ev.j2 : 'draw';
           const sc = r.mode === 'duel' || r.mode === 'caneca' || r.mode === 'escalada' || !r.score && !r.points ? (r.wins || []) : (r.points || r.score || []);
+          const TE = Tour.T && Tour.T.events.find(e => e.id === ev.id);
+          if (TE && TE.ps) { const ps = TE.ps, rk = netRank(r, ps.length, sc), ord = rk.map(l => l.map(i => ps[i])), w2 = ord[0] && ord[0].length === 1 ? ord[0][0] : 'draw';
+            Tour.result(ev.id, w2, { score: sc.slice(0, ps.length).join(' – ') }, ord); Snd.ok();
+            toast(w2 === 'draw' ? 'Empate: la prueba quedó anotada' : `¡Gana ${esc(tName(w2))}! Resultado anotado`, false); return; }
           Tour.result(ev.id, w, { score: sc.slice(0, 2).join(' – ') }); Snd.ok();
           toast(w === 'draw' ? 'Empate: la prueba quedó anotada' : `¡Gana ${esc(tName(w))}! Resultado anotado`, false);
         }
@@ -2235,7 +2374,7 @@ const Online = (() => {
   const Tour = {
     T: Store.get('tour', null),
     save() { Store.set('tour', this.T); try { if (this.T && this.T.online && App.onTour) App.onTour(this.T); } catch (e) { /* aún no arranca */ } },
-    result(evId, w, info) { if (!this.T) return; const ev = Torneo.record(this.T, evId, w, info); if (ev) { this.save(); if (this.T.done) archive(this.T); } },
+    result(evId, w, info, order) { if (!this.T) return; const ev = Torneo.record(this.T, evId, w, info, order); if (ev) { this.save(); if (this.T.done) archive(this.T); } },
     // terminar (o borrar) el torneo de este aparato. Un torneo terminado a propósito queda «enterrado»: no vuelve a salir
     // «a medias» en En línea, ni como copia guardada, ni en otro aparato de la sala (el anfitrión avisa a todos).
     end() {
@@ -2274,7 +2413,7 @@ const Online = (() => {
       step: 0, name: 'Copa Galaxia',
       players: lastP && lastP.length >= 2 ? lastP.map(p => ({ name: p.name, color: p.color })) : [{ name: '', color: COLORS[0] }, { name: '', color: COLORS[3] }],
       format: 'serie',
-      rules: { bestOf: 5, legs: 1, ptsW: 3, ptsD: 1, ptsL: 0, final: 3, finalBestOf: 3, third: true, kingGoal: 5, order: 'azar', noRepeat: true, noRepeatMap: true, chars: 'pick', swapSides: true },
+      rules: { bestOf: 5, legs: 1, ptsW: 3, ptsD: 1, ptsL: 0, final: 3, finalBestOf: 3, third: true, kingGoal: 5, order: 'azar', noRepeat: true, noRepeatMap: true, chars: 'pick', swapSides: true, size: 'max' },
       pool: mergePool(Store.get('lastPool', null)), open: {},
     };
   }
@@ -2333,15 +2472,19 @@ const Online = (() => {
     fixFormat(); const n = W.players.length, R = W.rules, F = W.format;
     const seg = (key, items, val) => `<div class="seg" data-seg="${key}">${items.map(([v, t]) => `<button data-v="${v}" aria-pressed="${String(v) === String(val)}">${t}</button>`).join('')}</div>`;
     let opts = '';
+    // en línea con 3 o más: cuántos juegan cada prueba (por defecto, todos los que quepan en el juego)
+    const canGroup = W.online && n >= 3 && F !== 'serie', size = R.size == null ? 'max' : String(R.size), grouped = canGroup && size !== '2';
+    const sizeField = canGroup ? `<div class="field"><span class="lbl">Jugadores por prueba</span>${seg('size', [['max', 'Todos los que quepan'], ['2', 'De a dos (duelos)']].concat(n >= 4 ? [['3', 'De a 3']] : []).concat(n >= 5 ? [['4', 'De a 4']] : []), size)}<span class="hint">${size === 'max' ? 'Cada prueba la juegan todos los que el juego aguante (hasta 4). En los modos de 2 (Tira y Afloja, la Arena de BABEL, el Tejo y el Sumo de Sortilegio) esperan los que más han jugado, y salen menos seguido.' : size === '2' ? 'Todas las pruebas son mano a mano y los demás miran.' : `Cada prueba la juegan ${size} (o menos si el modo no aguanta tantos); los demás esperan su turno.`}</span></div>` : '';
     if (F === 'serie') opts = `<div class="field"><span class="lbl">Largo de la serie</span>${seg('bestOf', [[3, 'Al mejor de 3'], [5, 'Al mejor de 5'], [7, 'Al mejor de 7'], [9, 'Al mejor de 9']], R.bestOf)}<span class="hint">Un empate no cuenta: se juega otra prueba.</span></div>`;
     if (F === 'liga') opts = `<div class="field"><span class="lbl">Vueltas</span>${seg('legs', [[1, 'Una vuelta'], [2, 'Ida y vuelta']], R.legs)}</div>
-      <div class="field"><span class="lbl">Cada cruce</span>${seg('bestOf', [[1, 'Una prueba'], [3, 'Al mejor de 3']], R.bestOf)}</div>
+      <div class="field"><span class="lbl">${grouped ? 'Cada fecha' : 'Cada cruce'}</span>${seg('bestOf', [[1, 'Una prueba'], [3, 'Al mejor de 3']], R.bestOf)}${grouped ? '<span class="hint">En cada fecha juegan todos juntos; los puntos van por puesto (el primero gana, el último pierde y los del medio en escalera).</span>' : ''}</div>
       <div class="field"><span class="lbl">Puntos</span>${seg('pts', [['3-1-0', 'Gana 3 · empata 1'], ['2-1-0', 'Gana 2 · empata 1'], ['1-0-0', 'Solo victorias']], `${R.ptsW}-${R.ptsD}-${R.ptsL}`)}</div>
-      <div class="field"><span class="lbl">Final entre los dos primeros</span>${seg('final', [[0, 'Sin final'], [3, 'Al mejor de 3'], [5, 'Al mejor de 5']], R.final)}</div>`;
-    if (F === 'elim') opts = `<div class="field"><span class="lbl">Cada cruce</span>${seg('bestOf', [[1, 'Una prueba'], [3, 'Al mejor de 3'], [5, 'Al mejor de 5']], R.bestOf)}</div>
+      <div class="field"><span class="lbl">${grouped ? 'Final entre los primeros' : 'Final entre los dos primeros'}</span>${seg('final', [[0, 'Sin final'], [3, 'Al mejor de 3'], [5, 'Al mejor de 5']], R.final)}</div>`;
+    if (F === 'elim') opts = `<div class="field"><span class="lbl">${grouped ? 'Cada grupo' : 'Cada cruce'}</span>${seg('bestOf', [[1, 'Una prueba'], [3, 'Al mejor de 3'], [5, 'Al mejor de 5']], R.bestOf)}${grouped ? '<span class="hint">Se juega en grupos y pasa la mitad de arriba de cada uno, hasta la final con los que queden.</span>' : ''}</div>
       <div class="field"><span class="lbl">La final</span>${seg('finalBestOf', [[1, 'Una prueba'], [3, 'Al mejor de 3'], [5, 'Al mejor de 5'], [7, 'Al mejor de 7']], R.finalBestOf)}</div>
-      <div class="field"><span class="lbl">Partido por el tercer puesto</span>${seg('third', [[1, 'Sí'], [0, 'No']], R.third ? 1 : 0)}<span class="hint">Solo cuando hay semifinales.</span></div>`;
-    if (F === 'rey') opts = `<div class="field"><span class="lbl">Gana quien llegue a</span>${seg('kingGoal', [[3, '3 victorias'], [5, '5 victorias'], [7, '7 victorias'], [10, '10 victorias']], R.kingGoal)}<span class="hint">El rey defiende contra el primero de la fila; con empate, el rey se queda.</span></div>`;
+      ${grouped ? '' : `<div class="field"><span class="lbl">Partido por el tercer puesto</span>${seg('third', [[1, 'Sí'], [0, 'No']], R.third ? 1 : 0)}<span class="hint">Solo cuando hay semifinales.</span></div>`}`;
+    if (F === 'rey') opts = `<div class="field"><span class="lbl">Gana quien llegue a</span>${seg('kingGoal', [[3, '3 victorias'], [5, '5 victorias'], [7, '7 victorias'], [10, '10 victorias']], R.kingGoal)}<span class="hint">${grouped ? 'El rey defiende contra los primeros de la fila, todos a la vez; quien gana queda de rey. Con empate, el rey se queda.' : 'El rey defiende contra el primero de la fila; con empate, el rey se queda.'}</span></div>`;
+    opts = sizeField + opts;
     return `<div class="h2">FORMATO · ${n} JUGADORES</div>
       <div class="formats">${Object.entries(FORMATS).map(([k, f]) => { const ok = n >= f.min && n <= f.max; return `<button class="opt" data-format="${k}" aria-pressed="${k === F}" ${ok ? '' : 'disabled'}>${ICON[f.icon]}<div><b>${f.name}</b><span>${f.desc}${ok ? '' : f.max === 2 ? ' (solo para 2)' : ' (desde 3 jugadores)'}</span></div></button>`; }).join('')}</div>
       <div style="margin-top:8px">${opts}</div>${wfoot()}`;
@@ -2380,6 +2523,7 @@ const Online = (() => {
     const n = W.players.length, R = W.rules, need = b => Math.floor(b / 2) + 1, ex = b => b === 1 ? 1 : need(b) + 0.6;
     let ev;
     if (W.format === 'serie') ev = ex(R.bestOf);
+    else if (W.format === 'liga' && W.online && n >= 3 && String(R.size || 'max') !== '2') ev = n * R.legs * ex(R.bestOf) + (R.final ? ex(R.final) : 0);
     else if (W.format === 'liga') ev = n * (n - 1) / 2 * R.legs * ex(R.bestOf) + (R.final ? ex(R.final) : 0);
     else if (W.format === 'elim') ev = (n - 2) * ex(R.bestOf) + ex(R.finalBestOf) + (R.third && n >= 4 ? ex(R.bestOf) : 0);
     else ev = R.kingGoal * 1.8 + n;
@@ -2392,7 +2536,7 @@ const Online = (() => {
       <div class="summary">
         <div><span class="k">Torneo</span><b>${esc(W.name)}</b></div>
         <div><span class="k">Jugadores</span><span class="row" style="gap:6px">${W.players.map((p, i) => `<span class="who"><i style="background:${p.color}"></i>${esc(p.name.trim() || 'Jugador ' + (i + 1))}</span>`).join(' · ')}</span></div>
-        <div><span class="k">Formato</span><span><b>${F.name}</b> · ${fmt}</span></div>
+        <div><span class="k">Formato</span><span><b>${F.name}</b> · ${fmt}${W.online && W.players.length >= 3 && W.format !== 'serie' ? ` · ${({ max: 'cada prueba con todos los que quepan', 2: 'de a dos', 3: 'de a 3', 4: 'de a 4' })[String(R.size || 'max')]}` : ''}</span></div>
         <div><span class="k">Juegos</span><span>${games.map(g => esc(g.name)).join(', ') || '<span style="color:var(--bad)">ninguno</span>'}</span></div>
         <div><span class="k">Sorteo</span><span>${({ azar: 'Al azar', rotar: 'Rotando los juegos', pierde: 'Elige el que va perdiendo', turnos: 'Por turnos' })[R.order]} · personajes: ${({ pick: 'cada quien elige', random: 'al azar', keep: 'los de siempre' })[R.chars]} · ${R.swapSides ? 'lados cambian' : 'lados fijos'}</span></div>
         <div><span class="k">Duración</span><span>Unas ${E.ev} pruebas · cerca de ${E.mins < 60 ? E.mins + ' minutos' : (E.mins / 60).toFixed(1).replace('.', ',') + ' horas'}</span></div>
@@ -2441,8 +2585,7 @@ const Online = (() => {
     W.players.forEach((p, i) => { if (!p.name.trim()) p.name = 'Jugador ' + (i + 1); });
     Store.set('lastPlayers', W.players); Store.set('lastPool', W.pool);
     const names = Store.get('names', []); W.players.forEach(p => { const n = p.name.trim(); const k = names.findIndex(x => x.toLowerCase() === n.toLowerCase()); if (k >= 0) names.splice(k, 1); names.unshift(n); }); Store.set('names', names.slice(0, 24));
-    Tour.T = Torneo.create({ name: W.name.trim() || 'Copa Galaxia', players: W.players, format: W.format, rules: W.rules, pool: W.pool });
-    if (W.online) Tour.T.online = true;
+    Tour.T = Torneo.create({ name: W.name.trim() || 'Copa Galaxia', players: W.players, format: W.format, rules: W.rules, pool: W.pool, online: !!W.online });
     Tour.save(); W = null; Snd.shuffle(); renderTorneo();
   }
 
@@ -2465,7 +2608,18 @@ const Online = (() => {
     $$('[data-choose]', el).forEach(b => b.onclick = () => { Snd.click(); Torneo.chooseFor(T, b.dataset.choose); Tour.save(); renderDash(el); });
   }
   function canUndo(T) { const d = T.events.filter(e => e.status === 'done'); if (!d.length || T.format === 'rey' || T.format === 'elim' || T.done) return false; const m = T.matches.find(x => x.id === d[d.length - 1].match); return m && !m.done; }
-  function matchLine(T, m) { if (!m) return ''; const wa = m.wins[m.a] || 0, wb = m.wins[m.b] || 0; return m.bestOf > 1 ? `${esc(m.stage)} · ${esc(tName(m.a))} ${wa} – ${wb} ${esc(tName(m.b))} · al mejor de ${m.bestOf}` : esc(m.stage); }
+  // puestos de una prueba de a varios con lo que manda el juego: el ganador primero, luego por puesto, victorias o puntos
+  function netRank(r, n, sc) {
+    const val = i => { if (Array.isArray(r.place) && r.place[i] != null) return -r.place[i]; const v = sc[i]; return typeof v === 'number' ? v : typeof v === 'string' && /^\d+º$/.test(v) ? -parseInt(v, 10) : +v || 0; };
+    const idx = Array.from({ length: n }, (_, i) => i), win = r.winner >= 0 && r.winner < n ? r.winner : -1;
+    const key = i => [i === win ? 1 : 0, val(i)];
+    const s = idx.sort((a, b) => { const A = key(a), B = key(b); return B[0] - A[0] || B[1] - A[1]; }), out = [];
+    for (const i of s) { const L = out[out.length - 1]; if (L && key(L[0]).join() === key(i).join()) L.push(i); else out.push([i]); }
+    return out;
+  }
+  const psOf = ev => ev.ps || [ev.j1, ev.j2];
+  const namesOf = ids => ids.map(id => esc(tName(id))).join(' · ');
+  function matchLine(T, m) { if (!m) return ''; if (m.ps) return m.bestOf > 1 ? `${esc(m.stage)} · ${m.ps.map(id => `${esc(tName(id))} ${m.wins[id] || 0}`).join(' · ')} · gana quien llegue a ${Torneo.need(m.bestOf)}` : esc(m.stage); const wa = m.wins[m.a] || 0, wb = m.wins[m.b] || 0; return m.bestOf > 1 ? `${esc(m.stage)} · ${esc(tName(m.a))} ${wa} – ${wb} ${esc(tName(m.b))} · al mejor de ${m.bestOf}` : esc(m.stage); }
   function plHTML(id, j, keys) { return `<div class="pl"><span class="av" style="background:${tColor(id)}">${esc(initials(tName(id)))}</span><div><b>${esc(tName(id))}</b><small>${j}${keys ? ' · ' + esc(keys) : ''}</small></div></div>`; }
   function eventCard(T, ev) {
     const g = GAME[ev.game], M = g.modes.find(m => m.id === ev.mode), m = T.matches.find(x => x.id === ev.match);
@@ -2476,15 +2630,15 @@ const Online = (() => {
       <div class="tag">PRUEBA ${ev.n} · ${matchLine(T, m)}</div>
       ${glogo(g)}
       <div class="what">${esc(M.name)} <span>en</span> ${esc(mapName(g, ev.map))}<span>${esc(len)}${esc(charTxt)}${esc(optTxt)}</span></div>
-      <div class="vs">${plHTML(ev.j1, 'J1', touch ? 'izquierda' : g.keys[0][1].split(' · ')[0])}<span class="x">VS</span>${plHTML(ev.j2, 'J2', touch ? 'derecha' : g.keys[1][1].split(' · ')[0])}</div>
-      <div class="evkeys"><b>J1</b> ${esc(g.keys[0][1])}<br><b>J2</b> ${esc(g.keys[1][1])}</div>
+      ${ev.ps ? `<div class="vs vsn">${ev.ps.map((id, i) => plHTML(id, 'J' + (i + 1))).join('')}</div>${ev.wait && ev.wait.length ? `<p class="note" style="margin:0 0 10px">Esperan esta: ${namesOf(ev.wait)} (en este modo caben ${ev.ps.length}).</p>` : ''}` : `<div class="vs">${plHTML(ev.j1, 'J1', touch ? 'izquierda' : g.keys[0][1].split(' · ')[0])}<span class="x">VS</span>${plHTML(ev.j2, 'J2', touch ? 'derecha' : g.keys[1][1].split(' · ')[0])}</div>
+      <div class="evkeys"><b>J1</b> ${esc(g.keys[0][1])}<br><b>J2</b> ${esc(g.keys[1][1])}</div>`}
       <div class="row"><button class="btn gold big" data-t="play">${ICON.play} ¡A jugar!</button><button class="btn" data-t="rerollMode" title="Otro modo o escenario del mismo juego">Otro modo</button><button class="btn" data-t="reroll" title="Sortear otro juego">Otro juego</button><button class="btn ghost" data-t="manual">Anotar a mano</button></div>
     </div></div>`;
   }
   function chooseCard(T, ev) {
     const games = GAMES.filter(g => T.pool[g.id] && T.pool[g.id].on && Torneo.enabledModes(T, g).length);
     return `<div class="panel"><div class="h2">PRUEBA ${ev.n} · ${matchLine(T, T.matches.find(x => x.id === ev.match))}</div>
-      <div class="vs" style="margin-bottom:12px">${plHTML(ev.j1, 'J1')}<span class="x">VS</span>${plHTML(ev.j2, 'J2')}</div>
+      ${(() => { const mm = T.matches.find(x => x.id === ev.match); return mm && mm.ps ? `<div class="vs vsn" style="margin-bottom:12px">${mm.ps.map((id, i) => plHTML(id, 'J' + (i + 1))).join('')}</div>` : `<div class="vs" style="margin-bottom:12px">${plHTML(ev.j1, 'J1')}<span class="x">VS</span>${plHTML(ev.j2, 'J2')}</div>`; })()}
       <p class="sub" style="margin:0 0 12px"><b style="color:${tColor(ev.chooser)}">${esc(tName(ev.chooser))}</b> ${T.rules.order === 'pierde' ? 'va perdiendo y' : 'tiene el turno:'} elige el juego. El modo y el escenario se sortean.</p>
       <div class="choose">${games.map(g => `<button data-choose="${g.id}" style="${gvars(g)}"><img src="${shot(g, 1)}" alt="">${glogo(g)}</button>`).join('')}</div></div>`;
   }
@@ -2501,7 +2655,7 @@ const Online = (() => {
   function histHTML(T) {
     const d = T.events.filter(e => e.status === 'done').slice().reverse();
     if (!d.length) return '<div class="note">Todavía no se ha jugado ninguna prueba.</div>';
-    return `<div class="hist">${d.map(e => { const g = GAME[e.game]; return `<div><span class="gdot" style="background:${g.c1}"></span><span>${e.n}. ${esc(g.short)} · ${esc(modeName(e))}<br><small style="color:var(--mute)">${esc(tName(e.j1))} vs ${esc(tName(e.j2))} · ${esc(mapName(g, e.map))}${e.info && e.info.score ? ' · ' + esc(e.info.score) : ''}</small></span><span class="res" style="color:${e.winner === 'draw' ? 'var(--mute)' : tColor(e.winner)}">${e.winner === 'draw' ? 'Empate' : esc(tName(e.winner))}</span></div>`; }).join('')}</div>`;
+    return `<div class="hist">${d.map(e => { const g = GAME[e.game]; return `<div><span class="gdot" style="background:${g.c1}"></span><span>${e.n}. ${esc(g.short)} · ${esc(modeName(e))}<br><small style="color:var(--mute)">${e.order ? e.order.map(l => l.map(id => esc(tName(id))).join(' = ')).join(' › ') : `${esc(tName(e.j1))} vs ${esc(tName(e.j2))}`} · ${esc(mapName(g, e.map))}${e.info && e.info.score ? ' · ' + esc(e.info.score) : ''}</small></span><span class="res" style="color:${e.winner === 'draw' ? 'var(--mute)' : tColor(e.winner)}">${e.winner === 'draw' ? 'Empate' : esc(tName(e.winner))}</span></div>`; }).join('')}</div>`;
   }
   function formatBoard(T, ev) {
     if (T.format === 'serie') {
@@ -2510,15 +2664,17 @@ const Online = (() => {
     }
     if (T.format === 'liga') {
       const fin = T.matches.find(m => m.final), up = T.matches.filter(m => !m.done && !m.final && m !== (ev && T.matches.find(x => x.id === ev.match))).slice(0, 4);
-      return `<div class="panel"><div class="h2">TABLA</div>${tableHTML(T)}${fin ? `<p class="note" style="margin:10px 0 0">Final al mejor de ${fin.bestOf} entre los dos primeros${fin.a ? `: <b>${esc(tName(fin.a))}</b> contra <b>${esc(tName(fin.b))}</b>` : ''}.</p>` : ''}</div>
-        ${up.length ? `<div class="panel"><div class="h2">LO QUE SIGUE</div><div class="hist">${up.map(m => `<div><span>${esc(m.stage)}</span><span class="res"><span style="color:${tColor(m.a)}">${esc(tName(m.a))}</span> vs <span style="color:${tColor(m.b)}">${esc(tName(m.b))}</span></span></div>`).join('')}</div></div>` : ''}`;
+      return `<div class="panel"><div class="h2">TABLA</div>${tableHTML(T)}${fin ? `<p class="note" style="margin:10px 0 0">Final al mejor de ${fin.bestOf} entre los ${fin.fsize > 2 ? fin.fsize : 'dos'} primeros${fin.ps ? `: <b>${namesOf(fin.ps)}</b>` : fin.a ? `: <b>${esc(tName(fin.a))}</b> contra <b>${esc(tName(fin.b))}</b>` : ''}.</p>` : ''}</div>
+        ${up.length ? `<div class="panel"><div class="h2">LO QUE SIGUE</div><div class="hist">${up.map(m => `<div><span>${esc(m.stage)}</span><span class="res">${m.ps ? m.ps.map(id => `<span style="color:${tColor(id)}">${esc(tName(id))}</span>`).join(' · ') : `<span style="color:${tColor(m.a)}">${esc(tName(m.a))}</span> vs <span style="color:${tColor(m.b)}">${esc(tName(m.b))}</span>`}</span></div>`).join('')}</div></div>` : ''}`;
     }
     if (T.format === 'elim') {
       const rounds = {}; T.matches.forEach(m => { const k = m.third ? 'third' : m.round; (rounds[k] = rounds[k] || []).push(m); });
       const curM = ev && ev.match;
-      const box = m => { const side = id => { if (!id) return `<div class="tbd">${m.bye && !id ? '—' : 'por definir'}</div>`; const won = m.done && m.winner === id; return `<div class="${won ? 'w' : ''}"><span class="who"><i style="background:${tColor(id)}"></i>${esc(tName(id))}</span><span class="s">${m.bye ? (id ? 'pasa' : '') : m.events.length ? (m.wins[id] || 0) : ''}</span></div>`; }; return `<div class="bm ${m.id === curM ? 'cur' : ''}">${side(m.a)}${side(m.b)}</div>`; };
+      const boxN = m => { const ids = m.order ? m.order.flat() : m.ps || []; if (!ids.length) return `<div class="bm"><div class="tbd">por definir</div></div>`; const adv = m.done && m.order ? m.order.flat().slice(0, m.stage === 'Final' ? 1 : m.adv || 1) : [];
+        return `<div class="bm ${m.id === curM ? 'cur' : ''}">${ids.map(id => `<div class="${adv.includes(id) ? 'w' : ''}"><span class="who"><i style="background:${tColor(id)}"></i>${esc(tName(id))}</span><span class="s">${m.events.length ? (m.wins[id] || 0) : ''}</span></div>`).join('')}</div>`; };
+      const box = m => { if (m.ps || (T.group && !m.a && !m.b)) return boxN(m); const side = id => { if (!id) return `<div class="tbd">${m.bye && !id ? '—' : 'por definir'}</div>`; const won = m.done && m.winner === id; return `<div class="${won ? 'w' : ''}"><span class="who"><i style="background:${tColor(id)}"></i>${esc(tName(id))}</span><span class="s">${m.bye ? (id ? 'pasa' : '') : m.events.length ? (m.wins[id] || 0) : ''}</span></div>`; }; return `<div class="bm ${m.id === curM ? 'cur' : ''}">${side(m.a)}${side(m.b)}</div>`; };
       const keys = Object.keys(rounds).filter(k => k !== 'third').map(Number).sort((a, b) => a - b);
-      return `<div class="panel"><div class="h2">LLAVES</div><div class="bracket">${keys.map(k => `<div class="bcol"><h4>${esc(rounds[k][0].stage.toUpperCase())}</h4>${rounds[k].map(box).join('')}${rounds.third && k === keys[keys.length - 1] ? `<h4 style="margin-top:14px">TERCER PUESTO</h4>${rounds.third.map(box).join('')}` : ''}</div>`).join('')}</div></div>`;
+      return `<div class="panel"><div class="h2">${T.group ? 'GRUPOS · PASA LA MITAD DE ARRIBA' : 'LLAVES'}</div><div class="bracket">${keys.map(k => `<div class="bcol"><h4>${esc(rounds[k][0].stage.toUpperCase())}</h4>${rounds[k].map(box).join('')}${rounds.third && k === keys[keys.length - 1] ? `<h4 style="margin-top:14px">TERCER PUESTO</h4>${rounds.third.map(box).join('')}` : ''}</div>`).join('')}</div></div>`;
     }
     if (T.format === 'rey') {
       return `<div class="panel"><div class="h2">REY DE LA PISTA · PRIMERO A ${T.rules.kingGoal}</div><div class="kingbox">${ICON.crown}<div><div style="font-size:12px;color:var(--mute);font-weight:900;letter-spacing:.1em">EN EL TRONO</div><div class="who" style="font-size:22px"><i style="background:${tColor(T.king)}"></i>${esc(tName(T.king))}</div><div class="note">${T.kingWins[T.king] || 0} victorias · racha de ${(T.stats[T.king] && T.stats[T.king].streak) || 0}</div></div></div>
@@ -2540,7 +2696,7 @@ const Online = (() => {
       const done = () => notify('Resumen copiado: pégalo en el chat del grupo.');
       try { navigator.clipboard.writeText(txt).then(done, () => openModal(`<h3>Resumen del torneo</h3><p>Cópialo de aquí:</p><textarea class="textin" style="max-width:none;height:220px;font-size:13px" readonly>${esc(txt)}</textarea><div class="mbtns" style="margin-top:12px"><button class="btn gold" data-mclose>Listo</button></div>`)); } catch (e) { openModal(`<h3>Resumen del torneo</h3><textarea class="textin" style="max-width:none;height:220px;font-size:13px" readonly>${esc(txt)}</textarea><div class="mbtns" style="margin-top:12px"><button class="btn gold" data-mclose>Listo</button></div>`); }
     }
-    else if (a === 'again') { const T0 = Tour.T; Tour.T = Torneo.create({ name: T0.name, players: T0.players.map(p => ({ name: p.name, color: p.color })), format: T0.format, rules: T0.rules, pool: T0.pool }); Tour.save(); Snd.shuffle(); renderTorneo(); }
+    else if (a === 'again') { const T0 = Tour.T; Tour.T = Torneo.create({ name: T0.name, players: T0.players.map(p => ({ name: p.name, color: p.color })), format: T0.format, rules: T0.rules, pool: T0.pool, online: !!T0.online }); Tour.save(); Snd.shuffle(); renderTorneo(); }
     else if (a === 'end') {
       const room = T.online && typeof Net !== 'undefined' && Net.alive && Net.isHost; // en una sala: al terminar, de vuelta a la sala
       if (T.done) { Tour.end(); if (room) go('online'); return; }
@@ -2553,20 +2709,20 @@ const Online = (() => {
     if (T.format === 'serie') { const m = T.matches[0]; L.push(`${tName(m.a)} ${m.wins[m.a] || 0} – ${m.wins[m.b] || 0} ${tName(m.b)} (al mejor de ${m.bestOf})`); }
     else st.forEach((r, i) => L.push(`${i + 1}. ${r.name} — ${T.format === 'liga' ? r.pts + ' pts · ' : T.format === 'rey' ? r.pts + ' victorias · ' : ''}${r.w} ganadas, ${r.l} perdidas`));
     const d = T.events.filter(e => e.status === 'done');
-    if (d.length) { L.push('', 'Pruebas:'); d.forEach(e => { const g = GAME[e.game]; L.push(`${e.n}. ${g.short} · ${modeName(e)} (${mapName(g, e.map)}): ${tName(e.j1)} vs ${tName(e.j2)} → ${e.winner === 'draw' ? 'empate' : 'gana ' + tName(e.winner)}`); }); }
+    if (d.length) { L.push('', 'Pruebas:'); d.forEach(e => { const g = GAME[e.game]; L.push(`${e.n}. ${g.short} · ${modeName(e)} (${mapName(g, e.map)}): ${e.ps ? e.ps.map(tName).join(', ') : `${tName(e.j1)} vs ${tName(e.j2)}`} → ${e.winner === 'draw' ? 'empate' : 'gana ' + tName(e.winner)}`); }); }
     return L.join('\n');
   }
   function manual(ev) {
     const g = GAME[ev.game];
     openModal(`<h3>¿Cómo quedó la prueba ${ev.n}?</h3><p>${esc(g.name)} · ${esc(modeName(ev))} en ${esc(mapName(g, ev.map))}.</p>
-      <div class="pickw"><button data-mw="${ev.j1}"><span class="av" style="background:${tColor(ev.j1)}">${esc(initials(tName(ev.j1)))}</span>Ganó ${esc(tName(ev.j1))}</button><button data-mw="draw" style="padding:16px 14px">Empate</button><button data-mw="${ev.j2}"><span class="av" style="background:${tColor(ev.j2)}">${esc(initials(tName(ev.j2)))}</span>Ganó ${esc(tName(ev.j2))}</button></div>
+      ${ev.ps ? `<div class="pickw">${ev.ps.map(id => `<button data-mw="${id}"><span class="av" style="background:${tColor(id)}">${esc(initials(tName(id)))}</span>Ganó ${esc(tName(id))}</button>`).join('')}<button data-mw="draw" style="padding:16px 14px">Empate</button></div>` : `<div class="pickw"><button data-mw="${ev.j1}"><span class="av" style="background:${tColor(ev.j1)}">${esc(initials(tName(ev.j1)))}</span>Ganó ${esc(tName(ev.j1))}</button><button data-mw="draw" style="padding:16px 14px">Empate</button><button data-mw="${ev.j2}"><span class="av" style="background:${tColor(ev.j2)}">${esc(initials(tName(ev.j2)))}</span>Ganó ${esc(tName(ev.j2))}</button></div>`}
       <div class="mbtns"><button class="btn ghost" data-mclose>Cancelar</button></div>`);
     $$('[data-mw]').forEach(b => b.onclick = () => { closeModal(); Tour.result(ev.id, b.dataset.mw, { manual: true }); Snd.ok(); renderTorneo(); if (Tour.T.done) Champ.show(Tour.T); });
   }
   function archive(T) {
     if (T.archived) return; T.archived = true; Tour.save();
     const H = Store.get('fame', []);
-    H.unshift({ id: T.id, online: !!T.online, name: T.name, format: T.format, date: T.ended || Date.now(), players: T.players, champion: T.champion, podium: T.podium, events: T.events.filter(e => e.status === 'done').map(e => ({ g: e.game, w: e.winner, a: e.j1, b: e.j2 })) });
+    H.unshift({ id: T.id, online: !!T.online, name: T.name, format: T.format, date: T.ended || Date.now(), players: T.players, champion: T.champion, podium: T.podium, events: T.events.filter(e => e.status === 'done').map(e => Object.assign({ g: e.game, w: e.winner, a: e.j1, b: e.j2 }, e.ps ? { p: e.ps } : {})) });
     Store.set('fame', H.slice(0, 60));
   }
 
@@ -2576,13 +2732,13 @@ const Online = (() => {
     if (tourActive() && !Tour.T.online) confirmBox('¿Cambiar de torneo?', 'En este aparato hay un torneo sin terminar; si arman uno en línea, ese se pierde.', 'Sí, uno en línea', doIt); else if (tourActive()) go('torneo'); else doIt();
   }
   // los otros aparatos guardan el torneo en línea terminado en su propio salón de la fama
-  function fameAdd(T) { const H = Store.get('fame', []); if (!T || !T.done || H.some(t => t.id === T.id)) return; H.unshift({ id: T.id, online: true, name: T.name, format: T.format, date: T.ended || Date.now(), players: T.players, champion: T.champion, podium: T.podium, events: (T.events || []).filter(e => e.status === 'done').map(e => ({ g: e.game, w: e.winner, a: e.j1, b: e.j2 })) }); Store.set('fame', H.slice(0, 60)); }
+  function fameAdd(T) { const H = Store.get('fame', []); if (!T || !T.done || H.some(t => t.id === T.id)) return; H.unshift({ id: T.id, online: true, name: T.name, format: T.format, date: T.ended || Date.now(), players: T.players, champion: T.champion, podium: T.podium, events: (T.events || []).filter(e => e.status === 'done').map(e => Object.assign({ g: e.game, w: e.winner, a: e.j1, b: e.j2 }, Array.isArray(e.ps) ? { p: e.ps } : {})) }); Store.set('fame', H.slice(0, 60)); }
   // tablero de solo mirar (para los otros aparatos de la sala)
   function tourHTML(T) {
     const keep = Tour.T; Tour.T = T; let h = '';
     try { const ev = Torneo.curEvent(T), P = Torneo.progress(T), F = FORMATS[T.format];
       h = `<div class="on-tour"><div class="on-th"><b>${esc(T.name)}</b><small>${F ? F.name : ''} · ${T.players.length} jugadores · prueba ${Math.min(P.played + (T.done ? 0 : 1), P.total)} de unas ${P.total}</small></div>
-        ${T.done ? `<div class="on-champ">🏆 Campeón: <b style="color:${tColor(T.champion)}">${esc(tName(T.champion))}</b></div>` : ev ? `<div class="on-next"><span class="lbl">PRUEBA ${ev.n}</span><b>${esc(tName(ev.j1))} <small>contra</small> ${esc(tName(ev.j2))}</b><small>${esc((GAME[ev.game] || {}).name || '')} · ${esc(modeName(ev))}</small></div>` : ''}
+        ${T.done ? `<div class="on-champ">🏆 Campeón: <b style="color:${tColor(T.champion)}">${esc(tName(T.champion))}</b></div>` : ev ? `<div class="on-next"><span class="lbl">PRUEBA ${ev.n}</span><b>${ev.ps ? namesOf(ev.ps) : `${esc(tName(ev.j1))} <small>contra</small> ${esc(tName(ev.j2))}`}</b><small>${esc((GAME[ev.game] || {}).name || '')} · ${esc(modeName(ev))}</small></div>` : ''}
         <div class="grid2" style="align-items:start;margin-top:10px"><div>${tableHTML(T, true)}</div><div>${histHTML(T)}</div></div></div>`;
     } catch (e) { h = ''; }
     Tour.T = keep; return h;
@@ -2616,7 +2772,7 @@ const Online = (() => {
   /* ---------- salón de la fama ---------- */
   function renderFame() {
     const H = Store.get('fame', []), el = $('#v-fama');
-    const by = {}; H.forEach(t => { t.players.forEach(p => { const k = p.name.trim().toLowerCase(); const r = by[k] = by[k] || { name: p.name, color: p.color, cups: 0, pods: 0, w: 0, played: 0, games: {} }; }); const nm = id => (t.players.find(p => p.id === id) || {}).name || ''; const r0 = by[nm(t.champion).trim().toLowerCase()]; if (r0) r0.cups++; (t.podium || []).forEach(id => { const r = by[nm(id).trim().toLowerCase()]; if (r) r.pods++; }); (t.events || []).forEach(e => { [e.a, e.b].forEach(id => { const r = by[nm(id).trim().toLowerCase()]; if (r) r.played++; }); if (e.w && e.w !== 'draw') { const r = by[nm(e.w).trim().toLowerCase()]; if (r) { r.w++; r.games[e.g] = (r.games[e.g] || 0) + 1; } } }); });
+    const by = {}; H.forEach(t => { t.players.forEach(p => { const k = p.name.trim().toLowerCase(); const r = by[k] = by[k] || { name: p.name, color: p.color, cups: 0, pods: 0, w: 0, played: 0, games: {} }; }); const nm = id => (t.players.find(p => p.id === id) || {}).name || ''; const r0 = by[nm(t.champion).trim().toLowerCase()]; if (r0) r0.cups++; (t.podium || []).forEach(id => { const r = by[nm(id).trim().toLowerCase()]; if (r) r.pods++; }); (t.events || []).forEach(e => { (Array.isArray(e.p) ? e.p : [e.a, e.b]).forEach(id => { const r = by[nm(id).trim().toLowerCase()]; if (r) r.played++; }); if (e.w && e.w !== 'draw') { const r = by[nm(e.w).trim().toLowerCase()]; if (r) { r.w++; r.games[e.g] = (r.games[e.g] || 0) + 1; } } }); });
     const rank = Object.values(by).sort((a, b) => b.cups - a.cups || b.w - a.w || b.pods - a.pods);
     el.innerHTML = `<div class="wrap"><div class="thead"><div><h1 class="h1">Salón de la fama</h1><p class="sub">Los campeones de cada torneo que se termina quedan aquí, con sus copas y sus pruebas ganadas.</p></div></div>
       ${H.length ? `<div class="grid2" style="align-items:start"><div class="panel"><div class="h2">RANKING GENERAL</div><table class="table"><thead><tr><th>#</th><th>Jugador</th><th class="n">Copas</th><th class="n">Podios</th><th class="n">Pruebas ganadas</th><th>Su juego</th></tr></thead><tbody>${rank.map((r, i) => { const best = Object.entries(r.games).sort((a, b) => b[1] - a[1])[0]; return `<tr><td>${i + 1}</td><td><span class="who"><i style="background:${r.color}"></i>${esc(r.name)}</span></td><td class="n"><b>${r.cups}</b></td><td class="n">${r.pods}</td><td class="n">${r.w} de ${r.played}</td><td>${best ? esc(GAME[best[0]].short) : '—'}</td></tr>`; }).join('')}</tbody></table></div>

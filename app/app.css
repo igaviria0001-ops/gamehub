@@ -288,6 +288,10 @@ main { position: relative; flex: 1; min-height: 0; }
 .pl .av { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font: 400 15px/1 var(--display); color: #120c20; flex: none; }
 .pl b { font-size: 17px; font-weight: 900; }
 .pl small { display: block; font-size: 11.5px; color: var(--mute); font-weight: 800; }
+.vs.vsn { gap: 8px; margin-bottom: 10px; }
+.vs.vsn .pl { padding: 6px 12px 6px 6px; }
+.vs.vsn .pl .av { width: 32px; height: 32px; font-size: 13px; }
+.vs.vsn .pl b { font-size: 15px; }
 .vs .x { font: 400 22px/1 var(--display); background: var(--cosmic); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .evkeys { font-size: 12.5px; color: rgba(255,255,255,.75); line-height: 1.5; }
 .evkeys b { color: #fff; }

@@ -1,4 +1,4 @@
-// Torneo en línea: 3 aparatos (anfitrión, remoto y un tercero). El anfitrión arma una liga con los 3 de la sala,
+// Torneo en línea DE A DOS (regla «jugadores por prueba: de a dos»): 3 aparatos (anfitrión, remoto y un tercero). El anfitrión arma una liga con los 3 de la sala,
 // lanza la prueba 1 (juegan los dos sorteados, el otro mira), el resultado se anota solo en el tablero del anfitrión
 // y el tablero viaja a los demás; al final, el campeón entra al salón de la fama de TODOS (marcado «en línea»).
 const { chromium } = require('playwright');
@@ -16,6 +16,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   // armar la liga
   await H.click('#on-tour'); await wait(500);
   await H.click('[data-format="liga"]'); await wait(200);
+  await H.click('[data-seg="size"] [data-v="2"]'); await wait(200); // (esta prueba es la de duelos: de a dos; la de todos a la vez es nettour-todos.js)
   for (let k = 0; k < 5; k++) { const ok = await H.evaluate(() => !!GAMEHUB.Tour.T); if (ok) break; await H.click('[data-w="next"]'); await wait(300); }
   const T0 = await H.evaluate(() => { const T = GAMEHUB.Tour.T; return T && { online: T.online, n: T.players.length, fmt: T.format }; });
   console.log('torneo creado:', JSON.stringify(T0));

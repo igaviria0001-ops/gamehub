@@ -183,8 +183,10 @@ const UI = (() => {
         if (last) { const order = PILOT_ORDER.filter(k => GP.pts[k] != null).sort((a, b) => GP.pts[b] - GP.pts[a]), hc = R.cars.find(c => c.pid === order[0] && !c.bot); $('resTitle').textContent = hc ? `¡${nm(hc.human)} gana la ${GP.cup}!` : `Campeón: ${PILOTS[order[0]].name}`; $('resTitle').style.color = hc ? col(hc.human) : ''; } }
       // torneo en línea: el anfitrión le cuenta a GameHub quién ganó la prueba (J1 = puesto 0, J2 = puesto 1); en el mano a mano, al haber campeón
       if (NetPlay.isHost && tourM) { const hs = R.cars.filter(c => !c.bot), a = hs.find(c => c.human === 0), b = hs.find(c => c.human === 1);
-        if (D) { const champ = D.w.findIndex(w => w >= 2); if (champ >= 0) NetPlay.send({ t: 'res', r: { winner: champ, mode: 'duel', wins: D.w.slice(0, 2) } }, true, '*'); else $('resMain').hidden = false; }
-        else if (a && b) NetPlay.send({ t: 'res', r: { winner: a.place === b.place ? -1 : a.place < b.place ? 0 : 1, mode: G.cfg.mode, score: [a.place + 'º', b.place + 'º'] } }, true, '*'); }
+        if (D) { const champ = D.w.findIndex(w => w >= 2); if (champ >= 0) NetPlay.send({ t: 'res', r: { winner: champ, mode: 'duel', wins: D.w.slice(0, Math.max(2, hs.length)) } }, true, '*'); else $('resMain').hidden = false; }
+        else if (a && b) { // (de a varios: el puesto de cada jugador, en el orden de los asientos)
+          const pl = []; hs.forEach(c => { pl[c.human] = c.place; }); const best = Math.min(...pl.filter(x => x != null)), win = pl.filter(x => x === best).length === 1 ? pl.indexOf(best) : -1;
+          NetPlay.send({ t: 'res', r: { winner: win, mode: G.cfg.mode, score: pl.map(p => p + 'º'), place: pl } }, true, '*'); } }
       $('resAlt').hidden = true; if (sal) sal.hidden = true;
       // Vuelta al mundo de a dos: el anfitrión sigue con el siguiente reto (de su mapa), repite o vuelve a elegir; cada aparato ya guardó sus estrellas
       if (worldM && !tourM) { const i = G.cfg.ch, st = R.netStars != null ? R.netStars : R.rules.stars(R), nx = World.next(i); netWNext = st > 0 && nx >= 0 ? nx : -1;

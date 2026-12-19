@@ -159,7 +159,7 @@ Y si cada uno tiene su propio celular, mejor: [[en-linea|jueguen en línea]].`,
   A.push({
     id: 'torneo', titulo: 'Torneo combinado', grupo: 'Con los amigos', tipo: 'Modo', orden: 1, img: 'shots/app-wide.jpg',
     resumen: 'De 2 a 8 jugadores mezclando los cinco juegos: serie, liga, eliminatoria o rey de la pista, con pruebas sorteadas.',
-    alias: ['torneo', 'torneos'], palabras: ['campeonato', 'liga', 'serie', 'eliminatoria', 'rey de la pista', 'sorteo', 'llaves', 'final', 'tercer puesto'],
+    alias: ['torneo', 'torneos'], palabras: ['campeonato', 'liga', 'serie', 'eliminatoria', 'rey de la pista', 'sorteo', 'llaves', 'final', 'tercer puesto', 'jugadores por prueba', 'todos a la vez', 'solo juegan dos', 'el otro mira', 'esperan', 'grupos'],
     cuerpo: `El torneo junta los cinco juegos en una sola competencia. Cada **prueba** se sortea entre los juegos, modos y escenarios que dejes encendidos. Al terminar cada partida, el juego avisa quién ganó y **el resultado se anota solo**.
 
 ## Formatos
@@ -190,8 +190,20 @@ Los lados (quién es jugador 1 y quién 2) van cambiando para que sea parejo.
 - **Copiar resumen** deja el resultado listo para pegar en el chat del grupo.
 - Al final, el campeón se lleva confeti y entra al [[salon-de-la-fama|salón de la fama]].
 
-> [!consejo] Torneo en línea
-> Desde la sala [[en-linea|En línea]] también se arma un torneo con los que estén conectados, cada uno en su aparato. Su campeón entra al salón de la fama de todos, marcado «en línea».
+## Torneo en línea: juegan todos a la vez
+
+Desde la sala [[en-linea|En línea]] también se arma un torneo con los que estén conectados, cada uno en su aparato. Su campeón entra al salón de la fama de todos, marcado «en línea».
+
+Con **3 o más** en la sala, cada prueba la juegan **todos los que quepan** en el juego, no solo dos:
+
+- **Liga**: en cada fecha juegan todos juntos y los puntos van por puesto (el primero gana, el último pierde y los del medio en escalera). Si son más de 4, descansan por turnos.
+- **Eliminatoria**: se juega en grupos; pasa la mitad de arriba de cada uno, hasta la final con los que queden.
+- **Rey de la pista**: el rey defiende contra los primeros de la fila, todos a la vez.
+
+Ventolera, Sortilegio y VÉRTIGO aguantan hasta 4. Tira y Afloja, la Arena de BABEL y el Tejo y el Sumo de Sortilegio son de 2: cuando salen, esperan los que más han jugado, y salen menos seguido para que casi siempre jueguen todos.
+
+> [!consejo] ¿Prefieren de a dos?
+> En el paso «Formato», la regla **Jugadores por prueba** deja escoger: *todos los que quepan* (lo normal), *de a dos (duelos)*, *de a 3* o *de a 4*. En un mismo computador siempre son 2, porque el teclado es para dos.
 
 > [!dato] Qué modo entra al torneo
 > En cada juego entran los modos de duelo. Las campañas y los modos para uno no entran, porque no tienen un ganador entre dos.

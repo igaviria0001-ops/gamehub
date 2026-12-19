@@ -314,6 +314,14 @@ const Online = (() => {
     if (!Net.alive || !Net.isHost) return 'Para jugar el torneo en línea, primero crea la sala (En línea).';
     const g = GAMES().find(x => x.id === ev.game); if (!g || !g.net) return 'Ese juego todavía no va en línea.';
     const ps = players(Net.room), byName = id => { const p = T.players.find(x => x.id === id); return p && ps.find(q => q.name.trim().toLowerCase() === p.name.trim().toLowerCase()); };
+    if (ev.ps) { // de a varios: juegan todos los de la prueba
+      const cap = GAMEHUB.Torneo.seatsFor(g, ev.mode); if (ev.ps.length > cap) { ev.wait = (ev.wait || []).concat(ev.ps.slice(cap)); ev.ps = ev.ps.slice(0, cap); ev.j1 = ev.ps[0]; ev.j2 = ev.ps[1]; GAMEHUB.Tour.save(); }
+      const list = ev.ps.map(byName), miss = ev.ps.filter((id, i) => !list[i]), nm = id => (T.players.find(x => x.id === id) || {}).name;
+      if (miss.length) return `Falta en la sala: ${miss.map(nm).join(', ')}.`;
+      const names = ev.ps.map(nm), title = `Prueba ${ev.n}: ${names.length > 2 ? names.slice(0, -1).join(', ') + ' y ' + names[names.length - 1] : names.join(' contra ')}`;
+      startGame(g, { mode: ev.mode, map: ev.map, rounds: ev.rounds || 3, len: ev.rounds || 0, tour: true, chars: ev.chars || T.rules.chars || 'pick', opts: ev.opts }, list, { id: ev.id, n: ev.n, j1: ev.j1, j2: ev.j2, title });
+      return '';
+    }
     const a = byName(ev.j1), b = byName(ev.j2); if (!a || !b) return `Falta en la sala: ${[!a && ev.j1, !b && ev.j2].filter(Boolean).map(id => (T.players.find(x => x.id === id) || {}).name).join(' y ')}.`;
     const nm = id => (T.players.find(x => x.id === id) || {}).name;
     startGame(g, { mode: ev.mode, map: ev.map, rounds: ev.rounds || 3, len: ev.rounds || 0, tour: true, chars: ev.chars || T.rules.chars || 'pick', opts: ev.opts }, [a, b], { id: ev.id, n: ev.n, j1: ev.j1, j2: ev.j2, title: `Prueba ${ev.n}: ${nm(ev.j1)} contra ${nm(ev.j2)}` });
