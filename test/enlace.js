@@ -46,8 +46,37 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await p.click('#on-leave'); await wait(400);
   const after = await p.evaluate(() => location.href);
   if (/sala=/.test(after)) fails.push('al salir sigue ?sala: ' + after);
+
+  // 4) la wiki: al compartir un artículo, la dirección compartida es exactamente la de la página abierta (sin ?desde),
+  //    para que Chrome le ponga el ícono de GameHub y no el de otra app del mismo sitio (pasaba con el cubo de Rubik)
+  const wh = fs.readFileSync(path.join(__dirname, '..', 'docs', 'wiki', 'index.html'), 'utf8').slice(0, 6000);
+  for (const k of ['og:title', 'og:image', 'og:site_name', 'twitter:card']) if (!new RegExp(`(property|name)="${k}"`).test(wh)) fails.push('wiki: falta ' + k);
+  for (const k of ['img/favicon.ico', 'img/icono.png', 'img/icono-180.png']) if (!wh.includes(`href="${k}"`)) fails.push('wiki: falta el ícono ' + k);
+  const corta = fs.readFileSync(path.join(__dirname, '..', 'wiki', 'index.html'), 'utf8');
+  if (!/og:image" content="https:\/\//.test(corta) || !/rel="icon"/.test(corta)) fails.push('la dirección corta de la wiki no trae ícono o vista previa');
+  const wctx = await b.newContext({ viewport: { width: 400, height: 760 }, hasTouch: true, isMobile: true });
+  await wctx.addInitScript(() => { window.__shared = null; Object.defineProperty(navigator, 'share', { configurable: true, value: d => { window.__shared = d; return Promise.resolve(); } }); });
+  const w = await wctx.newPage(); w.on('pageerror', e => errs.push('wiki: ' + e.message));
+  for (const f of ['wiki/img/favicon.ico', 'wiki/img/icono.png', 'wiki/img/icono-180.png', 'wiki/img/icono-32.png']) { const r = await w.request.get(BASE + f); if (!r.ok()) fails.push('no se sirve ' + f); }
+  await w.goto(BASE + 'wiki/?desde=sortilegio#/sortilegio/minotauro'); await w.waitForSelector('#compartir', { timeout: 15000 });
+  const w1 = await w.evaluate(() => ({ href: location.href, volver: !!document.querySelector('.volver-juego') }));
+  if (/desde=/.test(w1.href)) fails.push('wiki: la dirección sigue con ?desde: ' + w1.href);
+  if (!w1.volver) fails.push('wiki: sin botón «Volver a Sortilegio»');
+  await w.click('#compartir'); await wait(150);
+  const ws1 = await w.evaluate(() => window.__shared);
+  if (!ws1 || ws1.url !== w1.href) fails.push('wiki: lo compartido no es la dirección de la página: ' + JSON.stringify(ws1) + ' vs ' + w1.href);
+  if (!ws1 || !/El Minotauro · Wiki de GameHub/.test(ws1.title)) fails.push('wiki: título compartido ' + JSON.stringify(ws1 && ws1.title));
+  // pasar a otro artículo con un enlace y compartir: otra vez la misma dirección de la página
+  await w.evaluate(() => { location.hash = '#/ventolera/historia'; }); await w.waitForFunction(() => document.querySelector('h1') && /Historia de Ventolera/.test(document.querySelector('h1').textContent), null, { timeout: 8000 });
+  await w.click('#compartir'); await wait(150);
+  const w2 = await w.evaluate(() => ({ href: location.href, sh: window.__shared }));
+  if (!w2.sh || w2.sh.url !== w2.href || !w2.href.endsWith('#/ventolera/historia')) fails.push('wiki: segundo artículo ' + JSON.stringify(w2));
+  // recargar: el botón para volver al juego sigue (se guardó en la pestaña)
+  await w.reload(); await w.waitForSelector('#compartir', { timeout: 15000 });
+  if (!(await w.$('.volver-juego'))) fails.push('wiki: al recargar se perdió «Volver a Sortilegio»');
+  await wctx.close();
   await b.close();
-  console.log(JSON.stringify({ code, pagina: st.href, compartido: sh, alSalir: after, imagen: dims, peso: jpg.length, errores: errs.slice(0, 3) }));
+  console.log(JSON.stringify({ code, pagina: st.href, compartido: sh, alSalir: after, wiki: { pagina: w1.href, compartido: ws1 && ws1.url, otro: w2.href }, imagen: dims, peso: jpg.length, errores: errs.slice(0, 3) }));
   if (errs.length) fails.push('errores: ' + errs.slice(0, 2).join(' | '));
   console.log(fails.length ? 'ENLACE FALLA: ' + fails.join(' · ') : 'ENLACE OK');
 })();

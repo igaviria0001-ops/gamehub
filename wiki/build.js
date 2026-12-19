@@ -263,6 +263,9 @@ for (const [, f] of FF) fs.copyFileSync(path.join(ROOT, 'assets', 'fonts', f), p
 const fontCSS = FF.map(([fam, f, w]) => `@font-face{font-family:"${fam}";font-weight:${w};font-style:normal;font-display:swap;src:url(fuentes/${f}) format("${f.endsWith('ttf') ? 'truetype' : 'woff2'}")}`).join('\n');
 fs.copyFileSync(path.join(ROOT, 'assets', 'galaxia.jpg'), path.join(OUT, 'img', 'galaxia.jpg'));
 fs.copyFileSync(path.join(ROOT, 'assets', 'icons', 'icon-192.png'), path.join(OUT, 'img', 'icono.png'));
+fs.copyFileSync(path.join(ROOT, 'assets', 'icons', 'icon-180.png'), path.join(OUT, 'img', 'icono-180.png'));
+fs.copyFileSync(path.join(ROOT, 'assets', 'icons', 'icon-32.png'), path.join(OUT, 'img', 'icono-32.png'));
+fs.copyFileSync(path.join(ROOT, 'favicon.ico'), path.join(OUT, 'img', 'favicon.ico'));
 
 const juegosOut = JUEGOS.map(j => Object.assign({}, j, { n: ART.filter(a => a.juego === j.id).length }));
 const meta = { juegos: juegosOut, inicio: INICIO };

@@ -1,5 +1,5 @@
-// Wiki de GameHub · c96df29d7b. Funciona sin internet: lo que ya se abrió queda guardado en el aparato.
-const CACHE = 'ghwiki-c96df29d7b', BASE = new URL(self.registration.scope);
+// Wiki de GameHub · 7a0c969209. Funciona sin internet: lo que ya se abrió queda guardado en el aparato.
+const CACHE = 'ghwiki-7a0c969209', BASE = new URL(self.registration.scope);
 const PRE = ['./', 'datos/indice.json', 'img/galaxia.jpg', 'fuentes/bungee-latin-400-normal.woff2', 'fuentes/nunito-latin-600-normal.woff2', 'fuentes/nunito-latin-800-normal.woff2', 'fuentes/fredoka-latin-700-normal.woff2', 'fuentes/comfortaa-latin-700-normal.woff2', 'fuentes/macondo-latin-400-normal.woff2', 'fuentes/RussoOne-Regular.ttf', 'fuentes/cinzel-latin-800-normal.woff2'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(PRE.map(f => new Request(new URL(f, BASE).href, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('ghwiki-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));

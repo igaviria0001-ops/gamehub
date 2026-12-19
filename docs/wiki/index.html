@@ -6,10 +6,29 @@
 <title>Wiki de GameHub</title>
 <meta name="description" content="Todo sobre los juegos de GameHub: personajes, mapas, modos, jefes, atuendos, trucos y solución de problemas.">
 <meta name="theme-color" content="#0d0a1f">
+<meta name="application-name" content="Wiki de GameHub">
+<meta name="apple-mobile-web-app-title" content="Wiki de GameHub">
+<!-- Ícono de GameHub en todos los tamaños: al compartir, Chrome usa el de la página (si no, toma el de otra app del mismo sitio) -->
+<link rel="icon" href="img/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/png" sizes="192x192" href="img/icono.png">
+<link rel="icon" type="image/png" sizes="32x32" href="img/icono-32.png">
+<link rel="apple-touch-icon" href="img/icono-180.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="GameHub">
 <meta property="og:title" content="Wiki de GameHub">
 <meta property="og:description" content="Personajes, mapas, jefes, trucos y respuestas de los cinco juegos de GameHub.">
+<meta property="og:locale" content="es_CO">
+<meta property="og:url" content="https://igaviria0001-ops.github.io/gamehub/docs/wiki/">
 <meta property="og:image" content="https://igaviria0001-ops.github.io/gamehub/docs/assets/enlace.jpg">
-<link rel="icon" href="img/icono.png">
+<meta property="og:image:secure_url" content="https://igaviria0001-ops.github.io/gamehub/docs/assets/enlace.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="GameHub: cinco juegos, un universo">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Wiki de GameHub">
+<meta name="twitter:description" content="Personajes, mapas, jefes, trucos y respuestas de los cinco juegos de GameHub.">
+<meta name="twitter:image" content="https://igaviria0001-ops.github.io/gamehub/docs/assets/enlace.jpg">
 <script>try { const t = localStorage.getItem('ghwiki-tema'); if (t) document.documentElement.dataset.tema = t; } catch (e) { /* nada */ }</script>
 <style>
 @font-face{font-family:"Bungee";font-weight:400;font-style:normal;font-display:swap;src:url(fuentes/bungee-latin-400-normal.woff2) format("woff2")}
@@ -338,7 +357,7 @@ mark { background: color-mix(in srgb, var(--jc, var(--gh)) 30%, transparent); co
 <script>
 /* Wiki de GameHub — página de una sola hoja: inicio, portada de cada juego, artículos, buscador y vistas previas. */
 (() => {
-  const VER = 'c96df29d7b';
+  const VER = '7a0c969209';
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const main = $('#contenido'), riel = $('#riel');
@@ -451,6 +470,20 @@ mark { background: color-mix(in srgb, var(--jc, var(--gh)) 30%, transparent); co
   }
 
   /* ================= carga ================= */
+  // ?desde=<juego> (lo pone el botón ? de GameHub y de cada juego) se guarda en esta pestaña y se quita de la dirección.
+  // Así la dirección de cada artículo es exactamente el enlace que se comparte: Chrome le pone el ícono de la wiki.
+  // Con una dirección que nunca se abrió, Chrome tomaba el ícono de otra app del mismo sitio (el cubo de Rubik).
+  const DESDE = (() => {
+    let d = null;
+    try {
+      const q = new URLSearchParams(location.search);
+      d = q.get('desde');
+      if (d) { try { sessionStorage.setItem('ghwiki-desde', d); } catch (e) { /* nada */ } }
+      else { try { d = sessionStorage.getItem('ghwiki-desde'); } catch (e) { /* nada */ } }
+      if (q.has('desde')) { q.delete('desde'); const r = q.toString(); history.replaceState(history.state, '', location.pathname + (r ? '?' + r : '') + location.hash); }
+    } catch (e) { /* nada */ }
+    return d;
+  })();
   async function boot() {
     try { IX = await (await fetch('datos/indice.json?v=' + VER)).json(); }
     catch (e) { main.innerHTML = `<div class="vacio"><h1>Sin conexión</h1><p>No se pudo abrir la wiki. Revisa tu internet y vuelve a intentar.</p><p><button class="btn" onclick="location.reload()">Volver a intentar</button></p></div>`; return; }
@@ -460,7 +493,7 @@ mark { background: color-mix(in srgb, var(--jc, var(--gh)) 30%, transparent); co
     buildRiel(); buildFiltros();
     addEventListener('hashchange', route); route();
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
-    const desde = new URLSearchParams(location.search).get('desde');
+    const desde = DESDE;
     if (desde && JBY[desde]) {
       const b = document.createElement('button'); b.className = 'volver-juego'; b.style.setProperty('--jc', JBY[desde].c1);
       b.textContent = 'Volver a ' + JBY[desde].nombre;
@@ -591,6 +624,8 @@ mark { background: color-mix(in srgb, var(--jc, var(--gh)) 30%, transparent); co
   }
   async function share(d) {
     const url = location.href.split('?')[0].split('#')[0] + '#/' + d.u;
+    // lo que se comparte es la dirección de esta misma página (si no, Chrome no sabe qué ícono ponerle)
+    if (location.href !== url) { try { history.replaceState(history.state, '', url); } catch (e) { /* nada */ } }
     if (navigator.share && !fine) { try { await navigator.share({ title: d.t + ' · Wiki de GameHub', url }); return; } catch (e) { /* cancelado */ } }
     try { await navigator.clipboard.writeText(url); aviso('Enlace copiado'); } catch (e) { prompt('Copia el enlace:', url); }
   }

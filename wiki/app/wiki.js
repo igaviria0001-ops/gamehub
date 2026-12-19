@@ -113,6 +113,20 @@
   }
 
   /* ================= carga ================= */
+  // ?desde=<juego> (lo pone el botón ? de GameHub y de cada juego) se guarda en esta pestaña y se quita de la dirección.
+  // Así la dirección de cada artículo es exactamente el enlace que se comparte: Chrome le pone el ícono de la wiki.
+  // Con una dirección que nunca se abrió, Chrome tomaba el ícono de otra app del mismo sitio (el cubo de Rubik).
+  const DESDE = (() => {
+    let d = null;
+    try {
+      const q = new URLSearchParams(location.search);
+      d = q.get('desde');
+      if (d) { try { sessionStorage.setItem('ghwiki-desde', d); } catch (e) { /* nada */ } }
+      else { try { d = sessionStorage.getItem('ghwiki-desde'); } catch (e) { /* nada */ } }
+      if (q.has('desde')) { q.delete('desde'); const r = q.toString(); history.replaceState(history.state, '', location.pathname + (r ? '?' + r : '') + location.hash); }
+    } catch (e) { /* nada */ }
+    return d;
+  })();
   async function boot() {
     try { IX = await (await fetch('datos/indice.json?v=' + VER)).json(); }
     catch (e) { main.innerHTML = `<div class="vacio"><h1>Sin conexión</h1><p>No se pudo abrir la wiki. Revisa tu internet y vuelve a intentar.</p><p><button class="btn" onclick="location.reload()">Volver a intentar</button></p></div>`; return; }
@@ -122,7 +136,7 @@
     buildRiel(); buildFiltros();
     addEventListener('hashchange', route); route();
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
-    const desde = new URLSearchParams(location.search).get('desde');
+    const desde = DESDE;
     if (desde && JBY[desde]) {
       const b = document.createElement('button'); b.className = 'volver-juego'; b.style.setProperty('--jc', JBY[desde].c1);
       b.textContent = 'Volver a ' + JBY[desde].nombre;
@@ -253,6 +267,8 @@
   }
   async function share(d) {
     const url = location.href.split('?')[0].split('#')[0] + '#/' + d.u;
+    // lo que se comparte es la dirección de esta misma página (si no, Chrome no sabe qué ícono ponerle)
+    if (location.href !== url) { try { history.replaceState(history.state, '', url); } catch (e) { /* nada */ } }
     if (navigator.share && !fine) { try { await navigator.share({ title: d.t + ' · Wiki de GameHub', url }); return; } catch (e) { /* cancelado */ } }
     try { await navigator.clipboard.writeText(url); aviso('Enlace copiado'); } catch (e) { prompt('Copia el enlace:', url); }
   }
