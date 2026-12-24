@@ -25,7 +25,7 @@ Los cinco se juegan de a dos en el mismo computador (cada uno con su lado del te
 
 El progreso de cada persona vive en el almacenamiento de su navegador (para la dirección de GitHub Pages), no en los archivos de la app. Cuando se sube una versión nueva:
 
-1. El *service worker* (`docs/sw.js`) guarda en el aparato una copia de cada versión: los juegos y las imágenes se abren desde esa copia (al instante, aunque los datos estén lentos) y la portada se pide primero a la red (máximo 4 s). Cada archivo lleva su huella: al instalar una versión nueva solo se baja lo que cambió; lo demás se copia de la versión anterior.
+1. El *service worker* (`docs/sw.js`) guarda en el aparato una copia de cada versión: los juegos y las imágenes se abren desde esa copia (al instante, aunque los datos estén lentos) y la portada se pide primero a la red (máximo 4 s). Cada archivo lleva su huella: al instalar una versión nueva solo se baja lo que cambió; lo demás se copia de la versión anterior. Nunca termina en el error de Chrome «No se puede acceder a este sitio» (ERR_FAILED): si no tiene copia espera a la red, si tampoco hay red muestra su propia página que se abre sola al volver la conexión, y si al aparato le borran la copia la vuelve a armar sola con la siguiente visita con internet (prueba: `node test/sw.js`).
 2. La app revisa `docs/version.json`; si cambió, avisa «Hay una versión nueva» y se actualiza con un toque (nunca en medio de una partida).
 3. El progreso no se toca: está en otro lugar y cada juego, al cargar, mezcla lo guardado con valores por defecto (lo nuevo que traiga una versión arranca con su valor por defecto).
 

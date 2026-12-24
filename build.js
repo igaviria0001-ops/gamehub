@@ -45,6 +45,7 @@ const crypto = require('crypto'), hash = crypto.createHash('sha1');
 const assetFiles = ['assets/galaxia.jpg', 'assets/enlace.jpg', 'favicon.ico', ...fs.readdirSync(path.join(OUT, 'assets', 'shots')).map(f => 'assets/shots/' + f), ...fs.readdirSync(path.join(OUT, 'assets', 'icons')).map(f => 'assets/icons/' + f)];
 for (const f of ['index.html', 'app.css', 'catalog.js', 'torneo.js', 'net.js', 'online.js', 'app.js']) hash.update(read(f));
 hash.update(fonts);
+hash.update(fs.readFileSync(__filename)); // también este archivo: si cambia el service worker de abajo, cambia la versión y los aparatos lo reciben (solo bajan lo que cambió)
 for (const f of [...GAMES.map(([id]) => `games/${id}.html`), ...assetFiles]) hash.update(fs.readFileSync(path.join(OUT, f)));
 const ver = hash.digest('hex').slice(0, 10), today = new Date().toISOString().slice(0, 10);
 const BUILD = { v: ver, date: today };
@@ -63,11 +64,20 @@ fs.writeFileSync(path.join(OUT, 'manifest.webmanifest'), JSON.stringify(manifest
 const files = ['./', 'index.html', 'manifest.webmanifest', ...GAMES.map(([id]) => `games/${id}.html`), ...assetFiles];
 // huella de cada archivo: en cada versión nueva solo se descarga lo que cambió (lo demás se copia de la versión anterior que ya está en el aparato)
 const huellas = {}; for (const f of files) { const p = path.join(OUT, f === './' ? 'index.html' : f); huellas[f] = crypto.createHash('sha1').update(fs.readFileSync(p)).digest('hex').slice(0, 12); }
+// página propia para cuando no hay red ni copia guardada (antes salía «No se puede acceder a este sitio · ERR_FAILED» de Chrome)
+const SIN_RED = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#05030c"><title>GameHub</title>`
+  + `<style>html,body{margin:0;height:100%;background:radial-gradient(ellipse at 30% 20%,#2a1252 0,#05030c 62%);color:#f6f2ff;font:600 17px system-ui,sans-serif;display:grid;place-items:center;text-align:center}`
+  + `main{padding:24px;max-width:430px}h1{font:900 36px system-ui,sans-serif;letter-spacing:.1em;margin:0 0 14px;background:linear-gradient(90deg,#c9a2ff,#ff7ad9,#7ab8ff);-webkit-background-clip:text;background-clip:text;color:transparent}`
+  + `p{opacity:.86;line-height:1.45;margin:8px 0}button{margin-top:16px;font:800 16px system-ui,sans-serif;color:#fff;border:0;border-radius:999px;padding:12px 28px;background:linear-gradient(90deg,#a95cff,#ff5ab4)}</style></head>`
+  + `<body><main><h1>GAMEHUB</h1><p>Ahora no hay conexión, y este aparato todavía no tiene la copia para abrir GameHub sin internet.</p><p>Se abre solo apenas vuelva la conexión.</p><button onclick="location.reload()">Reintentar</button></main>`
+  + `<script>addEventListener("online",function(){location.reload()});setInterval(function(){if(navigator.onLine)location.reload()},8000)</script></body></html>`;
 fs.writeFileSync(path.join(OUT, 'sw.js'), `// GameHub · versión ${ver} (${today})
 // Funciona sin internet. Los juegos y las imágenes salen de la copia guardada en el aparato (se abren al instante, aunque los datos estén lentos);
 // la portada se pide primero a la red (máximo 4 s) para enterarse de las versiones nuevas. Al instalar una versión nueva solo se baja lo que cambió.
+// Nunca se rinde con un error: si no hay copia, espera a la red; si tampoco hay red, muestra su propia página y se abre sola al volver la conexión.
+// Si al aparato le borran la copia, la vuelve a armar sola la próxima vez que haya internet.
 // El progreso de los juegos NO vive aquí: está en el almacenamiento del navegador y ninguna versión lo toca.
-const CACHE = 'gamehub-${ver}', FILES = ${JSON.stringify(huellas)}, BASE = new URL(self.registration.scope);
+const CACHE = 'gamehub-${ver}', FILES = ${JSON.stringify(huellas)}, BASE = new URL(self.registration.scope), SIN_RED = ${JSON.stringify(SIN_RED)};
 const llave = f => new URL(f + (f.includes('?') ? '&' : '?') + 'h=' + FILES[f], BASE).href;
 self.addEventListener('install', e => { e.waitUntil((async () => {
   const c = await caches.open(CACHE), viejas = (await caches.keys()).filter(k => /^(gamehub|parche)-/.test(k) && k !== CACHE);
@@ -77,17 +87,42 @@ self.addEventListener('install', e => { e.waitUntil((async () => {
   await self.skipWaiting(); })()); });
 // solo se borran copias viejas de GameHub (otras apps del mismo sitio no se tocan)
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => /^(gamehub|parche)-/.test(k) && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
-const guardado = f => caches.open(CACHE).then(c => c.match(llave(f)));
-const aTiempo = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('lento')), ms))]);
+const nada = p => p.catch(() => undefined); // si el almacenamiento del aparato falla, se sigue como si no hubiera copia
+const guardado = f => nada(caches.open(CACHE).then(c => c.match(llave(f))));
+const enCualquiera = req => nada(caches.match(req, { ignoreSearch: true }));
+const espera = ms => new Promise(ok => setTimeout(ok, ms));
+const aTiempo = (p, ms) => Promise.race([p, espera(ms).then(() => { throw new Error('lento'); })]);
+const sinRed = () => new Response(SIN_RED, { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
+// a una navegación no se le puede entregar una respuesta redirigida (Chrome la convierte en ERR_FAILED): se le dice al navegador que vaya a la dirección final
+const entrega = r => r.redirected ? Response.redirect(r.url, 302) : r;
+// vuelve a armar la copia si al aparato le falta algo (una sola a la vez, archivo por archivo; sin red se deja para la próxima)
+let reparando = null;
+const reparar = () => reparando || (reparando = (async () => {
+  try { const c = await caches.open(CACHE), hay = new Set((await c.keys()).map(r => r.url));
+    for (const f of Object.keys(FILES)) { const k = llave(f); if (hay.has(k)) continue;
+      const r = await fetch(new Request(new URL(f, BASE).href, { cache: 'no-cache' })); if (r.ok && !r.redirected) await c.put(k, r); }
+  } catch (e) { /* sin red o sin espacio: se intenta otra vez después */ } finally { reparando = null; } })());
+async function portada(e, url, rel) {
+  const net = fetch(url.href, { cache: 'no-cache', credentials: 'same-origin' }); net.catch(() => {});
+  try { const r = await aTiempo(net, 4000); if (r.status < 500) { e.waitUntil(reparar()); return entrega(r); } } catch (err) { /* lenta o sin red */ }
+  const copia = rel === './' || rel === 'index.html' ? await guardado('index.html') : (await enCualquiera(e.request)) || (await guardado('index.html'));
+  if (copia) return copia;
+  try { const r = await aTiempo(net, 30000); if (r.status < 500) e.waitUntil(reparar()); return entrega(r); } catch (err) { /* sin copia: se le dio más tiempo a la red */ }
+  try { const r = await aTiempo(fetch(url.href, { cache: 'reload', credentials: 'same-origin' }), 15000); e.waitUntil(reparar()); return entrega(r); } catch (err) { /* nada */ }
+  return sinRed();
+}
 self.addEventListener('fetch', e => {
   const req = e.request; if (req.method !== 'GET') return;
   const url = new URL(req.url); if (url.origin !== location.origin || !url.pathname.startsWith(BASE.pathname)) return;
   if (url.pathname.endsWith('/version.json')) return;
   if (url.pathname.startsWith(BASE.pathname + 'wiki/')) return; // la wiki tiene su propio sw.js
   let rel = url.pathname.slice(BASE.pathname.length); if (rel === '') rel = './';
-  if (req.mode !== 'navigate' && FILES[rel]) { e.respondWith(guardado(rel).then(r => r || fetch(req, { cache: 'no-cache' }))); return; } // juegos e imágenes: la copia del aparato
-  const net = req.mode === 'navigate' ? fetch(url.href, { cache: 'no-cache', credentials: 'same-origin' }) : fetch(req, { cache: 'no-cache' });
-  e.respondWith(aTiempo(net, 4000).catch(() => guardado(rel === './' || req.mode === 'navigate' ? 'index.html' : rel).then(r => r || caches.match(req, { ignoreSearch: true })).then(r => r || (req.mode === 'navigate' ? guardado('./') : Response.error()))));
+  if (req.mode === 'navigate') { e.respondWith(portada(e, url, rel)); return; }
+  if (FILES[rel]) { e.respondWith((async () => { // juegos e imágenes: la copia del aparato
+    const c = await guardado(rel); if (c) return c;
+    const r = await fetch(req, { cache: 'no-cache' }); if (r.ok && !r.redirected) { const k = r.clone(); e.waitUntil(nada(caches.open(CACHE).then(cc => cc.put(llave(rel), k)))); } return r; })()); return; }
+  const net = fetch(req, { cache: 'no-cache' }); net.catch(() => {});
+  e.respondWith(aTiempo(net, 4000).catch(async () => (await enCualquiera(req)) || net));
 });
 `);
 const kb = f => (fs.statSync(path.join(OUT, f)).size / 1024).toFixed(0) + ' KB';
