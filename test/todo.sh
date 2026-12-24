@@ -7,6 +7,8 @@ cd "$(dirname "$0")/.."
 V=${VIEW:-400x225}
 run() { local name="$1"; shift; local t0=$(date +%s); local out; out=$(timeout 1500 "$@" 2>&1 | tail -40); local last=$(echo "$out" | grep -E "OK|FALLA|IDÉNTICO|DIFERENCIAS|ERR |fallas|errores" | tail -1); echo "$(date +%H:%M) · $name · $(( $(date +%s) - t0 )) s · ${last:-sin resultado}"; echo "$out" > "/tmp/todo-$name.log"; }
 run sw node test/sw.js
+run swWiki node test/sw-apps.js docs/wiki/sw.js https://igaviria0001-ops.github.io/gamehub/docs/wiki/
+run swApp node test/sw-apps.js docs/sw.js https://igaviria0001-ops.github.io/gamehub/docs/
 run red node test/net.js
 run sala node test/sala.js
 run enlace node test/enlace.js
