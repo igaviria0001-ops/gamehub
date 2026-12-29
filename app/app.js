@@ -777,6 +777,7 @@
         <div class="field"><div class="appline"><div class="grow"><div style="font-weight:900">Tu progreso</div><div class="hint" style="margin:2px 0 0">Récords, campañas, mundos, ajustes y torneos de los 5 juegos se guardan en este aparato y siguen intactos con cada actualización. ${st.persisted ? 'Está protegido: el navegador no lo borra solo.' : 'Para protegerlo del todo, instala la app o guarda una copia de vez en cuando.'}</div></div></div>
           <div class="row"><button class="btn small" data-app="export">${ICON.down} Guardar copia de seguridad</button><button class="btn small" data-app="import">Restaurar una copia</button></div></div>
       </div>
+      ${st.hosted ? '<div class="panel" id="sinred"></div>' : ''}
       <div class="panel">
         <div class="h2">AL JUGAR</div>
         ${tg('fsPlay', SET.fsPlay, 'Pantalla completa automática', 'Al abrir un juego se pone sola la pantalla completa (en celular, también horizontal). Dentro de cada juego, en Opciones, está el botón para ponerla o quitarla a mano.')}
@@ -785,11 +786,69 @@
         <div class="field"><span class="lbl">Borrar datos de GameHub</span><div class="row"><button class="btn small danger" data-clear="tour">Borrar el torneo en curso</button><button class="btn small danger" data-clear="fame">Borrar el salón de la fama</button><button class="btn small danger" data-clear="names">Olvidar nombres recientes</button></div><span class="hint">Esto no borra nada de los juegos.</span></div>
         <div class="field"><span class="lbl">Acerca de</span><p class="note" style="margin:0">GameHub reúne Tira y Afloja, Ventolera, Sortilegio y VÉRTIGO. Cada juego corre aparte, en su propio marco: lo que guarda uno (ajustes, récords, campañas) nunca toca a los otros.</p></div>
       </div>${netPanel()}</div></div>`;
-    bindNetPanel(el);
+    bindNetPanel(el); Sin.pintar();
     $$('[data-set]', el).forEach(b => b.onclick = () => { const k = b.dataset.set; SET[k] = !SET[k]; saveSet(); Snd.click(); renderSettings(); });
     $$('[data-clear]', el).forEach(b => b.onclick = () => { const k = b.dataset.clear; confirmBox('¿Seguro?', k === 'tour' ? 'Se borra el torneo que está en curso.' : k === 'fame' ? 'Se borran todos los campeones guardados.' : 'Se olvidan los nombres que salen como sugerencia.', 'Sí, borrar', () => { if (k === 'tour') Tour.end(); else Store.del(k === 'names' ? 'names' : 'fame'); notify('Listo.'); }); });
     $$('[data-app]', el).forEach(b => b.onclick = () => { Snd.click(); App[b.dataset.app](); });
   }
+
+  /* ---------- jugar sin internet: los juegos y la wiki completos, guardados en este aparato ----------
+     Los juegos los guarda el service worker al instalarse (aquí solo se revisa y se completa si algo falta). La wiki se baja
+     aparte con shared/sin-internet.js: sola con wifi; con datos móviles, solo si la persona lo pide. Nunca mientras se juega. */
+  const Sin = (() => {
+    const PR = Object.assign({ datos: false, pausa: false, avisado: false }, Store.get('sinred', {})), guardar = () => Store.set('sinred', PR); // la wiki lee lo mismo (gamehub_sinred)
+    const jugando = () => Launcher.open_ ? 'juego' : null;
+    const J = SinInternet.paquete({ id: 'gamehub', base: './', marca: 'gamehub_sr_juegos', permiso: jugando, ocupado: () => !!(reg && reg.installing) });
+    const W = SinInternet.paquete({ id: 'ghwiki', base: 'wiki/', marca: 'gamehub_sr_wiki', permiso: () => jugando() || (PR.pausa ? 'pausa' : SinInternet.red() === 'datos' && !PR.datos ? 'datos' : null) });
+    const PS = [J, W], listo = () => PS.every(p => p.estado === 'listo');
+    let reg = null, bajo = false;
+    function pintar() {
+      const el = $('#sinred'); if (!el || view !== 'ajustes') return;
+      const mb = SinInternet.mb, falta = PS.reduce((a, p) => a + p.bytes - p.bytesHechos, 0), total = PS.reduce((a, p) => a + p.bytes, 0), pct = total ? Math.floor(100 * (total - falta) / total) : 0;
+      const est = PS.map(p => p.estado), hay = e => est.includes(e), st = App.state();
+      const btn = (k, t, c = 'gold') => `<button class="btn small ${c}" data-sin="${k}">${t}</button>`;
+      const [t, d, b] = listo() ? ['Todo está guardado en este aparato', 'Puedes poner modo avión: los 5 juegos, el torneo, el salón de la fama y la wiki completa funcionan igual.', '<span class="vtag si">LISTO</span>']
+        : hay('nosepuede') ? ['Este navegador no deja guardar', 'Abre GameHub en Chrome, Edge o Safari (y no en modo incógnito) para poder jugar sin internet.', '']
+        : hay('espacio') ? ['No cabe en este aparato', `Libera unos ${mb(falta + 2e7)} y vuelve a intentar. Lo que ya estaba guardado sigue funcionando.`, btn('seguir', 'Intentar de nuevo')]
+        : hay('bajando') ? [`Guardando todo… ${pct} %`, 'Puedes seguir usando GameHub. Si lo cierras, sigue donde iba la próxima vez.', W.estado === 'bajando' ? btn('pausar', 'Pausar', '') : '']
+        : hay('sinred') || hay('sinlista') ? ['Ahora no hay internet', `${total ? `Faltan ${mb(falta)}. ` : ''}Se guarda solo apenas vuelva la conexión.`, '']
+        : hay('datos') ? [`Faltan ${mb(falta)}`, 'Estás con datos móviles: se guarda solo cuando haya wifi, o ya mismo si quieres.', btn('datos', 'Guardar ahora')]
+        : hay('pausa') ? [`En pausa · ${pct} %`, `Faltan ${mb(falta)}.`, btn('seguir', 'Seguir')]
+        : hay('revisando') ? ['Revisando lo que hay guardado…', 'Un momento.', '']
+        : [`Faltan ${mb(falta)}`, 'Guarda todo una vez y juega donde sea, aunque no haya señal.', btn('seguir', 'Guardar todo')];
+      const fila = (p, n) => { const ok = p.estado === 'listo', c = p.estado === 'bajando'; return `<div class="nprow ${ok ? 'ok' : 'mid'}"><i class="${c ? 'spin' : ''}">${ok ? '✓' : c ? '' : '…'}</i><div><b>${n}</b><span>${ok ? `guardado · ${mb(p.bytes)}` : p.n ? `${mb(p.bytesHechos)} de ${mb(p.bytes)}` : 'por revisar'}</span></div></div>`; };
+      // las piezas quedan fijas y solo cambia lo de adentro: si se rehicieran con cada archivo, los botones se escaparían del dedo
+      if (!$('.sb', el)) el.innerHTML = `<div class="h2">JUGAR SIN INTERNET</div>
+        <div class="field"><div class="appline"><div class="grow"><div class="st" style="font-weight:900"></div><div class="hint sd" style="margin:2px 0 0"></div></div><div class="sb"></div></div>
+          <div class="sinbar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+          <div class="nprobe"><div class="s1"></div><div class="s2"></div></div>
+          <div class="hint" style="margin:2px 0 0">Lo único que siempre necesita internet es <b>En línea</b> (cada quien en su aparato). Cuando sale una versión nueva, solo se baja lo que cambió.${st.ios && !st.installed ? ' <b>En iPhone</b>, primero instala GameHub y ábrelo desde su ícono: lo que se guarda en Safari se borra si pasan días sin abrirlo.' : ''}</div></div>
+        <div class="field"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div><div style="font-weight:900">Guardar también con datos móviles</div><div class="hint" style="margin:2px 0 0">Apagado, la wiki solo se baja con wifi.</div></div><button class="tgl" data-sin="tgl" aria-label="Guardar también con datos móviles"></button></div></div>`;
+      const pon = (q, html) => { const x = $(q, el); if (x.__h !== html) { x.__h = html; x.innerHTML = html; } };
+      pon('.st', t); pon('.sd', d); pon('.sb', b); pon('.s1', fila(J, 'La portada y los 5 juegos')); pon('.s2', fila(W, 'La wiki completa, con sus fotos'));
+      const bar = $('.sinbar', el); bar.hidden = listo() || !total; bar.setAttribute('aria-valuenow', pct); bar.firstChild.style.width = pct + '%'; $('[data-sin="tgl"]', el).setAttribute('aria-pressed', PR.datos);
+      $$('[data-sin]', el).forEach(x => x.onclick = () => { Snd.click(); const k = x.dataset.sin;
+        if (k === 'pausar') { PR.pausa = true; guardar(); W.pausar(); return; }
+        if (k === 'tgl') { PR.datos = !PR.datos; guardar(); if (W.estado !== 'listo' && W.estado !== 'pausa') W.auto(); pintar(); return; }
+        PR.pausa = false; if (k === 'datos') PR.datos = true; guardar(); if (J.estado !== 'listo') J.descargar(); if (W.estado !== 'listo') W.descargar(); });
+    }
+    PS.forEach(p => p.al(() => {
+      if (p.estado === 'bajando') bajo = true; pintar();
+      if (bajo && listo() && !PR.avisado && !Launcher.open_) { PR.avisado = true; guardar(); if (view !== 'ajustes') notify('GameHub ya quedó completo en este aparato: funciona sin internet.'); }
+    }));
+    return {
+      pintar, listo, J, W,
+      // se llama con el service worker ya registrado; espera un poco para no estorbar al abrir
+      iniciar(r) {
+        reg = r;
+        navigator.serviceWorker.ready.then(() => navigator.serviceWorker.register('wiki/sw.js', { updateViaCache: 'none' })).catch(() => {}); // la wiki se puede abrir sin red aunque nunca se haya abierto antes
+        // las direcciones cortas (…/gamehub/ y …/gamehub/wiki/) también abren sin red
+        if (/\/docs\/(index\.html)?$/.test(location.pathname)) navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(() => {});
+        setTimeout(() => { J.auto(); W.auto(); }, 3500);
+      },
+      sigue() { PS.forEach(p => { if (p.estado !== 'listo') p.auto(); }); },
+    };
+  })();
 
   // EN LÍNEA: probar la red de este aparato y, si hace falta, un servidor TURN propio (lo comparte el anfitrión con la sala)
   let probeRes = null, probing = false;
@@ -875,6 +934,7 @@
     function register() {
       if (!hosted || !('serviceWorker' in navigator)) return;
       navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
+        Sin.iniciar(reg);
         reg.addEventListener('updatefound', () => { const nw = reg.installing; if (nw) nw.addEventListener('statechange', () => { if (nw.state === 'activated') check(false); }); });
         setInterval(() => reg.update().catch(() => {}), 30 * 60 * 1000);
         document.addEventListener('visibilitychange', () => { if (!document.hidden) { reg.update().catch(() => {}); check(false); } });
@@ -907,7 +967,7 @@
     return {
       register, state: () => ({ hosted, installed: installed(), persisted, ios }),
       install, update: () => check(true), export: exportBackup, import: importBackup,
-      afterGame() { if (pendingUpdate) { pendingUpdate = false; showUpdate(); } },
+      afterGame() { Sin.sigue(); if (pendingUpdate) { pendingUpdate = false; showUpdate(); } },
     };
   })();
 
@@ -923,7 +983,7 @@
 
   /* ---------- arranque ---------- */
   const h = (location.hash || '').slice(1);
-  window.GAMEHUB = { Tour, Torneo, Launcher, go, GAMES, LAB, FS, App, onlineTour, fameAdd, tourHTML, confirm: confirmBox, glogo, gvars, Snd };
+  window.GAMEHUB = { Tour, Torneo, Launcher, go, GAMES, LAB, FS, App, Sin, onlineTour, fameAdd, tourHTML, confirm: confirmBox, glogo, gvars, Snd };
   // un enlace de invitación (?sala=CÓDIGO) abre directo la sala en línea
   if (new URLSearchParams(location.search).get('sala')) go('online', null, false);
   else if (h.startsWith('ficha-') && GAME[h.slice(6)]) go('game', h.slice(6), false);
@@ -932,5 +992,5 @@
   BG.start();
   // en GitHub Pages: app instalable, sin internet y con actualizaciones que no tocan el progreso
   App.register();
-  window.GAMEHUB = { Tour, Torneo, Launcher, go, GAMES, LAB, FS, App, onlineTour, fameAdd, tourHTML, confirm: confirmBox, glogo, gvars, Snd };
+  window.GAMEHUB = { Tour, Torneo, Launcher, go, GAMES, LAB, FS, App, Sin, onlineTour, fameAdd, tourHTML, confirm: confirmBox, glogo, gvars, Snd };
 })();

@@ -34,9 +34,10 @@ Este archivo es para Claude (y para quien trabaje en este repositorio). Se lee a
 
 ```
 app/            la portada de GameHub: catalog.js (lo que sabe de cada juego), torneo.js, net.js y online.js (en línea), app.js, app.css, index.html
-shared/         archivos que build.js copia a cada juego: hub-link.js → src/00h-hub.js · fullscreen.js → 00i-fs.js · vestidor.js → 00j-vest.js · netplay.js → 00k-net.js
+shared/         sin-internet.js (guarda todo para usarlo sin red: lo usan la portada y la wiki; Trotamundos tiene una copia) y los archivos que build.js copia a cada juego: hub-link.js → src/00h-hub.js · fullscreen.js → 00i-fs.js · vestidor.js → 00j-vest.js · netplay.js → 00k-net.js
 juegos/<juego>/ cada juego: src/ (template.html + NN-*.js, se unen en orden alfabético), assets/, build.js, test/ (y vendor/ con three.js en VÉRTIGO)
 assets/         galaxia, fuentes, fotos (shots/) e íconos de la portada
+sw.js           la puerta: hace que las direcciones cortas (…/gamehub/ y …/gamehub/wiki/) abran sin internet
 docs/           lo que se publica (lo genera build.js; no editar a mano)
 wiki/           la wiki de GameHub: contenido/ (los textos de cada juego), datos/, img/, app/ (la página) y tools/; `node wiki/build.js` la escribe en docs/wiki/ (ver WIKI.md)
 test/           pruebas con Playwright (todo.sh las corre todas)
@@ -60,6 +61,7 @@ bash test/todo.sh          # todas las pruebas (levanta su propio servidor en :8
 - **Sin tarjeta gráfica** (como en la nube de Claude), VÉRTIGO va muy lento: usar `VIEW=400x225` (todo.sh ya lo hace) y `VTG_GQ=0`. Con eso no se puede juzgar cómo se ve de verdad; si importa, decirlo.
 - Pruebas propias de cada juego: `node juegos/<juego>/build.js` (escribe `juegos/<juego>/test/index.html`) y luego, por ejemplo, `node juegos/sortilegio/test/modes.js`.
 - **La wiki**: si un cambio toca algo que la wiki cuenta (personajes, mapas, jefes, modos, controles, atuendos), actualizar `wiki/contenido/<juego>.js` y correr `node wiki/build.js` en el mismo cambio.
+- **Jugar sin internet** (Ajustes → Jugar sin internet): todo lo que se publica debe quedar en `sin-internet.json` (los build.js lo arman solos). Si se agrega un archivo aparte que la app necesita, sumarlo a `files` en `build.js` y correr `node test/sininternet.js`.
 - **Sin conexión debe quedar idéntico**: si se toca algo del modo en línea o de la base común, correr `node test/offline-eq.js`.
 
 ## Reglas que no se rompen

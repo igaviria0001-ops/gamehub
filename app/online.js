@@ -69,12 +69,14 @@ const Online = (() => {
   }
 
   /* ---------- pantalla ---------- */
+  ['online', 'offline'].forEach(ev => addEventListener(ev, () => { const n = $('#on-sinred'); if (n) n.hidden = navigator.onLine !== false; }));
   function render() {
     const root = el(); if (!root) return;
     const R = Net.alive ? Net.room : null;
     if (!Net.alive) {
       root.innerHTML = `<div class="wrap" style="max-width:860px"><div class="thead"><div><h1 class="h1">En línea</h1><p class="sub">Jueguen desde varios aparatos: cada uno con su celular, dos en uno y otro aparte, computadores y celulares mezclados. Por wifi o con datos.</p></div></div>
         <div class="stack">
+          <div class="panel on-note" id="on-sinred" ${navigator.onLine === false ? '' : 'hidden'}><b>Ahora no hay internet.</b> Jugar en línea es lo único que lo necesita: los 5 juegos, el torneo y la wiki funcionan igual en este aparato.</div>
           <div class="panel">${whoHTML()}</div>
           <div class="on-two">
             <div class="panel on-card"><div class="h2">CREAR UNA SALA</div><p class="note">Este aparato será el anfitrión: aquí corre la partida y los demás se unen con el código.</p><button class="btn gold big" id="on-host" ${busy ? 'disabled' : ''}>Crear sala</button></div>

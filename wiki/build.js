@@ -5,7 +5,8 @@
 //   wiki/img/                   imágenes (las hace wiki/tools/imagenes.js; las de assets/shots se copian solas)
 // Uso: node wiki/build.js
 // Sale: docs/wiki/index.html (todo el código adentro), docs/wiki/datos/indice.json (buscador y vistas previas),
-//       docs/wiki/datos/<juego>.json (las páginas de cada juego), docs/wiki/img, docs/wiki/fuentes, docs/wiki/sw.js
+//       docs/wiki/datos/<juego>.json (las páginas de cada juego), docs/wiki/img, docs/wiki/fuentes, docs/wiki/sw.js,
+//       docs/wiki/sin-internet.json (todo lo que hay que guardar para leerla completa sin internet)
 const fs = require('fs'), path = require('path'), vm = require('vm'), crypto = require('crypto');
 const ROOT = path.join(__dirname, '..'), W = __dirname, OUT = path.join(ROOT, 'docs', 'wiki');
 
@@ -274,17 +275,41 @@ const pageVer = Object.fromEntries(Object.entries(PAG).map(([j, P]) => [j, crypt
 const indice = { meta, ver: pageVer, docs, terms, sabias: ART.flatMap(a => (a.sabias || []).map(s => [a.url, s])) };
 fs.writeFileSync(path.join(OUT, 'datos', 'indice.json'), JSON.stringify(indice));
 
-const css = fs.readFileSync(path.join(W, 'app', 'wiki.css'), 'utf8'), js = fs.readFileSync(path.join(W, 'app', 'wiki.js'), 'utf8');
+const css = fs.readFileSync(path.join(W, 'app', 'wiki.css'), 'utf8'), js = fs.readFileSync(path.join(ROOT, 'shared', 'sin-internet.js'), 'utf8') + '\n' + fs.readFileSync(path.join(W, 'app', 'wiki.js'), 'utf8');
 const ver = crypto.createHash('sha1').update(css + js + JSON.stringify(indice) + fontCSS).digest('hex').slice(0, 10);
 const html = fs.readFileSync(path.join(W, 'app', 'plantilla.html'), 'utf8').replace('/*__FONTS__*/', () => fontCSS).replace('/*__CSS__*/', () => css).replace('/*__JS__*/', () => js.replace("'__VER__'", `'${ver}'`));
 fs.writeFileSync(path.join(OUT, 'index.html'), html);
 fs.writeFileSync(path.join(OUT, '.nojekyll'), '');
-// sin internet: su propio service worker (alcance docs/wiki/; no toca el de GameHub)
-fs.writeFileSync(path.join(OUT, 'sw.js'), `// Wiki de GameHub · ${ver}. Funciona sin internet: lo que ya se abrió queda guardado en el aparato.
-const CACHE = 'ghwiki-${ver}', BASE = new URL(self.registration.scope);
-const PRE = ['./', 'datos/indice.json', 'img/galaxia.jpg', ${FF.map(f => `'fuentes/${f[1]}'`).join(', ')}];
-self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(PRE.map(f => new Request(new URL(f, BASE).href, { cache: 'reload' })))).then(() => self.skipWaiting())));
-self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('ghwiki-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
+// sin internet: la lista de TODO lo que hay que tener guardado para leer la wiki completa en modo avión (huella y peso de cada archivo).
+// La baja shared/sin-internet.js, desde la wiki o desde la portada de GameHub; una foto que ninguna página usa no se baja.
+const todos = (function lista(d, pre) { return fs.readdirSync(d).sort().flatMap(f => fs.statSync(path.join(d, f)).isDirectory() ? lista(path.join(d, f), pre + f + '/') : [pre + f]); })(OUT, '').filter(f => /^(index\.html|(datos|img|fuentes)\/.+)$/.test(f));
+const textos = [html, css, js, ...todos.filter(f => f.startsWith('datos/')).map(f => fs.readFileSync(path.join(OUT, f), 'utf8'))].join('\n');
+const archivos = {}; for (const f of todos) if (!f.startsWith('img/') || textos.includes(f)) { const b = fs.readFileSync(path.join(OUT, f)); archivos[f] = [crypto.createHash('sha1').update(b).digest('hex').slice(0, 12), b.length]; }
+fs.writeFileSync(path.join(OUT, 'sin-internet.json'), JSON.stringify({ v: ver, caja: 'ghwiki-archivos', archivos }));
+// lo que el service worker guarda apenas se instala: la página, todos los textos, las letras y los íconos (las fotos se bajan aparte)
+const PRE = Object.keys(archivos).filter(f => !f.startsWith('img/') || /^img\/[^/]+$/.test(f));
+// su propio service worker (alcance docs/wiki/; no toca el de GameHub)
+fs.writeFileSync(path.join(OUT, 'sw.js'), `// Wiki de GameHub · ${ver}. Funciona sin internet: todos los textos se guardan al instalarse y las fotos las baja shared/sin-internet.js.
+// Cada archivo se guarda con su huella (…?h=huella) en una sola caja que NO cambia con la versión: al actualizar solo se baja lo que cambió.
+const CAJA = 'ghwiki-archivos', VER = '${ver}', BASE = new URL(self.registration.scope);
+const FILES = ${JSON.stringify(Object.fromEntries(Object.entries(archivos).map(([f, d]) => [f, d[0]])))};
+const PRE = ${JSON.stringify(PRE)};
+const llave = f => new URL(f + '?h=' + FILES[f], BASE).href;
+const huella = async b => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-1', b)), x => x.toString(16).padStart(2, '0')).join('').slice(0, 12);
+self.addEventListener('install', e => e.waitUntil((async () => {
+  const c = await caches.open(CAJA);
+  // las copias de versiones anteriores de la wiki (una caja por versión, sin huella) se aprovechan si son el mismo archivo
+  try { for (const v of (await caches.keys()).filter(k => k.startsWith('ghwiki-') && k !== CAJA)) { const vieja = await caches.open(v);
+    for (const q of await vieja.keys()) { const f = q.url.startsWith(BASE.href) ? q.url.slice(BASE.href.length).split('?')[0] : ''; if (!FILES[f] || await c.match(llave(f))) continue;
+      const r = await vieja.match(q); if (await huella(await r.clone().arrayBuffer()) === FILES[f]) await c.put(llave(f), r); } } } catch (err) { /* se baja de nuevo */ }
+  await Promise.all(PRE.map(async f => { const k = llave(f); if (await c.match(k)) return; const r = await fetch(new Request(new URL(f, BASE).href, { cache: 'reload' })); if (!r.ok) throw new Error(f + ' ' + r.status); await c.put(k, r); }));
+  await self.skipWaiting(); })()));
+// se botan las cajas de versiones anteriores y lo que ya no es de esta versión (solo lo de la wiki: las otras apps del mismo sitio no se tocan)
+self.addEventListener('activate', e => e.waitUntil((async () => {
+  try { for (const k of await caches.keys()) if (k.startsWith('ghwiki-') && k !== CAJA) await caches.delete(k);
+    const c = await caches.open(CAJA), sirven = new Set(Object.keys(FILES).map(llave)); for (const q of await c.keys()) if (!sirven.has(q.url) && !q.url.endsWith('/sin-internet.json')) await c.delete(q); } catch (err) { /* nada */ }
+  await self.clients.claim(); })()));
+self.addEventListener('message', e => { if (e.data && e.data.tipo === 'hola' && e.ports[0]) e.ports[0].postMessage({ v: VER }); });
 // ── Nunca «No se puede acceder a este sitio» (ERR_FAILED) ──
 // Todas las apps de igaviria0001-ops.github.io comparten el mismo espacio de copias: cada una borra SOLO las suyas.
 // Al abrir: primero la red; sin red, la copia; sin copia, espera a la red; sin nada, una página propia que se abre
@@ -295,30 +320,37 @@ const aTiempo = (p, ms) => Promise.race([p, espera(ms).then(() => { throw new Er
 const nada = p => Promise.resolve().then(() => p).catch(() => undefined); // si el almacenamiento falla, se sigue sin copia
 const entrega = r => (r && r.redirected) ? Response.redirect(r.url, 302) : r; // a una navegación no se le entrega una respuesta redirigida
 const sinRed = () => new Response(SIN_RED, { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
-// vuelve a guardar lo que falte de la lista (uno por uno; sin red se deja para la próxima)
-async function reparar(cache, lista) {
-  try { const c = await caches.open(cache);
-    for (const f of lista) { if (await c.match(f)) continue; const r = await fetch(f, { cache: 'no-cache' }); if (r.ok && !r.redirected) await c.put(f, r); }
-  } catch (e) { /* sin red o sin espacio */ }
-}
-async function navegar(e, { copia, guardar, arreglar, tope }) {
+const guardado = f => nada(caches.open(CAJA).then(c => c.match(llave(f))));
+// vuelve a guardar lo que falte (uno por uno; sin red se deja para la próxima)
+let reparando = null;
+const reparar = () => reparando || (reparando = (async () => {
+  try { const c = await caches.open(CAJA), hay = new Set((await c.keys()).map(r => r.url));
+    for (const f of PRE) { const k = llave(f); if (hay.has(k)) continue; const r = await fetch(new Request(new URL(f, BASE).href, { cache: 'no-cache' })); if (r.ok && !r.redirected) await c.put(k, r); }
+  } catch (e) { /* sin red o sin espacio */ } finally { reparando = null; } })());
+async function navegar(e) {
   const url = e.request.url, net = fetch(url, { cache: 'no-cache', credentials: 'same-origin' }); net.catch(() => {});
   let mala;
-  try { const r = tope ? await aTiempo(net, tope) : await net; if (r.status < 500) { if (r.ok && !r.redirected && guardar) { const cp = r.clone(); e.waitUntil(nada(guardar(cp))); } if (arreglar) e.waitUntil(nada(arreglar())); return entrega(r); } mala = r; } catch (err) { /* sin red */ }
-  const c = await nada(copia()); if (c) return c;
+  try { const r = await aTiempo(net, 3500); if (r.status < 500) { e.waitUntil(reparar()); return entrega(r); } mala = r; } catch (err) { /* lenta o sin red */ }
+  const c = await guardado('index.html'); if (c) return c;
   if (mala) return mala;
-  if (tope) try { const r = await aTiempo(net, 30000); if (r.status < 500 && arreglar) e.waitUntil(nada(arreglar())); return entrega(r); } catch (err) { /* sin red */ }
+  try { const r = await aTiempo(net, 30000); if (r.status < 500) e.waitUntil(reparar()); return entrega(r); } catch (err) { /* sin red */ }
   try { await espera(1500); return entrega(await aTiempo(fetch(url, { cache: 'reload', credentials: 'same-origin' }), 20000)); } catch (err) { /* nada */ }
   return sinRed();
 }
 self.addEventListener('fetch', e => {
   const req = e.request; if (req.method !== 'GET') return; const url = new URL(req.url);
   if (url.origin !== location.origin || !url.pathname.startsWith(BASE.pathname)) return;
-  const guarda = r => { if (r && r.ok && !r.redirected) { const c = r.clone(); caches.open(CACHE).then(k => k.put(req, c)).catch(() => {}); } return r; };
-  if (/\\/(img|fuentes)\\//.test(url.pathname)) { e.respondWith(nada(caches.match(req)).then(r => r || fetch(req).then(guarda))); return; } // imágenes y letras: la copia del aparato
-  if (req.mode === 'navigate') { e.respondWith(navegar(e, { tope: 3500, copia: async () => (await nada(caches.match(req, { ignoreSearch: true }))) || caches.match(new URL('./', BASE).href), guardar: r => caches.open(CACHE).then(k => k.put(req, r)), arreglar: () => reparar(CACHE, PRE.map(f => new URL(f, BASE).href)) })); return; }
-  const net = fetch(req, { cache: 'no-cache' }); net.catch(() => {});
-  e.respondWith(aTiempo(net, 3500).then(guarda).catch(async () => (await nada(caches.match(req, { ignoreSearch: true }))) || net));
+  const rel = url.pathname.slice(BASE.pathname.length); if (rel === 'sin-internet.json' || url.searchParams.has('baja')) return; // directo a la red
+  if (req.mode === 'navigate') { e.respondWith(navegar(e)); return; }
+  const pide = () => fetch(req, { cache: 'no-cache' });
+  if (!FILES[rel]) { const net = pide(); net.catch(() => {}); e.respondWith(aTiempo(net, 3500).catch(async () => (await nada(caches.match(req, { ignoreSearch: true }))) || net)); return; }
+  const guarda = r => { if (r.ok && !r.redirected) { const k = r.clone(); e.waitUntil(nada(caches.open(CAJA).then(c => c.put(llave(rel), k)))); } return r; };
+  // fotos, letras y textos de esta misma versión: la copia del aparato, al instante
+  const v = url.searchParams.get('v'), misma = !rel.startsWith('datos/') || !v || v === VER || FILES[rel].startsWith(v);
+  if (misma) { e.respondWith(guardado(rel).then(c => c || pide().then(guarda))); return; }
+  // la página ya es más nueva que este service worker: primero la red
+  const net = pide(); net.catch(() => {});
+  e.respondWith(aTiempo(net, 3500).catch(async () => (await guardado(rel)) || net));
 });
 `);
 

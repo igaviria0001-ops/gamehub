@@ -135,7 +135,7 @@
     ARTS = IX.docs.filter(d => !d.p);
     buildRiel(); buildFiltros();
     addEventListener('hashchange', route); route();
-    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(() => sinInternet()).catch(() => {});
     const desde = DESDE;
     if (desde && JBY[desde]) {
       const b = document.createElement('button'); b.className = 'volver-juego'; b.style.setProperty('--jc', JBY[desde].c1);
@@ -143,6 +143,25 @@
       b.onclick = () => { window.close(); setTimeout(() => { b.remove(); aviso('Cierra esta pestaña para volver al juego'); }, 250); };
       document.body.appendChild(b);
     }
+  }
+  /* ================= la wiki completa sin internet =================
+     Los textos los guarda el service worker; las fotos se bajan aquí (o desde la portada de GameHub) con shared/sin-internet.js.
+     Lo que se elige (pausa, usar datos móviles) es lo mismo de Ajustes → Jugar sin internet: gamehub_sinred. */
+  function sinInternet() {
+    const el = $('#sinred'); if (!el || !SinInternet.sePuede) return;
+    const leer = () => { try { return JSON.parse(localStorage.getItem('gamehub_sinred') || '{}') || {}; } catch (e) { return {}; } };
+    const poner = o => { try { localStorage.setItem('gamehub_sinred', JSON.stringify(Object.assign(leer(), o))); } catch (e) { /* nada */ } };
+    const mb = SinInternet.mb, P = SinInternet.paquete({ id: 'ghwiki', base: './', marca: 'gamehub_sr_wiki', permiso: () => { const c = leer(); return c.pausa ? 'pausa' : SinInternet.red() === 'datos' && !c.datos ? 'datos' : null; } });
+    const pintar = () => {
+      const f = mb(P.bytes - P.bytesHechos), e = P.estado, b = (k, t) => ` <button class="btn" data-k="${k}">${t}</button>`;
+      const txt = { listo: '✓ La wiki completa está guardada en este aparato: funciona sin internet.', bajando: `Guardando la wiki para leerla sin internet… ${P.porciento} %`,
+        datos: `Faltan ${f} para leer la wiki completa sin internet.${b('datos', 'Guardar con datos móviles')}`, pausa: `Faltan ${f} para leer la wiki completa sin internet.${b('seguir', 'Guardar')}`, falta: `Faltan ${f} para leer la wiki completa sin internet.${b('seguir', 'Guardar')}`,
+        sinred: P.bytes ? `Sin internet: los textos están todos; faltan ${f} de fotos, que se guardan solas al volver la conexión.` : '', espacio: `No cabe en este aparato: libera unos ${f} para guardar las fotos.${b('seguir', 'Intentar de nuevo')}` }[e] || '';
+      if (el.dataset.t === txt) return; el.dataset.t = txt; el.innerHTML = txt; el.hidden = !txt;
+      $$('[data-k]', el).forEach(x => x.onclick = () => { poner(x.dataset.k === 'datos' ? { datos: true, pausa: false } : { pausa: false }); P.descargar(); });
+    };
+    P.al(pintar); setTimeout(() => P.auto(), 2500);
+    window.__wiki.sin = P;
   }
   async function page(juego) {
     if (PAGES[juego]) return PAGES[juego];

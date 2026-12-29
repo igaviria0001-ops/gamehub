@@ -564,6 +564,10 @@ main { position: relative; flex: 1; min-height: 0; }
 @keyframes npSpin { to { transform: rotate(360deg); } }
 .nprow div { display: grid; gap: 2px; min-width: 0; } .nprow b { font-weight: 900; } .nprow span { color: var(--mute); font-size: 13.5px; }
 .nprobe .npv { margin: 2px 0 0; }
+/* jugar sin internet (Ajustes) */
+.sinbar { height: 10px; border-radius: 999px; background: rgba(255,255,255,.1); overflow: hidden; margin-top: 4px; }
+.sinbar i { display: block; height: 100%; min-width: 10px; border-radius: 999px; background: var(--cosmic); transition: width .3s; }
+.vtag.si { background: rgba(111,240,176,.16); border-color: rgba(111,240,176,.5); color: var(--ok); }
 .npturn { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 8px; max-width: 640px; } .npturn .textin { max-width: none; min-width: 0; }
 @media (max-width: 620px) { .npturn { grid-template-columns: 1fr; } }
 .on-codebox .lbl { font: 400 12px/1 var(--display); letter-spacing: .22em; color: var(--acc); }

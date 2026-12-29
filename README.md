@@ -44,6 +44,7 @@ docs/                 la página lista para publicar (GitHub Pages: rama main, c
   games/*.html        cada juego, en un solo archivo que funciona sin internet
   assets/             galaxia, fotos de los juegos e íconos
   manifest.webmanifest, sw.js, version.json   app instalable, sin internet, avisos de versión
+  sin-internet.json   lista de todo lo que hay que tener guardado (también hay una en docs/wiki/)
 app/                  código de la portada: index.html, app.css, catalog.js, torneo.js, app.js
 shared/               lo que comparten los cinco juegos:
   hub-link.js         el enlace GameHub ↔ juego  (se copia como src/00h-hub.js)
@@ -81,6 +82,7 @@ Pruebas (con el servidor andando; usan Playwright, `npm i -D playwright`):
 | `node test/motor.js` | 1225 torneos simulados (sin navegador) |
 | `node test/fluidez.js` | cuadros por segundo de cada juego suelto vs. dentro de GameHub |
 | `node test/pantalla.js` | pantalla completa automática y manual, dentro y fuera de GameHub |
+| `node test/sininternet.js` | todo guardado (juegos y wiki) y usado con la red cortada; versión nueva, datos móviles, instalación a medias |
 | `node test/app.js` | app instalable: actualizar sin perder el progreso, sin internet y copia de seguridad |
 | `node test/net.js` · `node test/sala.js` | red (WebRTC real entre pestañas) y sala en línea |
 | `node test/netvtg.js` · `netvto.js` · `netsrt.js` · `nettya.js` | cada juego en línea (con `TRES=1`: 3 aparatos o un mirón; con `RED='netloss=0.15&netlag=120'`: red mala) |

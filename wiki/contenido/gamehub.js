@@ -71,6 +71,41 @@ En **Chrome** o **Edge**: el botón **Instalar** de la portada, o el menú **⋮
   });
 
   A.push({
+    id: 'sin-internet', titulo: 'Jugar sin internet', grupo: 'Empezar', tipo: 'Guía', orden: 1.5,
+    resumen: 'GameHub se guarda completo en tu aparato: los cinco juegos, el torneo y la wiki funcionan en modo avión.',
+    alias: ['sin conexión', 'modo avión', 'offline'], palabras: ['descargar todo', 'sin señal', 'sin wifi', 'viaje', 'bus', 'avion', 'espacio', 'pesa'],
+    enlazar: ['sin internet', 'sin conexión', 'modo avión'],
+    cuerpo: `Abre GameHub **una vez con internet** y se guarda completo en tu aparato. Después puedes quedarte sin señal, sin datos o en modo avión y todo sigue igual.
+
+## Qué funciona sin internet
+
+- Los **cinco juegos** completos: todos los modos, mapas, campañas, jefes y atuendos.
+- El [[torneo|torneo combinado]] y el salón de la fama.
+- Esta **wiki**, con todas sus páginas, sus fotos y el buscador.
+
+Lo único que siempre necesita internet es [[en-linea|jugar en línea]], cada quien en su aparato. Dos personas en el mismo celular o computador juegan sin conexión.
+
+## Cómo saber si ya quedó guardado
+
+Entra a **Ajustes → Jugar sin internet**. Ahí sale qué está guardado, cuánto falta y un botón para guardarlo ya.
+
+- Con **wifi** se guarda solo mientras tienes GameHub abierto.
+- Con **datos móviles**, los juegos se guardan solos y la wiki espera al wifi para no gastarte. Si la quieres ya, toca **Guardar ahora**.
+- Si cierras a medias no pasa nada: la próxima vez sigue donde iba.
+
+> [!consejo] Antes de un viaje
+> Abre GameHub con wifi, espera a que diga **LISTO** y pruébalo en modo avión.
+
+> [!cuidado] En iPhone, primero instálala
+> Lo que se guarda en Safari se puede borrar si pasan varios días sin abrirlo. [[instalar#en-iphone-o-ipad|Instala GameHub]] y ábrela desde su ícono: ahí sí queda.
+
+## Cuando sale una versión nueva
+
+Solo se baja lo que cambió, no todo otra vez. Tu progreso no se toca.`,
+    relacionados: ['instalar', 'actualizaciones', 'en-linea'],
+  });
+
+  A.push({
     id: 'actualizaciones', titulo: 'Actualizaciones y tu progreso', grupo: 'Empezar', tipo: 'Guía', orden: 2,
     resumen: 'Cuando sale una versión nueva, GameHub avisa y se actualiza con un toque. Lo que has ganado nunca se pierde.',
     alias: ['versión nueva', 'hay una versión nueva', 'actualizar'], palabras: ['progreso', 'perder', 'guardado', 'update', 'borrar datos', 'version'],
@@ -444,7 +479,7 @@ Cada página tiene **Compartir**: manda el enlace exacto a quien te preguntó al
 
 ## Sin internet
 
-Lo que ya abriste queda guardado y se puede volver a leer sin conexión.
+La wiki se guarda **completa** en tu aparato, con todos los textos y las fotos, así que la puedes abrir en modo avión aunque nunca hayas entrado a esa página. Abajo del todo dice si ya quedó guardada. Más en [[sin-internet|jugar sin internet]].
 
 > [!consejo]
 > El botón de la luna, arriba a la derecha, cambia entre fondo oscuro y claro.`,
@@ -456,6 +491,7 @@ Lo que ya abriste queda guardado y se puede volver a leer sin conexión.
       ['¿Cómo se juega en línea con los amigos?', 'gamehub/en-linea'],
       ['Sale «Red lenta» o no encuentra la sala', 'gamehub/problemas-en-linea'],
       ['¿Si actualizo pierdo lo que gané?', 'gamehub/actualizaciones'],
+      ['¿Puedo jugar sin internet?', 'gamehub/sin-internet'],
       ['Cambié de celular: ¿cómo paso mi progreso?', 'gamehub/copia-de-seguridad'],
       ['¿Cómo desbloqueo a todos los magos?', 'sortilegio/magos'],
       ['¿Cómo funcionan las bengalas?', 'ventolera/armas#bengalas'],

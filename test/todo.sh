@@ -9,6 +9,7 @@ run() { local name="$1"; shift; local t0=$(date +%s); local out; out=$(timeout 1
 run sw node test/sw.js
 run swWiki node test/sw-apps.js docs/wiki/sw.js https://igaviria0001-ops.github.io/gamehub/docs/wiki/
 run swApp node test/sw-apps.js docs/sw.js https://igaviria0001-ops.github.io/gamehub/docs/
+run sinInternet node test/sininternet.js
 run red node test/net.js
 run sala node test/sala.js
 run enlace node test/enlace.js
